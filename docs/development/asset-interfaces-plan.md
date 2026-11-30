@@ -12,7 +12,7 @@
   file viewer and its Monaco setup
   ([ADR 0052](../adr/0052-one-file-viewer-for-studio-and-apps.md)) and the
   decision of this plan
-  ([ADR 0055](../adr/0055-asset-interfaces-configurator.md))
+  ([ADR 0056](../adr/0056-asset-interfaces-configurator.md))
 - Scope decision gate: one bundled app; a configurator that writes the two
   IDTA submodels and exports them, not a runtime; IDTA 02017 *Asset Interfaces
   Description* (AID) 1.2.1 for new submodels, 1.0 and 1.1 opened and edited;
@@ -96,7 +96,7 @@ MappingConfigurations          SML, 1
 
 ## Decisions
 
-The cross-cutting choices are in [ADR 0055](../adr/0055-asset-interfaces-configurator.md).
+The cross-cutting choices are in [ADR 0056](../adr/0056-asset-interfaces-configurator.md).
 In short:
 
 - **One app, three contributions.** `apps/asset-interfaces`

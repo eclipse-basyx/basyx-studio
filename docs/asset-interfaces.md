@@ -14,7 +14,7 @@ Studio describes and configures; it never connects to the asset, a broker or
 a device named in an AID. A *Data Mapping Processor* runs the mappings: a
 separate service that reads the AID and AIMC of a shell. Until one runs in
 your setup, the mappings can be exported as a Node-RED flow. How the app is
-built is in [ADR 0055](adr/0055-asset-interfaces-configurator.md) and the
+built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
 [plan](development/asset-interfaces-plan.md).
 
 ## Where to find it

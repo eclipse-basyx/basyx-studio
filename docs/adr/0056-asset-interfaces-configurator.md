@@ -1,4 +1,4 @@
-# 0055: Asset interfaces app: a configurator for AID and AIMC, Lua tested in the browser
+# 0056: Asset interfaces app: a configurator for AID and AIMC, Lua tested in the browser
 
 - Status: Proposed
 - Date: 2026-11-30
