@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { key, registerOpenTarget, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, signIn, waitUntilSettled } from './support'
 
 // 3D models in the hosted build (ADR 0038, 0039): 3D files in the file view
 // of the Visualization tab (ADR 0052), and the bundled 3D Models app for IDTA
@@ -19,9 +19,7 @@ function elementUrl (element: string) {
 
 /** Clicks into the 3D Models app on the Overview once its frame stopped growing and moving. */
 async function clickInApp (page: Page, target: Locator) {
-  await expect(target).toBeVisible({ timeout: 30_000 })
-  await waitUntilSettled(page.locator('iframe[title="App: 3D Models"]').first())
-  await target.click()
+  await clickInFrame(page.locator('iframe[title="App: 3D Models"]').first(), target)
 }
 
 /** Studio's full-screen button on the app's Overview card, which opens what the app reported (`studio.ui.setViewState`). */

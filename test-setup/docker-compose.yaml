@@ -31,8 +31,11 @@ services:
       - "15432:5432"
     volumes:
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    # Over TCP: on first start the image runs a temporary server for the init
+    # scripts that listens only on the Unix socket, which a socket check would
+    # report as ready before the BaSyx schema jobs can connect.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 20

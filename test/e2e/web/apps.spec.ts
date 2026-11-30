@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { strToU8, zipSync } from 'fflate'
 import pg from 'pg'
 import { fixturesDirectory, zipDirectory } from '../../apps/support'
-import { installApp, key, registerOpenTarget, registerSecuredServiceTarget, registerSecuredUserTarget, setAtSource, setMode, signIn, studioApi, uninstallAllApps, waitUntilSettled } from './support'
+import { clickInFrame, installApp, key, registerOpenTarget, registerSecuredServiceTarget, registerSecuredUserTarget, setAtSource, setMode, signIn, studioApi, uninstallAllApps, waitUntilSettled } from './support'
 
 // MVP-3 definition of done in the hosted build: runtime install, submodel
 // views, modules, writes through apps, refused permissions, isolation,
@@ -53,10 +53,7 @@ async function openNameplateView (page: Page, targetId: string, shell = motorShe
  * moving: a click into a frame the Overview is still placing can be lost.
  */
 async function clickInNameplate (page: Page, name: string) {
-  const button = appFrame(page, 'Digital Nameplate').getByRole('button', { name })
-  await expect(button).toBeVisible()
-  await waitUntilSettled(page.locator('iframe[title="App: Digital Nameplate"]'))
-  await button.click()
+  await clickInFrame(page.locator('iframe[title="App: Digital Nameplate"]'), appFrame(page, 'Digital Nameplate').getByRole('button', { name }))
 }
 
 async function editInNameplate (page: Page, label: string, value: string) {
@@ -409,8 +406,7 @@ test('changes structure and uploads files through the bridge, only in edit mode 
   const run = async () => {
     // A click into a frame that is still being placed can be lost.
     await expect(frame.getByRole('button', { name: 'Run' })).toBeEnabled()
-    await waitUntilSettled(page.locator('iframe[title="App: Structure writer"]'))
-    await frame.getByRole('button', { name: 'Run' }).click()
+    await clickInFrame(page.locator('iframe[title="App: Structure writer"]'), frame.getByRole('button', { name: 'Run' }))
   }
 
   // Studio's server refuses structural writes in view mode, whatever the app does.

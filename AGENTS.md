@@ -67,6 +67,9 @@
 - Avoid fixed sleeps and whole-test retries as substitutes for observable
   readiness. Verify changes to platform-specific behavior on the affected
   platform.
+- Click into app frames with `clickInFrame` (`test/e2e/web/support.ts`),
+  not `click()` on a frame locator. App frames run out of process: a click
+  right after Playwright scrolls them into view can go to Studio's page.
 
 ## Server code
 

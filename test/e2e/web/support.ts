@@ -29,6 +29,20 @@ export async function waitUntilSettled (locator: Locator): Promise<void> {
 }
 
 /**
+ * Clicks an element in an app frame once the frame, scrolled to show it,
+ * stopped moving. A click scrolls its target into view itself and presses
+ * at once; an app frame runs in a process of its own, and a press right
+ * after the scroll can still be routed by the frame's old place, to
+ * Studio's page instead of the frame.
+ */
+export async function clickInFrame (frame: Locator, target: Locator): Promise<void> {
+  await expect(target).toBeVisible({ timeout: 30_000 })
+  await target.scrollIntoViewIfNeeded()
+  await waitUntilSettled(frame)
+  await target.click()
+}
+
+/**
  * Waits until Studio's page has hydrated (app/plugins/hydrated.client.ts).
  * A server-rendered page shows its controls before Vue listens to them, and
  * Playwright's `load` comes before that: a click in between is lost.
