@@ -4,7 +4,7 @@
 
     <div class="flex-grow-1 text-break">
       <div>{{ title }}</div>
-      <div class="text-caption text-medium-emphasis">{{ subtitle }}</div>
+      <div class="text-body-small text-medium-emphasis">{{ subtitle }}</div>
     </div>
 
     <v-btn

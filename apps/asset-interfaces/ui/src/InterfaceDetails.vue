@@ -17,9 +17,9 @@
     </v-table-details>
 
     <div>
-      <div class="text-subtitle-2 mb-2">{{ t('aid.properties') }}</div>
+      <div class="text-title-small mb-2">{{ t('aid.properties') }}</div>
 
-      <div v-if="properties.length === 0" class="text-body-2 text-medium-emphasis">{{ t('aid.noProperties') }}</div>
+      <div v-if="properties.length === 0" class="text-body-medium text-medium-emphasis">{{ t('aid.noProperties') }}</div>
 
       <v-table-sheet v-else data-test="properties">
         <thead>
@@ -48,7 +48,7 @@
                 />
               </div>
 
-              <div v-if="row.property.title" class="text-caption text-medium-emphasis">{{ row.property.key ?? row.property.idShort }}</div>
+              <div v-if="row.property.title" class="text-body-small text-medium-emphasis">{{ row.property.key ?? row.property.idShort }}</div>
             </td>
 
             <td>{{ row.property.type ?? '' }}</td>
@@ -65,7 +65,7 @@
       </v-table-sheet>
     </div>
 
-    <div v-if="item.actionCount > 0 || item.eventCount > 0" class="text-body-2 text-medium-emphasis">
+    <div v-if="item.actionCount > 0 || item.eventCount > 0" class="text-body-medium text-medium-emphasis">
       {{ [item.actionCount > 0 ? t('aid.actions', { count: item.actionCount }) : '', item.eventCount > 0 ? t('aid.events', { count: item.eventCount }) : ''].filter(Boolean).join(' · ') }}
     </div>
   </div>

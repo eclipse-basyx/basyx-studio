@@ -22,7 +22,7 @@
 
       <finding-list :findings="findings" />
 
-      <div v-if="model.configurations.length === 0" class="text-body-2 text-medium-emphasis" data-test="aimc-empty">
+      <div v-if="model.configurations.length === 0" class="text-body-medium text-medium-emphasis" data-test="aimc-empty">
         {{ t('aimc.empty') }}
       </div>
 
@@ -35,7 +35,7 @@
         >
           <v-expansion-panel-title>
             <div class="d-flex flex-wrap align-center ga-2 flex-grow-1 me-2">
-              <div class="text-body-1 flex-grow-1">{{ t('aimc.mapping', { number: configuration.index + 1 }) }}</div>
+              <div class="text-body-large flex-grow-1">{{ t('aimc.mapping', { number: configuration.index + 1 }) }}</div>
 
               <v-chip :text="t('aimc.flow', { sources: configuration.sources.length, sinks: configuration.sinks.length })" />
               <v-chip v-if="configuration.transformation !== undefined" color="primary" prepend-icon="mdi-language-lua" :text="t('aimc.lua')" />
@@ -82,7 +82,7 @@
             <div v-else class="d-flex flex-column ga-4">
               <v-row>
                 <v-col cols="12" md="6">
-                  <div class="text-subtitle-2 mb-2">{{ t('aimc.sources') }}</div>
+                  <div class="text-title-small mb-2">{{ t('aimc.sources') }}</div>
 
                   <v-table-sheet data-test="sources">
                     <tbody>
@@ -106,7 +106,7 @@
                 </v-col>
 
                 <v-col cols="12" md="6">
-                  <div class="text-subtitle-2 mb-2">{{ t('aimc.sinks') }}</div>
+                  <div class="text-title-small mb-2">{{ t('aimc.sinks') }}</div>
 
                   <v-table-sheet data-test="sinks">
                     <tbody>
@@ -123,7 +123,7 @@
               </v-row>
 
               <div>
-                <div class="text-subtitle-2 mb-2">{{ t('aimc.transformation') }}</div>
+                <div class="text-title-small mb-2">{{ t('aimc.transformation') }}</div>
 
                 <v-sheet border class="pa-3 overflow-x-auto" data-test="transformation" rounded="lg">
                   <pre class="ma-0">{{ configuration.transformation }}</pre>

@@ -1,0 +1,477 @@
+<template>
+  <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
+    <!-- Opened from the AID view without Studio's header: this bar is the
+         dialog's header, with the close button Studio's would have. -->
+    <v-app-bar v-if="dialog">
+      <v-app-bar-title>
+        <span class="text-title-large">{{ t('aid.title') }}</span>
+        <span v-if="model.version" class="text-body-medium text-medium-emphasis ms-2">{{ submodelName }} · AID {{ model.version }}</span>
+      </v-app-bar-title>
+
+      <template #append>
+        <editor-actions
+          :can-edit="canEdit"
+          :dirty="dirty"
+          :findings="findings"
+          :saving="saving"
+          @discard="discard"
+          @save="save"
+          @show="show"
+        />
+
+        <v-btn
+          :aria-label="t('editor.close')"
+          class="ms-2"
+          data-test="close-editor"
+          icon="mdi-close"
+          @click="requestClose"
+        />
+      </template>
+    </v-app-bar>
+
+    <v-navigation-drawer permanent width="300">
+      <div class="d-flex flex-column h-100">
+        <div v-if="canEdit && !loading && !loadError" class="px-3 pt-3">
+          <v-menu>
+            <template #activator="{ props: menuProps }">
+              <v-btn-secondary
+                append-icon="mdi-chevron-down"
+                block
+                data-test="add-interface"
+                prepend-icon="mdi-plus"
+                :text="t('editor.addInterface')"
+                v-bind="menuProps"
+              />
+            </template>
+
+            <v-list>
+              <v-list-item
+                v-for="binding in bindings"
+                :key="binding.id"
+                :data-test="`add-${binding.id}`"
+                :prepend-icon="binding.icon"
+                :title="binding.label"
+                @click="addNewInterface(binding.id)"
+              />
+
+              <v-divider />
+
+              <v-list-item
+                data-test="import-td"
+                prepend-icon="mdi-file-import-outline"
+                :subtitle="t('import.tdSubtitle')"
+                :title="t('import.td')"
+                @click="importKind = 'td'"
+              />
+            </v-list>
+          </v-menu>
+        </div>
+
+        <v-list class="flex-grow-1 overflow-y-auto" color="primary" nav>
+          <v-list-subheader>{{ t('editor.interfaces') }}</v-list-subheader>
+
+          <v-list-item
+            v-for="item in model.interfaces"
+            :key="item.path"
+            :active="item.path === selectedPath"
+            data-test="interface-item"
+            lines="two"
+            :subtitle="`${item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')} · ${t('aid.propertyCount', { count: flatProperties(item.properties).length })}`"
+            :title="item.title || item.idShort"
+            @click="selectInterface(item.path)"
+          >
+            <template #prepend>
+              <v-avatar
+                class="me-3"
+                :color="item.path === selectedPath ? 'primary' : undefined"
+                rounded="lg"
+                size="36"
+                variant="tonal"
+              >
+                <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" size="20" />
+              </v-avatar>
+            </template>
+
+            <template v-if="errorPaths.has(item.path)" #append>
+              <v-icon
+                v-tooltip="t('editor.hasErrors')"
+                :aria-label="t('editor.hasErrors')"
+                color="error"
+                icon="mdi-alert-circle-outline"
+                size="small"
+              />
+            </template>
+          </v-list-item>
+        </v-list>
+      </div>
+    </v-navigation-drawer>
+
+    <!-- The selected property, as Studio's details drawer shows an element. -->
+    <v-navigation-drawer v-if="panel && selected" location="end" permanent width="420">
+      <property-panel
+        :key="panelKey"
+        :can-edit="canEdit"
+        :item="selected"
+        :target="panel"
+        @apply="applyProperty"
+        @close="panel = null"
+      />
+    </v-navigation-drawer>
+
+    <v-main class="bg-background">
+      <div class="d-flex flex-column h-100">
+        <template v-if="!dialog">
+          <v-toolbar class="flex-shrink-0 bg-surface">
+            <v-toolbar-title class="flex-0-0 me-2">
+              <span class="text-title-large">{{ t('editor.pageTitle') }}</span>
+            </v-toolbar-title>
+
+            <slot name="context" />
+
+            <v-spacer />
+
+            <editor-actions
+              :can-edit="canEdit"
+              class="me-2"
+              :dirty="dirty"
+              :findings="findings"
+              :saving="saving"
+              @discard="discard"
+              @save="save"
+              @show="show"
+            />
+          </v-toolbar>
+
+          <v-divider />
+        </template>
+
+        <div class="flex-grow-1 overflow-y-auto">
+          <v-progress-linear v-if="loading" />
+
+          <div class="pa-6 d-flex flex-column ga-4">
+            <v-alert v-if="loadError" :text="loadError" type="error" />
+
+            <v-alert
+              v-if="!canEdit && !loading"
+              data-test="edit-hint"
+              density="compact"
+              :text="t('editor.editHint')"
+              type="info"
+            />
+
+            <v-alert
+              v-if="notice"
+              closable
+              data-test="notice"
+              :text="notice.text"
+              :type="notice.type"
+              @click:close="notice = null"
+            >
+              <template v-if="notice.conflict" #append>
+                <v-btn :text="t('editor.reload')" @click="reload" />
+              </template>
+            </v-alert>
+
+            <interface-pane
+              v-if="selected"
+              :key="selected.path"
+              :can-edit="canEdit"
+              :findings="findings.filter(finding => finding.path === selected!.path || finding.path.startsWith(`${selected!.path}.`))"
+              :item="selected"
+              :selected="panel?.mode === 'edit' ? panel.path : null"
+              @add="parentPath => (panel = { mode: 'add', parentPath })"
+              @change="change"
+              @export="exportThingDescription"
+              @import="kind => (importKind = kind)"
+              @remove="removeInterface"
+              @select="path => (panel = { mode: 'edit', path })"
+            />
+
+            <v-empty-state
+              v-else-if="!loading && !loadError"
+              data-test="no-interface"
+              icon="mdi-connection"
+              size="64"
+              :text="canEdit ? t('editor.noInterfaceEdit') : t('editor.noInterfaceText')"
+              :title="t('editor.noInterface')"
+            >
+              <template v-if="canEdit" #actions>
+                <v-btn-primary prepend-icon="mdi-file-import-outline" :text="t('import.td')" @click="importKind = 'td'" />
+              </template>
+            </v-empty-state>
+          </div>
+        </div>
+      </div>
+    </v-main>
+
+    <import-dialog v-if="importKind" :kind="importKind" @apply="applyImport" @close="importKind = null" />
+
+    <v-dialog v-model="confirmClose" max-width="480">
+      <v-card>
+        <v-card-header>
+          <v-card-title>{{ t('editor.closeTitle') }}</v-card-title>
+        </v-card-header>
+
+        <v-divider />
+
+        <v-card-text class="pa-4">{{ t('editor.closeText') }}</v-card-text>
+
+        <v-divider />
+
+        <v-card-actions>
+          <v-spacer />
+          <v-btn :text="t('editor.keepEditing')" @click="confirmClose = false" />
+          <v-btn-primary data-test="confirm-close" :text="t('editor.discardAndClose')" @click="close" />
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+  </v-layout>
+</template>
+
+<script lang="ts" setup>
+  import type { AidModel } from '../model/aid'
+  import type { BindingId } from '../model/bindings'
+  import type { ImportKind, ImportPayload } from './ImportDialog.vue'
+  import type { PanelTarget } from './PropertyPanel.vue'
+  import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
+  import { StudioError } from '@basyx/studio-sdk'
+  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+  import { useI18n } from '../i18n'
+  import { flatProperties, readAid } from '../model/aid'
+  import { addInterface, addProperty, removeElement } from '../model/aid-edit'
+  import { bindingOf, bindings } from '../model/bindings'
+  import { clone } from '../model/elements'
+  import { importThingDescription, toThingDescription } from '../model/td'
+  import { validateAid } from '../model/validate'
+  import EditorActions from './EditorActions.vue'
+  import ImportDialog from './ImportDialog.vue'
+  import InterfacePane from './InterfacePane.vue'
+  import PropertyPanel from './PropertyPanel.vue'
+
+  // The editor of an Asset Interfaces Description, laid out as Studio's
+  // pages: the interfaces in a drawer, the selected one on the page, its
+  // selected property in a details drawer. Changes go to a draft; Save
+  // writes the whole submodel, based on the revision it was read at, so
+  // someone else's change in between is not overwritten. Studio allows the
+  // write only in its edit mode. In the AID view's full-screen dialog
+  // (`dialog`), the editor's bar is the dialog's header.
+
+  const props = defineProps<{ client: StudioClient, submodelId: string, dialog?: boolean }>()
+  const emit = defineEmits<{ saved: [], close: [] }>()
+  const { t } = useI18n()
+
+  const loading = ref(true)
+  const loadError = ref<string | null>(null)
+  const saving = ref(false)
+  const notice = ref<{ type: 'success' | 'error' | 'warning', text: string, conflict?: boolean } | null>(null)
+  const importKind = ref<ImportKind | null>(null)
+  const confirmClose = ref(false)
+
+  // Plain JSON, not a reactive proxy: the changes copy elements with
+  // structuredClone, which cannot copy proxies. `version` makes the model
+  // read the draft again after each change.
+  const draft = shallowRef<JsonObject | null>(null)
+  const saved = ref('')
+  const revision = ref('')
+  const version = ref(0)
+  const selectedPath = ref<string | null>(null)
+  const panel = ref<PanelTarget | null>(null)
+  /** Bumped when a property is applied, so its panel shows the applied values. */
+  const applied = ref(0)
+
+  const context = ref(props.client.context)
+  props.client.onContext(value => (context.value = value))
+  const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
+
+  const model = computed<AidModel>(() => {
+    void version.value
+    return draft.value ? readAid(draft.value) : { version: undefined, interfaces: [] }
+  })
+  const findings = computed(() => draft.value ? validateAid(model.value) : [])
+  const errorPaths = computed(() => new Set(findings.value.filter(finding => finding.severity === 'error').map(finding => finding.path.split('.', 1)[0]!)))
+  const dirty = computed(() => {
+    void version.value
+    return draft.value !== null && JSON.stringify(draft.value) !== saved.value
+  })
+  const selected = computed(() => model.value.interfaces.find(item => item.path === selectedPath.value))
+  const submodelName = computed(() => String(draft.value?.idShort ?? ''))
+  const panelKey = computed(() => `${JSON.stringify(panel.value)}#${applied.value}`)
+
+  watch(() => model.value.interfaces.map(item => item.path), paths => {
+    if (!selectedPath.value || !paths.includes(selectedPath.value)) {
+      selectedPath.value = paths[0] ?? null
+      panel.value = null
+    }
+  })
+
+  /** Runs a change on the draft and reads the model again. */
+  function change (apply: (submodel: JsonObject) => void) {
+    if (!draft.value || !canEdit.value) {
+      return
+    }
+    apply(draft.value)
+    version.value++
+    // A property that is gone has nothing to show.
+    const shown = panel.value
+    if (shown?.mode === 'edit' && !flatProperties(selected.value?.properties ?? []).some(property => property.path === shown.path)) {
+      panel.value = null
+    }
+  }
+
+  function selectInterface (path: string) {
+    selectedPath.value = path
+    panel.value = null
+  }
+
+  function applyProperty (apply: (submodel: JsonObject) => string) {
+    let path = ''
+    change(submodel => {
+      path = apply(submodel)
+    })
+    if (path) {
+      panel.value = { mode: 'edit', path }
+      applied.value++
+    }
+  }
+
+  /** Shows what a finding is about: its interface, and its property if it has one. */
+  function show (path: string) {
+    const interfacePath = path.split('.', 1)[0]
+    if (!interfacePath || !model.value.interfaces.some(item => item.path === interfacePath)) {
+      return
+    }
+    selectedPath.value = interfacePath
+    const property = flatProperties(selected.value?.properties ?? [])
+      .toSorted((a, b) => b.path.length - a.path.length)
+      .find(entry => path === entry.path || path.startsWith(`${entry.path}.`))
+    panel.value = property ? { mode: 'edit', path: property.path } : null
+  }
+
+  async function load () {
+    loading.value = true
+    loadError.value = null
+    try {
+      const snapshot = await props.client.aas.getSubmodelSnapshot(props.submodelId)
+      draft.value = clone(snapshot.submodel)
+      saved.value = JSON.stringify(snapshot.submodel)
+      revision.value = snapshot.revision
+      version.value++
+    } catch (error) {
+      loadError.value = error instanceof StudioError ? error.message : String(error)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function save () {
+    if (!draft.value) {
+      return
+    }
+    saving.value = true
+    notice.value = null
+    try {
+      const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: clone(draft.value), revision: revision.value })
+      saved.value = JSON.stringify(draft.value)
+      revision.value = snapshot.revision
+      version.value++
+      await props.client.ui.notify(t('editor.saved'), 'success')
+      emit('saved')
+    } catch (error) {
+      if (error instanceof StudioError && error.code === 'revision_conflict') {
+        notice.value = { type: 'warning', text: t('editor.conflict'), conflict: true }
+      } else if (error instanceof StudioError && error.code === 'target_forbidden') {
+        notice.value = { type: 'error', text: t('editor.forbidden') }
+      } else {
+        notice.value = { type: 'error', text: error instanceof Error ? error.message : String(error) }
+      }
+    } finally {
+      saving.value = false
+    }
+  }
+
+  function discard () {
+    draft.value = JSON.parse(saved.value) as JsonObject
+    version.value++
+    panel.value = null
+  }
+
+  async function reload () {
+    notice.value = null
+    panel.value = null
+    await load()
+  }
+
+  function requestClose () {
+    if (dirty.value) {
+      confirmClose.value = true
+    } else {
+      close()
+    }
+  }
+
+  function close () {
+    confirmClose.value = false
+    emit('close')
+  }
+
+  /** Escape closes the dialog, as Studio's dialogs do, unless a menu or dialog of the editor is open. */
+  function onKeydown (event: KeyboardEvent) {
+    if (props.dialog && event.key === 'Escape' && !document.querySelector('.v-overlay--active')) {
+      requestClose()
+    }
+  }
+
+  function addNewInterface (binding: BindingId) {
+    let path = ''
+    change(submodel => {
+      path = addInterface(submodel, binding, t('editor.newInterfaceTitle', { protocol: bindingOf(binding).label }))
+    })
+    if (path) {
+      selectInterface(path)
+    }
+  }
+
+  function removeInterface (path: string) {
+    change(submodel => removeElement(submodel, path))
+  }
+
+  function applyImport (payload: ImportPayload) {
+    importKind.value = null
+    if (payload.kind === 'td') {
+      let created: string[] = []
+      change(submodel => {
+        const result = importThingDescription(submodel, payload.td)
+        created = result.interfaces
+        if (result.notes.length > 0) {
+          notice.value = { type: 'warning', text: result.notes.map(note => t(`import.note.${note.code}`, note.params)).join(' ') }
+        }
+      })
+      if (created[0]) {
+        selectInterface(created[0])
+      }
+      return
+    }
+    const target = selected.value
+    if (!target) {
+      return
+    }
+    change(submodel => {
+      for (const property of payload.properties) {
+        addProperty(submodel, target.path, property.name, property.fields, property.form)
+      }
+    })
+  }
+
+  async function exportThingDescription (path: string) {
+    const item = model.value.interfaces.find(entry => entry.path === path)
+    if (item) {
+      await props.client.ui.saveFile(`${item.idShort}.td.jsonld`, `${JSON.stringify(toThingDescription(item), null, 2)}\n`, 'application/td+json')
+    }
+  }
+
+  onMounted(() => {
+    window.addEventListener('keydown', onKeydown)
+    void load()
+  })
+  onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+</script>

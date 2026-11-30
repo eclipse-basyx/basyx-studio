@@ -8,17 +8,21 @@ import manifest from '../../studio-app.json'
 // A Studio in memory for `pnpm dev`: the power meter of the test
 // environment's demo (test-setup/fixtures/generate-asset-interfaces.mjs) or
 // the IDTA AID 1.2.1 example. `?view=` picks the view and its submodel:
-// `aid` (default), `aimc`, `aimc1`, `idta-aid` or `idta-aimc`.
+// `aid` (default), `aid-editor` (its full-screen editor), `editor` (the
+// page for a shell), `aimc`, `aimc1`, `idta-aid` or `idta-aimc`. `&edit`
+// switches to Studio's edit mode on a writable target.
 
-const views: Record<string, { contribution: 'aid' | 'aimc', environment: { assetAdministrationShells: JsonObject[], submodels: JsonObject[] }, idShort: string }> = {
+const views: Record<string, { contribution: 'aid' | 'aimc' | 'editor', environment: { assetAdministrationShells: JsonObject[], submodels: JsonObject[] }, idShort: string, fullscreen?: boolean }> = {
   'aid': { contribution: 'aid', environment: demo, idShort: 'AssetInterfacesDescription' },
+  'aid-editor': { contribution: 'aid', environment: demo, idShort: 'AssetInterfacesDescription', fullscreen: true },
+  'editor': { contribution: 'editor', environment: demo, idShort: 'AssetInterfacesDescription' },
   'aimc': { contribution: 'aimc', environment: demo, idShort: 'AssetInterfacesMappingConfiguration' },
   'aimc1': { contribution: 'aimc', environment: demo, idShort: 'AssetInterfacesMappingConfigurationV1' },
   'idta-aid': { contribution: 'aid', environment: idta as never, idShort: 'AssetInterfacesDescription' },
   'idta-aimc': { contribution: 'aimc', environment: idta as never, idShort: 'AssetInterfacesMappingConfiguration' },
 }
 
-export function createDevStudio (view: string, context: Partial<AppContext> = {}): TestStudio {
+export function createDevStudio (view: string, edit: boolean, context: Partial<AppContext> = {}): TestStudio {
   const chosen = views[view] ?? views.aid!
   const { assetAdministrationShells: shells, submodels } = chosen.environment
   const submodel = submodels.find(item => item.idShort === chosen.idShort)!
@@ -26,10 +30,13 @@ export function createDevStudio (view: string, context: Partial<AppContext> = {}
   return createTestStudio({
     manifest,
     context: {
-      contribution: { kind: 'submodelView', id: chosen.contribution },
-      target: { id: 'demo', name: 'Demo target', write: false, persistence: 'immediate' },
+      contribution: { kind: chosen.contribution === 'editor' ? 'module' : 'submodelView', id: chosen.contribution },
+      target: { id: 'demo', name: 'Demo target', write: edit, persistence: 'immediate' },
+      mode: edit ? 'edit' : 'view',
+      fullscreen: chosen.fullscreen ?? false,
+      viewState: chosen.fullscreen ? 'editor' : '',
       shell: { id: String(shells[0]!.id) },
-      submodel: { id: String(submodel.id), semanticId },
+      submodel: chosen.contribution === 'editor' ? null : { id: String(submodel.id), semanticId },
       ...context,
     },
     handlers: memoryAas({ shells, submodels }).handlers,

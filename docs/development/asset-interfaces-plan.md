@@ -1,6 +1,6 @@
 # Asset interfaces plan: describe asset interfaces and map them to the AAS
 
-- Status: Phase A implemented 2026-11-30 (see [implementation status](#implementation-status))
+- Status: Phases A and B implemented 2026-11-30 (see [implementation status](#implementation-status))
 - Date: 2026-11-30
 - Depends on: bundled first-party apps
   ([ADR 0023](../adr/0023-bundled-first-party-apps.md)), structural writes for
@@ -393,3 +393,42 @@ the templates pass AAS Core 3.1's verification.
   reference to the submodel instead of a scheme. The unit tests pin them.
 - The template interface's security reference points to the example
   submodel. New interfaces get a reference to their own `nosec_sc`.
+
+**Phase B (2026-11-30).** The editor of AID submodels, as a full-page module
+*Asset interfaces* (context `shell`, in the navigation rail while a shell is
+open) and as the AID view's full-screen dialog (*Edit* in Studio's edit
+mode). App version 1.1.0 asks for `studio.aas.write` and
+`studio.ui.saveFiles`.
+
+- The module lists the shell's AID submodels and creates one (*New
+  description*, ID `urn:uuid:…`). A view cannot open a module, so the view
+  opens its own full-screen dialog, which shows the same editor.
+- Changes go to a draft; *Save* writes the whole submodel with the revision
+  it was read at (`putSubmodel`); a conflict offers *Reload*. In view mode
+  the editor is read-only and says how to switch.
+- `model/aid-edit.ts` changes drafts in place: interfaces, endpoint and
+  binding terms, security schemes and the endpoint's schemes, properties
+  (add, nest, rename, move, duplicate, remove), and forms with binding
+  terms. New elements come from the 1.2.1 template at the template's
+  position; empty values remove their element; unknown elements stay.
+- `model/td.ts` exports an interface as a Thing Description and imports one
+  as one interface per binding its forms use, with security schemes, the
+  binding's endpoint terms and nested properties; names that are no
+  idShorts are kept as `key`. `model/imports.ts` reads Modbus register lists
+  (CSV) and MQTT topic lists.
+- The form for a property is generic per binding: its terms come from the
+  binding descriptor (choices for booleans and vocabularies), so OPC UA,
+  BACnet, IO-Link and CAN work without forms of their own. Tailored OPC UA
+  input stays in phase F.
+- The layout follows Studio's pages: interfaces in a navigation drawer,
+  the selected one on the page background with its protocol, endpoint and
+  tabs *Properties*, *Connection* and *Security*, and the selected property
+  in a details drawer with Studio's form sections and Apply. Row actions
+  sit in a row menu. Opened from the AID view, the editor runs in a
+  full-screen dialog without Studio's header (`openFullscreen('editor',
+  { header: false })`): its bar is the dialog's header, with a close button,
+  Escape and a prompt for unsaved changes. Studio's own full-screen button
+  opens the read-only view with Studio's header.
+- Not yet: HTTP headers, BACnet data types and IO-Link/CAN payload mappings
+  (nested collections of terms) are kept but not edited; combo security
+  schemes are left to the AAS editor.

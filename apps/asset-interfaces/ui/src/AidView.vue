@@ -4,12 +4,23 @@
       <v-card-subtitle data-test="aid-version">{{ version }}</v-card-subtitle>
 
       <template #append>
-        <v-chip
-          v-if="!loading && !error"
-          data-test="interface-count"
-          prepend-icon="mdi-connection"
-          :text="t('aid.interfaceCount', { count: model.interfaces.length })"
-        />
+        <div class="d-flex align-center ga-2">
+          <v-chip
+            v-if="!loading && !error"
+            data-test="interface-count"
+            prepend-icon="mdi-connection"
+            :text="t('aid.interfaceCount', { count: model.interfaces.length })"
+          />
+
+          <!-- The full-screen dialog of this view is the editor (App.vue). -->
+          <v-btn-secondary
+            v-if="canEdit && !loading && !error"
+            data-test="open-editor"
+            prepend-icon="mdi-pencil-outline"
+            :text="t('aid.edit')"
+            @click="client.ui.openFullscreen('editor', { header: false })"
+          />
+        </div>
       </template>
     </v-card-item>
 
@@ -31,8 +42,8 @@
               <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" />
 
               <div class="flex-grow-1">
-                <div class="text-body-1">{{ item.title || item.idShort }}</div>
-                <div class="text-caption text-medium-emphasis text-break">{{ item.base || item.idShort }}</div>
+                <div class="text-body-large">{{ item.title || item.idShort }}</div>
+                <div class="text-body-small text-medium-emphasis text-break">{{ item.base || item.idShort }}</div>
               </div>
 
               <v-chip color="primary" data-test="binding" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
@@ -72,6 +83,10 @@
   const loading = ref(true)
   const error = ref<string | null>(null)
   const submodel = ref<JsonObject | null>(null)
+
+  const context = ref(props.client.context)
+  props.client.onContext(value => (context.value = value))
+  const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AidModel>(() => submodel.value ? readAid(submodel.value) : { version: undefined, interfaces: [] })
   const findings = computed(() => submodel.value ? validateAid(model.value) : [])

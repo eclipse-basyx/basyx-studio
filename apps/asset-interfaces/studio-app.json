@@ -2,43 +2,101 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.asset-interfaces",
-  "version": "1.0.0",
-  "publisher": { "name": "Eclipse BaSyx" },
-  "title": { "en": "Asset Interfaces", "de": "Asset-Schnittstellen", "es": "Interfaces de activos", "fr": "Interfaces d'actifs", "ja": "アセットインターフェース", "nl": "Asset-interfaces", "zh-Hans": "资产接口" },
+  "version": "1.1.0",
+  "publisher": {
+    "name": "Eclipse BaSyx"
+  },
+  "title": {
+    "en": "Asset Interfaces",
+    "de": "Asset-Schnittstellen",
+    "es": "Interfaces de activos",
+    "fr": "Interfaces d'actifs",
+    "ja": "アセットインターフェース",
+    "nl": "Asset-interfaces",
+    "zh-Hans": "资产接口"
+  },
   "description": {
-    "en": "Shows how to reach an asset's data (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN) and how it is mapped to AAS elements (IDTA 02027, Asset Interfaces Mapping Configuration), with findings that keep a mapping from running.",
-    "de": "Zeigt, wie die Daten eines Assets erreichbar sind (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN) und wie sie auf AAS-Elemente abgebildet werden (IDTA 02027, Asset Interfaces Mapping Configuration), mit Hinweisen auf Fehler, die eine Abbildung verhindern.",
-    "es": "Muestra cómo acceder a los datos de un activo (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN) y cómo se asignan a elementos de la AAS (IDTA 02027, Asset Interfaces Mapping Configuration), con avisos de lo que impide ejecutar una asignación.",
-    "fr": "Montre comment accéder aux données d'un actif (IDTA 02017, Asset Interfaces Description : HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN) et comment elles sont associées aux éléments de l'AAS (IDTA 02027, Asset Interfaces Mapping Configuration), avec les problèmes qui empêchent une association de fonctionner.",
-    "ja": "資産のデータへのアクセス方法（IDTA 02017、Asset Interfaces Description：HTTP、MQTT、Modbus、OPC UA、BACnet、IO-Link、SNMP、CAN）と、AAS 要素へのマッピング（IDTA 02027、Asset Interfaces Mapping Configuration）を表示し、マッピングの実行を妨げる問題を指摘します。",
-    "nl": "Toont hoe de gegevens van een asset bereikbaar zijn (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN) en hoe ze aan AAS-elementen zijn gekoppeld (IDTA 02027, Asset Interfaces Mapping Configuration), met meldingen van wat een koppeling verhindert.",
-    "zh-Hans": "显示如何访问资产的数据（IDTA 02017，Asset Interfaces Description：HTTP、MQTT、Modbus、OPC UA、BACnet、IO-Link、SNMP、CAN）以及这些数据如何映射到 AAS 元素（IDTA 02027，Asset Interfaces Mapping Configuration），并指出妨碍映射运行的问题。"
+    "en": "Describes how to reach an asset's data (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN), with an editor, Thing Description import and export and register and topic lists, and shows how the data is mapped to AAS elements (IDTA 02027, Asset Interfaces Mapping Configuration), with findings that keep a mapping from running.",
+    "de": "Beschreibt, wie die Daten eines Assets erreichbar sind (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN), mit Editor, Import und Export von Thing Descriptions sowie Register- und Topic-Listen, und zeigt, wie die Daten auf AAS-Elemente abgebildet werden (IDTA 02027, Asset Interfaces Mapping Configuration), mit Hinweisen auf Fehler, die eine Abbildung verhindern.",
+    "es": "Describe cómo acceder a los datos de un activo (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN), con un editor, importación y exportación de Thing Descriptions y listas de registros y topics, y muestra cómo se asignan a elementos de la AAS (IDTA 02027, Asset Interfaces Mapping Configuration), con avisos de lo que impide ejecutar una asignación.",
+    "fr": "Décrit comment accéder aux données d'un actif (IDTA 02017, Asset Interfaces Description : HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN), avec un éditeur, l'import et l'export de Thing Descriptions et des listes de registres et de topics, et montre comment elles sont associées aux éléments de l'AAS (IDTA 02027, Asset Interfaces Mapping Configuration), avec les problèmes qui empêchent une association de fonctionner.",
+    "ja": "資産のデータへのアクセス方法（IDTA 02017、Asset Interfaces Description：HTTP、MQTT、Modbus、OPC UA、BACnet、IO-Link、SNMP、CAN）を、エディター、Thing Description のインポートとエクスポート、レジスタやトピックの一覧で記述し、AAS 要素へのマッピング（IDTA 02027、Asset Interfaces Mapping Configuration）を表示して、マッピングの実行を妨げる問題を指摘します。",
+    "nl": "Beschrijft hoe de gegevens van een asset bereikbaar zijn (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN), met een editor, import en export van Thing Descriptions en register- en topiclijsten, en toont hoe ze aan AAS-elementen zijn gekoppeld (IDTA 02027, Asset Interfaces Mapping Configuration), met meldingen van wat een koppeling verhindert.",
+    "zh-Hans": "描述如何访问资产的数据（IDTA 02017，Asset Interfaces Description：HTTP、MQTT、Modbus、OPC UA、BACnet、IO-Link、SNMP、CAN），提供编辑器、Thing Description 的导入与导出以及寄存器和主题列表，并显示这些数据如何映射到 AAS 元素（IDTA 02027，Asset Interfaces Mapping Configuration），指出妨碍映射运行的问题。"
   },
   "studioApi": "^0.1.15",
-  "runtimes": ["hosted", "desktop"],
-  "permissions": ["studio.aas.read", "studio.ui.navigation"],
+  "runtimes": [
+    "hosted",
+    "desktop"
+  ],
+  "permissions": [
+    "studio.aas.read",
+    "studio.aas.write",
+    "studio.ui.navigation",
+    "studio.ui.notifications",
+    "studio.ui.saveFiles"
+  ],
   "contributes": {
     "submodelViews": [
       {
         "id": "aid",
-        "title": { "en": "Asset Interfaces Description", "de": "Asset-Schnittstellenbeschreibung", "es": "Descripción de interfaces de activos", "fr": "Description des interfaces d'actifs", "ja": "アセットインターフェース記述", "nl": "Beschrijving van asset-interfaces", "zh-Hans": "资产接口描述" },
+        "title": {
+          "en": "Asset Interfaces Description",
+          "de": "Asset-Schnittstellenbeschreibung",
+          "es": "Descripción de interfaces de activos",
+          "fr": "Description des interfaces d'actifs",
+          "ja": "アセットインターフェース記述",
+          "nl": "Beschrijving van asset-interfaces",
+          "zh-Hans": "资产接口描述"
+        },
         "entry": "ui/index.html",
         "semanticIds": [
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/2/Submodel",
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/1/Submodel",
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/0/Submodel"
         ],
-        "columns": { "md": 12 }
+        "columns": {
+          "md": 12
+        }
       },
       {
         "id": "aimc",
-        "title": { "en": "Asset Interfaces Mapping", "de": "Abbildung der Asset-Schnittstellen", "es": "Asignación de interfaces de activos", "fr": "Association des interfaces d'actifs", "ja": "アセットインターフェースのマッピング", "nl": "Koppeling van asset-interfaces", "zh-Hans": "资产接口映射" },
+        "title": {
+          "en": "Asset Interfaces Mapping",
+          "de": "Abbildung der Asset-Schnittstellen",
+          "es": "Asignación de interfaces de activos",
+          "fr": "Association des interfaces d'actifs",
+          "ja": "アセットインターフェースのマッピング",
+          "nl": "Koppeling van asset-interfaces",
+          "zh-Hans": "资产接口映射"
+        },
         "entry": "ui/index.html",
         "semanticIds": [
           "https://admin-shell.io/idta/AssetInterfacesMappingConfiguration/2/0/Submodel",
           "https://admin-shell.io/idta/AssetInterfacesMappingConfiguration/1/0/Submodel"
         ],
-        "columns": { "md": 12 }
+        "columns": {
+          "md": 12
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "editor",
+        "title": {
+          "en": "Asset Interfaces",
+          "de": "Asset-Schnittstellen",
+          "es": "Interfaces de activos",
+          "fr": "Interfaces d'actifs",
+          "ja": "アセットインターフェース",
+          "nl": "Asset-interfaces",
+          "zh-Hans": "资产接口"
+        },
+        "icon": "mdi-transit-connection-variant",
+        "entry": "ui/index.html",
+        "route": "asset-interfaces",
+        "context": "shell",
+        "layout": "fullPage"
       }
     ]
   }
