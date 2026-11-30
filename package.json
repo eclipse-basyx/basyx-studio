@@ -106,7 +106,8 @@
     "vite-plugin-electron": "^1.2.0",
     "vite-plugin-electron-renderer": "^1.0.0",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.3.12"
+    "vue-tsc": "^3.3.12",
+    "wasmoon": "1.16.0"
   },
   "build": {
     "copyright": "Copyright (C) 2026 the Eclipse BaSyx Authors",

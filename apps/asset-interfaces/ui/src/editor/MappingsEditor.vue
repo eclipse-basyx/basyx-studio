@@ -1,13 +1,20 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <!-- Opened from the AIMC view without Studio's header: this bar is the dialog's header. -->
-    <v-app-bar v-if="dialog">
-      <v-app-bar-title>
-        <div class="d-flex align-center ga-2">
+    <!-- Above the drawers, across the whole width. On the module's page: its
+         title, tabs and switcher. Opened from the AIMC view without Studio's
+         header: the dialog's header, with a close button. -->
+    <v-app-bar>
+      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
+        <div v-if="dialog" class="d-flex align-center ga-2">
           <span class="text-title-large text-truncate">{{ submodelName || t('aimc.title') }}</span>
           <v-chip v-if="model.version" v-tooltip="t('aimc.title')" :text="`AIMC ${model.version}`" />
         </div>
+
+        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
       </v-app-bar-title>
+
+      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
+      <slot v-if="!dialog" name="context" />
 
       <template #append>
         <editor-actions
@@ -31,6 +38,7 @@
         </editor-actions>
 
         <v-btn
+          v-if="dialog"
           :aria-label="t('editor.close')"
           class="ms-2"
           data-test="close-editor"
@@ -93,7 +101,16 @@
 
     <!-- What is selected in the graph, as Studio's details drawer shows an element. -->
     <v-navigation-drawer v-if="selectedConfiguration && selection" location="end" permanent width="400">
+      <transformation-test
+        v-if="selection === 'transformation' && selectedConfiguration.transformation !== undefined"
+        :key="selectedConfiguration.path"
+        :configuration="selectedConfiguration"
+        :resolve="resolve"
+        @close="selection = null"
+      />
+
       <mapping-panel
+        v-else
         :key="`${selectedIndex}:${selection}:${version}`"
         :can-edit="canEditMappings"
         :configuration="selectedConfiguration"
@@ -106,95 +123,58 @@
         @pick="(kind, position) => (picker = { kind, position })"
         @polling="(position, seconds) => change(submodel => setSourcePolling(submodel, selectedIndex, position, seconds))"
         @remove="removeEndpoint"
-        @remove-transformation="change(submodel => setTransformation(submodel, selectedIndex, undefined))"
         @rename="(kind, position, name) => change(submodel => renameId(submodel, selectedIndex, kind === 'source' ? 'Sources' : 'Sinks', position, name))"
         @suggest="addSuggested"
       />
     </v-navigation-drawer>
 
     <v-main class="bg-background">
-      <div class="d-flex flex-column h-100">
-        <template v-if="!dialog">
-          <v-toolbar class="flex-shrink-0 bg-surface">
-            <v-toolbar-title class="flex-0-0 me-2">
-              <span class="text-title-large">{{ t('editor.pageTitle') }}</span>
-            </v-toolbar-title>
+      <div class="h-100 overflow-y-auto">
+        <v-progress-linear v-if="loading" />
 
-            <slot name="context" />
+        <div class="pa-6 d-flex flex-column ga-4">
+          <v-alert v-if="loadError" :text="loadError" type="error" />
 
-            <v-spacer />
+          <v-alert
+            v-if="!canEdit && !loading"
+            data-test="edit-hint"
+            density="compact"
+            :text="t('editor.editHint')"
+            type="info"
+          />
 
-            <editor-actions
-              :can-edit="canEdit"
-              class="me-2"
-              :dirty="dirty"
-              :findings="submodelFindings"
-              :saving="saving"
-              @discard="discard"
-              @save="save"
-              @show="show"
-            >
-              <!-- AIMC 1.0 is read-only until converted; the tooltip says why. -->
-              <v-btn-secondary
-                v-if="version1 && canEdit"
-                v-tooltip="t('mapping.version1Text')"
-                data-test="convert"
-                prepend-icon="mdi-update"
-                :text="t('mapping.convert')"
-                @click="convert"
-              />
-            </editor-actions>
-          </v-toolbar>
+          <mapping-pane
+            v-if="selectedConfiguration"
+            :key="selectedConfiguration.path"
+            :can-edit="canEditMappings"
+            :configuration="selectedConfiguration"
+            :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
+            :resolve="resolve"
+            :selection="selection"
+            @add-pair="picker = { kind: 'source', position: null, pair: true }"
+            @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
+            @create-targets="createTargets = true"
+            @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
+            @duplicate="duplicateMapping"
+            @pick-many="kind => (picker = { kind, position: null })"
+            @remove="removeMapping"
+            @select="id => (selection = id)"
+            @show="show"
+            @transformation="script => change(submodel => setTransformation(submodel, selectedIndex, script))"
+          />
 
-          <v-divider />
-        </template>
-
-        <div class="flex-grow-1 overflow-y-auto">
-          <v-progress-linear v-if="loading" />
-
-          <div class="pa-6 d-flex flex-column ga-4">
-            <v-alert v-if="loadError" :text="loadError" type="error" />
-
-            <v-alert
-              v-if="!canEdit && !loading"
-              data-test="edit-hint"
-              density="compact"
-              :text="t('editor.editHint')"
-              type="info"
-            />
-
-            <mapping-pane
-              v-if="selectedConfiguration"
-              :key="selectedConfiguration.path"
-              :can-edit="canEditMappings"
-              :configuration="selectedConfiguration"
-              :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
-              :resolve="resolve"
-              :selection="selection"
-              @add-pair="picker = { kind: 'source', position: null, pair: true }"
-              @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
-              @create-targets="createTargets = true"
-              @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
-              @duplicate="duplicateMapping"
-              @pick-many="kind => (picker = { kind, position: null })"
-              @remove="removeMapping"
-              @select="id => (selection = id)"
-              @show="show"
-            />
-
-            <v-empty-state
-              v-else-if="!loading && !loadError"
-              data-test="no-mapping"
-              icon="mdi-transit-connection-variant"
-              size="64"
-              :text="canEditMappings ? t('mapping.noneEdit') : t('mapping.noneText')"
-              :title="t('mapping.none')"
-            >
-              <template v-if="canEditMappings" #actions>
-                <v-btn-primary prepend-icon="mdi-plus" :text="t('mapping.add')" @click="addMapping" />
-              </template>
-            </v-empty-state>
-          </div>
+          <v-empty-state
+            v-else-if="!loading && !loadError"
+            data-test="no-mapping"
+            icon="mdi-transit-connection-variant"
+            size="64"
+            :text="canEditMappings ? t('mapping.noneEdit') : t('mapping.noneText')"
+            :title="t('mapping.none')"
+          >
+            <template v-if="canEditMappings" #actions>
+              <v-btn-primary prepend-icon="mdi-plus" :text="t('mapping.add')" @click="addMapping" />
+            </template>
+          </v-empty-state>
         </div>
       </div>
     </v-main>
@@ -273,6 +253,7 @@
   import MappingPane from './MappingPane.vue'
   import MappingPanel from './MappingPanel.vue'
   import { describeEndpoint } from './presentation'
+  import TransformationTest from './TransformationTest.vue'
 
   // The editor of an Asset Interfaces Mapping Configuration, laid out as the
   // interfaces editor: the mappings in a drawer, the selected one on the

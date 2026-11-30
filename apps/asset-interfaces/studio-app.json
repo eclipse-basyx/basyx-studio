@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.asset-interfaces",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "publisher": {
     "name": "Eclipse BaSyx"
   },
@@ -37,6 +37,7 @@
     "studio.ui.saveFiles"
   ],
   "sandbox": {
+    "webAssembly": true,
     "workers": true
   },
   "contributes": {

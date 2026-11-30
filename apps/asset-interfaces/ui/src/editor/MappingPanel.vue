@@ -124,20 +124,6 @@
         />
       </form-section>
 
-      <!-- The transformation -->
-      <form-section v-else-if="selection === 'transformation'" :hint="t('mapping.transformationHint')" last :title="t('aimc.transformation')">
-        <lua-code :label="t('aimc.transformation')" :max-lines="30" :model-value="configuration.transformation ?? ''" />
-
-        <v-btn
-          v-if="canEdit"
-          base-color="error"
-          class="align-self-start"
-          data-test="remove-transformation"
-          prepend-icon="mdi-delete-outline"
-          :text="t('mapping.removeTransformation')"
-          @click="emit('remove-transformation')"
-        />
-      </form-section>
     </div>
   </div>
 </template>
@@ -149,7 +135,6 @@
   import type { TargetCandidate } from '../model/targets'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from '../i18n'
-  import LuaCode from '../LuaCode.vue'
   import { bindingOf } from '../model/bindings'
   import { locate } from '../model/references'
   import FormSection from './FormSection.vue'
@@ -158,8 +143,7 @@
 
   // What is selected in a mapping's graph, in the editor's details drawer:
   // a source (its element, ID, polling interval, its target and suggested
-  // targets), a target (its element, ID and source), a pair, or the Lua
-  // transformation. Pairing here is the keyboard's way to draw a line.
+  // targets), a target (its element, ID and source) or a pair. Pairing here is the keyboard's way to draw a line.
 
   const props = defineProps<{
     configuration: MappingConfiguration
@@ -169,15 +153,14 @@
     canEdit: boolean
   }>()
   const emit = defineEmits<{
-    'close': []
-    'pick': [kind: 'source' | 'sink', position: number]
-    'rename': [kind: 'source' | 'sink', position: number, name: string]
-    'polling': [position: number, seconds: number | undefined]
-    'connect': [sourcePosition: number, sinkPosition: number]
-    'disconnect': [sinkPosition: number]
-    'remove': [kind: 'source' | 'sink', position: number]
-    'suggest': [sourcePosition: number, target: TargetCandidate]
-    'remove-transformation': []
+    close: []
+    pick: [kind: 'source' | 'sink', position: number]
+    rename: [kind: 'source' | 'sink', position: number, name: string]
+    polling: [position: number, seconds: number | undefined]
+    connect: [sourcePosition: number, sinkPosition: number]
+    disconnect: [sinkPosition: number]
+    remove: [kind: 'source' | 'sink', position: number]
+    suggest: [sourcePosition: number, target: TargetCandidate]
   }>()
   const { t } = useI18n()
 
@@ -218,7 +201,7 @@
     if (kind.value === 'sink') {
       return t('mapping.targetTitle', { id: id.value })
     }
-    return pairPositions.value ? t('mapping.pair') : t('aimc.transformation')
+    return t('mapping.pair')
   })
 
   /** Type, unit and binding of an AID source; type and value of an AAS element. */

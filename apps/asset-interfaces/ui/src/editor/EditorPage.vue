@@ -7,50 +7,74 @@
     :submodel-id="selectedId"
     @dirty="value => (dirty = value)"
   >
+    <!-- The tabs sit on the bar's lower edge; the switcher picks the shell's
+         description or configuration and creates a new one, as a project
+         switcher does. -->
     <template #context>
-      <v-tabs class="flex-0-0 me-4" data-test="page-tabs" :model-value="kind" @update:model-value="value => switchTo(value as Kind, null)">
-        <v-tab data-test="page-interfaces" :text="t('page.interfaces')" value="interfaces" />
-        <v-tab data-test="page-mappings" :text="t('page.mappings')" value="mappings" />
+      <v-tabs class="flex-0-0 align-self-end" data-test="page-tabs" :model-value="kind" @update:model-value="value => switchTo(value as Kind, null)">
+        <v-tab data-test="page-interfaces" :prepend-icon="icons.interfaces" :text="t('page.interfaces')" value="interfaces" />
+        <v-tab data-test="page-mappings" :prepend-icon="icons.mappings" :text="t('page.mappings')" value="mappings" />
       </v-tabs>
 
-      <v-select
-        v-if="submodels.length > 1"
-        data-test="submodel-select"
-        hide-details
-        :items="submodels.map(item => ({ title: item.idShort ?? item.id, value: item.id }))"
-        :label="kind === 'interfaces' ? t('editor.description') : t('mapping.configuration')"
-        max-width="280"
-        :model-value="selectedId"
-        @update:model-value="value => switchTo(kind, value)"
-      />
+      <v-divider class="mx-3" inset vertical />
 
-      <v-btn
-        v-if="canEdit"
-        class="ms-2"
-        data-test="new-submodel"
-        :loading="creating"
-        prepend-icon="mdi-plus"
-        :text="kind === 'interfaces' ? t('editor.newDescription') : t('mapping.newConfiguration')"
-        @click="create"
-      />
+      <v-menu>
+        <template #activator="{ props: menuProps }">
+          <v-btn
+            v-tooltip="selected?.id"
+            append-icon="mdi-menu-down"
+            data-test="submodel-select"
+            :loading="creating"
+            max-width="360"
+            :prepend-icon="icons[kind]"
+            v-bind="menuProps"
+          >
+            <span class="text-truncate">{{ selected?.idShort ?? selected?.id }}</span>
+          </v-btn>
+        </template>
+
+        <v-list>
+          <v-list-subheader :title="kind === 'interfaces' ? t('page.descriptions') : t('page.configurations')" />
+
+          <v-list-item
+            v-for="item in submodels"
+            :key="item.id"
+            :active="item.id === selectedId"
+            data-test="submodel-item"
+            :prepend-icon="icons[kind]"
+            :subtitle="item.id"
+            :title="item.idShort ?? item.id"
+            @click="switchTo(kind, item.id)"
+          />
+
+          <template v-if="canEdit">
+            <v-divider />
+
+            <v-list-item
+              data-test="new-submodel"
+              prepend-icon="mdi-plus"
+              :title="kind === 'interfaces' ? t('editor.newDescription') : t('mapping.newConfiguration')"
+              @click="create"
+            />
+          </template>
+        </v-list>
+      </v-menu>
     </template>
   </component>
 
   <v-layout v-else class="h-screen" data-test="editor-page">
+    <v-app-bar>
+      <v-app-bar-title class="flex-0-0 me-4">
+        <span class="text-title-large">{{ t('editor.pageTitle') }}</span>
+      </v-app-bar-title>
+
+      <v-tabs class="flex-0-0 align-self-end" data-test="page-tabs" :model-value="kind" @update:model-value="value => switchTo(value as Kind, null)">
+        <v-tab data-test="page-interfaces" :prepend-icon="icons.interfaces" :text="t('page.interfaces')" value="interfaces" />
+        <v-tab data-test="page-mappings" :prepend-icon="icons.mappings" :text="t('page.mappings')" value="mappings" />
+      </v-tabs>
+    </v-app-bar>
+
     <v-main class="bg-background">
-      <v-toolbar class="bg-surface">
-        <v-toolbar-title class="flex-0-0 me-2">
-          <span class="text-title-large">{{ t('editor.pageTitle') }}</span>
-        </v-toolbar-title>
-
-        <v-tabs class="flex-0-0" data-test="page-tabs" :model-value="kind" @update:model-value="value => switchTo(value as Kind, null)">
-          <v-tab data-test="page-interfaces" :text="t('page.interfaces')" value="interfaces" />
-          <v-tab data-test="page-mappings" :text="t('page.mappings')" value="mappings" />
-        </v-tabs>
-      </v-toolbar>
-
-      <v-divider />
-
       <v-progress-linear v-if="loading" />
 
       <v-alert v-else-if="error" class="ma-6" :text="error" type="error" />
@@ -133,8 +157,12 @@
   props.client.onContext(value => (context.value = value))
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit')
 
+  const icons: Record<Kind, string> = { interfaces: 'mdi-connection', mappings: 'mdi-transit-connection-variant' }
+
   const submodels = computed(() => all.value.filter(item => item.status === 'available' && item.semanticId
     && (kind.value === 'interfaces' ? aidVersionOf(item.semanticId) : aimcVersionOf(item.semanticId))))
+
+  const selected = computed(() => submodels.value.find(item => item.id === selectedId.value))
 
   async function load () {
     const shell = props.client.context.shell

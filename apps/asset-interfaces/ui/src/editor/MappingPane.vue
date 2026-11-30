@@ -23,6 +23,25 @@
 
         <v-list>
           <v-list-item data-test="duplicate-mapping" prepend-icon="mdi-content-copy" :title="t('mapping.duplicate')" @click="emit('duplicate')" />
+
+          <v-list-item
+            v-if="!lua"
+            data-test="add-transformation"
+            prepend-icon="mdi-language-lua"
+            :subtitle="t('mapping.addTransformationHint')"
+            :title="t('mapping.addTransformation')"
+            @click="addTransformation"
+          />
+
+          <v-list-item
+            v-else
+            data-test="remove-transformation"
+            prepend-icon="mdi-equal"
+            :subtitle="t('mapping.removeTransformationHint')"
+            :title="t('mapping.removeTransformation')"
+            @click="emit('transformation', undefined)"
+          />
+
           <v-divider />
 
           <v-list-item
@@ -41,6 +60,14 @@
         <v-btn-toggle v-model="layout" mandatory>
           <v-btn data-test="layout-graph" prepend-icon="mdi-graph-outline" :text="t('mapping.graph')" value="graph" />
           <v-btn data-test="layout-table" prepend-icon="mdi-table" :text="t('mapping.table')" value="table" />
+
+          <v-btn
+            v-if="lua"
+            data-test="layout-transformation"
+            prepend-icon="mdi-language-lua"
+            :text="t('aimc.transformation')"
+            value="transformation"
+          />
         </v-btn-toggle>
 
         <polling-selector
@@ -76,6 +103,16 @@
           <v-btn-primary data-test="add-sources" prepend-icon="mdi-import" :text="t('mapping.addSources')" @click="emit('pick-many', 'source')" />
         </template>
       </v-empty-state>
+
+      <transformation-view
+        v-else-if="layout === 'transformation' && lua"
+        :can-edit="canEdit"
+        :configuration="configuration"
+        :resolve="resolve"
+        :test-open="selection === 'transformation'"
+        @test="emit('select', 'transformation')"
+        @update="script => emit('transformation', script)"
+      />
 
       <mapping-graph
         v-else-if="layout === 'graph'"
@@ -188,15 +225,17 @@
   import type { Finding } from '../model/validate'
   import type { EndpointText } from './presentation'
   import type { PropType } from 'vue'
-  import { computed, defineComponent, h, ref } from 'vue'
+  import { computed, defineComponent, h, ref, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { bindingOf } from '../model/bindings'
+  import { compileBlocks, passThrough } from '../model/lua-blocks'
   import MappingGraph from './MappingGraph.vue'
   import PollingSelector from './PollingSelector.vue'
   import { describeEndpoint } from './presentation'
+  import TransformationView from './TransformationView.vue'
 
   // One mapping: a header with what it reads and writes and its findings,
   // its default polling interval, and its sources and targets as a graph or
@@ -218,6 +257,7 @@
     'add-pair': []
     'create-targets': []
     'default-polling': [seconds: number | undefined]
+    'transformation': [script: string | undefined]
     'duplicate': []
     'remove': []
   }>()
@@ -240,8 +280,30 @@
     ]),
   })
 
-  const layout = ref<'graph' | 'table'>('graph')
   const lua = computed(() => props.configuration.transformation !== undefined)
+  const layout = ref<'graph' | 'table' | 'transformation'>('graph')
+
+  // The transformation's view goes with its test in the details drawer:
+  // choosing the Lua node in the graph opens both, leaving the view closes it.
+  watch(() => props.selection, selection => {
+    if (selection === 'transformation') {
+      layout.value = 'transformation'
+    }
+  })
+  watch(layout, (value, previous) => {
+    if (value === 'transformation' && props.selection === null) {
+      emit('select', 'transformation')
+    } else if (previous === 'transformation' && props.selection === 'transformation') {
+      emit('select', null)
+    }
+  })
+  watch(lua, value => (layout.value = value ? 'transformation' : 'graph'))
+
+  /** A transformation that starts as each pair: blocks that pass each source to its target. */
+  function addTransformation () {
+    const pairs = props.configuration.sources.map(source => ({ sourceId: source.sourceId, sinkId: source.sourceId }))
+    emit('transformation', compileBlocks(passThrough(pairs, props.configuration.sinks.map(sink => sink.sinkId).filter(Boolean))))
+  }
   /** The graph is drawn again when sources or targets change, so it fits them. */
   const graphKey = computed(() => `${props.configuration.sources.length}:${props.configuration.sinks.length}`)
 

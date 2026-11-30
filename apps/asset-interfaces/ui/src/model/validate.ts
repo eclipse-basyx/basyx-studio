@@ -6,6 +6,8 @@ import type { Resolved } from './resolve'
 import { flatProperties } from './aid'
 import { bindingOf } from './bindings'
 import { joinPath } from './elements'
+import { readBlocks, sourcesOf } from './lua-blocks'
+import { checkLua } from './lua-check'
 import { locate } from './references'
 import { canHoldValue } from './resolve'
 
@@ -158,8 +160,37 @@ function validateConfiguration (configuration: MappingConfiguration, context: Ma
     for (const id of sinkIds.filter(value => value && !sourceSet.has(value))) {
       findings.push({ severity: 'error', code: 'sinkUnpaired', path, params: { id } })
     }
-  } else if (!definesEntryPoint(configuration.transformation)) {
-    findings.push({ severity: 'error', code: 'entryPointMissing', path: `${path}.Transformation` })
+  } else {
+    findings.push(...transformationFindings(configuration.transformation, `${path}.Transformation`, sourceIds, sinkIds))
+  }
+  return findings
+}
+
+/** Findings about a transformation: its entry point, what keeps it from running everywhere, and what its blocks refer to. */
+function transformationFindings (script: string, path: string, sourceIds: string[], sinkIds: string[]): Finding[] {
+  const findings: Finding[] = []
+  if (!definesEntryPoint(script)) {
+    findings.push({ severity: 'error', code: 'entryPointMissing', path })
+  }
+  for (const issue of checkLua(script)) {
+    findings.push({ severity: issue.severity, code: issue.severity === 'error' ? 'luaForbidden' : 'luaPortability', path, params: { found: issue.found, line: issue.line } })
+  }
+  const blocks = readBlocks(script)
+  if (blocks && !blocks.edited) {
+    const known = new Set(sourceIds)
+    for (const id of new Set(blocks.graph.outputs.flatMap(output => sourcesOf(output)).filter(id => !known.has(id)))) {
+      findings.push({ severity: 'error', code: 'blocksUnknownSource', path, params: { id } })
+    }
+    const written = new Set(blocks.graph.outputs.map(output => output.sinkId))
+    for (const id of sinkIds.filter(value => value && !written.has(value))) {
+      findings.push({ severity: 'warning', code: 'sinkNotWritten', path, params: { id } })
+    }
+    const targets = new Set(sinkIds)
+    for (const id of written) {
+      if (!targets.has(id)) {
+        findings.push({ severity: 'warning', code: 'blocksUnknownSink', path, params: { id } })
+      }
+    }
   }
   return findings
 }

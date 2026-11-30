@@ -1,14 +1,20 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
-    <!-- Opened from the AID view without Studio's header: this bar is the
-         dialog's header, with the close button Studio's would have. -->
-    <v-app-bar v-if="dialog">
-      <v-app-bar-title>
-        <div class="d-flex align-center ga-2">
+    <!-- Above the drawers, across the whole width. On the module's page: its
+         title, tabs and switcher. Opened from the AID view without Studio's
+         header: the dialog's header, with the close button Studio's would have. -->
+    <v-app-bar>
+      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
+        <div v-if="dialog" class="d-flex align-center ga-2">
           <span class="text-title-large text-truncate">{{ submodelName || t('aid.title') }}</span>
           <v-chip v-if="model.version" v-tooltip="t('aid.title')" :text="`AID ${model.version}`" />
         </div>
+
+        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
       </v-app-bar-title>
+
+      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
+      <slot v-if="!dialog" name="context" />
 
       <template #append>
         <editor-actions
@@ -22,6 +28,7 @@
         />
 
         <v-btn
+          v-if="dialog"
           :aria-label="t('editor.close')"
           class="ms-2"
           data-test="close-editor"
@@ -121,75 +128,48 @@
     </v-navigation-drawer>
 
     <v-main class="bg-background">
-      <div class="d-flex flex-column h-100">
-        <template v-if="!dialog">
-          <v-toolbar class="flex-shrink-0 bg-surface">
-            <v-toolbar-title class="flex-0-0 me-2">
-              <span class="text-title-large">{{ t('editor.pageTitle') }}</span>
-            </v-toolbar-title>
+      <div class="h-100 overflow-y-auto">
+        <v-progress-linear v-if="loading" />
 
-            <slot name="context" />
+        <div class="pa-6 d-flex flex-column ga-4">
+          <v-alert v-if="loadError" :text="loadError" type="error" />
 
-            <v-spacer />
+          <v-alert
+            v-if="!canEdit && !loading"
+            data-test="edit-hint"
+            density="compact"
+            :text="t('editor.editHint')"
+            type="info"
+          />
 
-            <editor-actions
-              :can-edit="canEdit"
-              class="me-2"
-              :dirty="dirty"
-              :findings="submodelFindings"
-              :saving="saving"
-              @discard="discard"
-              @save="save"
-              @show="show"
-            />
-          </v-toolbar>
+          <interface-pane
+            v-if="selected"
+            :key="selected.path"
+            :can-edit="canEdit"
+            :findings="findings.filter(finding => finding.path === selected!.path || finding.path.startsWith(`${selected!.path}.`))"
+            :item="selected"
+            :selected="panel?.mode === 'edit' ? panel.path : null"
+            @add="parentPath => (panel = { mode: 'add', parentPath })"
+            @change="change"
+            @export="exportThingDescription"
+            @import="kind => (importKind = kind)"
+            @remove="removeInterface"
+            @select="path => (panel = { mode: 'edit', path })"
+            @show="show"
+          />
 
-          <v-divider />
-        </template>
-
-        <div class="flex-grow-1 overflow-y-auto">
-          <v-progress-linear v-if="loading" />
-
-          <div class="pa-6 d-flex flex-column ga-4">
-            <v-alert v-if="loadError" :text="loadError" type="error" />
-
-            <v-alert
-              v-if="!canEdit && !loading"
-              data-test="edit-hint"
-              density="compact"
-              :text="t('editor.editHint')"
-              type="info"
-            />
-
-            <interface-pane
-              v-if="selected"
-              :key="selected.path"
-              :can-edit="canEdit"
-              :findings="findings.filter(finding => finding.path === selected!.path || finding.path.startsWith(`${selected!.path}.`))"
-              :item="selected"
-              :selected="panel?.mode === 'edit' ? panel.path : null"
-              @add="parentPath => (panel = { mode: 'add', parentPath })"
-              @change="change"
-              @export="exportThingDescription"
-              @import="kind => (importKind = kind)"
-              @remove="removeInterface"
-              @select="path => (panel = { mode: 'edit', path })"
-              @show="show"
-            />
-
-            <v-empty-state
-              v-else-if="!loading && !loadError"
-              data-test="no-interface"
-              icon="mdi-connection"
-              size="64"
-              :text="canEdit ? t('editor.noInterfaceEdit') : t('editor.noInterfaceText')"
-              :title="t('editor.noInterface')"
-            >
-              <template v-if="canEdit" #actions>
-                <v-btn-primary prepend-icon="mdi-file-import-outline" :text="t('import.td')" @click="importKind = 'td'" />
-              </template>
-            </v-empty-state>
-          </div>
+          <v-empty-state
+            v-else-if="!loading && !loadError"
+            data-test="no-interface"
+            icon="mdi-connection"
+            size="64"
+            :text="canEdit ? t('editor.noInterfaceEdit') : t('editor.noInterfaceText')"
+            :title="t('editor.noInterface')"
+          >
+            <template v-if="canEdit" #actions>
+              <v-btn-primary prepend-icon="mdi-file-import-outline" :text="t('import.td')" @click="importKind = 'td'" />
+            </template>
+          </v-empty-state>
         </div>
       </div>
     </v-main>

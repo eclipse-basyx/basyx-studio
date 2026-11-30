@@ -82,7 +82,12 @@
     "entryPointMissing": "The transformation does not define the function aimc_main.",
     "sourceNotFound": "The source {id} refers to an element that is missing or not readable.",
     "sinkNotFound": "The target {id} refers to an element that is missing or not readable.",
-    "sinkCannotHoldValue": "The target {id} is an element that cannot hold a value."
+    "sinkCannotHoldValue": "The target {id} is an element that cannot hold a value.",
+    "luaForbidden": "Line {line}: the transformation uses {found}, which a stateless transformation may not use.",
+    "luaPortability": "Line {line}: {found} needs Lua 5.2 or later; Data Mapping Processors on Lua 5.1 cannot run it.",
+    "blocksUnknownSource": "The blocks read the source {id}, which the mapping does not have.",
+    "sinkNotWritten": "The transformation does not write the target {id}.",
+    "blocksUnknownSink": "The blocks write {id}, which is no target of the mapping."
   },
   "editor": {
     "pageTitle": "Asset interfaces",
@@ -288,7 +293,9 @@
     "mappingsNone": "This shell has no Asset Interfaces Mapping Configuration.",
     "mappingsNoneEdit": "Map the asset's data to elements of its shell: create a mapping configuration, then add sources and targets.",
     "switchText": "Your changes in this editor are not saved. Switching discards them.",
-    "discardAndSwitch": "Discard and switch"
+    "discardAndSwitch": "Discard and switch",
+    "descriptions": "Descriptions of this shell",
+    "configurations": "Mapping configurations of this shell"
   },
   "picker": {
     "sourceTitle": "Add sources",
@@ -364,7 +371,10 @@
     "pairTargetStep": "New pair: choose the target",
     "sourcesOfLua": "Sources the script reads",
     "targetsOfLua": "Targets the script writes",
-    "hasWarnings": "This mapping has warnings"
+    "hasWarnings": "This mapping has warnings",
+    "addTransformation": "Add transformation",
+    "addTransformationHint": "Compute the targets with blocks or Lua",
+    "removeTransformationHint": "Pair sources and targets by ID again"
   },
   "targets": {
     "title": "Create targets",
@@ -399,5 +409,128 @@
       "min": "Minutes",
       "h": "Hours"
     }
+  },
+  "lua": {
+    "forbidden": "{found} is not available: transformations run without files, the operating system or loading code.",
+    "floorDivision": "Floor division (//) needs Lua 5.3; use math.floor(a / b).",
+    "bitwise": "Bitwise operators ({found}) need Lua 5.3.",
+    "goto": "goto and labels need Lua 5.2.",
+    "newerLibrary": "{found} needs Lua 5.3 or later.",
+    "attribute": "Variable attributes ({found}) need Lua 5.4."
+  },
+  "blocks": {
+    "blocks": "Blocks",
+    "lua": "Lua",
+    "state": {
+      "blocks": "Written by blocks",
+      "blocksHint": "The blocks write the Lua code; change them here, or the code in Lua.",
+      "edited": "Changed in Lua",
+      "editedHint": "The Lua code was changed by hand after the blocks wrote it.",
+      "lua": "Lua code",
+      "luaHint": "The transformation was written in Lua, not with blocks."
+    },
+    "editedTitle": "The Lua code was changed by hand",
+    "editedText": "The blocks no longer match the code. Back to blocks writes the code again from them and drops the change.",
+    "keepLua": "Keep Lua",
+    "backToBlocks": "Back to blocks",
+    "noneTitle": "Written in Lua",
+    "noneText": "This transformation is Lua code without blocks.",
+    "noneEdit": "This transformation is Lua code without blocks. Starting over with blocks replaces the code.",
+    "startOver": "Start over with blocks",
+    "unwritten": "Targets without blocks:",
+    "noTargets": "No targets yet",
+    "noTargetsText": "Add targets to the mapping; each gets its blocks here.",
+    "portable": "The code runs in every Data Mapping Processor (Lua 5.1 to 5.4).",
+    "noTarget": "No target with this ID",
+    "removeOutput": "Remove blocks",
+    "start": "Start with",
+    "startKind": {
+      "source": "Source",
+      "aggregate": "Combined sources",
+      "constant": "Fixed value"
+    },
+    "source": "Source",
+    "sources": "Sources",
+    "function": "Function",
+    "aggregate": {
+      "sum": "Sum",
+      "mean": "Average",
+      "min": "Minimum",
+      "max": "Maximum",
+      "all": "All true",
+      "any": "Any true",
+      "countTrue": "Number true"
+    },
+    "value": "Value",
+    "constantHint": "A number, true or false, or text",
+    "step": {
+      "linear": "Scale",
+      "arithmetic": "Calculate",
+      "unit": "Convert unit",
+      "round": "Round",
+      "clamp": "Limit",
+      "abs": "Absolute value",
+      "compare": "Compare",
+      "not": "Invert",
+      "map": "Map values",
+      "convert": "Change type"
+    },
+    "about": {
+      "linear": "Multiply by a factor and add an offset",
+      "arithmetic": "Add, subtract, multiply or divide by a number or source",
+      "unit": "From one unit to another of the same quantity",
+      "round": "To a number of decimal places",
+      "clamp": "Keep between a minimum and a maximum",
+      "abs": "Drop the sign",
+      "compare": "True or false, compared with a number or source",
+      "not": "True becomes false and false true",
+      "map": "Replace values, such as status codes with names",
+      "convert": "To a number, text or true/false"
+    },
+    "factor": "Factor",
+    "offset": "Offset",
+    "operator": "Operator",
+    "with": "With",
+    "number": "Number",
+    "from": "From",
+    "to": "To",
+    "digits": "Decimal places",
+    "min": "Minimum",
+    "max": "Maximum",
+    "when": "When",
+    "then": "Then",
+    "otherwise": "Otherwise",
+    "otherwiseHint": "Empty keeps the value",
+    "addEntry": "Add value",
+    "removeEntry": "Remove value",
+    "type": {
+      "number": "Number",
+      "string": "Text",
+      "boolean": "True/false"
+    },
+    "addStep": "Add step",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeStep": "Remove step"
+  },
+  "test": {
+    "open": "Test",
+    "title": "Test",
+    "run": "Run again",
+    "inputs": "Sources",
+    "inputsHint": "A number, true or false, or text; empty for a source without a value.",
+    "useCurrent": "Current values",
+    "noSources": "The mapping has no sources yet.",
+    "outputs": "Targets",
+    "took": "{milliseconds} ms",
+    "running": "Running…",
+    "notWritten": "not written",
+    "notWrittenHint": "The transformation did not write this target.",
+    "noTarget": "The mapping has no target with this ID.",
+    "timeout": "Stopped after {seconds} s: the transformation took too long.",
+    "line": "Line {line}",
+    "globals": "Keeps values in global variables ({names}). A Data Mapping Processor may run each call in a fresh state, so use local variables.",
+    "about": "Runs in Lua 5.4 in the browser, without files, the operating system or loading code.",
+    "enterValues": "Enter a value for a source to see what the transformation writes."
   }
 }

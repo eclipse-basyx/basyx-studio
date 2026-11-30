@@ -82,7 +82,12 @@
     "entryPointMissing": "La transformation ne définit pas la fonction aimc_main.",
     "sourceNotFound": "La source {id} désigne un élément manquant ou illisible.",
     "sinkNotFound": "La cible {id} désigne un élément manquant ou illisible.",
-    "sinkCannotHoldValue": "La cible {id} est un élément qui ne peut pas contenir de valeur."
+    "sinkCannotHoldValue": "La cible {id} est un élément qui ne peut pas contenir de valeur.",
+    "luaForbidden": "Ligne {line} : la transformation utilise {found}, interdit dans une transformation sans état.",
+    "luaPortability": "Ligne {line} : {found} nécessite Lua 5.2 ou plus ; les Data Mapping Processors en Lua 5.1 ne peuvent pas l’exécuter.",
+    "blocksUnknownSource": "Les blocs lisent la source {id}, que le mapping n’a pas.",
+    "sinkNotWritten": "La transformation n’écrit pas la cible {id}.",
+    "blocksUnknownSink": "Les blocs écrivent {id}, qui n’est pas une cible du mapping."
   },
   "editor": {
     "pageTitle": "Interfaces d'actifs",
@@ -288,7 +293,9 @@
     "mappingsNone": "Cette coque n'a pas d'Asset Interfaces Mapping Configuration.",
     "mappingsNoneEdit": "Associez les données de l'actif aux éléments de sa coque : créez une configuration d'association, puis ajoutez des sources et des cibles.",
     "switchText": "Vos modifications dans cet éditeur ne sont pas enregistrées. Changer de vue les abandonne.",
-    "discardAndSwitch": "Abandonner et changer"
+    "discardAndSwitch": "Abandonner et changer",
+    "descriptions": "Descriptions de ce shell",
+    "configurations": "Configurations de mapping de ce shell"
   },
   "picker": {
     "sourceTitle": "Ajouter des sources",
@@ -364,7 +371,10 @@
     "pairTargetStep": "Nouvelle paire : choisir la cible",
     "sourcesOfLua": "Sources lues par le script",
     "targetsOfLua": "Cibles écrites par le script",
-    "hasWarnings": "Cette association comporte des avertissements"
+    "hasWarnings": "Cette association comporte des avertissements",
+    "addTransformation": "Ajouter une transformation",
+    "addTransformationHint": "Calculer les cibles avec des blocs ou en Lua",
+    "removeTransformationHint": "Associer à nouveau sources et cibles par ID"
   },
   "targets": {
     "title": "Créer des cibles",
@@ -399,5 +409,128 @@
       "min": "Minutes",
       "h": "Heures"
     }
+  },
+  "lua": {
+    "forbidden": "{found} n’est pas disponible : les transformations s’exécutent sans fichiers, système d’exploitation ni chargement de code.",
+    "floorDivision": "La division entière (//) nécessite Lua 5.3 ; utilisez math.floor(a / b).",
+    "bitwise": "Les opérateurs binaires ({found}) nécessitent Lua 5.3.",
+    "goto": "goto et les étiquettes nécessitent Lua 5.2.",
+    "newerLibrary": "{found} nécessite Lua 5.3 ou plus.",
+    "attribute": "Les attributs de variable ({found}) nécessitent Lua 5.4."
+  },
+  "blocks": {
+    "blocks": "Blocs",
+    "lua": "Lua",
+    "state": {
+      "blocks": "Écrit par les blocs",
+      "blocksHint": "Les blocs écrivent le code Lua ; modifiez-les ici, ou le code sous Lua.",
+      "edited": "Modifié en Lua",
+      "editedHint": "Le code Lua a été modifié à la main après que les blocs l’ont écrit.",
+      "lua": "Code Lua",
+      "luaHint": "La transformation a été écrite en Lua, pas avec des blocs."
+    },
+    "editedTitle": "Le code Lua a été modifié à la main",
+    "editedText": "Les blocs ne correspondent plus au code. « Revenir aux blocs » réécrit le code à partir d’eux et abandonne la modification.",
+    "keepLua": "Garder Lua",
+    "backToBlocks": "Revenir aux blocs",
+    "noneTitle": "Écrit en Lua",
+    "noneText": "Cette transformation est du code Lua sans blocs.",
+    "noneEdit": "Cette transformation est du code Lua sans blocs. Recommencer avec des blocs remplace le code.",
+    "startOver": "Recommencer avec des blocs",
+    "unwritten": "Cibles sans blocs :",
+    "noTargets": "Aucune cible",
+    "noTargetsText": "Ajoutez des cibles au mapping ; chacune reçoit ici ses blocs.",
+    "portable": "Le code s’exécute dans tout Data Mapping Processor (Lua 5.1 à 5.4).",
+    "noTarget": "Aucune cible avec cet ID",
+    "removeOutput": "Supprimer les blocs",
+    "start": "Commencer par",
+    "startKind": {
+      "source": "Source",
+      "aggregate": "Sources combinées",
+      "constant": "Valeur fixe"
+    },
+    "source": "Source",
+    "sources": "Sources",
+    "function": "Fonction",
+    "aggregate": {
+      "sum": "Somme",
+      "mean": "Moyenne",
+      "min": "Minimum",
+      "max": "Maximum",
+      "all": "Toutes vraies",
+      "any": "Une vraie",
+      "countTrue": "Nombre de vraies"
+    },
+    "value": "Valeur",
+    "constantHint": "Un nombre, true ou false, ou du texte",
+    "step": {
+      "linear": "Mettre à l’échelle",
+      "arithmetic": "Calculer",
+      "unit": "Convertir l’unité",
+      "round": "Arrondir",
+      "clamp": "Limiter",
+      "abs": "Valeur absolue",
+      "compare": "Comparer",
+      "not": "Inverser",
+      "map": "Associer des valeurs",
+      "convert": "Changer le type"
+    },
+    "about": {
+      "linear": "Multiplier par un facteur et ajouter un décalage",
+      "arithmetic": "Ajouter, soustraire, multiplier ou diviser par un nombre ou une source",
+      "unit": "D’une unité à une autre de la même grandeur",
+      "round": "À un nombre de décimales",
+      "clamp": "Garder entre un minimum et un maximum",
+      "abs": "Retirer le signe",
+      "compare": "Vrai ou faux, comparé à un nombre ou une source",
+      "not": "Vrai devient faux et faux devient vrai",
+      "map": "Remplacer des valeurs, par exemple des codes d’état par des noms",
+      "convert": "En nombre, texte ou vrai/faux"
+    },
+    "factor": "Facteur",
+    "offset": "Décalage",
+    "operator": "Opérateur",
+    "with": "Avec",
+    "number": "Nombre",
+    "from": "De",
+    "to": "Vers",
+    "digits": "Décimales",
+    "min": "Minimum",
+    "max": "Maximum",
+    "when": "Si",
+    "then": "Alors",
+    "otherwise": "Sinon",
+    "otherwiseHint": "Vide garde la valeur",
+    "addEntry": "Ajouter une valeur",
+    "removeEntry": "Supprimer la valeur",
+    "type": {
+      "number": "Nombre",
+      "string": "Texte",
+      "boolean": "Vrai/faux"
+    },
+    "addStep": "Ajouter une étape",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "removeStep": "Supprimer l’étape"
+  },
+  "test": {
+    "open": "Tester",
+    "title": "Test",
+    "run": "Relancer",
+    "inputs": "Sources",
+    "inputsHint": "Un nombre, true ou false, ou du texte ; vide pour une source sans valeur.",
+    "useCurrent": "Valeurs actuelles",
+    "noSources": "Le mapping n’a pas encore de sources.",
+    "outputs": "Cibles",
+    "took": "{milliseconds} ms",
+    "running": "Exécution…",
+    "notWritten": "non écrite",
+    "notWrittenHint": "La transformation n’a pas écrit cette cible.",
+    "noTarget": "Le mapping n’a pas de cible avec cet ID.",
+    "timeout": "Arrêtée après {seconds} s : la transformation a pris trop de temps.",
+    "line": "Ligne {line}",
+    "globals": "Garde des valeurs dans des variables globales ({names}). Un Data Mapping Processor peut exécuter chaque appel dans un état neuf ; utilisez des variables locales.",
+    "about": "S’exécute en Lua 5.4 dans le navigateur, sans fichiers, système d’exploitation ni chargement de code.",
+    "enterValues": "Saisissez une valeur pour une source pour voir ce que la transformation écrit."
   }
 }

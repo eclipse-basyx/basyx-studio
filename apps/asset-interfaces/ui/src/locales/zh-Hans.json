@@ -82,7 +82,12 @@
     "entryPointMissing": "转换未定义函数 aimc_main。",
     "sourceNotFound": "源 {id} 引用的元素不存在或无法读取。",
     "sinkNotFound": "目标 {id} 引用的元素不存在或无法读取。",
-    "sinkCannotHoldValue": "目标 {id} 是无法保存值的元素。"
+    "sinkCannotHoldValue": "目标 {id} 是无法保存值的元素。",
+    "luaForbidden": "第 {line} 行：转换使用了 {found}，无状态转换不能使用它。",
+    "luaPortability": "第 {line} 行：{found} 需要 Lua 5.2 或更高版本；基于 Lua 5.1 的 Data Mapping Processor 无法运行。",
+    "blocksUnknownSource": "积木读取了映射中不存在的源 {id}。",
+    "sinkNotWritten": "转换没有写入目标 {id}。",
+    "blocksUnknownSink": "积木写入了 {id}，但它不是映射的目标。"
   },
   "editor": {
     "pageTitle": "资产接口",
@@ -288,7 +293,9 @@
     "mappingsNone": "此资产管理壳没有 Asset Interfaces Mapping Configuration。",
     "mappingsNoneEdit": "将资产的数据映射到其资产管理壳的元素：创建映射配置，然后添加源和目标。",
     "switchText": "您在此编辑器中的更改尚未保存。切换将放弃这些更改。",
-    "discardAndSwitch": "放弃并切换"
+    "discardAndSwitch": "放弃并切换",
+    "descriptions": "此壳的描述",
+    "configurations": "此壳的映射配置"
   },
   "picker": {
     "sourceTitle": "添加源",
@@ -364,7 +371,10 @@
     "pairTargetStep": "新配对：选择目标",
     "sourcesOfLua": "脚本读取的源",
     "targetsOfLua": "脚本写入的目标",
-    "hasWarnings": "此映射有警告"
+    "hasWarnings": "此映射有警告",
+    "addTransformation": "添加转换",
+    "addTransformationHint": "用积木或 Lua 计算目标",
+    "removeTransformationHint": "重新按 ID 配对源和目标"
   },
   "targets": {
     "title": "创建目标",
@@ -399,5 +409,128 @@
       "min": "分钟",
       "h": "小时"
     }
+  },
+  "lua": {
+    "forbidden": "{found} 不可用：转换在没有文件、操作系统和代码加载的环境中运行。",
+    "floorDivision": "整除 (//) 需要 Lua 5.3；请使用 math.floor(a / b)。",
+    "bitwise": "位运算符 ({found}) 需要 Lua 5.3。",
+    "goto": "goto 和标签需要 Lua 5.2。",
+    "newerLibrary": "{found} 需要 Lua 5.3 或更高版本。",
+    "attribute": "变量属性 ({found}) 需要 Lua 5.4。"
+  },
+  "blocks": {
+    "blocks": "积木",
+    "lua": "Lua",
+    "state": {
+      "blocks": "由积木生成",
+      "blocksHint": "积木生成 Lua 代码；在此修改积木，或在 Lua 中修改代码。",
+      "edited": "已在 Lua 中修改",
+      "editedHint": "积木生成代码后，Lua 代码被手动修改过。",
+      "lua": "Lua 代码",
+      "luaHint": "该转换是用 Lua 编写的，而不是用积木。"
+    },
+    "editedTitle": "Lua 代码已被手动修改",
+    "editedText": "积木与代码不再一致。“返回积木”会根据积木重新生成代码并放弃修改。",
+    "keepLua": "保留 Lua",
+    "backToBlocks": "返回积木",
+    "noneTitle": "用 Lua 编写",
+    "noneText": "该转换是没有积木的 Lua 代码。",
+    "noneEdit": "该转换是没有积木的 Lua 代码。用积木重新开始会替换代码。",
+    "startOver": "用积木重新开始",
+    "unwritten": "没有积木的目标：",
+    "noTargets": "还没有目标",
+    "noTargetsText": "向映射添加目标；每个目标都会在此获得自己的积木。",
+    "portable": "代码可在所有 Data Mapping Processor（Lua 5.1 至 5.4）中运行。",
+    "noTarget": "没有此 ID 的目标",
+    "removeOutput": "删除积木",
+    "start": "起始值",
+    "startKind": {
+      "source": "源",
+      "aggregate": "组合源",
+      "constant": "固定值"
+    },
+    "source": "源",
+    "sources": "源",
+    "function": "函数",
+    "aggregate": {
+      "sum": "求和",
+      "mean": "平均值",
+      "min": "最小值",
+      "max": "最大值",
+      "all": "全部为真",
+      "any": "任一为真",
+      "countTrue": "为真的数量"
+    },
+    "value": "值",
+    "constantHint": "数字、true 或 false，或文本",
+    "step": {
+      "linear": "缩放",
+      "arithmetic": "计算",
+      "unit": "单位换算",
+      "round": "取整",
+      "clamp": "限制",
+      "abs": "绝对值",
+      "compare": "比较",
+      "not": "取反",
+      "map": "值映射",
+      "convert": "更改类型"
+    },
+    "about": {
+      "linear": "乘以系数并加上偏移量",
+      "arithmetic": "与数字或源相加、相减、相乘或相除",
+      "unit": "换算为同一物理量的另一单位",
+      "round": "保留指定的小数位数",
+      "clamp": "保持在最小值和最大值之间",
+      "abs": "去掉符号",
+      "compare": "与数字或源比较，得到真或假",
+      "not": "真变为假，假变为真",
+      "map": "替换值，例如将状态码替换为名称",
+      "convert": "转换为数字、文本或真/假"
+    },
+    "factor": "系数",
+    "offset": "偏移量",
+    "operator": "运算符",
+    "with": "与",
+    "number": "数字",
+    "from": "从",
+    "to": "到",
+    "digits": "小数位数",
+    "min": "最小值",
+    "max": "最大值",
+    "when": "当",
+    "then": "则",
+    "otherwise": "否则",
+    "otherwiseHint": "留空则保留原值",
+    "addEntry": "添加值",
+    "removeEntry": "删除值",
+    "type": {
+      "number": "数字",
+      "string": "文本",
+      "boolean": "真/假"
+    },
+    "addStep": "添加步骤",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "removeStep": "删除步骤"
+  },
+  "test": {
+    "open": "测试",
+    "title": "测试",
+    "run": "重新运行",
+    "inputs": "源",
+    "inputsHint": "数字、true 或 false，或文本；没有值的源留空。",
+    "useCurrent": "当前值",
+    "noSources": "映射还没有源。",
+    "outputs": "目标",
+    "took": "{milliseconds} 毫秒",
+    "running": "正在运行…",
+    "notWritten": "未写入",
+    "notWrittenHint": "转换没有写入此目标。",
+    "noTarget": "映射中没有此 ID 的目标。",
+    "timeout": "{seconds} 秒后已停止：转换耗时过长。",
+    "line": "第 {line} 行",
+    "globals": "在全局变量 ({names}) 中保存了值。Data Mapping Processor 可能在全新的状态中运行每次调用，请使用局部变量。",
+    "about": "在浏览器中的 Lua 5.4 中运行，不使用文件、操作系统或代码加载。",
+    "enterValues": "为源输入一个值，即可查看转换写入的内容。"
   }
 }

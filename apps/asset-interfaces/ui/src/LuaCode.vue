@@ -20,9 +20,12 @@
 
   // A Lua script in Monaco, as Studio's code views show code: syntax colours,
   // folding and find, the app's theme. As tall as the script, up to a limit
-  // (it scrolls beyond). Read-only unless `editable`.
+  // (it scrolls beyond). Read-only unless `editable`; `markers` underline
+  // lines with what the checks found there.
 
-  const props = defineProps<{ label: string, editable?: boolean, maxLines?: number }>()
+  export interface CodeMarker { line: number, severity: 'error' | 'warning', message: string }
+
+  const props = defineProps<{ label: string, editable?: boolean, maxLines?: number, minLines?: number, markers?: CodeMarker[] }>()
   const text = defineModel<string>({ required: true })
 
   const theme = useTheme()
@@ -37,7 +40,7 @@
 
   /** Monaco's line height at font size 13, and the padding above and below. */
   const lineHeight = 19
-  const height = computed(() => Math.min(text.value.split('\n').length, props.maxLines ?? 24) * lineHeight + 16)
+  const height = computed(() => Math.max(Math.min(text.value.split('\n').length, props.maxLines ?? 24), props.minLines ?? 1) * lineHeight + 16)
 
   const options = computed<editor.IStandaloneEditorConstructionOptions>(() => ({
     automaticLayout: true,
@@ -63,6 +66,23 @@
     }
   })
 
+  function showMarkers () {
+    if (!runtime || !model) {
+      return
+    }
+    const { monaco } = runtime
+    monaco.editor.setModelMarkers(model, 'lua-check', (props.markers ?? []).map(marker => ({
+      severity: marker.severity === 'error' ? monaco.MarkerSeverity.Error : monaco.MarkerSeverity.Warning,
+      message: marker.message,
+      startLineNumber: marker.line,
+      endLineNumber: marker.line,
+      startColumn: 1,
+      endColumn: model!.getLineMaxColumn(Math.min(marker.line, model!.getLineCount())),
+    })))
+  }
+
+  watch(() => props.markers, showMarkers)
+
   onMounted(async () => {
     try {
       runtime = await import('./monaco')
@@ -77,6 +97,7 @@
           text.value = model.getValue()
         }
       })
+      showMarkers()
       ready.value = true
     } catch (error) {
       loadError.value = error instanceof Error ? error.message : String(error)

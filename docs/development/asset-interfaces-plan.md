@@ -225,7 +225,9 @@ Two ways to write one, per mapping configuration:
    starts with a comment that holds the block graph and a hash of the code:
 
    ```lua
-   --[[ basyx-studio-blocks/1 sha256=… {"blocks":[…]} ]]
+   --[=[ basyx-studio-blocks/1 hash=…
+   {"version":1,"outputs":[…]}
+   ]=]
    function aimc_main(sources)
      local t = sources["temperature"]
      return { temperature_c = (t - 32) * 5 / 9 }
@@ -476,3 +478,48 @@ its full-screen dialog.
   starts from a `blob:` URL (`?worker&inline`), so the manifest declares
   `sandbox.workers` (ADR 0038) from app version 1.2.0. Monaco loads only
   when a script is shown; without it, the script shows as plain text.
+
+**Phase D (2026-11-30).** Transformations, with blocks or in Lua. App
+version 1.3.0 declares `sandbox.webAssembly` for the test.
+
+- A mapping gets a transformation from its menu (*Add transformation*): blocks
+  that pass each source to the target with its ID. *Remove transformation*
+  pairs by ID again. The mapping's toggle has a third view, *Transformation*,
+  which the Lua node of the graph also opens; its test opens in the details
+  drawer.
+- Blocks (`model/lua-blocks.ts`): per target, a start (a source, sources
+  combined by sum, average, minimum, maximum, all, any or number true, or a
+  fixed value) and steps (scale, calculate with a number or source, convert
+  units of one quantity, round, limit, absolute value, compare, invert, map
+  values, change type). They compile to Lua that writes a target only while
+  the sources it reads have values. The blocks are kept as JSON in a long
+  comment at the top with a 32-bit FNV-1a hash of the code below it (it
+  detects edits, it protects nothing, so no SHA-256 is needed). Code changed
+  by hand no longer matches: the editor then offers *Back to blocks*, which
+  writes the code again, or keeps the Lua.
+- Lua: Monaco, editable, with the checks of `model/lua-check.ts` underlined
+  and listed: what the sandbox forbids (`os`, `io`, `debug`, `package`,
+  `require`, `load` and the like) is an error; what Lua 5.1 lacks (`//`,
+  bitwise operators, `goto`, `utf8`, `math.type`, `<const>`) a warning. The
+  same checks are mapping findings, along with blocks that read a missing
+  source or targets the blocks do not write.
+- Test: one input per source (a number, `true`/`false`, text, empty for
+  nil), *Current values* for AAS sources, and the result per target, run
+  again a moment after a change. `model/lua-run.ts` runs `aimc_main` in
+  wasmoon 1.16 (Lua 5.4, MIT, 0.3 MB WebAssembly) without `io`, `os`,
+  `package`, `require`, `load`, `dofile`, `debug` and `collectgarbage`, on a
+  thread with a one-second instruction-hook limit; it reports errors with
+  their line, targets not written, values without a target, and global
+  variables a script added (state a stateless DMP would not keep). In the
+  app it runs in a worker from a `blob:` URL (`?worker&inline`) that is
+  ended when a call outside Lua's instructions takes longer; where no
+  worker starts, it runs on the page.
+- The module's page has one bar across the whole width, above the drawers,
+  as the dialog has: the title, the tabs on the bar's lower edge, and a
+  switcher (a button with a menu, as a project switcher) for the shell's
+  descriptions or configurations, with *New* at the end of its menu.
+- `test/apps/asset-interfaces-lua.test.ts` runs the Lua of every block in
+  wasmoon and checks the portability rules, the sandbox, the time limit and
+  the demo's hand-written scripts. CI runs Lua 5.4 only: no Lua 5.1 runtime
+  fits the unit tests, so 5.1 is covered by the static check and by
+  generated code that uses only 5.1 syntax and library functions.

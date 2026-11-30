@@ -82,7 +82,12 @@
     "entryPointMissing": "De transformatie definieert de functie aimc_main niet.",
     "sourceNotFound": "De bron {id} verwijst naar een element dat ontbreekt of niet leesbaar is.",
     "sinkNotFound": "Het doel {id} verwijst naar een element dat ontbreekt of niet leesbaar is.",
-    "sinkCannotHoldValue": "Het doel {id} is een element dat geen waarde kan bevatten."
+    "sinkCannotHoldValue": "Het doel {id} is een element dat geen waarde kan bevatten.",
+    "luaForbidden": "Regel {line}: de transformatie gebruikt {found}, wat een stateloze transformatie niet mag gebruiken.",
+    "luaPortability": "Regel {line}: {found} vereist Lua 5.2 of hoger; Data Mapping Processors met Lua 5.1 kunnen het niet uitvoeren.",
+    "blocksUnknownSource": "De blokken lezen de bron {id}, die de mapping niet heeft.",
+    "sinkNotWritten": "De transformatie schrijft het doel {id} niet.",
+    "blocksUnknownSink": "De blokken schrijven {id}, dat geen doel van de mapping is."
   },
   "editor": {
     "pageTitle": "Asset-interfaces",
@@ -288,7 +293,9 @@
     "mappingsNone": "Deze shell heeft geen Asset Interfaces Mapping Configuration.",
     "mappingsNoneEdit": "Koppel de gegevens van de asset aan elementen van de shell: maak een koppelingsconfiguratie en voeg bronnen en doelen toe.",
     "switchText": "Uw wijzigingen in deze editor zijn niet opgeslagen. Wisselen verwerpt ze.",
-    "discardAndSwitch": "Verwerpen en wisselen"
+    "discardAndSwitch": "Verwerpen en wisselen",
+    "descriptions": "Beschrijvingen van deze shell",
+    "configurations": "Mappingconfiguraties van deze shell"
   },
   "picker": {
     "sourceTitle": "Bronnen toevoegen",
@@ -364,7 +371,10 @@
     "pairTargetStep": "Nieuw paar: kies het doel",
     "sourcesOfLua": "Bronnen die het script leest",
     "targetsOfLua": "Doelen die het script schrijft",
-    "hasWarnings": "Deze koppeling heeft waarschuwingen"
+    "hasWarnings": "Deze koppeling heeft waarschuwingen",
+    "addTransformation": "Transformatie toevoegen",
+    "addTransformationHint": "Doelen berekenen met blokken of Lua",
+    "removeTransformationHint": "Bronnen en doelen weer op ID koppelen"
   },
   "targets": {
     "title": "Doelen aanmaken",
@@ -399,5 +409,128 @@
       "min": "Minuten",
       "h": "Uren"
     }
+  },
+  "lua": {
+    "forbidden": "{found} is niet beschikbaar: transformaties draaien zonder bestanden, besturingssysteem of het laden van code.",
+    "floorDivision": "Gehele deling (//) vereist Lua 5.3; gebruik math.floor(a / b).",
+    "bitwise": "Bitoperatoren ({found}) vereisen Lua 5.3.",
+    "goto": "goto en labels vereisen Lua 5.2.",
+    "newerLibrary": "{found} vereist Lua 5.3 of hoger.",
+    "attribute": "Variabele-attributen ({found}) vereisen Lua 5.4."
+  },
+  "blocks": {
+    "blocks": "Blokken",
+    "lua": "Lua",
+    "state": {
+      "blocks": "Door blokken geschreven",
+      "blocksHint": "De blokken schrijven de Lua-code; wijzig ze hier, of de code onder Lua.",
+      "edited": "In Lua gewijzigd",
+      "editedHint": "De Lua-code is met de hand gewijzigd nadat de blokken hem schreven.",
+      "lua": "Lua-code",
+      "luaHint": "De transformatie is in Lua geschreven, niet met blokken."
+    },
+    "editedTitle": "De Lua-code is met de hand gewijzigd",
+    "editedText": "De blokken passen niet meer bij de code. ‘Terug naar blokken’ schrijft de code opnieuw uit de blokken en verwerpt de wijziging.",
+    "keepLua": "Lua behouden",
+    "backToBlocks": "Terug naar blokken",
+    "noneTitle": "In Lua geschreven",
+    "noneText": "Deze transformatie is Lua-code zonder blokken.",
+    "noneEdit": "Deze transformatie is Lua-code zonder blokken. Opnieuw beginnen met blokken vervangt de code.",
+    "startOver": "Opnieuw beginnen met blokken",
+    "unwritten": "Doelen zonder blokken:",
+    "noTargets": "Nog geen doelen",
+    "noTargetsText": "Voeg doelen toe aan de mapping; elk krijgt hier zijn blokken.",
+    "portable": "De code draait in elke Data Mapping Processor (Lua 5.1 tot 5.4).",
+    "noTarget": "Geen doel met deze ID",
+    "removeOutput": "Blokken verwijderen",
+    "start": "Beginnen met",
+    "startKind": {
+      "source": "Bron",
+      "aggregate": "Gecombineerde bronnen",
+      "constant": "Vaste waarde"
+    },
+    "source": "Bron",
+    "sources": "Bronnen",
+    "function": "Functie",
+    "aggregate": {
+      "sum": "Som",
+      "mean": "Gemiddelde",
+      "min": "Minimum",
+      "max": "Maximum",
+      "all": "Alle waar",
+      "any": "Eén waar",
+      "countTrue": "Aantal waar"
+    },
+    "value": "Waarde",
+    "constantHint": "Een getal, true of false, of tekst",
+    "step": {
+      "linear": "Schalen",
+      "arithmetic": "Rekenen",
+      "unit": "Eenheid omrekenen",
+      "round": "Afronden",
+      "clamp": "Begrenzen",
+      "abs": "Absolute waarde",
+      "compare": "Vergelijken",
+      "not": "Omkeren",
+      "map": "Waarden toewijzen",
+      "convert": "Type wijzigen"
+    },
+    "about": {
+      "linear": "Vermenigvuldigen met een factor en een offset optellen",
+      "arithmetic": "Optellen, aftrekken, vermenigvuldigen of delen met een getal of bron",
+      "unit": "Van de ene eenheid naar een andere van dezelfde grootheid",
+      "round": "Op een aantal decimalen",
+      "clamp": "Tussen een minimum en een maximum houden",
+      "abs": "Het teken weglaten",
+      "compare": "Waar of onwaar, vergeleken met een getal of bron",
+      "not": "Waar wordt onwaar en onwaar waar",
+      "map": "Waarden vervangen, zoals statuscodes door namen",
+      "convert": "Naar een getal, tekst of waar/onwaar"
+    },
+    "factor": "Factor",
+    "offset": "Offset",
+    "operator": "Operator",
+    "with": "Met",
+    "number": "Getal",
+    "from": "Van",
+    "to": "Naar",
+    "digits": "Decimalen",
+    "min": "Minimum",
+    "max": "Maximum",
+    "when": "Als",
+    "then": "Dan",
+    "otherwise": "Anders",
+    "otherwiseHint": "Leeg behoudt de waarde",
+    "addEntry": "Waarde toevoegen",
+    "removeEntry": "Waarde verwijderen",
+    "type": {
+      "number": "Getal",
+      "string": "Tekst",
+      "boolean": "Waar/onwaar"
+    },
+    "addStep": "Stap toevoegen",
+    "moveUp": "Omhoog",
+    "moveDown": "Omlaag",
+    "removeStep": "Stap verwijderen"
+  },
+  "test": {
+    "open": "Testen",
+    "title": "Test",
+    "run": "Opnieuw uitvoeren",
+    "inputs": "Bronnen",
+    "inputsHint": "Een getal, true of false, of tekst; leeg voor een bron zonder waarde.",
+    "useCurrent": "Huidige waarden",
+    "noSources": "De mapping heeft nog geen bronnen.",
+    "outputs": "Doelen",
+    "took": "{milliseconds} ms",
+    "running": "Bezig…",
+    "notWritten": "niet geschreven",
+    "notWrittenHint": "De transformatie heeft dit doel niet geschreven.",
+    "noTarget": "De mapping heeft geen doel met deze ID.",
+    "timeout": "Gestopt na {seconds} s: de transformatie duurde te lang.",
+    "line": "Regel {line}",
+    "globals": "Bewaart waarden in globale variabelen ({names}). Een Data Mapping Processor kan elke aanroep in een nieuwe toestand uitvoeren; gebruik lokale variabelen.",
+    "about": "Draait in Lua 5.4 in de browser, zonder bestanden, besturingssysteem of het laden van code.",
+    "enterValues": "Voer een waarde voor een bron in om te zien wat de transformatie schrijft."
   }
 }
