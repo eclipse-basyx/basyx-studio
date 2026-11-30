@@ -1,7 +1,11 @@
 import type { ElectronOptions } from 'nuxt-electron'
 import { readFileSync } from 'node:fs'
+import { cp, realpath } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { resolveClaudeAdapter } from './server/lib/agents/claude-adapter'
+import { legacyEnginePackages } from './server/lib/database/upgrade'
 import { locales } from './shared/i18n/locales'
 
 // Shown in Settings; container builds pass the snapshot or release version
@@ -36,6 +40,9 @@ const electronOptions: ElectronOptions = {
 }
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
+/** The PGlite 0.5 engine and its pg_dump, under aliases for engine upgrades (ADR 0011). */
+const legacyDatabasePackages = Object.values(legacyEnginePackages)
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-12-21',
   devtools: { enabled: true },
@@ -127,6 +134,17 @@ export default defineNuxtConfig({
         resolveClaudeAdapter(createRequire(import.meta.url).resolve),
         createRequire(import.meta.url).resolve('@agentclientprotocol/codex-acp/dist/index.js'),
       ],
+    },
+    // The PostgreSQL 18 engine that moves old desktop data (ADR 0011) is
+    // @electric-sql/pglite under an alias. The server imports it by a name
+    // Rollup cannot trace, so it is copied into .output as it is.
+    hooks: {
+      async compiled (nitro) {
+        for (const name of legacyDatabasePackages) {
+          const source = await realpath(fileURLToPath(new URL(`node_modules/${name}`, import.meta.url)))
+          await cp(source, join(nitro.options.output.serverDir, 'node_modules', name), { recursive: true, dereference: true })
+        }
+      },
     },
     serverAssets: [
       { baseName: 'migrations', dir: './database/migrations' },

@@ -11,16 +11,26 @@ import { basename, dirname, join } from 'node:path'
 /** The PostgreSQL major version of the bundled PGlite; a test checks it against the engine. */
 export const engineMajor = 19
 
+/** The aliases of the PGlite 0.5 engine and its pg_dump; nuxt.config copies them into the server build. */
+export const legacyEnginePackages = { pglite: 'pglite-pg18', pgDump: 'pglite-tools-pg18' } as const
+
 /**
  * The engine and pg_dump of an earlier PostgreSQL major version that Studio
- * can move data from. Literal imports, so the server build bundles them.
+ * can move data from. Imported by names held in variables, so the server
+ * build does not trace them: traced, the alias (also named
+ * @electric-sql/pglite) would take the current engine's place in .output.
  */
 async function legacyEngine (major: number): Promise<{ PGlite: PGliteClass, pgDump: PgDump } | undefined> {
   if (major !== 18) {
     return undefined
   }
-  const [{ PGlite }, { pgDump }] = await Promise.all([import('pglite-pg18'), import('pglite-tools-pg18/pg_dump')])
-  return { PGlite: PGlite as unknown as PGliteClass, pgDump: pgDump as unknown as PgDump }
+  const engine: string = legacyEnginePackages.pglite
+  const dump = `${legacyEnginePackages.pgDump}/pg_dump`
+  const [{ PGlite }, { pgDump }] = await Promise.all([
+    import(engine) as Promise<{ PGlite: PGliteClass }>,
+    import(dump) as Promise<{ pgDump: PgDump }>,
+  ])
+  return { PGlite, pgDump }
 }
 
 export interface EngineUpgrade {
