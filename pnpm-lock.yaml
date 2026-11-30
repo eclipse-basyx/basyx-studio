@@ -639,8 +639,8 @@ importers:
         specifier: 7.4.47
         version: 7.4.47
       apexcharts:
-        specifier: 8.8.2
-        version: 8.8.2
+        specifier: 8.9.2
+        version: 8.9.2
       vue:
         specifier: ^3.5.46
         version: 3.5.46(typescript@6.0.3)
@@ -4010,8 +4010,8 @@ packages:
   apex-commons@0.11.0:
     resolution: {integrity: sha512-r0t1hq4eNzjqRHlf0qG9jiwhd3g/68A9QvgVyjres4oif72NWA1pcvFizpx7gjc/SPECALq0KkL5f12ODIDBPA==}
 
-  apexcharts@8.8.2:
-    resolution: {integrity: sha512-aKrasrtwiMULc9wYW8OyxZwBztfEEkOwHiNDEE39pDsMm79g3C+Zq0CSeXhgeVxPOKCo8E+KR6OqXPgzes1vsg==}
+  apexcharts@8.9.2:
+    resolution: {integrity: sha512-umT5yjzppOn4X69BQ+QBg0OMtgNtyo0sahYPk8TKB6aV25o0rGIZYIa01R1dqZnXc5r1M1YlAl4NntZJtCAgEg==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
 
   app-builder-lib@26.18.0:
@@ -11860,7 +11860,7 @@ snapshots:
 
   apex-commons@0.11.0: {}
 
-  apexcharts@8.8.2:
+  apexcharts@8.9.2:
     dependencies:
       apex-commons: 0.11.0
 
