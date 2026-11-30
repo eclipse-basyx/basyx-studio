@@ -8,6 +8,7 @@ import { bindingOf } from './bindings'
 import { joinPath } from './elements'
 import { readBlocks, sourcesOf } from './lua-blocks'
 import { checkLua } from './lua-check'
+import { nodeIdOfHref } from './opcua'
 import { locate } from './references'
 import { canHoldValue } from './resolve'
 
@@ -62,6 +63,8 @@ export function validateAid (model: AidModel): Finding[] {
       }
       if (!property.form.href) {
         findings.push({ severity: 'error', code: 'hrefMissing', path: property.form.path, params: { name: property.idShort } })
+      } else if (item.binding === 'opcua' && !nodeIdOfHref(property.form.href)) {
+        findings.push({ severity: 'warning', code: 'opcuaNodeId', path: property.form.path, params: { name: property.idShort } })
       }
       checkSecurity(property.form.security, joinPath(property.form.path, 'security'))
     }

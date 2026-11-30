@@ -87,7 +87,8 @@
     "luaPortability": "第 {line} 行：{found} 需要 Lua 5.2 或更高版本；基于 Lua 5.1 的 Data Mapping Processor 无法运行。",
     "blocksUnknownSource": "积木读取了映射中不存在的源 {id}。",
     "sinkNotWritten": "转换没有写入目标 {id}。",
-    "blocksUnknownSink": "积木写入了 {id}，但它不是映射的目标。"
+    "blocksUnknownSink": "积木写入了 {id}，但它不是映射的目标。",
+    "opcuaNodeId": "{name}：地址不是 OPC UA 节点 ID，例如 ?id=ns=2;s=Name。"
   },
   "editor": {
     "pageTitle": "资产接口",
@@ -147,7 +148,7 @@
       "http": "端点下的路径以及读取它的 HTTP 方法。",
       "mqtt": "资产发布该值的主题。",
       "modbus": "寄存器地址及寄存器数量（例如 3000?quantity=2），以及读取它的功能码。",
-      "opcua": "节点（例如 ?id=ns=2;s=Device.Temperature）及其浏览路径。",
+      "opcua": "保存该值的节点及其浏览路径。",
       "bacnet": "对象和属性（例如 /0,1/85）以及读取它们的服务。",
       "iolink": "过程数据的地址以及如何读取其字节。",
       "snmp": "对象标识符 (OID)。",
@@ -559,5 +560,28 @@
       "pollingAssumed": "映射 {mapping}：{id} 没有轮询间隔；流每 {seconds} 秒读取一次。",
       "unpaired": "映射 {mapping}：源 {id} 没有相同 ID 的目标，不会写入。"
     }
+  },
+  "opcua": {
+    "namespace": "命名空间",
+    "namespaceHint": "如 2 这样的索引，或命名空间 URI",
+    "type": "标识符类型",
+    "identifier": "标识符",
+    "href": "写为 {href}",
+    "notNodeId": "不是 ?id=ns=2;s=Name 形式的节点 ID：保留为文本。清空后可输入节点 ID。",
+    "types": {
+      "i": "数字",
+      "s": "字符串",
+      "g": "GUID",
+      "b": "不透明 (Base64)"
+    },
+    "problem": {
+      "numeric": "数字标识符只能包含数字。",
+      "guid": "GUID 的形式如 72962b91-fa75-4ae6-8d28-b404dc7daf63。",
+      "empty": "请输入标识符。"
+    }
+  },
+  "severity": {
+    "error": "错误",
+    "warning": "警告"
   }
 }

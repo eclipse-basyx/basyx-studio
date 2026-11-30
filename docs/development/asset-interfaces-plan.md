@@ -560,3 +560,27 @@ notification).
   join and the blocks' JavaScript; later messages update the targets. The
   Modbus and OPC UA nodes were not run (their contrib packages were not
   installed).
+
+**Phase F (2026-11-30).** The OPC UA form, the translation and
+accessibility pass, the user guide and the end-to-end tests.
+
+- OPC UA properties are edited by node ID (`model/opcua.ts`,
+  `OpcUaNodeField.vue`): namespace (index or URI, `ns=` or `nsu=`),
+  identifier type and identifier, with the identifier checked for its type
+  and the resulting href shown; what surrounds `id=` in the href is kept. An
+  href that is no node ID stays text, and the validator warns about it
+  (`opcuaNodeId`). The browse path stays the binding's term.
+- `test/apps/asset-interfaces-ui.test.ts` keeps the seven locales complete:
+  the same keys and placeholders in each, and every text the code asks for
+  in English. It also checks that every icon-only button has a name and
+  every clickable table row is reachable with Tab and chosen with Enter or
+  Space. The property and mapping tables got that; severity icons got a
+  name, decorative ones `aria-hidden`.
+- The user guide is [docs/asset-interfaces.md](../asset-interfaces.md).
+- `test/e2e/web/asset-interfaces.spec.ts` runs against the demo in the test
+  environment: the AID and AIMC views, the Node-RED download and its
+  notification, and on the shell's page in edit mode the OPC UA node ID
+  form, a transformation added from the pairs with a unit step tested in
+  Lua inside the app's sandboxed frame, and Discard. The demo shell of
+  phase A made the open environment's shells 71; `apps.spec.ts` counts
+  them and now expects 71.

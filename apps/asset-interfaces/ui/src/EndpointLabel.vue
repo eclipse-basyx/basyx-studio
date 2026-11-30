@@ -1,6 +1,6 @@
 <template>
   <div class="d-flex align-center ga-2" data-test="endpoint">
-    <v-icon :color="resolved.found ? undefined : 'error'" :icon="icon" size="small" />
+    <v-icon aria-hidden="true" :color="resolved.found ? undefined : 'error'" :icon="icon" size="small" />
 
     <div class="flex-grow-1 text-break">
       <div>{{ title }}</div>

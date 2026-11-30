@@ -87,7 +87,8 @@
     "luaPortability": "{line} 行目: {found} には Lua 5.2 以降が必要です。Lua 5.1 の Data Mapping Processor では実行できません。",
     "blocksUnknownSource": "ブロックがソース {id} を読み取りますが、マッピングにありません。",
     "sinkNotWritten": "変換はターゲット {id} に書き込みません。",
-    "blocksUnknownSink": "ブロックが {id} に書き込みますが、マッピングのターゲットではありません。"
+    "blocksUnknownSink": "ブロックが {id} に書き込みますが、マッピングのターゲットではありません。",
+    "opcuaNodeId": "{name}: アドレスが ?id=ns=2;s=Name のような OPC UA ノード ID ではありません。"
   },
   "editor": {
     "pageTitle": "アセットインターフェース",
@@ -147,7 +148,7 @@
       "http": "エンドポイント以下のパスと、それを読み取る HTTP メソッド。",
       "mqtt": "アセットが値を発行するトピック。",
       "modbus": "レジスタのアドレスとレジスタ数（例: 3000?quantity=2）、およびそれを読み取るファンクション。",
-      "opcua": "ノード（例: ?id=ns=2;s=Device.Temperature）とそのブラウズパス。",
+      "opcua": "値を保持するノードと、そのブラウズパス。",
       "bacnet": "オブジェクトとプロパティ（例: /0,1/85）、およびそれを読み取るサービス。",
       "iolink": "プロセスデータのアドレスとバイトの読み取り方。",
       "snmp": "オブジェクト識別子 (OID)。",
@@ -559,5 +560,28 @@
       "pollingAssumed": "マッピング {mapping}: {id} にはポーリング間隔がありません。フローは {seconds} 秒ごとに読み取ります。",
       "unpaired": "マッピング {mapping}: ソース {id} には同じ ID のターゲットがないため書き込まれません。"
     }
+  },
+  "opcua": {
+    "namespace": "名前空間",
+    "namespaceHint": "2 のようなインデックス、または名前空間 URI",
+    "type": "識別子の種類",
+    "identifier": "識別子",
+    "href": "{href} として書き込まれます",
+    "notNodeId": "?id=ns=2;s=Name の形式のノード ID ではないため、テキストのまま保持されます。ノード ID を入力するには空にしてください。",
+    "types": {
+      "i": "数値",
+      "s": "文字列",
+      "g": "GUID",
+      "b": "不透明 (Base64)"
+    },
+    "problem": {
+      "numeric": "数値の識別子は数字のみです。",
+      "guid": "GUID は 72962b91-fa75-4ae6-8d28-b404dc7daf63 のような形式です。",
+      "empty": "識別子を入力してください。"
+    }
+  },
+  "severity": {
+    "error": "エラー",
+    "warning": "警告"
   }
 }

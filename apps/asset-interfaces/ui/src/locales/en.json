@@ -87,7 +87,8 @@
     "luaPortability": "Line {line}: {found} needs Lua 5.2 or later; Data Mapping Processors on Lua 5.1 cannot run it.",
     "blocksUnknownSource": "The blocks read the source {id}, which the mapping does not have.",
     "sinkNotWritten": "The transformation does not write the target {id}.",
-    "blocksUnknownSink": "The blocks write {id}, which is no target of the mapping."
+    "blocksUnknownSink": "The blocks write {id}, which is no target of the mapping.",
+    "opcuaNodeId": "{name}: the address is no OPC UA node ID such as ?id=ns=2;s=Name."
   },
   "editor": {
     "pageTitle": "Asset interfaces",
@@ -147,7 +148,7 @@
       "http": "The path below the endpoint and the HTTP method that reads it.",
       "mqtt": "The topic the asset publishes the value on.",
       "modbus": "The register address with the number of registers, e.g. 3000?quantity=2, and the function that reads it.",
-      "opcua": "The node, e.g. ?id=ns=2;s=Device.Temperature, and its browse path.",
+      "opcua": "The node that holds the value, and its browse path.",
       "bacnet": "The object and property, e.g. /0,1/85, and the service that reads it.",
       "iolink": "The address of the process data and how its bytes are read.",
       "snmp": "The object identifier (OID).",
@@ -559,5 +560,28 @@
       "pollingAssumed": "Mapping {mapping}: {id} has no polling interval; the flow reads it every {seconds} s.",
       "unpaired": "Mapping {mapping}: the source {id} has no target with its ID and is not written."
     }
+  },
+  "opcua": {
+    "namespace": "Namespace",
+    "namespaceHint": "An index such as 2, or the namespace URI",
+    "type": "Identifier type",
+    "identifier": "Identifier",
+    "href": "Written as {href}",
+    "notNodeId": "Not a node ID in the form ?id=ns=2;s=Name: kept as text. Empty it to enter a node ID.",
+    "types": {
+      "i": "Numeric",
+      "s": "String",
+      "g": "GUID",
+      "b": "Opaque (Base64)"
+    },
+    "problem": {
+      "numeric": "A numeric identifier has digits only.",
+      "guid": "A GUID looks like 72962b91-fa75-4ae6-8d28-b404dc7daf63.",
+      "empty": "Enter the identifier."
+    }
+  },
+  "severity": {
+    "error": "Error",
+    "warning": "Warning"
   }
 }

@@ -87,7 +87,8 @@
     "luaPortability": "Regel {line}: {found} vereist Lua 5.2 of hoger; Data Mapping Processors met Lua 5.1 kunnen het niet uitvoeren.",
     "blocksUnknownSource": "De blokken lezen de bron {id}, die de mapping niet heeft.",
     "sinkNotWritten": "De transformatie schrijft het doel {id} niet.",
-    "blocksUnknownSink": "De blokken schrijven {id}, dat geen doel van de mapping is."
+    "blocksUnknownSink": "De blokken schrijven {id}, dat geen doel van de mapping is.",
+    "opcuaNodeId": "{name}: het adres is geen OPC UA-node-ID zoals ?id=ns=2;s=Naam."
   },
   "editor": {
     "pageTitle": "Asset-interfaces",
@@ -147,7 +148,7 @@
       "http": "Het pad onder het eindpunt en de HTTP-methode die het leest.",
       "mqtt": "Het topic waarop de asset de waarde publiceert.",
       "modbus": "Het registeradres met het aantal registers, bijv. 3000?quantity=2, en de functie die het leest.",
-      "opcua": "Het knooppunt, bijv. ?id=ns=2;s=Device.Temperature, en het browsepad.",
+      "opcua": "De node die de waarde bevat, en zijn browse-pad.",
       "bacnet": "Het object en de eigenschap, bijv. /0,1/85, en de dienst die ze leest.",
       "iolink": "Het adres van de procesgegevens en hoe de bytes worden gelezen.",
       "snmp": "De objectidentificatie (OID).",
@@ -559,5 +560,28 @@
       "pollingAssumed": "Mapping {mapping}: {id} heeft geen pollinginterval; de flow leest het elke {seconds} s.",
       "unpaired": "Mapping {mapping}: de bron {id} heeft geen doel met zijn ID en wordt niet geschreven."
     }
+  },
+  "opcua": {
+    "namespace": "Naamruimte",
+    "namespaceHint": "Een index zoals 2, of de URI van de naamruimte",
+    "type": "Type identifier",
+    "identifier": "Identifier",
+    "href": "Geschreven als {href}",
+    "notNodeId": "Geen node-ID in de vorm ?id=ns=2;s=Naam: blijft tekst. Maak het leeg om een node-ID in te voeren.",
+    "types": {
+      "i": "Numeriek",
+      "s": "Tekenreeks",
+      "g": "GUID",
+      "b": "Opaak (Base64)"
+    },
+    "problem": {
+      "numeric": "Een numerieke identifier bevat alleen cijfers.",
+      "guid": "Een GUID ziet eruit als 72962b91-fa75-4ae6-8d28-b404dc7daf63.",
+      "empty": "Voer de identifier in."
+    }
+  },
+  "severity": {
+    "error": "Fout",
+    "warning": "Waarschuwing"
   }
 }

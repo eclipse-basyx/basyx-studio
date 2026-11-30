@@ -114,7 +114,7 @@
 
       <div v-if="issues.length > 0" class="d-flex flex-column ga-2" data-test="lua-issues">
         <div v-for="(issue, index) in issues" :key="index" class="d-flex align-start ga-2">
-          <v-icon :color="issue.severity" :icon="issue.severity === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'" />
+          <v-icon :aria-label="t(`severity.${issue.severity}`)" :color="issue.severity" :icon="issue.severity === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'" />
 
           <div class="flex-grow-1 overflow-hidden">
             <div class="text-body-medium text-break">{{ issue.message }}</div>

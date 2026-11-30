@@ -74,7 +74,10 @@
           class="cursor-pointer"
           :class="row.property.path === selected ? 'bg-surface-light' : undefined"
           data-test="property-row"
+          tabindex="0"
           @click="emit('select', row.property.path)"
+          @keydown.enter.prevent="emit('select', row.property.path)"
+          @keydown.space.prevent="emit('select', row.property.path)"
         >
           <td class="py-2" :class="`ps-${4 + 6 * Math.min(row.depth, 3)}`">
             <div class="d-flex align-center ga-3">

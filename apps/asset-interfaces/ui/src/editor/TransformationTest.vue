@@ -50,7 +50,7 @@
         </template>
 
         <div v-if="result && !result.ok" class="d-flex align-start ga-2" data-test="test-error">
-          <v-icon color="error" :icon="result.timeout ? 'mdi-timer-alert-outline' : 'mdi-alert-circle-outline'" />
+          <v-icon aria-hidden="true" color="error" :icon="result.timeout ? 'mdi-timer-alert-outline' : 'mdi-alert-circle-outline'" />
 
           <div class="flex-grow-1 overflow-hidden">
             <div class="text-body-medium text-error text-break">{{ result.timeout ? t('test.timeout', { seconds: runTimeoutMs / 1000 }) : result.error }}</div>
@@ -85,7 +85,7 @@
         <p v-else-if="sources.length > 0" class="text-body-medium text-medium-emphasis" data-test="test-waiting">{{ t('test.enterValues') }}</p>
 
         <div v-if="result?.ok && result.globals.length > 0" class="d-flex align-start ga-2" data-test="test-globals">
-          <v-icon color="warning" icon="mdi-alert-outline" />
+          <v-icon aria-hidden="true" color="warning" icon="mdi-alert-outline" />
           <div class="text-body-small">{{ t('test.globals', { names: result.globals.join(', ') }) }}</div>
         </div>
 

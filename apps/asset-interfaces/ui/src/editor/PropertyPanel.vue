@@ -80,7 +80,10 @@
       </form-section>
 
       <form-section v-if="topLevel" :hint="t(`editor.formHint.${item.binding ?? 'other'}`)" last :title="t('editor.form')">
+        <opc-ua-node-field v-if="item.binding === 'opcua'" v-model="state.href" :readonly="!canEdit" />
+
         <v-text-field
+          v-else
           v-model="state.href"
           data-test="property-href"
           :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
@@ -130,6 +133,7 @@
   import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
   import { bindingOf } from '../model/bindings'
   import FormSection from './FormSection.vue'
+  import OpcUaNodeField from './OpcUaNodeField.vue'
   import { typeIcon } from './presentation'
   import TermField from './TermField.vue'
 

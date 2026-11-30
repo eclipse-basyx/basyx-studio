@@ -48,7 +48,7 @@
           <span class="text-label-large font-weight-semibold">{{ t('nodeRed.notes') }}</span>
 
           <div v-for="(note, index) in exported.notes" :key="index" class="d-flex align-start ga-2" data-test="node-red-note">
-            <v-icon :color="note.code === 'luaKept' || note.code.endsWith('Unresolved') ? 'warning' : undefined" :icon="noteIcons[note.code]" />
+            <v-icon aria-hidden="true" :color="note.code === 'luaKept' || note.code.endsWith('Unresolved') ? 'warning' : undefined" :icon="noteIcons[note.code]" />
             <div class="text-body-medium">{{ noteText(note) }}</div>
           </div>
         </section>

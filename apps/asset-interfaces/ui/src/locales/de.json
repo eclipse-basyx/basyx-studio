@@ -87,7 +87,8 @@
     "luaPortability": "Zeile {line}: {found} braucht Lua 5.2 oder neuer; Data Mapping Processors mit Lua 5.1 können es nicht ausführen.",
     "blocksUnknownSource": "Die Blöcke lesen die Quelle {id}, die das Mapping nicht hat.",
     "sinkNotWritten": "Die Transformation schreibt das Ziel {id} nicht.",
-    "blocksUnknownSink": "Die Blöcke schreiben {id}, das kein Ziel des Mappings ist."
+    "blocksUnknownSink": "Die Blöcke schreiben {id}, das kein Ziel des Mappings ist.",
+    "opcuaNodeId": "{name}: Die Adresse ist keine OPC-UA-Node-ID wie ?id=ns=2;s=Name."
   },
   "editor": {
     "pageTitle": "Asset-Schnittstellen",
@@ -147,7 +148,7 @@
       "http": "Der Pfad unter dem Endpunkt und die HTTP-Methode, die ihn liest.",
       "mqtt": "Das Topic, auf dem das Asset den Wert veröffentlicht.",
       "modbus": "Die Registeradresse mit der Anzahl der Register, z. B. 3000?quantity=2, und die Funktion, die sie liest.",
-      "opcua": "Der Knoten, z. B. ?id=ns=2;s=Device.Temperature, und sein Browse-Pfad.",
+      "opcua": "Der Node, der den Wert enthält, und sein Browse-Pfad.",
       "bacnet": "Objekt und Eigenschaft, z. B. /0,1/85, und der Dienst, der sie liest.",
       "iolink": "Die Adresse der Prozessdaten und wie ihre Bytes gelesen werden.",
       "snmp": "Der Objektbezeichner (OID).",
@@ -559,5 +560,28 @@
       "pollingAssumed": "Mapping {mapping}: {id} hat kein Abfrageintervall; der Flow liest es alle {seconds} s.",
       "unpaired": "Mapping {mapping}: Die Quelle {id} hat kein Ziel mit ihrer ID und wird nicht geschrieben."
     }
+  },
+  "opcua": {
+    "namespace": "Namensraum",
+    "namespaceHint": "Ein Index wie 2 oder die Namensraum-URI",
+    "type": "Art des Bezeichners",
+    "identifier": "Bezeichner",
+    "href": "Geschrieben als {href}",
+    "notNodeId": "Keine Node-ID der Form ?id=ns=2;s=Name: bleibt Text. Leeren Sie das Feld, um eine Node-ID einzugeben.",
+    "types": {
+      "i": "Numerisch",
+      "s": "Zeichenkette",
+      "g": "GUID",
+      "b": "Opak (Base64)"
+    },
+    "problem": {
+      "numeric": "Ein numerischer Bezeichner hat nur Ziffern.",
+      "guid": "Eine GUID sieht so aus: 72962b91-fa75-4ae6-8d28-b404dc7daf63.",
+      "empty": "Geben Sie den Bezeichner ein."
+    }
+  },
+  "severity": {
+    "error": "Fehler",
+    "warning": "Warnung"
   }
 }

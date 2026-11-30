@@ -1,0 +1,106 @@
+import type { FrameLocator, Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { expect, test } from '@playwright/test'
+import { key, registerOpenEnvironment, setMode, signIn, waitUntilSettled } from './support'
+
+// The bundled Asset Interfaces app on the power meter demo of the test
+// environment (test-setup/fixtures/open/studio-asset-interfaces.json): the AID
+// and AIMC views, the Node-RED export, and the shell's Asset Interfaces page
+// in edit mode, where the OPC UA form edits a node ID and a transformation's
+// blocks run in Lua (wasmoon, in a worker of the app's sandboxed frame).
+// Nothing is saved: the editor's draft is discarded. Run `pnpm build` first.
+
+test.describe.configure({ mode: 'serial' })
+
+const shell = 'urn:studio:test:aas:asset-interfaces'
+const aid = 'urn:studio:test:sm:asset-interfaces:aid'
+const aimc = 'urn:studio:test:sm:asset-interfaces:aimc'
+let targetId: string
+
+async function openView (page: Page, submodelId: string, title: string): Promise<FrameLocator> {
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}?submodel=${key(submodelId)}&mode=visualization`)
+  const frame = page.frameLocator(`iframe[title="App: ${title}"]`).first()
+  await expect(frame.locator('[data-test="interface-count"], [data-test="mapping-count"]').first()).toBeVisible({ timeout: 30_000 })
+  return frame
+}
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  targetId = await registerOpenEnvironment(page, 'E2E asset interfaces environment')
+})
+
+test('shows the power meter\'s interfaces and mappings and exports them as a Node-RED flow', async ({ page }) => {
+  const description = await openView(page, aid, 'Asset Interfaces Description')
+  await expect(description.locator('[data-test="interface-count"]')).toHaveText('Interfaces: 4')
+  // In the repository's order.
+  await expect(description.locator('[data-test="binding"]')).toHaveCount(4)
+  expect((await description.locator('[data-test="binding"]').allTextContents()).map(text => text.trim()).toSorted()).toEqual(['HTTP', 'MQTT', 'Modbus', 'OPC UA'])
+
+  const mappings = await openView(page, aimc, 'Asset Interfaces Mapping')
+  await expect(mappings.locator('[data-test="mapping-count"]')).toHaveText('Mappings: 4')
+  await expect(mappings.locator('[data-test="mapping"]')).toHaveCount(4)
+
+  const download = page.waitForEvent('download')
+  await waitUntilSettled(page.locator('iframe[title="App: Asset Interfaces Mapping"]').first())
+  await mappings.locator('[data-test="export-node-red"]').click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('AssetInterfacesMappingConfiguration.node-red.json')
+  const flow = JSON.parse(await readFile(await file.path(), 'utf8')) as Array<{ type: string, env?: Array<{ name: string }> }>
+  const tabs = flow.filter(node => node.type === 'tab')
+  expect(tabs).toHaveLength(4)
+  expect(tabs[0]!.env!.map(variable => variable.name)).toEqual(['AAS_REPOSITORY_URL', 'AAS_TOKEN'])
+  expect(flow.map(node => node.type)).toEqual(expect.arrayContaining(['mqtt in', 'http request', 'modbus-read', 'OpcUa-Client', 'join']))
+  // What the flow needs, as a Studio notification.
+  await expect(page.getByText(/It needs node-red-contrib-modbus, node-red-contrib-opcua\./)).toBeVisible()
+})
+
+test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'s page', async ({ page }) => {
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await setMode(page, 'Edit')
+  await page.getByRole('link', { name: 'Asset Interfaces', exact: true }).click()
+  const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+  await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+  await expect(app.locator('[data-test="submodel-select"]')).toContainText('AssetInterfacesDescription')
+
+  // OPC UA: the node ID's parts, the row opened with the keyboard.
+  await app.locator('[data-test="interface-item"]').filter({ hasText: 'PM-200 OPC UA' }).click()
+  const row = app.locator('[data-test="property-row"]').first()
+  await row.focus()
+  await row.press('Enter')
+  await expect(app.locator('[data-test="opcua-namespace"] input')).toHaveValue('2')
+  await expect(app.locator('[data-test="opcua-identifier"] input')).toHaveValue('Device.Temperature')
+  await app.locator('[data-test="opcua-identifier"] input').fill('Device.Temperature2')
+  await expect(app.locator('[data-test="opcua-identifier"]')).toContainText('Written as ?id=ns=2;s=Device.Temperature2')
+  await app.locator('[data-test="opcua-type"]').click()
+  await app.getByRole('option', { name: 'Numeric' }).click()
+  await expect(app.locator('[data-test="opcua-identifier"]')).toContainText('A numeric identifier has digits only.')
+  await app.locator('[data-test="property-cancel"]').click()
+
+  // Mappings: a transformation from the pairs, then a unit step, tested in Lua.
+  await app.locator('[data-test="page-mappings"]').click()
+  await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
+  await app.locator('[data-test="mapping-menu"]').click()
+  await app.locator('[data-test="add-transformation"]').click()
+  await expect(app.locator('[data-test="block-output"]')).toHaveCount(2)
+  await expect(app.locator('[data-test="transformation-state"]')).toHaveText('Written by blocks')
+  await expect(app.locator('[data-test="test-waiting"]')).toBeVisible()
+
+  await app.locator('[data-test="test-input"] input').first().fill('1830.5')
+  const outputs = app.locator('[data-test="test-output"]')
+  await expect(outputs.first()).toContainText('power_total1830.5', { timeout: 30_000 })
+  await expect(outputs.nth(1)).toContainText('not written')
+
+  await app.locator('[data-test="block-output"]').first().locator('[data-test="add-step"]').click()
+  await app.locator('[data-test="add-step-unit"]').click()
+  await expect(outputs.first()).toContainText('power_total1.8305')
+
+  // The Lua the blocks wrote, in Monaco.
+  await app.locator('[data-test="mode-lua"]').click()
+  await expect(app.locator('[data-test="lua-code"] .monaco-editor')).toBeVisible({ timeout: 30_000 })
+  await expect(app.locator('[data-test="lua-code"]')).toContainText('aimc_main')
+
+  // Nothing is saved.
+  await app.locator('[data-test="discard"]').click()
+  await expect(app.locator('[data-test="transformation-view"]')).toHaveCount(0)
+  await expect(app.locator('[data-test="mapping-pane"]')).toContainText('Pairs by ID')
+})

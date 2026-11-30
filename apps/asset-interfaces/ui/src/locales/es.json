@@ -87,7 +87,8 @@
     "luaPortability": "Línea {line}: {found} requiere Lua 5.2 o posterior; los Data Mapping Processors con Lua 5.1 no pueden ejecutarlo.",
     "blocksUnknownSource": "Los bloques leen la fuente {id}, que el mapeo no tiene.",
     "sinkNotWritten": "La transformación no escribe el destino {id}.",
-    "blocksUnknownSink": "Los bloques escriben {id}, que no es un destino del mapeo."
+    "blocksUnknownSink": "Los bloques escriben {id}, que no es un destino del mapeo.",
+    "opcuaNodeId": "{name}: la dirección no es un node ID de OPC UA como ?id=ns=2;s=Nombre."
   },
   "editor": {
     "pageTitle": "Interfaces de activos",
@@ -147,7 +148,7 @@
       "http": "La ruta bajo el punto de acceso y el método HTTP que la lee.",
       "mqtt": "El topic en el que el activo publica el valor.",
       "modbus": "La dirección del registro con el número de registros, p. ej. 3000?quantity=2, y la función que lo lee.",
-      "opcua": "El nodo, p. ej. ?id=ns=2;s=Device.Temperature, y su ruta de navegación.",
+      "opcua": "El nodo que contiene el valor, y su ruta de navegación.",
       "bacnet": "El objeto y la propiedad, p. ej. /0,1/85, y el servicio que los lee.",
       "iolink": "La dirección de los datos de proceso y cómo se leen sus bytes.",
       "snmp": "El identificador de objeto (OID).",
@@ -559,5 +560,28 @@
       "pollingAssumed": "Mapeo {mapping}: {id} no tiene intervalo de sondeo; el flow lo lee cada {seconds} s.",
       "unpaired": "Mapeo {mapping}: la fuente {id} no tiene ningún destino con su ID y no se escribe."
     }
+  },
+  "opcua": {
+    "namespace": "Espacio de nombres",
+    "namespaceHint": "Un índice como 2, o la URI del espacio de nombres",
+    "type": "Tipo de identificador",
+    "identifier": "Identificador",
+    "href": "Se escribe como {href}",
+    "notNodeId": "No es un node ID de la forma ?id=ns=2;s=Nombre: se conserva como texto. Vacíelo para introducir un node ID.",
+    "types": {
+      "i": "Numérico",
+      "s": "Cadena",
+      "g": "GUID",
+      "b": "Opaco (Base64)"
+    },
+    "problem": {
+      "numeric": "Un identificador numérico solo tiene dígitos.",
+      "guid": "Un GUID tiene este aspecto: 72962b91-fa75-4ae6-8d28-b404dc7daf63.",
+      "empty": "Introduzca el identificador."
+    }
+  },
+  "severity": {
+    "error": "Error",
+    "warning": "Advertencia"
   }
 }

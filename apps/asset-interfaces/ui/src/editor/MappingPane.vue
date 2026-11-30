@@ -147,7 +147,10 @@
             class="cursor-pointer"
             :class="row.selects.includes(selection ?? '') ? 'bg-surface-light' : undefined"
             data-test="mapping-row"
+            tabindex="0"
             @click="emit('select', row.selects[0]!)"
+            @keydown.enter.prevent="emit('select', row.selects[0]!)"
+            @keydown.space.prevent="emit('select', row.selects[0]!)"
           >
             <td class="py-2 w-50">
               <endpoint-cell v-if="row.source" :problem="row.sourceProblem" :selected="row.selects.includes(selection ?? '')" :text="row.source" />
@@ -191,7 +194,10 @@
                 class="cursor-pointer"
                 :class="entry.select === selection ? 'bg-surface-light' : undefined"
                 data-test="mapping-row"
+                tabindex="0"
                 @click="emit('select', entry.select)"
+                @keydown.enter.prevent="emit('select', entry.select)"
+                @keydown.space.prevent="emit('select', entry.select)"
               >
                 <td class="py-2 w-75">
                   <endpoint-cell :problem="entry.problem" :selected="entry.select === selection" :text="entry.text" />

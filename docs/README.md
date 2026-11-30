@@ -15,6 +15,7 @@ This directory is the central source of product, architecture, decision, and dev
 
 - [Requirements](requirements.md): traceable product capabilities, priorities, and non-goals
 - [App Builder](app-builder.md): build, preview and install apps by chatting with a coding agent in the desktop app
+- [Asset interfaces](asset-interfaces.md): describe how an asset's data is reached (AID), map it to the shell (AIMC) with blocks or Lua, and export the mappings as a Node-RED flow
 
 ## Architecture
 

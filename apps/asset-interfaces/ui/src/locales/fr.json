@@ -87,7 +87,8 @@
     "luaPortability": "Ligne {line} : {found} nécessite Lua 5.2 ou plus ; les Data Mapping Processors en Lua 5.1 ne peuvent pas l’exécuter.",
     "blocksUnknownSource": "Les blocs lisent la source {id}, que le mapping n’a pas.",
     "sinkNotWritten": "La transformation n’écrit pas la cible {id}.",
-    "blocksUnknownSink": "Les blocs écrivent {id}, qui n’est pas une cible du mapping."
+    "blocksUnknownSink": "Les blocs écrivent {id}, qui n’est pas une cible du mapping.",
+    "opcuaNodeId": "{name} : l’adresse n’est pas un node ID OPC UA tel que ?id=ns=2;s=Nom."
   },
   "editor": {
     "pageTitle": "Interfaces d'actifs",
@@ -147,7 +148,7 @@
       "http": "Le chemin sous le point de terminaison et la méthode HTTP qui le lit.",
       "mqtt": "Le topic sur lequel l'actif publie la valeur.",
       "modbus": "L'adresse du registre avec le nombre de registres, p. ex. 3000?quantity=2, et la fonction qui le lit.",
-      "opcua": "Le nœud, p. ex. ?id=ns=2;s=Device.Temperature, et son chemin de navigation.",
+      "opcua": "Le nœud qui contient la valeur, et son chemin de navigation.",
       "bacnet": "L'objet et la propriété, p. ex. /0,1/85, et le service qui les lit.",
       "iolink": "L'adresse des données de process et la façon de lire leurs octets.",
       "snmp": "L'identifiant d'objet (OID).",
@@ -559,5 +560,28 @@
       "pollingAssumed": "Mapping {mapping} : {id} n’a pas d’intervalle d’interrogation ; le flow le lit toutes les {seconds} s.",
       "unpaired": "Mapping {mapping} : la source {id} n’a pas de cible avec son ID et n’est pas écrite."
     }
+  },
+  "opcua": {
+    "namespace": "Espace de noms",
+    "namespaceHint": "Un index tel que 2, ou l’URI de l’espace de noms",
+    "type": "Type d’identifiant",
+    "identifier": "Identifiant",
+    "href": "Écrit {href}",
+    "notNodeId": "Pas un node ID de la forme ?id=ns=2;s=Nom : conservé comme texte. Videz-le pour saisir un node ID.",
+    "types": {
+      "i": "Numérique",
+      "s": "Chaîne",
+      "g": "GUID",
+      "b": "Opaque (Base64)"
+    },
+    "problem": {
+      "numeric": "Un identifiant numérique ne contient que des chiffres.",
+      "guid": "Un GUID ressemble à 72962b91-fa75-4ae6-8d28-b404dc7daf63.",
+      "empty": "Saisissez l’identifiant."
+    }
+  },
+  "severity": {
+    "error": "Erreur",
+    "warning": "Avertissement"
   }
 }
