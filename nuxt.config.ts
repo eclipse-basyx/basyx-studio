@@ -39,10 +39,10 @@ const electronOptions: ElectronOptions = {
   ],
 }
 
-// https://nuxt.com/docs/api/configuration/nuxt-config
 /** The PGlite 0.5 engine and its pg_dump, under aliases for engine upgrades (ADR 0011). */
 const legacyDatabasePackages = Object.values(legacyEnginePackages)
 
+// https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-12-21',
   devtools: { enabled: true },
@@ -137,9 +137,15 @@ export default defineNuxtConfig({
     },
     // The PostgreSQL 18 engine that moves old desktop data (ADR 0011) is
     // @electric-sql/pglite under an alias. The server imports it by a name
-    // Rollup cannot trace, so it is copied into .output as it is.
+    // Rollup cannot trace, so a build copies it into .output as it is
+    // (`scripts/check-server-output.mjs` checks the result). Nitro v2: check
+    // the hook and the tracing when moving to Nitro v3.
     hooks: {
       async compiled (nitro) {
+        // `nuxt dev` loads it from node_modules; its rebuilds need no copy.
+        if (nitro.options.dev) {
+          return
+        }
         for (const name of legacyDatabasePackages) {
           const source = await realpath(fileURLToPath(new URL(`node_modules/${name}`, import.meta.url)))
           await cp(source, join(nitro.options.output.serverDir, 'node_modules', name), { recursive: true, dereference: true })

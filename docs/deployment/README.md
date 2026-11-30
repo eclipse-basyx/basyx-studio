@@ -93,7 +93,7 @@ holds the value (for Docker and Kubernetes secrets); set one or the other.
 | `STUDIO_BASE_PATH` | `/` | Path Studio is served under, e.g. `/studio`. The image's launcher turns it into Nuxt's `NUXT_APP_BASE_URL`; set that one when running `.output/server/index.mjs` yourself. |
 | `NITRO_PORT` / `PORT` | `3000` | Listening port. |
 | `STUDIO_DATABASE_URL` | none | PostgreSQL for metadata, e.g. `postgres://studio:…@db:5432/studio`. Without it, Studio embeds PGlite in `STUDIO_DATA_DIR` (one replica only). |
-| `STUDIO_DATA_DIR` | `/data` in the image | PGlite database and backend app files. |
+| `STUDIO_DATA_DIR` | `/data` in the image | PGlite database and backend app files. When a Studio release moves PGlite to a newer PostgreSQL version, the first start copies the database into the new format and keeps the previous one next to it as `db-backup-pg<version>-<time>` (ADR 0011); allow for twice the database's size on the volume while it runs, and delete the backup once the new version works. |
 | `STUDIO_SESSION_TTL_HOURS` | `12` | Lifetime of a Studio session. |
 | `STUDIO_UPLOAD_MAX_BYTES` | 100 MiB | Largest AASX, JSON or XML file users may upload. |
 | `STUDIO_PRIVATE_NETWORK_TARGETS` | `deny` | `allow` lets infrastructures on private or loopback addresses be used (each also needs `allowPrivateNetwork`). Needed for services on the same Compose or cluster network. |

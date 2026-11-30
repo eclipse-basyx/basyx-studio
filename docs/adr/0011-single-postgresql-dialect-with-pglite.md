@@ -95,8 +95,12 @@ phase 0 of MVP-1. The evidence required:
    `@electric-sql/pglite-tools`), keeping a backup of the previous data
    directory. After Studio 0.2.3, `server/lib/database/upgrade.ts` does this
    on start: PGlite 0.6 runs PostgreSQL 19, so a PostgreSQL 18 data directory
-   is dumped with PGlite 0.5 (bundled as `pglite-pg18`), restored into a new
-   one, and kept as `db-backup-pg18-<time>` next to it.
+   is opened with PGlite 0.5 (bundled as `pglite-pg18`) and copied into a new
+   one: the schema through pg_dump, the rows table by table in batches, then
+   indexes and constraints. Every table and sequence must match the original
+   before the new directory replaces it; the old one is kept as
+   `db-backup-pg18-<time>` next to it. A state file makes an interrupted move
+   resumable, and a failed one leaves the data as it was.
 6. **Semantics:** the transaction, constraint, and row-locking behavior that
    Studio repositories rely on is identical on both drivers.
 

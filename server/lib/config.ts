@@ -5,6 +5,7 @@ import type { OutboundProxy } from './network/proxy'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, extname, isAbsolute, resolve } from 'node:path'
 import { z } from 'zod'
+import { databaseDirName } from '#shared/database-upgrade'
 import { appsHostOf, installationPlaceholder } from './apps/origins'
 import { parseTrustStore, TrustStoreError } from './apps/trust'
 import { BrandingFileError, readBrandingFile, systemBrandingFile } from './branding/file'
@@ -433,7 +434,7 @@ export function loadStudioConfig (env: NodeJS.ProcessEnv, deploymentMode: Deploy
     // Desktop always embeds PGlite (ADR 0011); hosted uses PostgreSQL when configured.
     database: values.STUDIO_DATABASE_URL && deploymentMode === 'hosted'
       ? { kind: 'postgres', url: values.STUDIO_DATABASE_URL }
-      : { kind: 'pglite', dataDir: resolve(values.STUDIO_DATA_DIR, 'db') },
+      : { kind: 'pglite', dataDir: resolve(values.STUDIO_DATA_DIR, databaseDirName) },
     dataKey,
     login,
     anonymous,
