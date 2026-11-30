@@ -1,6 +1,6 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { key, registerOpenTarget, setMode, signIn, studioApi, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, setMode, signIn, studioApi, waitUntilSettled } from './support'
 
 // The bundled Files app (external apps plan X3) on a shell's Overview: a
 // FileSystem submodel as folders and files with previews, and in edit mode
@@ -43,10 +43,7 @@ function filesFrame (page: Page): FrameLocator {
 
 /** Clicks in the app once its frame stopped moving: a click into a frame the Overview is still placing can be lost. */
 async function click (page: Page, selector: string, options: { hasText?: string | RegExp } = {}) {
-  const target = filesFrame(page).locator(selector, options).first()
-  await expect(target).toBeVisible({ timeout: 30_000 })
-  await waitUntilSettled(page.locator('iframe[title="App: Files"]'))
-  await target.click()
+  await clickInFrame(page.locator('iframe[title="App: Files"]'), filesFrame(page).locator(selector, options).first())
 }
 
 async function expectNotice (page: Page, text: string | RegExp) {
@@ -136,9 +133,7 @@ test('manages files and folders as the Web UI does, in edit mode, and previews t
   await page.getByRole('button', { name: 'Full screen', exact: true }).click()
   const explorer = page.locator('[data-test="app-fullscreen"]:visible iframe[title="App: Files"]').first().contentFrame()
   const photo = explorer.locator('[data-test="file-card"]', { hasText: 'photo.png' }).locator('.v-card-item')
-  await expect(photo).toBeVisible({ timeout: 30_000 })
-  await waitUntilSettled(page.locator('[data-test="app-fullscreen"]:visible iframe[title="App: Files"]').first())
-  await photo.click()
+  await clickInFrame(page.locator('[data-test="app-fullscreen"]:visible iframe[title="App: Files"]').first(), photo)
   await expect(viewer.locator('[data-test="file-viewer-image"] img')).toBeVisible({ timeout: 30_000 })
   await viewer.locator('[data-test="file-viewer-close"]').click()
   await expect(viewer).toBeHidden()

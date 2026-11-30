@@ -1,6 +1,6 @@
 import type { FrameLocator, Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { key, registerOpenTarget, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, signIn } from './support'
 
 // The bundled Documents app for IDTA 02004 Handover Documentation on
 // `HandoverDocumentationDemo` (test-setup/fixtures/open/studio-handover-documentation.aasx):
@@ -26,9 +26,7 @@ async function openSubmodel (page: Page, submodelId: string): Promise<FrameLocat
 
 /** Clicks into the app once its frame stopped growing and moving. */
 async function clickInApp (page: Page, target: Locator) {
-  await expect(target).toBeVisible({ timeout: 30_000 })
-  await waitUntilSettled(appFrame(page))
-  await target.click()
+  await clickInFrame(appFrame(page), target)
 }
 
 /** Opens the version's file menu and picks a file; the menu has closed when it returns. */

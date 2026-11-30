@@ -1,6 +1,6 @@
 import type { FrameLocator, Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { key, openTargetUrl, registerOpenEnvironment, setAtSource, setMode, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, openTargetUrl, registerOpenEnvironment, setAtSource, setMode, signIn, waitUntilSettled } from './support'
 
 // The bundled Technical Data app on `TechnicalDataDemo` (IDTA 02003 2.0) and
 // `TechnicalDataDemo12` (ZVEI 1.2) of test-setup/fixtures/open/studio-technical-data.aasx:
@@ -26,9 +26,7 @@ async function openSubmodel (page: Page, shellId: string, submodelId: string): P
 
 /** Clicks into the app once its frame stopped growing and moving. */
 async function clickIn (page: Page, target: Locator) {
-  await expect(target).toBeVisible({ timeout: 30_000 })
-  await waitUntilSettled(appFrame(page))
-  await target.click()
+  await clickInFrame(appFrame(page), target)
 }
 
 /** A data sheet's value row by its label. */

@@ -406,8 +406,7 @@ test('changes structure and uploads files through the bridge, only in edit mode 
   const run = async () => {
     // A click into a frame that is still being placed can be lost.
     await expect(frame.getByRole('button', { name: 'Run' })).toBeEnabled()
-    await waitUntilSettled(page.locator('iframe[title="App: Structure writer"]'))
-    await frame.getByRole('button', { name: 'Run' }).click()
+    await clickInFrame(page.locator('iframe[title="App: Structure writer"]'), frame.getByRole('button', { name: 'Run' }))
   }
 
   // Studio's server refuses structural writes in view mode, whatever the app does.
