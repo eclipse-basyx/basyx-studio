@@ -382,6 +382,34 @@ importers:
         specifier: ^3.3.12
         version: 3.3.12(typescript@6.0.3)
 
+  apps/asset-interfaces:
+    dependencies:
+      '@basyx/studio-app-kit':
+        specifier: workspace:*
+        version: link:../../packages/studio-app-kit
+      '@basyx/studio-sdk':
+        specifier: workspace:*
+        version: link:../../packages/studio-sdk
+      '@mdi/font':
+        specifier: 7.4.47
+        version: 7.4.47
+      vue:
+        specifier: ^3.5.45
+        version: 3.5.45(typescript@6.0.3)
+      vuetify:
+        specifier: ^4.2.6
+        version: 4.2.6(patch_hash=b38d9461aa6dd0e33f8dde3a31e3cc6edbb1acfc432894b391b1750f568c4687)(@floating-ui/dom@1.8.0)(typescript@6.0.3)(vue-i18n@11.4.13(vue@3.5.45(typescript@6.0.3)))(vue@3.5.45(typescript@6.0.3))
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^6.0.10
+        version: 6.0.10(vite@8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))(vue@3.5.45(typescript@6.0.3))
+      sass:
+        specifier: ^1.108.1
+        version: 1.108.1
+      vite:
+        specifier: ^8.3.6
+        version: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
+
   apps/bom-viewer:
     dependencies:
       '@basyx/studio-app-kit':

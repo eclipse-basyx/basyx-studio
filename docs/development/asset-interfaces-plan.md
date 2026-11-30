@@ -1,6 +1,6 @@
 # Asset interfaces plan: describe asset interfaces and map them to the AAS
 
-- Status: Planned
+- Status: Phase A implemented 2026-11-30 (see [implementation status](#implementation-status))
 - Date: 2026-11-30
 - Depends on: bundled first-party apps
   ([ADR 0023](../adr/0023-bundled-first-party-apps.md)), structural writes for
@@ -364,3 +364,32 @@ Imports read a file the user picks.
 - AID actions and events, and AIMC write-back from the AAS to the asset.
 - Bundling AID and AIMC in Studio's template wizard (ADR 0029); the app
   creates them.
+
+## Implementation status
+
+**Phase A (2026-11-30).** `apps/asset-interfaces` ships as a bundled app with
+the AID and AIMC views (read-only). The model library is in
+`ui/src/model/` (`aid.ts`, `aimc.ts`, `bindings.ts`, `references.ts`,
+`resolve.ts`, `templates.ts`, `validate.ts`), tested in
+`test/apps/asset-interfaces.test.ts` against the IDTA templates of AID 1.0.1,
+1.1.2 and 1.2.1, AIMC 1.0.2 and 2.0.1 and the AID 1.2.1 example (CC BY 4.0,
+kept in `test/apps/fixtures/asset-interfaces/`). New submodels created from
+the templates pass AAS Core 3.1's verification.
+
+- The test environment's open target has a demo shell, *Power meter PM-200*
+  (`test-setup/fixtures/generate-asset-interfaces.mjs`), with an AID over
+  HTTP, MQTT, Modbus and OPC UA, an AIMC 2.0 with pairs, per-source polling
+  and two Lua transformations, the same MQTT mapping as AIMC 1.0, and the
+  operational data the mappings write to.
+- `pnpm --filter @basyx/studio-app-asset-interfaces dev` runs the views
+  outside Studio on an in-memory Studio with that demo or the IDTA example
+  (`?view=aid|aimc|aimc1|idta-aid|idta-aimc`, `&locale=de`, `&dark`).
+- A binding is recognised first by its terms (`htv_`, `mqv_`, `modv_`,
+  `uav_`, …), then by the supplemental semantic ID. The AID 1.1 template
+  names OPC UA and BACnet with MQTT's ID, so the semantic ID alone is not
+  reliable. The app reports a mismatch as a warning.
+- The validator finds four errors in the IDTA AID 1.2.1 example: a security
+  reference to `nosed_sc`, two interfaces without a title, and a security
+  reference to the submodel instead of a scheme. The unit tests pin them.
+- The template interface's security reference points to the example
+  submodel. New interfaces get a reference to their own `nosec_sc`.

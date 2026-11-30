@@ -1,0 +1,97 @@
+<template>
+  <v-view-card>
+    <v-card-item>
+      <v-card-subtitle data-test="aid-version">{{ version }}</v-card-subtitle>
+
+      <template #append>
+        <v-chip
+          v-if="!loading && !error"
+          data-test="interface-count"
+          prepend-icon="mdi-connection"
+          :text="t('aid.interfaceCount', { count: model.interfaces.length })"
+        />
+      </template>
+    </v-card-item>
+
+    <v-progress-linear v-if="loading" />
+
+    <v-alert v-else-if="error" class="ma-4" :text="error" type="error" />
+
+    <v-card-text v-else-if="model.interfaces.length === 0" class="text-medium-emphasis" data-test="aid-empty">
+      {{ t('aid.empty') }}
+    </v-card-text>
+
+    <div v-else class="d-flex flex-column ga-3 px-4 pb-4">
+      <finding-list :findings="findings" />
+
+      <v-expansion-panels multiple>
+        <v-expansion-panel v-for="item in model.interfaces" :key="item.path" data-test="interface" :value="item.path">
+          <v-expansion-panel-title>
+            <div class="d-flex align-center ga-3 flex-grow-1 me-2">
+              <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" />
+
+              <div class="flex-grow-1">
+                <div class="text-body-1">{{ item.title || item.idShort }}</div>
+                <div class="text-caption text-medium-emphasis text-break">{{ item.base || item.idShort }}</div>
+              </div>
+
+              <v-chip color="primary" data-test="binding" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
+              <v-chip :text="t('aid.propertyCount', { count: flatProperties(item.properties).length })" />
+            </div>
+          </v-expansion-panel-title>
+
+          <v-expansion-panel-text>
+            <interface-details :item="item" />
+          </v-expansion-panel-text>
+        </v-expansion-panel>
+      </v-expansion-panels>
+    </div>
+  </v-view-card>
+</template>
+
+<script lang="ts" setup>
+  import type { AidModel } from './model/aid'
+  import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
+  import { loadSubmodel } from '@basyx/studio-app-kit'
+  import { StudioError } from '@basyx/studio-sdk'
+  import { computed, onMounted, ref } from 'vue'
+  import FindingList from './FindingList.vue'
+  import { useI18n } from './i18n'
+  import InterfaceDetails from './InterfaceDetails.vue'
+  import { flatProperties, readAid } from './model/aid'
+  import { bindingOf } from './model/bindings'
+  import { validateAid } from './model/validate'
+
+  // An Asset Interfaces Description (IDTA 02017): one panel per interface
+  // with its protocol, endpoint, security and properties. Read-only; the
+  // editor comes with the app's module.
+
+  const props = defineProps<{ client: StudioClient }>()
+  const { t } = useI18n()
+
+  const loading = ref(true)
+  const error = ref<string | null>(null)
+  const submodel = ref<JsonObject | null>(null)
+
+  const model = computed<AidModel>(() => submodel.value ? readAid(submodel.value) : { version: undefined, interfaces: [] })
+  const findings = computed(() => submodel.value ? validateAid(model.value) : [])
+  const version = computed(() => model.value.version ? t('aid.version', { version: model.value.version }) : t('aid.title'))
+
+  async function load () {
+    try {
+      submodel.value = await loadSubmodel(props.client)
+    } catch (error_) {
+      error.value = error_ instanceof StudioError ? error_.message : String(error_)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  props.client.onContext(context => {
+    if (context.fullscreenOpen === false && submodel.value) {
+      void load()
+    }
+  })
+
+  onMounted(load)
+</script>
