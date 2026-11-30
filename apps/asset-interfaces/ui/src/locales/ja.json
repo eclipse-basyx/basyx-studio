@@ -102,6 +102,7 @@
     "saved": "インターフェースを保存しました。",
     "readOnly": "表示のみ",
     "editHint": "インターフェースを変更するには Studio を編集モードに切り替えてください。",
+    "editHintMappings": "マッピングを変更するには Studio を編集モードに切り替えてください。",
     "reload": "再読み込み",
     "conflict": "このサブモデルはその間に他の人によって変更されました。再読み込みして変更を確認してください。保存していない変更は破棄されます。",
     "forbidden": "このサブモデルを変更する権限がありません。",
@@ -200,7 +201,8 @@
     "discardAndClose": "破棄して閉じる",
     "noDescriptionTitle": "アセットインターフェースはまだありません",
     "conflictTitle": "他の人が変更しました",
-    "hasWarnings": "このインターフェースには警告があります"
+    "hasWarnings": "このインターフェースには警告があります",
+    "toggleList": "リストを表示または非表示"
   },
   "import": {
     "td": "Thing Description をインポート",

@@ -16,7 +16,7 @@
         <v-tab data-test="page-mappings" :prepend-icon="icons.mappings" :text="t('page.mappings')" value="mappings" />
       </v-tabs>
 
-      <v-divider class="mx-3" inset vertical />
+      <v-divider class="mx-3 align-self-center" length="24" vertical />
 
       <v-menu>
         <template #activator="{ props: menuProps }">
@@ -54,7 +54,7 @@
               data-test="new-submodel"
               prepend-icon="mdi-plus"
               :title="kind === 'interfaces' ? t('editor.newDescription') : t('mapping.newConfiguration')"
-              @click="create"
+              @click="requestCreate"
             />
           </template>
         </v-list>
@@ -125,6 +125,7 @@
   import type { StudioClient, SubmodelSummary } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref } from 'vue'
+  import { onStudioContext, useStudioContext } from '../context'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
   import { aimcVersionOf } from '../model/aimc'
@@ -151,10 +152,10 @@
   const selectedId = ref<string | null>(null)
   const dirty = ref(false)
   const confirmSwitch = ref(false)
-  const pending = ref<{ kind: Kind, id: string | null } | null>(null)
+  /** What waits for the confirmation to drop unsaved changes: a switch, or a new submodel. */
+  const pending = ref<{ kind: Kind, id: string | null } | { create: true } | null>(null)
 
-  const context = ref(props.client.context)
-  props.client.onContext(value => (context.value = value))
+  const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit')
 
   const icons: Record<Kind, string> = { interfaces: 'mdi-connection', mappings: 'mdi-transit-connection-variant' }
@@ -197,6 +198,7 @@
   }
 
   function apply (next: Kind, id: string | null) {
+    // The editor is replaced; the next one reports its own changes.
     dirty.value = false
     if (next !== kind.value) {
       kind.value = next
@@ -207,10 +209,23 @@
 
   function confirmed () {
     confirmSwitch.value = false
-    if (pending.value) {
-      apply(pending.value.kind, pending.value.id)
-      pending.value = null
+    const next = pending.value
+    pending.value = null
+    if (next && 'create' in next) {
+      void create()
+    } else if (next) {
+      apply(next.kind, next.id)
     }
+  }
+
+  /** A new submodel replaces the editor: unsaved changes are confirmed first. */
+  function requestCreate () {
+    if (dirty.value) {
+      pending.value = { create: true }
+      confirmSwitch.value = true
+      return
+    }
+    void create()
   }
 
   async function create () {
@@ -224,6 +239,7 @@
       const submodel = kind.value === 'interfaces' ? newAidSubmodel(id) : newAimcSubmodel(id)
       const { submodelId } = await props.client.aas.createSubmodel({ submodel, shellId: shell.id })
       await load()
+      dirty.value = false
       selectedId.value = submodelId
     } catch (error_) {
       await props.client.ui.notify(error_ instanceof Error ? error_.message : String(error_), 'error')
@@ -232,13 +248,20 @@
     }
   }
 
-  // Back and forward change the sub-path: follow it.
-  props.client.onContext(value => {
+  // Back and forward change the sub-path: follow it. With unsaved changes the
+  // tab stays and the address goes back to it, so both always agree.
+  onStudioContext(props.client, value => {
     const next: Kind = value.subPath.startsWith('mappings') ? 'mappings' : 'interfaces'
-    if (next !== kind.value && !dirty.value) {
-      kind.value = next
-      selectedId.value = submodels.value[0]?.id ?? null
+    if (next === kind.value) {
+      return
     }
+    if (dirty.value) {
+      void props.client.ui.navigate(kind.value, { history: 'replace' })
+      return
+    }
+    dirty.value = false
+    kind.value = next
+    selectedId.value = submodels.value[0]?.id ?? null
   })
 
   onMounted(load)

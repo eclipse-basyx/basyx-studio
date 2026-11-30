@@ -165,7 +165,12 @@
 
   watch(submodelChoice, async id => {
     containerPath.value = ''
-    content.value = id && id !== newSubmodel ? await props.catalog.submodel(id) : null
+    content.value = null
+    const loaded = id && id !== newSubmodel ? await props.catalog.submodel(id) : null
+    // A submodel chosen in the meantime wins.
+    if (submodelChoice.value === id) {
+      content.value = loaded
+    }
   })
 
   async function create () {
@@ -180,6 +185,7 @@
           created.push({ position: row.position, reference: referenceTo(submodel, addTargetProperty(submodel, '', row.name.trim(), row.valueType))!, name: row.name.trim() })
         }
         await props.client.aas.createSubmodel({ submodel, shellId: props.shellId })
+        props.catalog.forgetShell(props.shellId)
       } else {
         const id = submodelChoice.value!
         const snapshot = await props.client.aas.getSubmodelSnapshot(id)

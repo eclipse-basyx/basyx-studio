@@ -1,7 +1,8 @@
 // Writes the templates the app creates submodels from: the submodel of the
 // IDTA AID 1.2.1 and AIMC 2.0.1 templates (CC BY 4.0, admin-shell-io/
 // submodel-templates, kept in test/apps/fixtures/asset-interfaces/), without
-// the template's shell and concept descriptions, as compact JSON.
+// the template's shell and concept descriptions, as compact JSON. The result
+// is a modified copy of the templates; NOTICE.md in the app says so.
 //
 // Run with: pnpm --filter @basyx/studio-app-asset-interfaces templates
 

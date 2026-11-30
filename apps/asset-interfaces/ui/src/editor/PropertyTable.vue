@@ -76,10 +76,10 @@
           data-test="property-row"
           tabindex="0"
           @click="emit('select', row.property.path)"
-          @keydown.enter.prevent="emit('select', row.property.path)"
-          @keydown.space.prevent="emit('select', row.property.path)"
+          @keydown.enter.self.prevent="emit('select', row.property.path)"
+          @keydown.space.self.prevent="emit('select', row.property.path)"
         >
-          <td class="py-2" :class="`ps-${4 + 6 * Math.min(row.depth, 3)}`">
+          <td class="py-2" :class="`ps-${4 + 6 * Math.min(row.depth, 2)}`">
             <div class="d-flex align-center ga-3">
               <v-avatar :color="row.property.path === selected ? 'primary' : undefined" rounded="lg" size="32" variant="tonal">
                 <v-icon :icon="typeIcon(row.property.type)" size="18" />
@@ -96,18 +96,22 @@
               <v-icon
                 v-if="row.problem"
                 v-tooltip="row.problem"
+                aria-hidden="false"
                 :aria-label="row.problem"
                 color="error"
                 icon="mdi-alert-circle-outline"
+                role="img"
                 size="small"
               />
 
               <v-icon
                 v-if="row.property.observable"
                 v-tooltip="t('aid.observable')"
+                aria-hidden="false"
                 :aria-label="t('aid.observable')"
                 class="text-medium-emphasis"
                 icon="mdi-eye-outline"
+                role="img"
                 size="small"
               />
             </div>

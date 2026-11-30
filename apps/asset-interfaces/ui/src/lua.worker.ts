@@ -20,6 +20,9 @@ let factory: LuaFactory | undefined
 scope.addEventListener('message', event => {
   const { id, wasmUrl, script, sources, timeoutMs } = event.data
   factory ??= new LuaFactory(wasmUrl)
-  void runTransformation(factory, script, sources, timeoutMs).then(result => scope.postMessage({ type: 'result', id, result }))
+  // Every request gets an answer, also when Lua cannot be loaded at all.
+  void runTransformation(factory, script, sources, timeoutMs)
+    .catch((error: unknown): RunResult => ({ ok: false, error: error instanceof Error ? error.message : String(error), line: undefined, timeout: false }))
+    .then(result => scope.postMessage({ type: 'result', id, result }))
 })
 scope.postMessage({ type: 'ready' })

@@ -114,7 +114,13 @@
 
       <div v-if="issues.length > 0" class="d-flex flex-column ga-2" data-test="lua-issues">
         <div v-for="(issue, index) in issues" :key="index" class="d-flex align-start ga-2">
-          <v-icon :aria-label="t(`severity.${issue.severity}`)" :color="issue.severity" :icon="issue.severity === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'" />
+          <v-icon
+            aria-hidden="false"
+            :aria-label="t(`severity.${issue.severity}`)"
+            :color="issue.severity"
+            :icon="issue.severity === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
+            role="img"
+          />
 
           <div class="flex-grow-1 overflow-hidden">
             <div class="text-body-medium text-break">{{ issue.message }}</div>
@@ -135,7 +141,7 @@
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { EndpointText } from './presentation'
-  import { computed, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useI18n } from '../i18n'
   import LuaCode from '../LuaCode.vue'
   import { compileBlocks, passThrough, readBlocks, units } from '../model/lua-blocks'
@@ -205,29 +211,17 @@
     emit('update', compileBlocks(passThrough(pairs, props.configuration.sinks.map(sink => sink.sinkId))))
   }
 
-  // The Lua as typed, written to the mapping a moment after typing stops.
+  // The Lua as typed goes to the mapping's draft at once: nothing waits to
+  // land later in another mapping, after Discard or after Save.
   const code = ref(script.value)
-  let timer: ReturnType<typeof setTimeout> | undefined
   watch(script, value => {
-    if (value !== code.value && timer === undefined) {
+    if (value !== code.value) {
       code.value = value
     }
   })
   watch(code, value => {
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      timer = undefined
-      if (value !== script.value) {
-        emit('update', value)
-      }
-    }, 400)
-  })
-  onBeforeUnmount(() => {
-    if (timer !== undefined) {
-      clearTimeout(timer)
-      if (code.value !== script.value) {
-        emit('update', code.value)
-      }
+    if (value !== script.value) {
+      emit('update', value)
     }
   })
 

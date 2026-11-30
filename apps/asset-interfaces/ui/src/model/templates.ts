@@ -7,7 +7,8 @@ import aidTemplate from './templates/aid-1.2.1.json'
 import aimcTemplate from './templates/aimc-2.0.1.json'
 
 // New AID 1.2.1 and AIMC 2.0.1 content from the IDTA templates the app
-// carries (scripts/trim-templates.mjs), instantiated as ADR 0029 does it:
+// carries (CC BY 4.0, trimmed by scripts/trim-templates.mjs: see the app's
+// NOTICE.md), instantiated as ADR 0029 does it:
 // template qualifiers removed, optional elements left out unless kept, the
 // kind `Instance` and no template ID.
 

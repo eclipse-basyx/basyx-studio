@@ -42,8 +42,10 @@
                 <v-icon
                   v-if="row.property.observable"
                   v-tooltip="t('aid.observable')"
+                  aria-hidden="false"
                   :aria-label="t('aid.observable')"
                   icon="mdi-eye-outline"
+                  role="img"
                   size="small"
                 />
               </div>

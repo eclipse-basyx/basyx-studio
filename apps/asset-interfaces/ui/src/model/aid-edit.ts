@@ -18,7 +18,9 @@ export function toIdShort (name: string): string {
   if (!cleaned) {
     return 'property'
   }
-  return /^[a-z]/i.test(cleaned) ? cleaned : `p_${cleaned}`
+  const named = /^[a-z]/i.test(cleaned) ? cleaned : `p_${cleaned}`
+  // AAS 3 idShorts have at least two characters.
+  return named.length < 2 ? `${named}_` : named
 }
 
 /** An idShort not among the element's children: `name`, `name_2`, … */
@@ -128,9 +130,16 @@ export function addInterface (submodel: JsonObject, binding: BindingId, title: s
 /** Removes an element, e.g. an interface or a property. */
 export function removeElement (submodel: JsonObject, path: string): void {
   const segments = parsePath(path)
-  const parentPath = path.slice(0, path.lastIndexOf(`.${String(segments.at(-1))}`))
+  const last = segments.at(-1)
+  if (typeof last === 'number') {
+    // An item of a SubmodelElementList, by its position.
+    const list = elementOrThrow(submodel, path.slice(0, path.lastIndexOf('[')))
+    setChildren(list, children(list).filter((_, index) => index !== last))
+    return
+  }
+  const parentPath = path.slice(0, path.lastIndexOf(`.${last}`))
   const parent = segments.length === 1 ? submodel : elementOrThrow(submodel, parentPath)
-  setChildren(parent, children(parent).filter(child => child.idShort !== segments.at(-1)))
+  setChildren(parent, children(parent).filter(child => child.idShort !== last))
 }
 
 // Security

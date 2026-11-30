@@ -96,14 +96,14 @@ export const units: Record<string, Unit> = {
 
 /** The units one can convert a unit to: the same quantity. */
 export function unitsLike (unit: string): string[] {
-  const quantity = units[unit]?.quantity
+  const quantity = Object.hasOwn(units, unit) ? units[unit]!.quantity : undefined
   return quantity ? Object.keys(units).filter(name => units[name]!.quantity === quantity && name !== unit) : []
 }
 
 /** `to = from × factor + offset`, or `undefined` for units of different quantities. */
 export function conversion (from: string, to: string): { factor: number, offset: number } | undefined {
-  const a = units[from]
-  const b = units[to]
+  const a = Object.hasOwn(units, from) ? units[from] : undefined
+  const b = Object.hasOwn(units, to) ? units[to] : undefined
   if (!a || !b || a.quantity !== b.quantity) {
     return undefined
   }
@@ -173,6 +173,26 @@ export function sourcesOf (output: OutputBlock): string[] {
   return [...ids]
 }
 
+const arithmeticOperators: Record<string, string> = { '+': '+', '-': '-', '*': '*', '/': '/' }
+const compareOperators: Record<string, string> = { '>': '>', '>=': '>=', '<': '<', '<=': '<=', '==': '==', '~=': '~=' }
+
+/** An operator of a fixed set; anything else is no block of this editor. */
+function operator (table: Record<string, string>, value: string): string {
+  const found = Object.hasOwn(table, value) ? table[value] : undefined
+  if (found === undefined) {
+    throw new TypeError(`${JSON.stringify(value)} is no operator of the blocks`)
+  }
+  return found
+}
+
+/** Text for a one-line comment: no line break can end it early. */
+export function commentText (text: string): string {
+  return text.replaceAll(/\s+/g, ' ')
+}
+
+/** Coerced to a number the same way in Lua and in the JavaScript of the blocks (`num`). */
+const numeric = (expression: string) => `num(${expression})`
+
 function startExpression (start: Start): string {
   if (start.kind === 'source') {
     return sourceExpression(start.id)
@@ -186,16 +206,16 @@ function startExpression (start: Start): string {
   }
   switch (start.fn) {
     case 'sum': {
-      return values.join(' + ')
+      return values.map(value => numeric(value)).join(' + ')
     }
     case 'mean': {
-      return `(${values.join(' + ')}) / ${values.length}`
+      return `(${values.map(value => numeric(value)).join(' + ')}) / ${values.length}`
     }
     case 'min': {
-      return `math.min(${values.join(', ')})`
+      return `math.min(${values.map(value => numeric(value)).join(', ')})`
     }
     case 'max': {
-      return `math.max(${values.join(', ')})`
+      return `math.max(${values.map(value => numeric(value)).join(', ')})`
     }
     case 'all': {
       return values.map(value => `${value} == true`).join(' and ')
@@ -211,7 +231,7 @@ function startExpression (start: Start): string {
 
 /** `value * factor + offset`, without the parts that change nothing. */
 function scaled (factor: number, offset: number): string {
-  const product = factor === 1 ? 'value' : `value * ${luaNumber(factor)}`
+  const product = factor === 1 ? 'num(value)' : `num(value) * ${luaNumber(factor)}`
   return offset === 0 ? product : `${product} + ${luaNumber(offset)}`
 }
 
@@ -222,43 +242,50 @@ function stepStatements (step: Step): string[] {
       return [`value = ${scaled(step.factor, step.offset)}`]
     }
     case 'arithmetic': {
-      return [`value = value ${step.operator} ${operandExpression(step.operand)}`]
+      return [`value = num(value) ${operator(arithmeticOperators, step.operator)} ${numeric(operandExpression(step.operand))}`]
     }
     case 'unit': {
       const factors = conversion(step.from, step.to)
-      return factors ? [`value = ${scaled(factors.factor, factors.offset)} -- ${step.from} to ${step.to}`] : [`-- ${step.from} cannot be converted to ${step.to}`]
+      return factors
+        ? [`value = ${scaled(factors.factor, factors.offset)} -- ${commentText(step.from)} to ${commentText(step.to)}`]
+        : [`-- ${commentText(step.from)} cannot be converted to ${commentText(step.to)}`]
     }
     case 'round': {
       const scale = luaNumber(10 ** Math.max(0, Math.min(10, Math.trunc(step.digits))))
-      return [`value = math.floor(value * ${scale} + 0.5) / ${scale}`]
+      return [`value = math.floor(num(value) * ${scale} + 0.5) / ${scale}`]
     }
     case 'clamp': {
       return [
-        ...(step.min === undefined ? [] : [`if value < ${luaNumber(step.min)} then value = ${luaNumber(step.min)} end`]),
-        ...(step.max === undefined ? [] : [`if value > ${luaNumber(step.max)} then value = ${luaNumber(step.max)} end`]),
+        ...(step.min === undefined ? [] : [`if num(value) < ${luaNumber(step.min)} then value = ${luaNumber(step.min)} end`]),
+        ...(step.max === undefined ? [] : [`if num(value) > ${luaNumber(step.max)} then value = ${luaNumber(step.max)} end`]),
       ]
     }
     case 'abs': {
-      return ['value = math.abs(value)']
+      return ['value = math.abs(num(value))']
     }
     case 'compare': {
-      return [`value = value ${step.operator} ${operandExpression(step.operand)}`]
+      const op = operator(compareOperators, step.operator)
+      // Equality compares as it is; an order compares numbers.
+      return op === '==' || op === '~='
+        ? [`value = value ${op} ${operandExpression(step.operand)}`]
+        : [`value = num(value) ${op} ${numeric(operandExpression(step.operand))}`]
     }
     case 'not': {
       return ['value = not value']
     }
     case 'map': {
-      // Keys compare as text, so 1 and "1" both match "1".
-      const lines = ['local key = tostring(value)']
+      // Keys compare as text, so 1, 1.0 and "1" all match "1".
+      if (step.entries.length === 0) {
+        return step.fallback === undefined ? [] : [`value = ${luaString(step.fallback)}`]
+      }
+      const lines = ['local key = text(value)']
       for (const [index, entry] of step.entries.entries()) {
         lines.push(`${index === 0 ? 'if' : 'elseif'} key == ${luaString(entry.from)} then value = ${luaString(entry.to)}`)
       }
-      if (step.entries.length > 0) {
-        if (step.fallback !== undefined) {
-          lines.push(`else value = ${luaString(step.fallback)}`)
-        }
-        lines.push('end')
+      if (step.fallback !== undefined) {
+        lines.push(`else value = ${luaString(step.fallback)}`)
       }
+      lines.push('end')
       return lines
     }
     case 'convert': {
@@ -266,17 +293,37 @@ function stepStatements (step: Step): string[] {
         return ['value = tonumber(value)']
       }
       if (step.to === 'string') {
-        return ['value = tostring(value)']
+        return ['value = text(value)']
       }
       return ['value = value == true or value == "true" or (type(value) == "number" and value ~= 0)']
     }
   }
 }
 
+/**
+ * Helpers the blocks use, the same in Lua 5.1 to 5.4: `num` turns numeric
+ * text into a number and fails on anything else, as Lua's arithmetic does;
+ * `text` writes whole numbers without the `.0` that Lua 5.3 and later add.
+ */
+const helpers = [
+  'local function num(value)',
+  '  local number = tonumber(value)',
+  '  if number == nil then error("not a number: " .. tostring(value), 2) end',
+  '  return number',
+  'end',
+  'local function text(value)',
+  '  if type(value) == "number" and value == math.floor(value) and value > -1e15 and value < 1e15 then',
+  '    return string.format("%d", value)',
+  '  end',
+  '  return tostring(value)',
+  'end',
+]
+
 /** The body of `aimc_main` for the blocks: one guarded block per output. */
 function generateCode (graph: BlockGraph): string {
   const lines = [
     '-- Generated from blocks by BaSyx Studio. Changing the code here leaves the blocks.',
+    ...helpers,
     'function aimc_main(sources)',
     '  local result = {}',
   ]
@@ -284,7 +331,7 @@ function generateCode (graph: BlockGraph): string {
     const ids = sourcesOf(output)
     // A target is written only when every source it needs has a value.
     const guard = ids.length > 0 ? ids.map(id => `${sourceExpression(id)} ~= nil`).join(' and ') : 'true'
-    lines.push(`  -- ${output.sinkId.replaceAll(/\s+/g, ' ')}`, `  if ${guard} then`, `    local value = ${startExpression(output.start)}`)
+    lines.push(`  -- ${commentText(output.sinkId)}`, `  if ${guard} then`, `    local value = ${startExpression(output.start)}`)
     for (const step of output.steps) {
       lines.push(...stepStatements(step).map(line => `    ${line}`))
     }
@@ -324,18 +371,93 @@ export function compileBlocks (graph: BlockGraph): string {
  * blocks.
  */
 export function readBlocks (script: string): { graph: BlockGraph, edited: boolean } | undefined {
-  const match = /^--\[(=+)\[ basyx-studio-blocks\/1 hash=([\da-f]{8})\n([\s\S]*?)\n\]\1\]\n/.exec(script)
+  // A script whose line ends were changed to CRLF keeps its blocks.
+  const normalized = script.replaceAll('\r\n', '\n')
+  const match = /^--\[(=+)\[ basyx-studio-blocks\/1 hash=([\da-f]{8})\n([\s\S]*?)\n\]\1\]\n/.exec(normalized)
   if (!match) {
     return undefined
   }
+  let graph: unknown
   try {
-    const graph = JSON.parse(match[3]!) as BlockGraph
-    if (graph.version !== 1 || !Array.isArray(graph.outputs)) {
-      return undefined
-    }
-    return { graph, edited: codeHash(script.slice(match[0].length)) !== match[2] }
+    graph = JSON.parse(match[3]!)
   } catch {
     return undefined
+  }
+  // The comment comes with the content, from anyone: blocks that are not
+  // exactly this editor's count as Lua, so their text never reaches code.
+  if (!isBlockGraph(graph)) {
+    return undefined
+  }
+  return { graph, edited: codeHash(normalized.slice(match[0].length)) !== match[2] }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+const isString = (value: unknown): value is string => typeof value === 'string'
+const isOptionalNumber = (value: unknown) => value === undefined || isFiniteNumber(value)
+const isUnit = (value: unknown) => isString(value) && Object.hasOwn(units, value)
+
+function isOperand (value: unknown): boolean {
+  return isRecord(value) && ((value.kind === 'source' && isString(value.id)) || (value.kind === 'number' && isFiniteNumber(value.value)))
+}
+
+function isStart (value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false
+  }
+  switch (value.kind) {
+    case 'source': { return isString(value.id) }
+    case 'constant': { return isFiniteNumber(value.value) || isString(value.value) || typeof value.value === 'boolean' }
+    case 'aggregate': {
+      return ['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue'].includes(value.fn as string) && Array.isArray(value.ids) && value.ids.every(id => isString(id))
+    }
+    default: { return false }
+  }
+}
+
+function isStep (value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false
+  }
+  switch (value.op) {
+    case 'linear': { return isFiniteNumber(value.factor) && isFiniteNumber(value.offset) }
+    case 'arithmetic': { return Object.hasOwn(arithmeticOperators, value.operator as string) && isOperand(value.operand) }
+    case 'unit': { return isUnit(value.from) && isUnit(value.to) }
+    case 'round': { return isFiniteNumber(value.digits) }
+    case 'clamp': { return isOptionalNumber(value.min) && isOptionalNumber(value.max) }
+    case 'abs':
+    case 'not': { return true }
+    case 'compare': { return Object.hasOwn(compareOperators, value.operator as string) && isOperand(value.operand) }
+    case 'map': {
+      return Array.isArray(value.entries) && value.entries.every(entry => isRecord(entry) && isString(entry.from) && isString(entry.to))
+        && (value.fallback === undefined || isString(value.fallback))
+    }
+    case 'convert': { return ['number', 'string', 'boolean'].includes(value.to as string) }
+    default: { return false }
+  }
+}
+
+/** Whether a parsed value is a block graph of this editor, field by field. */
+export function isBlockGraph (value: unknown): value is BlockGraph {
+  return isRecord(value) && value.version === 1 && Array.isArray(value.outputs) && value.outputs.every(output =>
+    isRecord(output) && isString(output.sinkId) && isStart(output.start) && Array.isArray(output.steps) && output.steps.every(step => isStep(step)))
+}
+
+/** The blocks with a SourceId or SinkId renamed. */
+export function renameInBlocks (graph: BlockGraph, kind: 'source' | 'sink', from: string, to: string): BlockGraph {
+  const id = (value: string) => (value === from ? to : value)
+  const operand = (value: Operand): Operand => (value.kind === 'source' ? { kind: 'source', id: id(value.id) } : value)
+  return {
+    version: 1,
+    outputs: graph.outputs.map(output => kind === 'sink'
+      ? { ...output, sinkId: id(output.sinkId) }
+      : {
+          ...output,
+          start: output.start.kind === 'source'
+            ? { kind: 'source', id: id(output.start.id) }
+            : (output.start.kind === 'aggregate' ? { ...output.start, ids: output.start.ids.map(value => id(value)) } : output.start),
+          steps: output.steps.map(step => (step.op === 'arithmetic' || step.op === 'compare' ? { ...step, operand: operand(step.operand) } : step)),
+        }),
   }
 }
 

@@ -102,6 +102,7 @@
     "saved": "Die Schnittstellen sind gespeichert.",
     "readOnly": "Nur ansehen",
     "editHint": "Schalten Sie Studio auf „Bearbeiten“, um die Schnittstellen zu ändern.",
+    "editHintMappings": "Schalten Sie Studio auf „Bearbeiten“, um die Abbildungen zu ändern.",
     "reload": "Neu laden",
     "conflict": "Jemand anderes hat dieses Teilmodell inzwischen geändert. Laden Sie es neu, um die Änderung zu sehen; Ihre ungespeicherten Änderungen werden dabei verworfen.",
     "forbidden": "Sie dürfen dieses Teilmodell nicht ändern.",
@@ -200,7 +201,8 @@
     "discardAndClose": "Verwerfen und schließen",
     "noDescriptionTitle": "Noch keine Asset-Schnittstellen",
     "conflictTitle": "Von jemand anderem geändert",
-    "hasWarnings": "Diese Schnittstelle hat Warnungen"
+    "hasWarnings": "Diese Schnittstelle hat Warnungen",
+    "toggleList": "Liste ein- oder ausblenden"
   },
   "import": {
     "td": "Thing Description importieren",

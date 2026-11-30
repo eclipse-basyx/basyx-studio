@@ -2,9 +2,10 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { fillBlobValues, readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
+import { blobText, fillBlobValues, readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../../apps/asset-interfaces/ui/src/model/aimc-edit'
 import { childNamed, children } from '../../apps/asset-interfaces/ui/src/model/elements'
+import { compileBlocks, readBlocks } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
 import { elementAt, locate, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
 import { addTargetProperty, normalizeName, suggestTargets, valueElements, valueTypeFor } from '../../apps/asset-interfaces/ui/src/model/targets'
 import { newAimcSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
@@ -70,6 +71,28 @@ describe('editing an AIMC', () => {
     renameId(submodel, index, 'Sources', 0, 'p')
     expect(readAimc(submodel).configurations[0]!.sinks[0]!.sinkId).toBe('active_power')
     expect(verify(submodel)).toEqual([])
+  })
+
+  it('renames IDs in a transformation\'s blocks too, but not in Lua changed by hand', () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    const index = addConfiguration(submodel)
+    addSource(submodel, index, property('InterfaceMQTT', 'power_total'), 'power')
+    addSink(submodel, index, target('Power.Total'), 'total')
+    setTransformation(submodel, index, compileBlocks({ version: 1, outputs: [{ sinkId: 'total', start: { kind: 'source', id: 'power' }, steps: [] }] }))
+    renameId(submodel, index, 'Sources', 0, 'watts')
+    renameId(submodel, index, 'Sinks', 0, 'sum')
+    const graph = readBlocks(readAimc(submodel).configurations[0]!.transformation!)
+    expect(graph).toEqual({ edited: false, graph: { version: 1, outputs: [{ sinkId: 'sum', start: { kind: 'source', id: 'watts' }, steps: [] }] } })
+
+    const edited = `${readAimc(submodel).configurations[0]!.transformation!}-- changed\n`
+    setTransformation(submodel, index, edited)
+    renameId(submodel, index, 'Sources', 0, 'power')
+    expect(readAimc(submodel).configurations[0]!.transformation).toBe(edited)
+  })
+
+  it('reads only text from a transformation\'s Blob', () => {
+    expect(blobText({ modelType: 'Blob', value: Buffer.from([0x1B, 0x4C, 0x75, 0x61, 0xFF, 0xFE]).toString('base64') })).toBeUndefined()
+    expect(blobText({ modelType: 'Blob', value: Buffer.from('\uFEFFreturn 1').toString('base64') })).toBe('\uFEFFreturn 1')
   })
 
   it('sets polling intervals and transformations in the template\'s order', () => {

@@ -127,7 +127,7 @@
   import type { AidInterface, AidProperty } from '../model/aid'
   import type { PropertyFields } from '../model/aid-edit'
   import type { JsonObject } from '@basyx/studio-sdk'
-  import { computed, reactive } from 'vue'
+  import { computed, reactive, watch } from 'vue'
   import { useI18n } from '../i18n'
   import { flatProperties, resolveHref } from '../model/aid'
   import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
@@ -148,7 +148,7 @@
   // Changes apply to the draft with Apply (Create for a new one).
 
   const props = defineProps<{ item: AidInterface, target: PanelTarget, canEdit: boolean }>()
-  const emit = defineEmits<{ apply: [apply: (submodel: JsonObject) => string], close: [] }>()
+  const emit = defineEmits<{ apply: [apply: (submodel: JsonObject) => string], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
 
   const types = ['number', 'integer', 'boolean', 'string', 'object', 'array', 'null']
@@ -193,6 +193,8 @@
   const state = reactive(initial())
   const start = JSON.stringify(state)
   const dirty = computed(() => JSON.stringify(state) !== start)
+  // The editor asks before closing or switching while the panel has changes.
+  watch(dirty, value => emit('dirty', value))
 
   function reset () {
     Object.assign(state, JSON.parse(start))

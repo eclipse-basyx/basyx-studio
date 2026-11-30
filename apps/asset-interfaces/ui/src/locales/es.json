@@ -102,6 +102,7 @@
     "saved": "Las interfaces se han guardado.",
     "readOnly": "Solo lectura",
     "editHint": "Cambie Studio a Editar para modificar las interfaces.",
+    "editHintMappings": "Cambie Studio a Editar para modificar las asignaciones.",
     "reload": "Recargar",
     "conflict": "Otra persona ha cambiado este submodelo mientras tanto. Recárguelo para ver su cambio; sus cambios sin guardar se descartarán.",
     "forbidden": "No tiene permiso para cambiar este submodelo.",
@@ -200,7 +201,8 @@
     "discardAndClose": "Descartar y cerrar",
     "noDescriptionTitle": "Aún no hay interfaces de activos",
     "conflictTitle": "Cambiado por otra persona",
-    "hasWarnings": "Esta interfaz tiene advertencias"
+    "hasWarnings": "Esta interfaz tiene advertencias",
+    "toggleList": "Mostrar u ocultar la lista"
   },
   "import": {
     "td": "Importar una Thing Description",

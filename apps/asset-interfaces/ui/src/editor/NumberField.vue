@@ -13,7 +13,7 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, watch } from 'vue'
+  import { nextTick, ref, watch } from 'vue'
 
   // A number typed as text and taken on Enter or when the field is left, so
   // `-` or `1e` on the way to a number are not taken as zero. Empty is no
@@ -25,7 +25,7 @@
   const draft = ref(value.value === undefined ? '' : String(value.value))
   watch(value, next => (draft.value = next === undefined ? '' : String(next)))
 
-  function commit () {
+  async function commit () {
     const text = draft.value.trim().replace(',', '.')
     if (text === '') {
       if (props.optional) {
@@ -38,7 +38,9 @@
     const number = Number(text)
     if (Number.isFinite(number)) {
       value.value = number
-      draft.value = String(number)
+      // The parent may limit the number (or keep the one it had): show what it took.
+      await nextTick()
+      draft.value = value.value === undefined ? '' : String(value.value)
     } else {
       draft.value = value.value === undefined ? '' : String(value.value)
     }
@@ -46,6 +48,6 @@
 
   function clear () {
     draft.value = ''
-    commit()
+    void commit()
   }
 </script>

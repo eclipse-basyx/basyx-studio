@@ -25,6 +25,14 @@ describe('OPC UA node IDs', () => {
     expect(nodeIdProblem({ namespace: '', type: 'g', identifier: 'x' })).toBe('guid')
   })
 
+  it('writes node IDs into hrefs so that they read back as they were', () => {
+    for (const identifier of ['a&b%c d#e', 'Level%', '100%25']) {
+      const node = { namespace: '2', type: 's' as const, identifier }
+      expect(nodeIdOfHref(hrefOfNodeId(node))).toEqual(node)
+    }
+    expect(hrefOfNodeId({ namespace: '2', type: 's', identifier: 'a&b' })).toBe('?id=ns=2;s=a%26b')
+  })
+
   it('finds the node ID in an href and keeps the rest of the href', () => {
     expect(nodeIdOfHref('?id=ns=2;s=Temperature')).toEqual({ namespace: '2', type: 's', identifier: 'Temperature' })
     expect(nodeIdOfHref('/?id=ns%3D3%3Bi%3D1001')).toEqual({ namespace: '3', type: 'i', identifier: '1001' })
@@ -89,6 +97,15 @@ describe('accessibility', () => {
       .filter(attributes => /\s:?icon=/.test(attributes) && !/aria-label|\s:?text=/.test(attributes))
       .map(attributes => `${name}: ${attributes.replaceAll(/\s+/g, ' ').trim()}`))
     expect(unnamed).toEqual([])
+  })
+
+  it('lets screen readers see every icon that carries a label', () => {
+    // Vuetify hides an icon that is not clickable from them, its label too.
+    const hidden = templates.flatMap(({ name, template }) => [...template.matchAll(/<v-icon\b([^>]*?)\/?>/g)]
+      .map(match => match[1]!)
+      .filter(attributes => /\s:?aria-label=/.test(attributes) && !(attributes.includes('aria-hidden="false"') && attributes.includes('role="img"')))
+      .map(attributes => `${name}: ${attributes.replaceAll(/\s+/g, ' ').trim()}`))
+    expect(hidden).toEqual([])
   })
 
   it('lets the keyboard reach every row that a click selects', () => {

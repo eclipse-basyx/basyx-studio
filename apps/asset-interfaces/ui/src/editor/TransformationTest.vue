@@ -71,9 +71,11 @@
                 <v-icon
                   v-if="row.problem"
                   v-tooltip="row.problem"
+                  aria-hidden="false"
                   :aria-label="row.problem"
                   color="warning"
                   icon="mdi-alert-outline"
+                  role="img"
                   size="small"
                 />
               </td>
@@ -191,7 +193,13 @@
       running.value = false
       return
     }
-    const outcome = await runLua(script, values)
+    // The engine may fail to load (no WebAssembly, a blocked worker): that is the run's result.
+    const outcome = await runLua(script, values).catch((error: unknown): RunResult => ({
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      line: undefined,
+      timeout: false,
+    }))
     // Only the last run's result counts.
     if (id === latest) {
       result.value = outcome

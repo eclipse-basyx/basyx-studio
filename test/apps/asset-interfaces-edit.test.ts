@@ -32,7 +32,9 @@ describe('editing an AID', () => {
     expect(toIdShort('Voltage L1–N')).toBe('Voltage_L1_N')
     expect(toIdShort('3000')).toBe('p_3000')
     expect(toIdShort('  ')).toBe('property')
-    expect(freeIdShort({ modelType: 'SubmodelElementCollection', value: [{ idShort: 'a' }, { idShort: 'a_2' }] }, 'a')).toBe('a_3')
+    // AAS 3 idShorts have at least two characters.
+    expect(toIdShort('T')).toBe('T_')
+    expect(freeIdShort({ modelType: 'SubmodelElementCollection', value: [{ idShort: 'ab' }, { idShort: 'ab_2' }] }, 'ab')).toBe('ab_3')
   })
 
   it('adds an interface with properties and forms that verify', () => {
@@ -82,6 +84,18 @@ describe('editing an AID', () => {
     // Interfaces the edit did not touch stay byte for byte.
     const original = example.submodels.find(item => item.idShort === 'AssetInterfacesDescription')!
     expect(children(submodel).slice(1)).toEqual(children(original).slice(1))
+  })
+
+  it('removes an item of a list by its position', () => {
+    const submodel: JsonObject = { modelType: 'Submodel', submodelElements: [{ modelType: 'SubmodelElementList', idShort: 'items', value: [{ modelType: 'Property', valueType: 'xs:string', value: 'a' }, { modelType: 'Property', valueType: 'xs:string', value: 'b' }] }] }
+    removeElement(submodel, 'items[0]')
+    expect(children(childNamed(submodel, 'items')).map(item => item.value)).toEqual(['b'])
+  })
+
+  it('reads OPC UA addresses that are no clean node IDs', () => {
+    const form = (href: string) => ({ path: '', href, contentType: undefined, subprotocol: undefined, security: [], terms: [] })
+    expect(addressOf('opcua', undefined, form('?id=ns=2;s=Level%'))).toBe('ns=2;s=Level%')
+    expect(addressOf('opcua', undefined, form('?id=ns=2;s=Level'))).toBe('ns=2;s=Level')
   })
 
   it('moves, duplicates, renames and removes properties', () => {

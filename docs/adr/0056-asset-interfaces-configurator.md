@@ -56,8 +56,9 @@ record settles the choices that bind Studio beyond that app.
   - Hand-written Lua is edited in Monaco, as Studio's other code views are.
 - **Test runs in the app frame.** wasmoon (Lua 5.4 compiled to WebAssembly,
   MIT) runs `aimc_main` in a dedicated worker. `io`, `os`, `package`,
-  `require`, `load`, `dofile` and `debug` are removed, and the worker is
-  terminated after one second. The manifest declares
+  `require`, `load`, `dofile`, `debug` and `collectgarbage` are removed. An
+  instruction hook stops the script after one second, and a worker that has
+  not answered two seconds later is terminated. The manifest declares
   `sandbox: { webAssembly: true, workers: true }` (ADR 0038). Neither the
   Studio Service nor a backend app runs content-supplied code.
 - **Graph.** The mapping canvas uses Vue Flow with Vuetify cards as nodes, as

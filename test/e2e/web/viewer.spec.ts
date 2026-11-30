@@ -142,7 +142,10 @@ test('lists concept descriptions and saves settings per user', async ({ page }) 
   expect((await saved).ok()).toBe(true)
   await page.reload()
   await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark/)
+  // Back to the system theme, saved before the next test reads the preferences.
+  const restored = page.waitForResponse(response => response.url().endsWith('/api/studio/v1/me/preferences') && response.request().method() === 'PUT')
   await page.getByRole('button', { name: 'System' }).click()
+  expect((await restored).ok()).toBe(true)
 })
 
 test('shows a problem, not a server error, for a target that is gone', async ({ page }) => {

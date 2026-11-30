@@ -1,44 +1,7 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
-    <!-- Above the drawers, across the whole width. On the module's page: its
-         title, tabs and switcher. Opened from the AID view without Studio's
-         header: the dialog's header, with the close button Studio's would have. -->
-    <v-app-bar>
-      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
-        <div v-if="dialog" class="d-flex align-center ga-2">
-          <span class="text-title-large text-truncate">{{ submodelName || t('aid.title') }}</span>
-          <v-chip v-if="model.version" v-tooltip="t('aid.title')" :text="`AID ${model.version}`" />
-        </div>
-
-        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
-      </v-app-bar-title>
-
-      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
-      <slot v-if="!dialog" name="context" />
-
-      <template #append>
-        <editor-actions
-          :can-edit="canEdit"
-          :dirty="dirty"
-          :findings="submodelFindings"
-          :saving="saving"
-          @discard="discard"
-          @save="save"
-          @show="show"
-        />
-
-        <v-btn
-          v-if="dialog"
-          :aria-label="t('editor.close')"
-          class="ms-2"
-          data-test="close-editor"
-          icon="mdi-close"
-          @click="requestClose"
-        />
-      </template>
-    </v-app-bar>
-
-    <v-navigation-drawer permanent width="300">
+    <!-- The list, the whole height of the page; its toggle is at the start of the bar. -->
+    <v-navigation-drawer v-model="listOpen" permanent width="300">
       <div class="d-flex flex-column h-100">
         <div v-if="canEdit && !loading && !loadError" class="px-3 pt-3">
           <v-menu>
@@ -104,9 +67,11 @@
             <template v-if="severityOf.has(item.path)" #append>
               <v-icon
                 v-tooltip="severityOf.get(item.path) === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings')"
+                aria-hidden="false"
                 :aria-label="severityOf.get(item.path) === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings')"
                 :color="severityOf.get(item.path)"
                 :icon="severityOf.get(item.path) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
+                role="img"
                 size="small"
               />
             </template>
@@ -114,6 +79,56 @@
         </v-list>
       </div>
     </v-navigation-drawer>
+
+    <!-- Right of the list. On the module's page: its title, tabs and
+         switcher. Opened from the AID view without Studio's header: the
+         dialog's header, with a close button. -->
+    <v-app-bar>
+      <!-- The list's toggle comes first, as in Studio's bar (not in #prepend,
+           whose automatic margin would push the title and tabs to the middle). -->
+      <v-btn
+        v-tooltip="t('editor.toggleList')"
+        :aria-label="t('editor.toggleList')"
+        class="ms-1"
+        data-test="toggle-list"
+        :icon="listOpen ? listOpenIcon : listClosedIcon"
+        @click="listOpen = !listOpen"
+      />
+
+      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
+        <div v-if="dialog" class="d-flex align-center ga-2">
+          <span class="text-title-large text-truncate">{{ submodelName || t('aid.title') }}</span>
+          <v-chip v-if="model.version" v-tooltip="t('aid.title')" :text="`AID ${model.version}`" />
+        </div>
+
+        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
+      </v-app-bar-title>
+
+      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
+      <slot v-if="!dialog" name="context" />
+
+      <template #append>
+        <editor-actions
+          :can-edit="canEdit"
+          :dialog="dialog"
+          :dirty="dirty"
+          :findings="submodelFindings"
+          :saving="saving"
+          @discard="discard"
+          @save="save"
+          @show="show"
+        />
+
+        <v-btn
+          v-if="dialog"
+          :aria-label="t('editor.close')"
+          class="ms-2"
+          data-test="close-editor"
+          icon="mdi-close"
+          @click="requestClose"
+        />
+      </template>
+    </v-app-bar>
 
     <!-- The selected property, as Studio's details drawer shows an element. -->
     <v-navigation-drawer v-if="panel && selected" location="end" permanent width="420">
@@ -124,6 +139,7 @@
         :target="panel"
         @apply="applyProperty"
         @close="panel = null"
+        @dirty="value => (panelDirty = value)"
       />
     </v-navigation-drawer>
 
@@ -208,7 +224,9 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+  import { useStudioContext } from '../context'
   import { useI18n } from '../i18n'
+  import { listClosedIcon, listOpenIcon } from '../icons'
   import { flatProperties, readAid } from '../model/aid'
   import { addInterface, addProperty, removeElement } from '../model/aid-edit'
   import { bindingOf, bindings } from '../model/bindings'
@@ -232,6 +250,8 @@
   const props = defineProps<{ client: StudioClient, submodelId: string, dialog?: boolean }>()
   const emit = defineEmits<{ saved: [], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
+  /** Whether the list drawer is shown. */
+  const listOpen = ref(true)
 
   const loading = ref(true)
   const loadError = ref<string | null>(null)
@@ -252,8 +272,7 @@
   /** Bumped when a property is applied, so its panel shows the applied values. */
   const applied = ref(0)
 
-  const context = ref(props.client.context)
-  props.client.onContext(value => (context.value = value))
+  const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AidModel>(() => {
@@ -289,7 +308,13 @@
     }
   })
 
-  watch(dirty, value => emit('dirty', value))
+  /** Changes in the property panel that Apply has not taken into the draft yet. */
+  const panelDirty = ref(false)
+  /** What closing or switching would lose: the draft, or the panel's changes. */
+  const unsaved = computed(() => dirty.value || panelDirty.value)
+  watch([panelKey, () => panel.value !== null && selected.value !== undefined], () => (panelDirty.value = false))
+
+  watch(unsaved, value => emit('dirty', value))
 
   /** Runs a change on the draft and reads the model again. */
   function change (apply: (submodel: JsonObject) => void) {
@@ -356,8 +381,10 @@
     }
     saving.value = true
     try {
-      const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: clone(draft.value), revision: revision.value })
-      saved.value = JSON.stringify(draft.value)
+      // What is sent is what counts as saved: edits made while it is on its way stay unsaved.
+      const sent = clone(draft.value)
+      const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: sent, revision: revision.value })
+      saved.value = JSON.stringify(sent)
       revision.value = snapshot.revision
       version.value++
       await props.client.ui.notify(t('editor.saved'), 'success')
@@ -392,7 +419,7 @@
   }
 
   function requestClose () {
-    if (dirty.value) {
+    if (unsaved.value) {
       confirmClose.value = true
     } else {
       close()
@@ -404,9 +431,9 @@
     emit('close')
   }
 
-  /** Escape closes the dialog, as Studio's dialogs do, unless a menu or dialog of the editor is open. */
+  /** Escape closes the dialog, as Studio's dialogs do, unless a menu or dialog of the editor is open (a tooltip is not). */
   function onKeydown (event: KeyboardEvent) {
-    if (props.dialog && event.key === 'Escape' && !document.querySelector('.v-overlay--active')) {
+    if (props.dialog && event.key === 'Escape' && !document.querySelector('.v-overlay--active:not(.v-tooltip)')) {
       requestClose()
     }
   }
@@ -454,8 +481,13 @@
 
   async function exportThingDescription (path: string) {
     const item = model.value.interfaces.find(entry => entry.path === path)
-    if (item) {
+    if (!item) {
+      return
+    }
+    try {
       await props.client.ui.saveFile(`${item.idShort}.td.jsonld`, `${JSON.stringify(toThingDescription(item), null, 2)}\n`, 'application/td+json')
+    } catch (error) {
+      await props.client.ui.notify(error instanceof Error ? error.message : String(error), 'error')
     }
   }
 

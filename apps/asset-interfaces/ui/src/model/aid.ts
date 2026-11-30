@@ -2,6 +2,7 @@ import type { Binding, BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bindingOf, bindings, genericFormTerms } from './bindings'
 import { booleanOf, childNamed, children, childText, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
+import { formatNodeId, nodeIdOfHref } from './opcua'
 import { lastIdShort, referenceOf } from './references'
 
 // An Asset Interfaces Description (IDTA 02017) read into a model for the
@@ -184,8 +185,9 @@ function bindingByScheme (base: string | undefined): Binding | undefined {
 }
 
 function bindingByName (idShort: string): Binding | undefined {
+  // `InterfaceMQTT`, `MQTT_2`: the binding's name after `Interface` or at the end, not anywhere (`InterfaceScanner` is no CAN).
   const name = idShort.toLowerCase().replaceAll(/[^a-z]/g, '')
-  return bindings.find(binding => name.includes(binding.id))
+  return bindings.find(binding => name.startsWith(`interface${binding.id}`) || name.endsWith(binding.id))
 }
 
 /**
@@ -312,8 +314,8 @@ export function addressOf (binding: BindingId | undefined, base: string | undefi
       return `${match[1] ? `${match[1]}/` : ''}${match[2]}${quantity}`
     }
     case 'opcua': {
-      const node = /[?&]id=([^&]+)/.exec(href ?? '')?.[1]
-      return node ? decodeURIComponent(node) : href
+      const node = nodeIdOfHref(href)
+      return node ? formatNodeId(node) : href
     }
     default: {
       return href

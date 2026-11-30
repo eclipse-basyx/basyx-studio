@@ -25,10 +25,12 @@
       />
     </template>
 
-    <!-- In view mode: why there is nothing to change, in the chip's tooltip, not in a banner. -->
+    <!-- In view mode, in the full-screen dialog, which covers Studio's bar and
+         its mode switch: why there is nothing to change, in the chip's tooltip.
+         On the page, Studio's bar shows the mode right above. -->
     <v-chip
-      v-else
-      v-tooltip="t('editor.editHint')"
+      v-else-if="dialog"
+      v-tooltip="hint ?? t('editor.editHint')"
       data-test="read-only"
       prepend-icon="mdi-eye-outline"
       :text="t('editor.readOnly')"
@@ -43,9 +45,10 @@
 
   // The editor's actions in its bar: unsaved state, the findings (each one
   // shows its interface, mapping or element), the editor's own actions in
-  // the slot, Discard and Save; in view mode a read-only marker instead.
+  // the slot, Discard and Save; in view mode in the dialog a read-only marker
+  // instead.
 
-  defineProps<{ findings: Finding[], dirty: boolean, saving: boolean, canEdit: boolean }>()
+  defineProps<{ findings: Finding[], dirty: boolean, saving: boolean, canEdit: boolean, dialog?: boolean, hint?: string }>()
   const emit = defineEmits<{ save: [], discard: [], show: [path: string] }>()
   const { t } = useI18n()
 </script>

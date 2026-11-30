@@ -6,9 +6,11 @@
         <v-icon
           v-if="model.version === '1.0'"
           v-tooltip="t('aimc.version1')"
+          aria-hidden="false"
           :aria-label="t('aimc.version1')"
           data-test="version-1"
           icon="mdi-information-outline"
+          role="img"
           size="small"
         />
       </v-card-subtitle>
@@ -173,7 +175,8 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { loadSubmodel } from '@basyx/studio-app-kit'
   import { StudioError } from '@basyx/studio-sdk'
-  import { computed, onMounted, ref } from 'vue'
+  import { computed, onMounted, ref, watch } from 'vue'
+  import { useStudioContext } from './context'
   import EndpointLabel from './EndpointLabel.vue'
   import FindingsButton from './FindingsButton.vue'
   import { useI18n } from './i18n'
@@ -199,8 +202,7 @@
   /** The submodels of the shell the view is shown in, which Studio can open. */
   const shellSubmodels = ref(new Set<string>())
 
-  const context = ref(props.client.context)
-  props.client.onContext(value => (context.value = value))
+  const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AimcModel>(() => submodel.value ? readAimc(submodel.value) : { version: undefined, configurations: [] })
@@ -284,6 +286,13 @@
       loading.value = false
     }
   }
+
+  // What the full-screen mapping editor saved shows once it closes.
+  watch(() => context.value.fullscreenOpen, (open, before) => {
+    if (before && !open) {
+      void load()
+    }
+  })
 
   onMounted(load)
 </script>

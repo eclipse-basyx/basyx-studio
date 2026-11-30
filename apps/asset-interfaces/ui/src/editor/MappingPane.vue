@@ -149,8 +149,8 @@
             data-test="mapping-row"
             tabindex="0"
             @click="emit('select', row.selects[0]!)"
-            @keydown.enter.prevent="emit('select', row.selects[0]!)"
-            @keydown.space.prevent="emit('select', row.selects[0]!)"
+            @keydown.enter.self.prevent="emit('select', row.selects[0]!)"
+            @keydown.space.self.prevent="emit('select', row.selects[0]!)"
           >
             <td class="py-2 w-50">
               <endpoint-cell v-if="row.source" :problem="row.sourceProblem" :selected="row.selects.includes(selection ?? '')" :text="row.source" />
@@ -196,8 +196,8 @@
                 data-test="mapping-row"
                 tabindex="0"
                 @click="emit('select', entry.select)"
-                @keydown.enter.prevent="emit('select', entry.select)"
-                @keydown.space.prevent="emit('select', entry.select)"
+                @keydown.enter.self.prevent="emit('select', entry.select)"
+                @keydown.space.self.prevent="emit('select', entry.select)"
               >
                 <td class="py-2 w-75">
                   <endpoint-cell :problem="entry.problem" :selected="entry.select === selection" :text="entry.text" />
@@ -282,7 +282,7 @@
         h('div', { class: ['text-body-medium', cell.selected ? 'text-primary' : undefined] }, cell.text.title),
         h('div', { class: 'text-body-small text-medium-emphasis' }, cell.text.subtitle),
       ]),
-      cell.problem ? h(VIcon, { 'icon': 'mdi-alert-circle-outline', 'color': cell.problem.severity, 'size': 'small', 'title': cell.problem.text, 'aria-label': cell.problem.text }) : null,
+      cell.problem ? h(VIcon, { 'aria-hidden': 'false', 'role': 'img', 'icon': 'mdi-alert-circle-outline', 'color': cell.problem.severity, 'size': 'small', 'title': cell.problem.text, 'aria-label': cell.problem.text }) : null,
     ]),
   })
 

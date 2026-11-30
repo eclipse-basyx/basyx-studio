@@ -6,9 +6,10 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import { resolveHref, termValue } from './aid'
 import { bindingOf } from './bindings'
 import { compileBlocksToJs } from './js-blocks'
-import { codeHash, readBlocks } from './lua-blocks'
+import { codeHash, commentText, readBlocks } from './lua-blocks'
+import { formatNodeId, nodeIdOfHref } from './opcua'
 
-// An AIMC as a Node-RED flow (ADR 0055): a tab per mapping configuration,
+// An AIMC as a Node-RED flow (ADR 0056): a tab per mapping configuration,
 // each source read with its protocol's nodes and named by its SourceId, the
 // values joined and transformed in a function node, and each sink written
 // with the Submodel Repository API (`PATCH …/$value`). Block
@@ -53,6 +54,12 @@ export function encodeIdentifier (id: string): string {
 /** The element's `$value` path below the repository's URL. */
 export function valuePath (submodelId: string, idShortPath: string): string {
   return `/submodels/${encodeIdentifier(submodelId)}/submodel-elements/${encodeURIComponent(idShortPath)}/$value`
+}
+
+/** A Markdown code fence longer than any run of backticks in the text, so the text cannot close it. */
+function fence (text: string): string {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(match => match[0].length))
+  return '`'.repeat(Math.max(3, longest + 1))
 }
 
 /** Node IDs that stay the same when the same AIMC is exported again. */
@@ -115,7 +122,8 @@ function modbusDecodeCode (form: AidForm | undefined, item: AidInterface): strin
         break
       }
       default: {
-        lines.push('let value = words.length >= 2 ? buffer.readInt32BE(0) : buffer.readInt16BE(0);')
+        // long: four registers; int and integer: two; a single register: 16 bits.
+        lines.push('let value = words.length >= 4 ? Number(buffer.readBigInt64BE(0)) : words.length >= 2 ? buffer.readInt32BE(0) : buffer.readInt16BE(0);')
       }
     }
   } else if (type === 'boolean') {
@@ -441,13 +449,13 @@ function readOpcua ({ context, extract }: Reader, { item, property }: AidSource)
     usercertificate: '',
     userprivatekey: '',
   }))
-  const nodeId = /[?&]id=([^&]+)/.exec(form?.href ?? '')?.[1]
+  const node = nodeIdOfHref(form?.href)
   const start = inject(context, pollingOf(context))
   const itemNode = builder.add({
     id: idFor(`${key}:opcua-item`),
     type: 'OpcUa-Item',
     z: tab,
-    item: nodeId ? decodeURIComponent(nodeId) : '',
+    item: node ? formatNodeId(node) : '',
     datatype: '',
     value: '',
     name: '',
@@ -512,7 +520,7 @@ function readSource (context: SourceContext, resolved: Resolved): Placed {
       const address = resolveHref(item.base, property.form?.href)
       const label = item.binding ? bindingOf(item.binding).label : item.idShort
       context.builder.notes.push({ code: 'bindingUnsupported', mapping: context.mapping, params: { id: context.sourceId, binding: label } })
-      const placeholder = functionNode(context, `${context.key}:unsupported`, `${context.sourceId}: ${label}`, [`// Read ${address ?? ''} with a ${label} node, then pass the value on.`, `msg.topic = ${JSON.stringify(context.sourceId)};`, 'return msg;'], 660, context.y)
+      const placeholder = functionNode(context, `${context.key}:unsupported`, `${context.sourceId}: ${label}`, [`// Read ${commentText(address ?? '')} with a ${commentText(label)} node, then pass the value on.`, `msg.topic = ${JSON.stringify(context.sourceId)};`, 'return msg;'], 660, context.y)
       return { last: placeholder }
     }
   }
@@ -645,7 +653,7 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
       type: 'comment',
       z: tab,
       name: 'Transformation (Lua)',
-      info: `\`\`\`lua\n${lua}\n\`\`\``,
+      info: `${fence(lua)}lua\n${lua}\n${fence(lua)}`,
       x: 1080,
       y: Math.max(20, middle - 60),
       wires: [],

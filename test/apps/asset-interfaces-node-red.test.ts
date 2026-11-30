@@ -109,6 +109,35 @@ describe('Node-RED export', () => {
     expect(runFunction(http, { payload: { voltage_l1: 229.8 } }).result).toMatchObject({ topic: 'voltage_l1', payload: 229.8 })
   })
 
+  it('decodes 64-bit Modbus integers and keeps names out of the code', () => {
+    // A Modbus source of type long, and an interface whose name and address hold line breaks.
+    const form = (href: string, terms: Array<[string, string]>) => ({ path: 'f', href, contentType: undefined, subprotocol: undefined, security: [], terms: terms.map(([idShort, value]) => ({ idShort, value, path: idShort })) })
+    const source = (binding: string, href: string, terms: Array<[string, string]>, idShort = 'Interface') => ({
+      location: null,
+      found: true,
+      submodelIdShort: 'AID',
+      element: undefined,
+      aid: {
+        item: { idShort, binding, base: 'modbus+tcp://meter:502/1/', endpointTerms: [] },
+        property: { idShort: 'counter', key: undefined, form: form(href, terms) },
+      },
+    }) as unknown as ReturnType<typeof resolve>
+    const sinkResolved = { location: { submodelId: 'urn:sm', idShortPath: 'Counter' }, found: true, submodelIdShort: 'Data', element: { modelType: 'Property', valueType: 'xs:long' }, aid: undefined } as unknown as ReturnType<typeof resolve>
+    const reference = (value: string) => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value }] })
+    const configuration = (sourceReference: string) => ({ path: 'MappingConfigurations[0]', index: 0, defaultPollingInterval: 5, transformation: undefined, interfaceReference: null, sources: [{ path: undefined, sourceId: 'counter', reference: reference(sourceReference), pollingInterval: undefined }], sinks: [{ path: undefined, sinkId: 'counter', reference: reference('sink') }] })
+    const lookup = (resolved: ReturnType<typeof resolve>) => (value: Parameters<typeof resolve>[0]) => value?.keys[0]?.value === 'sink' ? sinkResolved : resolved
+
+    const modbus = exportNodeRed({ version: '2.0', configurations: [configuration('modbus')] }, lookup(source('modbus', '40001?quantity=4', [['modv_type', 'xsd:long']])), 'M').flow as Node[]
+    const decode = modbus.find(node => node.type === 'function' && String(node.func).includes('registers'))!
+    // 2^40 + 5 in four big-endian registers.
+    expect(runFunction(decode, { payload: [0, 0x01_00, 0, 5] }).result).toMatchObject({ payload: 2 ** 40 + 5 })
+
+    const other = exportNodeRed({ version: '2.0', configurations: [configuration('other')] }, lookup(source('bacnet', 'dev\nINJECTED()', [], 'Bad\nINJECTED()')), 'M').flow as Node[]
+    const placeholder = other.find(node => node.type === 'function' && String(node.func).startsWith('// Read'))!
+    expect(placeholder.func!.split('\n', 1)[0]).toContain('INJECTED()')
+    expect(placeholder.func!).not.toMatch(/^INJECTED/m)
+  })
+
   it('encodes identifiers as the AAS API does', () => {
     expect(encodeIdentifier('urn:studio:test:sm:ä/x?')).toBe(Buffer.from('urn:studio:test:sm:ä/x?').toString('base64url'))
     expect(valuePath('a', 'Values[2].Temp')).toBe('/submodels/YQ/submodel-elements/Values%5B2%5D.Temp/$value')

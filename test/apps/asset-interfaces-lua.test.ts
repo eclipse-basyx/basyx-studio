@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest'
 import { LuaFactory } from 'wasmoon'
 import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { compileBlocksToJs } from '../../apps/asset-interfaces/ui/src/model/js-blocks'
-import { codeHash, compileBlocks, conversion, luaNumber, luaString, passThrough, readBlocks, unitsLike } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import { codeHash, compileBlocks, conversion, luaNumber, luaString, passThrough, readBlocks, renameInBlocks, unitsLike } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
 import { checkLua, stripLua } from '../../apps/asset-interfaces/ui/src/model/lua-check'
 import { runTransformation } from '../../apps/asset-interfaces/ui/src/model/lua-run'
-import { validateAimc } from '../../apps/asset-interfaces/ui/src/model/validate'
+import { definesEntryPoint, validateAimc } from '../../apps/asset-interfaces/ui/src/model/validate'
 
 // Transformations: blocks compiled to portable Lua, run in real Lua 5.4
 // (wasmoon, as the editor's test does), the static checks for Lua 5.1 and
@@ -54,6 +54,20 @@ const cases: Array<[Omit<OutputBlock, 'sinkId'>, Record<string, number | string 
   [{ start: { kind: 'aggregate', fn: 'any', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, true],
   [{ start: { kind: 'aggregate', fn: 'countTrue', ids: ['a', 'b', 'c'] }, steps: [] }, { a: true, b: false, c: true }, 2],
   [{ start: { kind: 'constant', value: 'ok' }, steps: [] }, {}, 'ok'],
+  // Whole numbers are text without the ".0" of Lua 5.3 and later, after any step that makes a float.
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'round', digits: 0 }, { op: 'map', entries: [{ from: '1', to: 'on' }], fallback: 'off' }] }, { x: 1.2 }, 'on'],
+  [{ start: { kind: 'aggregate', fn: 'mean', ids: ['a', 'b'] }, steps: [{ op: 'map', entries: [{ from: '2', to: 'two' }], fallback: 'no' }] }, { a: 1, b: 3 }, 'two'],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '/', operand: { kind: 'number', value: 2 } }, { op: 'convert', to: 'string' }] }, { x: 10 }, '5'],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'mm', to: 'm' }, { op: 'convert', to: 'string' }] }, { x: 1000 }, '1'],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'string' }] }, { x: 0.1 }, '0.1'],
+  // Numbers from text, as Lua's arithmetic takes them.
+  [{ start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [] }, { a: '1', b: '2' }, 3],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '+', operand: { kind: 'number', value: 1 } }] }, { x: '1' }, 2],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '>', operand: { kind: 'number', value: 3 } }] }, { x: '5' }, true],
+  [{ start: { kind: 'aggregate', fn: 'max', ids: ['a', 'b'] }, steps: [] }, { a: '10', b: '9' }, 10],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: '0x10' }, 16],
+  // A map without entries still gives its fallback.
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [], fallback: 'none' }] }, { x: 1 }, 'none'],
 ]
 
 describe('blocks', () => {
@@ -124,11 +138,52 @@ describe('blocks', () => {
     const script = compileBlocks(graph)
     expect(script.startsWith('--[=[ basyx-studio-blocks/1 hash=')).toBe(true)
     expect(readBlocks(script)).toEqual({ graph, edited: false })
-    expect(readBlocks(script.replace('math.abs(value)', 'math.abs(value) * 2'))).toEqual({ graph, edited: true })
+    expect(readBlocks(script.replace('math.abs(num(value))', 'math.abs(num(value)) * 2'))).toEqual({ graph, edited: true })
     expect(readBlocks('function aimc_main(s) return {} end')).toBeUndefined()
     // JSON that contains the comment's closing bracket gets a longer one.
     const tricky = single({ start: { kind: 'constant', value: ']=]' }, steps: [] })
     expect(readBlocks(compileBlocks(tricky))?.graph).toEqual(tricky)
+  })
+
+  it('takes blocks only as this editor writes them, so their text never becomes code', () => {
+    const graph = single({ start: { kind: 'source', id: 'x' }, steps: [{ op: 'abs' }] })
+    const script = compileBlocks(graph)
+    // The blocks are the header's second line.
+    const tamper = (change: (graph: Record<string, unknown>) => void) => {
+      const lines = script.split('\n')
+      const json = JSON.parse(lines[1]!) as Record<string, unknown>
+      change(json)
+      lines[1] = JSON.stringify(json)
+      return lines.join('\n')
+    }
+    const step = (value: unknown) => (json: Record<string, unknown>) => {
+      (json.outputs as Array<{ steps: unknown[] }>)[0]!.steps = [value]
+    }
+    // An operator or unit that carries code, a broken output, a key of Object.prototype.
+    expect(readBlocks(tamper(step({ op: 'arithmetic', operator: '+ 0; globalThis.PWNED = 1; value = value +', operand: { kind: 'number', value: 1 } })))).toBeUndefined()
+    expect(readBlocks(tamper(step({ op: 'unit', from: 'x\nINJECTED()', to: 'kW' })))).toBeUndefined()
+    expect(readBlocks(tamper(step({ op: 'unit', from: '__proto__', to: 'constructor' })))).toBeUndefined()
+    expect(readBlocks(tamper(json => {
+      json.outputs = [{ sinkId: 'o' }]
+    }))).toBeUndefined()
+    expect(readBlocks(script.replaceAll('\n', '\r\n'))).toEqual({ graph, edited: false })
+    expect(conversion('__proto__', 'constructor')).toBeUndefined()
+    // Comments in the generated code keep to one line.
+    const sinkWithBreak = compileBlocksToJs({ version: 1, outputs: [{ sinkId: 'a\nINJECTED()', start: { kind: 'constant', value: 1 }, steps: [] }] })
+    expect(sinkWithBreak).not.toMatch(/^INJECTED/m)
+    expect(() => compileBlocksToJs(single({ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '%' as '+', operand: { kind: 'number', value: 1 } }] }))).toThrow(/no operator/)
+  })
+
+  it('renames IDs in the blocks', () => {
+    const graph: BlockGraph = { version: 1, outputs: [
+      { sinkId: 'out', start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'a' } }] },
+    ] }
+    expect(renameInBlocks(graph, 'source', 'a', 'c').outputs[0]).toEqual({
+      sinkId: 'out',
+      start: { kind: 'aggregate', fn: 'sum', ids: ['c', 'b'] },
+      steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'c' } }],
+    })
+    expect(renameInBlocks(graph, 'sink', 'out', 'total').outputs[0]!.sinkId).toBe('total')
   })
 
   it('starts a transformation from the pairs of a mapping', () => {
@@ -211,6 +266,19 @@ describe('running', () => {
     expect(counting).toMatchObject({ ok: true, outputs: { n: 1 }, globals: ['count'] })
     const notTable = await runTransformation(factory, 'function aimc_main(s) return 1 end', {})
     expect(notTable).toMatchObject({ ok: false, error: 'aimc_main did not return a table' })
+  })
+
+  it('keeps the time limit inside pcall, calls only a global aimc_main and names errors by line', async () => {
+    const caught = await runTransformation(factory, 'function aimc_main(s)\n  while true do pcall(function() while true do end end) end\nend', {}, 200)
+    expect(caught).toMatchObject({ ok: false, timeout: true })
+    const local = await runTransformation(factory, 'local function aimc_main(s) return { a = 1 } end', {})
+    expect(local).toMatchObject({ ok: false, error: 'aimc_main is not defined' })
+    expect(definesEntryPoint('local function aimc_main(s) return {} end')).toBe(false)
+    expect(definesEntryPoint('-- function aimc_main(s)\nreturn 1')).toBe(false)
+    expect(definesEntryPoint('function aimc_main(s) return {} end')).toBe(true)
+    const quoted = await runTransformation(factory, 'function aimc_main(s) local x = "timeout"\n  error("bad \\"value\\"")\nend', {})
+    expect(quoted).toMatchObject({ ok: false, line: 2, timeout: false })
+    expect(quoted.ok ? '' : quoted.error).toMatch(/^bad "value"/)
   })
 
   it('runs without files, the operating system or loading code', async () => {

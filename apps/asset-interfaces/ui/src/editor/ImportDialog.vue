@@ -116,11 +116,28 @@
     topics: 'plant/meter/power\nplant/meter/energy;energy_total;number;kWh',
   })[props.kind])
 
+  // The last file chosen wins, even if an earlier one takes longer to read.
+  let reading = 0
+
   async function readFile (value: File | File[] | null) {
     const chosen = Array.isArray(value) ? value[0] : value
+    const current = ++reading
     if (chosen) {
-      input.value = await chosen.text()
+      const text = await chosen.text()
+      if (current === reading) {
+        input.value = text
+      }
     }
+  }
+
+  /** An object is taken as a Thing Description when it has what one is made of. */
+  function isThing (value: unknown): value is JsonObject {
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+      return false
+    }
+    const candidate = value as JsonObject
+    return '@context' in candidate || typeof candidate.title === 'string'
+      || (typeof candidate.properties === 'object' && candidate.properties !== null && !Array.isArray(candidate.properties))
   }
 
   /** The parsed Thing Description, or the reason it could not be read. */
@@ -130,7 +147,7 @@
     }
     try {
       const value = JSON.parse(input.value) as unknown
-      return typeof value === 'object' && value !== null && !Array.isArray(value) ? { td: value as JsonObject } : { error: t('import.notAThing') }
+      return isThing(value) ? { td: value } : { error: t('import.notAThing') }
     } catch (error) {
       return { error: t('import.invalidJson', { message: error instanceof Error ? error.message : String(error) }) }
     }

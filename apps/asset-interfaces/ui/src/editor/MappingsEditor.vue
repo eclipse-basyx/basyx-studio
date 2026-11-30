@@ -1,63 +1,7 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <!-- Above the drawers, across the whole width. On the module's page: its
-         title, tabs and switcher. Opened from the AIMC view without Studio's
-         header: the dialog's header, with a close button. -->
-    <v-app-bar>
-      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
-        <div v-if="dialog" class="d-flex align-center ga-2">
-          <span class="text-title-large text-truncate">{{ submodelName || t('aimc.title') }}</span>
-          <v-chip v-if="model.version" v-tooltip="t('aimc.title')" :text="`AIMC ${model.version}`" />
-        </div>
-
-        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
-      </v-app-bar-title>
-
-      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
-      <slot v-if="!dialog" name="context" />
-
-      <template #append>
-        <editor-actions
-          :can-edit="canEdit"
-          :dirty="dirty"
-          :findings="submodelFindings"
-          :saving="saving"
-          @discard="discard"
-          @save="save"
-          @show="show"
-        >
-          <v-btn
-            v-tooltip="t('nodeRed.title')"
-            data-test="export-node-red"
-            :disabled="loading || model.configurations.length === 0"
-            prepend-icon="mdi-export-variant"
-            :text="t('nodeRed.button')"
-            @click="nodeRed = true"
-          />
-
-          <!-- AIMC 1.0 is read-only until converted; the tooltip says why. -->
-          <v-btn-secondary
-            v-if="version1 && canEdit"
-            v-tooltip="t('mapping.version1Text')"
-            data-test="convert"
-            prepend-icon="mdi-update"
-            :text="t('mapping.convert')"
-            @click="convert"
-          />
-        </editor-actions>
-
-        <v-btn
-          v-if="dialog"
-          :aria-label="t('editor.close')"
-          class="ms-2"
-          data-test="close-editor"
-          icon="mdi-close"
-          @click="requestClose"
-        />
-      </template>
-    </v-app-bar>
-
-    <v-navigation-drawer permanent width="300">
+    <!-- The list, the whole height of the page; its toggle is at the start of the bar. -->
+    <v-navigation-drawer v-model="listOpen" permanent width="300">
       <div class="d-flex flex-column h-100">
         <div v-if="canEditMappings" class="px-3 pt-3">
           <v-btn-secondary
@@ -97,9 +41,11 @@
             <template v-if="severityOf.has(configuration.index)" #append>
               <v-icon
                 v-tooltip="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
+                aria-hidden="false"
                 :aria-label="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
                 :color="severityOf.get(configuration.index)"
                 :icon="severityOf.get(configuration.index) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
+                role="img"
                 size="small"
               />
             </template>
@@ -107,6 +53,76 @@
         </v-list>
       </div>
     </v-navigation-drawer>
+
+    <!-- Right of the list. On the module's page: its title, tabs and
+         switcher. Opened from the AIMC view without Studio's header: the
+         dialog's header, with a close button. -->
+    <v-app-bar>
+      <!-- The list's toggle comes first, as in Studio's bar (not in #prepend,
+           whose automatic margin would push the title and tabs to the middle). -->
+      <v-btn
+        v-tooltip="t('editor.toggleList')"
+        :aria-label="t('editor.toggleList')"
+        class="ms-1"
+        data-test="toggle-list"
+        :icon="listOpen ? listOpenIcon : listClosedIcon"
+        @click="listOpen = !listOpen"
+      />
+
+      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
+        <div v-if="dialog" class="d-flex align-center ga-2">
+          <span class="text-title-large text-truncate">{{ submodelName || t('aimc.title') }}</span>
+          <v-chip v-if="model.version" v-tooltip="t('aimc.title')" :text="`AIMC ${model.version}`" />
+        </div>
+
+        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
+      </v-app-bar-title>
+
+      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
+      <slot v-if="!dialog" name="context" />
+
+      <template #append>
+        <editor-actions
+          :can-edit="canEdit"
+          :dialog="dialog"
+          :dirty="dirty"
+          :findings="submodelFindings"
+          :hint="t('editor.editHintMappings')"
+          :saving="saving"
+          @discard="discard"
+          @save="save"
+          @show="show"
+        >
+          <v-btn
+            v-tooltip="t('nodeRed.title')"
+            data-test="export-node-red"
+            :disabled="loading || model.configurations.length === 0"
+            prepend-icon="mdi-export-variant"
+            :text="t('nodeRed.button')"
+            @click="nodeRed = true"
+          />
+
+          <!-- AIMC 1.0 is read-only until converted; the tooltip says why. -->
+          <v-btn-secondary
+            v-if="version1 && canEdit"
+            v-tooltip="t('mapping.version1Text')"
+            data-test="convert"
+            prepend-icon="mdi-update"
+            :text="t('mapping.convert')"
+            @click="convert"
+          />
+        </editor-actions>
+
+        <v-btn
+          v-if="dialog"
+          :aria-label="t('editor.close')"
+          class="ms-2"
+          data-test="close-editor"
+          icon="mdi-close"
+          @click="requestClose"
+        />
+      </template>
+    </v-app-bar>
 
     <!-- What is selected in the graph, as Studio's details drawer shows an element. -->
     <v-navigation-drawer v-if="selectedConfiguration && selection" location="end" permanent width="400">
@@ -120,7 +136,7 @@
 
       <mapping-panel
         v-else
-        :key="`${selectedIndex}:${selection}:${version}`"
+        :key="`${selectedIndex}:${selection}`"
         :can-edit="canEditMappings"
         :configuration="selectedConfiguration"
         :resolve="resolve"
@@ -148,7 +164,7 @@
             v-if="!canEdit && !loading"
             data-test="edit-hint"
             density="compact"
-            :text="t('editor.editHint')"
+            :text="t('editor.editHintMappings')"
             type="info"
           />
 
@@ -253,7 +269,9 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+  import { useStudioContext } from '../context'
   import { useI18n } from '../i18n'
+  import { listClosedIcon, listOpenIcon } from '../icons'
   import { aidVersionOf } from '../model/aid'
   import { aimcVersionOf, fillBlobValues, readAimc } from '../model/aimc'
   import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
@@ -272,6 +290,7 @@
   import MappingPanel from './MappingPanel.vue'
   import NodeRedDialog from './NodeRedDialog.vue'
   import { describeEndpoint } from './presentation'
+  import { keepTestInputsOf } from './test-inputs'
   import TransformationTest from './TransformationTest.vue'
 
   // The editor of an Asset Interfaces Mapping Configuration, laid out as the
@@ -283,8 +302,11 @@
   // converted to 2.0 before it can be changed.
 
   const props = defineProps<{ client: StudioClient, submodelId: string, dialog?: boolean }>()
+  keepTestInputsOf(props.submodelId)
   const emit = defineEmits<{ saved: [], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
+  /** Whether the list drawer is shown. */
+  const listOpen = ref(true)
 
   const catalog = createCatalog(props.client)
   const loading = ref(true)
@@ -313,8 +335,7 @@
   /** Elements of the shell's other submodels that can take a value, for suggestions. */
   const candidates = ref<TargetCandidate[]>([])
 
-  const context = ref(props.client.context)
-  props.client.onContext(value => (context.value = value))
+  const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AimcModel>(() => {
@@ -327,6 +348,13 @@
   })
   const canEditMappings = computed(() => canEdit.value && !version1.value)
   const selectedConfiguration = computed<MappingConfiguration | undefined>(() => model.value.configurations[selectedIndex.value])
+  // After Discard, a reload or a removal, the selection stays on a mapping that exists.
+  watch(() => model.value.configurations.length, count => {
+    if (selectedIndex.value >= count) {
+      selectedIndex.value = Math.max(0, count - 1)
+      selection.value = null
+    }
+  })
   const submodelName = computed(() => String(draft.value?.idShort ?? ''))
 
   function resolve (reference: Reference | null): Resolved {
@@ -557,8 +585,10 @@
     }
     saving.value = true
     try {
-      const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: clone(draft.value), revision: revision.value })
-      saved.value = JSON.stringify(draft.value)
+      // What is sent is what counts as saved: edits made while it is on its way stay unsaved.
+      const sent = clone(draft.value)
+      const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: sent, revision: revision.value })
+      saved.value = JSON.stringify(sent)
       revision.value = snapshot.revision
       version.value++
       await props.client.ui.notify(t('mapping.saved'), 'success')
@@ -606,7 +636,7 @@
   }
 
   function onKeydown (event: KeyboardEvent) {
-    if (props.dialog && event.key === 'Escape' && !document.querySelector('.v-overlay--active')) {
+    if (props.dialog && event.key === 'Escape' && !document.querySelector('.v-overlay--active:not(.v-tooltip)')) {
       requestClose()
     }
   }

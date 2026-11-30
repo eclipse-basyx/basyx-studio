@@ -7,7 +7,7 @@ import { flatProperties } from './aid'
 import { bindingOf } from './bindings'
 import { joinPath } from './elements'
 import { readBlocks, sourcesOf } from './lua-blocks'
-import { checkLua } from './lua-check'
+import { checkLua, stripLua } from './lua-check'
 import { nodeIdOfHref } from './opcua'
 import { locate } from './references'
 import { canHoldValue } from './resolve'
@@ -91,7 +91,9 @@ export interface MappingContext {
 
 /** Whether a Lua script defines the entry point `aimc_main`. */
 export function definesEntryPoint (script: string): boolean {
-  return /\bfunction\s+aimc_main\s*\(/.test(script) || /\baimc_main\s*=\s*function\s*\(/.test(script)
+  // A processor calls the global `aimc_main`; a local one is not found.
+  const code = stripLua(script)
+  return /(?<!\blocal\s+)\bfunction\s+aimc_main\s*\(/.test(code) || /(?<!\blocal\s+)\baimc_main\s*=\s*function\s*\(/.test(code)
 }
 
 function duplicates (values: string[]): string[] {

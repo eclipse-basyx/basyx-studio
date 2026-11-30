@@ -43,17 +43,21 @@
               <v-icon
                 v-if="data.problem"
                 v-tooltip="data.problem.text"
+                aria-hidden="false"
                 :aria-label="data.problem.text"
                 :color="data.problem.severity"
                 icon="mdi-alert-circle-outline"
+                role="img"
                 size="small"
               />
 
               <v-icon
                 v-if="data.polling !== undefined"
                 v-tooltip="t('aimc.polling', { seconds: data.polling })"
+                aria-hidden="false"
                 :aria-label="t('aimc.polling', { seconds: data.polling })"
                 icon="mdi-timer-outline"
+                role="img"
                 size="small"
               />
             </template>
@@ -80,9 +84,11 @@
             <template v-if="data.problem" #append>
               <v-icon
                 v-tooltip="data.problem.text"
+                aria-hidden="false"
                 :aria-label="data.problem.text"
                 :color="data.problem.severity"
                 icon="mdi-alert-circle-outline"
+                role="img"
                 size="small"
               />
             </template>
@@ -165,7 +171,13 @@
   const height = computed(() => rows.value * rowHeight + 48)
 
   const theme = useTheme()
-  const patternColor = computed(() => (theme.current.value.dark ? '#444' : '#ddd'))
+  /** The dots in the theme's border colour, as the cards' borders are drawn. */
+  const patternColor = computed(() => {
+    const { variables } = theme.current.value
+    const hex = String(variables['border-color'] ?? (theme.current.value.dark ? '#FFFFFF' : '#000000')).replace('#', '')
+    const [red, green, blue] = [0, 2, 4].map(start => Number.parseInt(hex.slice(start, start + 2), 16))
+    return `rgba(${red}, ${green}, ${blue}, ${Number(variables['border-opacity'] ?? 0.12) * 2})`
+  })
 
   interface NodeData {
     text: EndpointText

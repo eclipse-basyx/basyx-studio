@@ -62,12 +62,17 @@ export function nodeIdOfHref (href: string | undefined): NodeId | undefined {
   return parseNodeId(decoded)
 }
 
+/** A node ID as a query value: `%`, `&` and `#` encoded, so it reads back as written; the rest stays readable. */
+function queryValue (text: string): string {
+  return text.replaceAll('%', '%25').replaceAll('&', '%26').replaceAll('#', '%23')
+}
+
 /** The href for a node ID, keeping what surrounds `id=…` in the old href (`/?id=` or `?id=`, other parameters). */
 export function hrefOfNodeId (node: NodeId, text = ''): string {
   const at = text.search(/[?&]id=/)
   if (at === -1) {
-    return `?id=${formatNodeId(node)}`
+    return `?id=${queryValue(formatNodeId(node))}`
   }
   const end = text.indexOf('&', at + 4)
-  return `${text.slice(0, at + 1)}id=${formatNodeId(node)}${end === -1 ? '' : text.slice(end)}`
+  return `${text.slice(0, at + 1)}id=${queryValue(formatNodeId(node))}${end === -1 ? '' : text.slice(end)}`
 }

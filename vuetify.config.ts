@@ -198,8 +198,10 @@ export default defineVuetifyConfiguration({
     VSheetFullPage: {
       color: 'transparent',
       rounded: 0,
-      // v-main sets the layout variables: the app bar above, the phone navigation below.
-      height: 'calc(100dvh - var(--v-layout-top) - var(--v-layout-bottom))',
+      // The page panel (VSheetWindowContent) around it already fills the
+      // window and may have a border: the window's height would be its border
+      // too much, and the panel would scroll by it.
+      height: '100%',
       class: 'd-flex flex-column',
       // A page wizard uses the stepper as a flat progress header above its form.
       VStepper: {

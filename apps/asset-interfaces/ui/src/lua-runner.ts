@@ -1,5 +1,6 @@
 import type { RunnerMessage, RunRequest } from './lua.worker'
 import type { LuaValue, RunResult } from './model/lua-run'
+import type { LuaFactory } from 'wasmoon'
 import wasmUrl from 'wasmoon/dist/glue.wasm?url'
 import LuaWorker from './lua.worker?worker&inline'
 import { runTimeoutMs } from './model/lua-run'
@@ -25,7 +26,7 @@ function startWorker (): Promise<boolean> {
       const started = new LuaWorker()
       worker = started
       started.addEventListener('error', () => {
-        stopWorker()
+        stopWorker('The Lua worker stopped.')
         resolve(false)
       }, { once: true })
       started.addEventListener('message', (event: MessageEvent<RunnerMessage>) => {
@@ -42,15 +43,24 @@ function startWorker (): Promise<boolean> {
   })
 }
 
-function stopWorker () {
+/** Ends the worker; the runs it still had get `reason` as their answer, the next run starts another. */
+function stopWorker (reason: string, timeout = false) {
   worker?.terminate()
   worker = undefined
   ready = undefined
+  for (const answer of pending.values()) {
+    answer({ ok: false, error: reason, line: undefined, timeout })
+  }
+  pending.clear()
 }
 
+/** One engine factory for runs on the page: it compiles the WebAssembly once. */
+let pageFactory: Promise<LuaFactory> | undefined
+
 async function runOnPage (script: string, sources: Record<string, LuaValue>, timeoutMs: number): Promise<RunResult> {
-  const [{ LuaFactory }, { runTransformation }] = await Promise.all([import('wasmoon'), import('./model/lua-run')])
-  return runTransformation(new LuaFactory(absolute(wasmUrl)), script, sources, timeoutMs)
+  pageFactory ??= import('wasmoon').then(({ LuaFactory }) => new LuaFactory(absolute(wasmUrl)))
+  const [factory, { runTransformation }] = await Promise.all([pageFactory, import('./model/lua-run')])
+  return runTransformation(factory, script, sources, timeoutMs)
 }
 
 /** Runs `aimc_main(sources)` of a script once. */
@@ -64,9 +74,7 @@ export async function runLua (script: string, sources: Record<string, LuaValue>,
   return new Promise(resolve => {
     const timer = setTimeout(() => {
       // Stuck outside Lua's instructions: end the worker; the next run starts another.
-      pending.delete(id)
-      stopWorker()
-      resolve({ ok: false, error: 'timeout', line: undefined, timeout: true })
+      stopWorker('timeout', true)
     }, timeoutMs + graceMs)
     pending.set(id, result => {
       clearTimeout(timer)

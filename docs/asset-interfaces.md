@@ -24,10 +24,11 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
   sources, targets and transformation. A button with a count lists what the
   checks found; choose a finding to see where it is. In edit mode, *Edit*
   opens the editor in full screen.
-- **As a page of the shell**: *Asset interfaces* in the navigation while a
+- **As a page of the shell**: *Asset Interfaces* in the navigation while a
   shell is open, with the tabs *Interfaces* and *Mappings*. The button beside
   the tabs switches between the shell's descriptions or configurations and
-  creates a new one from the IDTA template.
+  creates a new one from the IDTA template. The button at the start of the bar
+  shows or hides the list of interfaces or mappings.
 
 Changes go to a draft. *Save* writes the submodel; if someone changed it in
 the meantime, Studio asks whether to reload. *Discard* drops the draft.

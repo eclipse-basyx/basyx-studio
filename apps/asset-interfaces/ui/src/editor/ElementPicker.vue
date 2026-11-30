@@ -194,18 +194,27 @@
     return result
   })
 
+  // A shell picked while another one loads wins: only the latest load fills the list.
+  let request = 0
+
   async function loadShell (id: string | null) {
+    const current = ++request
     submodels.value = []
     if (!id) {
+      loading.value = false
       return
     }
     loading.value = true
     try {
       const list = await props.catalog.submodelsOf(id)
       const contents = await Promise.all(list.filter(item => item.status === 'available').map(item => props.catalog.submodel(item.id)))
-      submodels.value = contents.filter((item): item is JsonObject => item !== null)
+      if (current === request) {
+        submodels.value = contents.filter((item): item is JsonObject => item !== null)
+      }
     } finally {
-      loading.value = false
+      if (current === request) {
+        loading.value = false
+      }
     }
   }
 

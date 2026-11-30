@@ -124,7 +124,8 @@ export function clone<T> (value: T): T {
 export function decodeBase64 (value: string): string {
   const binary = atob(value)
   const bytes = Uint8Array.from(binary, character => character.codePointAt(0)!)
-  return new TextDecoder().decode(bytes)
+  // Strict: binary content (a precompiled chunk) is no text, and a byte order mark stays.
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
 }
 
 /** UTF-8 text as a Blob's value (base64). */

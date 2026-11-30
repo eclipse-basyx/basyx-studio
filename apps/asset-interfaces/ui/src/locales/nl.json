@@ -102,6 +102,7 @@
     "saved": "De interfaces zijn opgeslagen.",
     "readOnly": "Alleen bekijken",
     "editHint": "Zet Studio op Bewerken om de interfaces te wijzigen.",
+    "editHintMappings": "Zet Studio op Bewerken om de koppelingen te wijzigen.",
     "reload": "Opnieuw laden",
     "conflict": "Iemand anders heeft dit submodel intussen gewijzigd. Laad het opnieuw om die wijziging te zien; uw niet-opgeslagen wijzigingen worden dan verworpen.",
     "forbidden": "U mag dit submodel niet wijzigen.",
@@ -200,7 +201,8 @@
     "discardAndClose": "Verwerpen en sluiten",
     "noDescriptionTitle": "Nog geen asset-interfaces",
     "conflictTitle": "Door iemand anders gewijzigd",
-    "hasWarnings": "Deze interface heeft waarschuwingen"
+    "hasWarnings": "Deze interface heeft waarschuwingen",
+    "toggleList": "Lijst tonen of verbergen"
   },
   "import": {
     "td": "Thing Description importeren",

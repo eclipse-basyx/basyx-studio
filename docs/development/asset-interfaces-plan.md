@@ -1,6 +1,6 @@
 # Asset interfaces plan: describe asset interfaces and map them to the AAS
 
-- Status: Phases A to C implemented 2026-11-30 (see [implementation status](#implementation-status))
+- Status: Phases A to F implemented 2026-11-30 (see [implementation status](#implementation-status))
 - Date: 2026-11-30
 - Depends on: bundled first-party apps
   ([ADR 0023](../adr/0023-bundled-first-party-apps.md)), structural writes for
@@ -30,7 +30,7 @@ code. The result is two standard submodels in the shell. Any runtime that reads
 them can move the data; the specification calls such a runtime a *Data Mapping
 Processor* (DMP).
 
-> user opens a shell → *Asset interfaces* → *Add interface* → MQTT → imports a
+> user opens a shell → *Asset Interfaces* → *Add interface* → MQTT → imports a
 > WoT Thing Description or enters broker, topics and payload properties →
 > *Mappings* → *New mapping* → drags `temperature` and `humidity` from the
 > interface onto the canvas and two properties of an *Operational Data*
@@ -103,7 +103,7 @@ In short:
   (`org.eclipse.basyx.studio.asset-interfaces`), bundled with Studio:
   - a submodel view for AID (all three versions' semanticIds);
   - a submodel view for AIMC (1.0 and 2.0);
-  - a full-page module *Asset interfaces* (context `shell`) with the tabs
+  - a full-page module *Asset Interfaces* (context `shell`) with the tabs
     *Interfaces* and *Mappings*, where all editing happens.
 
   The views show content and link into the module at the right place. There
@@ -221,7 +221,7 @@ Two ways to write one, per mapping configuration:
    - aggregates over several sources: sum, mean, minimum, maximum, count true;
    - type: to number, to string, to boolean, map a value (enumeration lookup).
 
-   The chain compiles to Lua (`model/lua-codegen.ts`). The generated script
+   The chain compiles to Lua (`model/lua-blocks.ts`). The generated script
    starts with a comment that holds the block graph and a hash of the code:
 
    ```lua
@@ -246,9 +246,12 @@ Two ways to write one, per mapping configuration:
 **Test**: a panel with one input per source. Values come from the user, or
 from the current value for AAS sources (`studio.aas.getElement`). *Run*
 executes `aimc_main` in wasmoon in a dedicated worker, with `io`, `os`,
-`package`, `require`, `load`, `dofile` and `debug` removed. The worker is
-terminated after one second. The panel shows each sink's value, or the error
-with its line, and flags missing or extra SinkIds.
+`package`, `require`, `load`, `dofile`, `debug` and `collectgarbage` removed.
+An instruction hook stops the script after one second; a worker that does not
+answer within two more seconds (a call outside Lua's instructions) is ended.
+Where no worker starts, the test runs on the page with the hook alone. The
+panel shows each sink's value, or the error with its line, and flags missing
+or extra SinkIds.
 
 ### Validation
 
@@ -266,8 +269,8 @@ warnings, each linked to its element:
   - a sink that cannot hold a value (an SMC, an Operation);
   - a type or unit mismatch between source and sink without a transformation.
 
-Saving with errors is allowed (drafts are normal) but asks first. The views
-show the count of findings.
+Saving with errors is allowed (drafts are normal): the editor's bar shows the
+findings next to *Save*, and the views show their count.
 
 ### Exports
 
@@ -278,7 +281,7 @@ show the count of findings.
     Modbus and OPC UA contrib nodes, which the export names as requirements;
   - `join` by SourceId;
   - a `function` node: block transformations are also compiled to JavaScript
-    (`model/js-codegen.ts`), 1:1 mappings rename keys, and hand-written Lua is
+    (`model/js-blocks.ts`), 1:1 mappings rename keys, and hand-written Lua is
     added as a comment with a node that fails until it is replaced (the export
     dialog says so);
   - one `http request` per sink: `PATCH .../submodels/{id}/submodel-elements/{path}/$value`.
@@ -291,17 +294,17 @@ show the count of findings.
 ```text
 apps/asset-interfaces/
   studio-app.json        views, module, permissions, sandbox: { webAssembly, workers }
-  ui/
-    aid-view/            AID submodel view
-    aimc-view/           AIMC submodel view
-    editor/              the module: interfaces/, mappings/, transformations/
+  ui/src/
+    AidView.vue          AID submodel view
+    AimcView.vue         AIMC submodel view
+    editor/              the module and the views' dialog: interfaces, mappings, transformations
     model/               pure TypeScript, Vitest
-    workers/lua.ts       wasmoon test runner
-    i18n/                seven locales
+    lua.worker.ts        wasmoon test runner (lua-runner.ts starts it)
+    locales/             seven locales
 ```
 
 Permissions: `studio.aas.read`, `studio.aas.write`, `studio.ui.navigation`,
-`studio.ui.notifications`, `studio.ui.saveFiles`, `studio.ui.clipboard`.
+`studio.ui.notifications`, `studio.ui.saveFiles`.
 Imports read a file the user picks.
 
 ## Definition of done
@@ -397,7 +400,7 @@ the templates pass AAS Core 3.1's verification.
   submodel. New interfaces get a reference to their own `nosec_sc`.
 
 **Phase B (2026-11-30).** The editor of AID submodels, as a full-page module
-*Asset interfaces* (context `shell`, in the navigation rail while a shell is
+*Asset Interfaces* (context `shell`, in the navigation rail while a shell is
 open) and as the AID view's full-screen dialog (*Edit* in Studio's edit
 mode). App version 1.1.0 asks for `studio.aas.write` and
 `studio.ui.saveFiles`.
@@ -508,14 +511,16 @@ version 1.3.0 declares `sandbox.webAssembly` for the test.
   again a moment after a change. `model/lua-run.ts` runs `aimc_main` in
   wasmoon 1.16 (Lua 5.4, MIT, 0.3 MB WebAssembly) without `io`, `os`,
   `package`, `require`, `load`, `dofile`, `debug` and `collectgarbage`, on a
-  thread with a one-second instruction-hook limit; it reports errors with
+  thread with a one-second instruction-hook limit (`pcall` and coroutines
+  cannot catch it); it reports errors with
   their line, targets not written, values without a target, and global
   variables a script added (state a stateless DMP would not keep). In the
   app it runs in a worker from a `blob:` URL (`?worker&inline`) that is
-  ended when a call outside Lua's instructions takes longer; where no
-  worker starts, it runs on the page.
-- The module's page has one bar across the whole width, above the drawers,
-  as the dialog has: the title, the tabs on the bar's lower edge, and a
+  ended two seconds after the limit when a call outside Lua's instructions
+  takes longer; where no worker starts, it runs on the page.
+- The module's page has the list drawer at full height and the bar to its
+  right, with a button that shows or hides the list, as Studio's AAS list
+  does: the title, the tabs on the bar's lower edge, and a
   switcher (a button with a menu, as a project switcher) for the shell's
   descriptions or configurations, with *New* at the end of its menu.
 - `test/apps/asset-interfaces-lua.test.ts` runs the Lua of every block in

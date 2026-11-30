@@ -91,7 +91,7 @@
     "opcuaNodeId": "{name}: the address is no OPC UA node ID such as ?id=ns=2;s=Name."
   },
   "editor": {
-    "pageTitle": "Asset interfaces",
+    "pageTitle": "Asset Interfaces",
     "description": "Description",
     "newDescription": "New description",
     "noDescription": "This shell has no Asset Interfaces Description.",
@@ -102,6 +102,7 @@
     "saved": "The interfaces are saved.",
     "readOnly": "View only",
     "editHint": "Switch Studio to Edit to change the interfaces.",
+    "editHintMappings": "Switch Studio to Edit to change the mappings.",
     "reload": "Reload",
     "conflict": "Someone else changed this submodel in the meantime. Reload it to see their change; your unsaved changes are then discarded.",
     "forbidden": "You are not permitted to change this submodel.",
@@ -200,7 +201,8 @@
     "discardAndClose": "Discard and close",
     "noDescriptionTitle": "No asset interfaces yet",
     "conflictTitle": "Changed by someone else",
-    "hasWarnings": "This interface has warnings"
+    "hasWarnings": "This interface has warnings",
+    "toggleList": "Show or hide the list"
   },
   "import": {
     "td": "Import a Thing Description",

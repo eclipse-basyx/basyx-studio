@@ -72,11 +72,18 @@
   watch(parts, value => {
     href.value = value.identifier === '' ? '' : hrefOfNodeId(value, href.value)
   })
-  // Plain text that becomes empty or a node ID gets the parts again.
+  // A change from outside (Discard, plain text that became a node ID) gets
+  // the parts again; the field's own writes are recognised and left alone.
   watch(href, value => {
-    if (!editable.value && (value.trim() === '' || nodeIdOfHref(value))) {
-      Object.assign(parts, nodeIdOfHref(value) ?? { namespace: '', type: 's', identifier: '' })
+    if (editable.value && value === (parts.identifier === '' ? '' : hrefOfNodeId(parts, value))) {
+      return
+    }
+    const node = nodeIdOfHref(value)
+    if (value.trim() === '' || node) {
+      Object.assign(parts, node ?? { namespace: '', type: 's', identifier: '' })
       editable.value = true
+    } else {
+      editable.value = false
     }
   })
 </script>

@@ -102,6 +102,7 @@
     "saved": "接口已保存。",
     "readOnly": "仅查看",
     "editHint": "请将 Studio 切换到编辑模式以更改接口。",
+    "editHintMappings": "请将 Studio 切换到编辑模式以更改映射。",
     "reload": "重新加载",
     "conflict": "此子模型在此期间已被他人更改。请重新加载以查看其更改；您未保存的更改将被放弃。",
     "forbidden": "您无权更改此子模型。",
@@ -200,7 +201,8 @@
     "discardAndClose": "放弃并关闭",
     "noDescriptionTitle": "尚无资产接口",
     "conflictTitle": "已被他人更改",
-    "hasWarnings": "此接口有警告"
+    "hasWarnings": "此接口有警告",
+    "toggleList": "显示或隐藏列表"
   },
   "import": {
     "td": "导入 Thing Description",

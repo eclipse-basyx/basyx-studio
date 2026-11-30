@@ -13,6 +13,8 @@ export interface Catalog {
   submodel: (submodelId: string) => Promise<JsonObject | null>
   /** Forgets a submodel after the editor wrote it. */
   forget: (submodelId: string) => void
+  /** Forgets a shell's submodels after the editor added one. */
+  forgetShell: (shellId: string) => void
 }
 
 export function createCatalog (client: StudioClient): Catalog {
@@ -51,6 +53,9 @@ export function createCatalog (client: StudioClient): Catalog {
     },
     forget: submodelId => {
       contents.delete(submodelId)
+    },
+    forgetShell: shellId => {
+      lists.delete(shellId)
     },
   }
 }
