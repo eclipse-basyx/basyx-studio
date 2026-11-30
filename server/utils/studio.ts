@@ -136,6 +136,9 @@ async function initialize (): Promise<StudioRuntime> {
     console.info(`[studio] ${describeOutboundProxy(config.outboundProxy)}`)
   }
   const handle = await openDatabase(config.database)
+  if (handle.upgrade) {
+    console.info(`[studio] moved the database from PostgreSQL ${handle.upgrade.from} to ${handle.upgrade.to}; the previous data is kept in ${handle.upgrade.backup}`)
+  }
   try {
     const applied = await applyMigrations(handle.db, await loadMigrationsFromAssets())
     if (applied.length > 0) {

@@ -93,7 +93,10 @@ phase 0 of MVP-1. The evidence required:
 5. **Engine upgrades:** an upgrade of PGlite that changes the embedded
    PostgreSQL major version works through dump and restore (for example with
    `@electric-sql/pglite-tools`), keeping a backup of the previous data
-   directory.
+   directory. After Studio 0.2.3, `server/lib/database/upgrade.ts` does this
+   on start: PGlite 0.6 runs PostgreSQL 19, so a PostgreSQL 18 data directory
+   is dumped with PGlite 0.5 (bundled as `pglite-pg18`), restored into a new
+   one, and kept as `db-backup-pg18-<time>` next to it.
 6. **Semantics:** the transaction, constraint, and row-locking behavior that
    Studio repositories rely on is identical on both drivers.
 

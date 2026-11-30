@@ -257,6 +257,12 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      pglite-pg18:
+        specifier: npm:@electric-sql/pglite@0.5.17
+        version: '@electric-sql/pglite@0.5.17'
+      pglite-tools-pg18:
+        specifier: npm:@electric-sql/pglite-tools@0.4.17
+        version: '@electric-sql/pglite-tools@0.4.17(@electric-sql/pglite@0.6.1)'
       pinia:
         specifier: ^4.1.0
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
@@ -1184,10 +1190,18 @@ packages:
   '@dxup/unimport@0.1.2':
     resolution: {integrity: sha512-/B8YJGPzaYq1NbsQmwgP8EZqg40NpTw4ZB3suuI0TplbxKHeK94jeaawLmVhCv+YwUnOpiWEz9U6SeThku/8JQ==}
 
+  '@electric-sql/pglite-tools@0.4.17':
+    resolution: {integrity: sha512-KMmpvgknDQVyepbqiPuXTgRsTVOv+V1gc4wdO4OuuMmuKB7fUKiihw/P9+70YyohIwz3YAPnd+1slQfKwauiHw==}
+    peerDependencies:
+      '@electric-sql/pglite': 0.5.17
+
   '@electric-sql/pglite-tools@0.5.1':
     resolution: {integrity: sha512-fm+ga6SXBlWfWwR99Zze4lIQtR6htEivxNSzy8A4JoKudkw9pKhvO5nXFGjOi0aYhXhzB3hWE6znCAjHYVlQeA==}
     peerDependencies:
       '@electric-sql/pglite': 0.6.1
+
+  '@electric-sql/pglite@0.5.17':
+    resolution: {integrity: sha512-8SvKjiUjaU+0O0dbxjOfN+jXz14TEqDWbwDkYOW1aQ11y/ph2JvFVI27ABBo5nfw+ZfSqy4hKCNlbnbB1TDE+g==}
 
   '@electric-sql/pglite@0.6.1':
     resolution: {integrity: sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw==}
@@ -8862,9 +8876,15 @@ snapshots:
 
   '@dxup/unimport@0.1.2': {}
 
+  '@electric-sql/pglite-tools@0.4.17(@electric-sql/pglite@0.6.1)':
+    dependencies:
+      '@electric-sql/pglite': 0.6.1
+
   '@electric-sql/pglite-tools@0.5.1(@electric-sql/pglite@0.6.1)':
     dependencies:
       '@electric-sql/pglite': 0.6.1
+
+  '@electric-sql/pglite@0.5.17': {}
 
   '@electric-sql/pglite@0.6.1': {}
 
