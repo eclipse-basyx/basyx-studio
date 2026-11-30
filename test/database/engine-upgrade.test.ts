@@ -1,5 +1,5 @@
 import type { StudioDatabase } from '~~/server/lib/database/client'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
@@ -37,10 +37,8 @@ describe('engine upgrades of the embedded database (ADR 0011)', () => {
     expect(Math.floor(Number(rows[0]!.server_version_num) / 10_000)).toBe(engineMajor)
   })
 
-  it('moves PostgreSQL 18 data to the current engine once, keeping a backup', async () => {
-    const root = await scratch()
-    const dataDir = join(root, 'db')
-    // A Studio database as PGlite 0.5 left it: migrated, with a row.
+  /** A Studio database as PGlite 0.5 left it: migrated, with a row. */
+  async function postgres18 (dataDir: string) {
     const old = new PGlite18(dataDir)
     await old.waitReady
     await applyMigrations(drizzle(old as unknown as PGlite, { schema }) as unknown as StudioDatabase, await loadMigrationsFromDirectory(migrationsDirectory))
@@ -49,6 +47,31 @@ describe('engine upgrades of the embedded database (ADR 0011)', () => {
       ['infra-1', 'Kept', JSON.stringify([{ type: 'aasRepository', url: 'https://aas.example' }]), JSON.stringify({ mode: 'unsecured' }), 'test'],
     )
     await old.close()
+  }
+
+  /** Opens the data directory as Studio does and answers the upgrade and the kept row. */
+  async function openAndRead (dataDir: string) {
+    const handle = await openDatabase({ kind: 'pglite', dataDir })
+    try {
+      const rows = await handle.db.execute<{ name: string }>('select name from public.infrastructures')
+      return { upgrade: handle.upgrade, names: rows.rows.map(row => row.name) }
+    } finally {
+      await handle.close()
+    }
+  }
+
+  /** A data directory upgraded once: the new one in place, the old one as backup. */
+  async function upgraded (root: string) {
+    const dataDir = join(root, 'db')
+    await postgres18(dataDir)
+    const { upgrade } = await openAndRead(dataDir)
+    return { dataDir, backup: upgrade!.backup }
+  }
+
+  it('moves PostgreSQL 18 data to the current engine once, keeping a backup', async () => {
+    const root = await scratch()
+    const dataDir = join(root, 'db')
+    await postgres18(dataDir)
     expect(await dataDirMajor(dataDir)).toBe(18)
 
     const handle = await openDatabase({ kind: 'pglite', dataDir })
@@ -71,6 +94,46 @@ describe('engine upgrades of the embedded database (ADR 0011)', () => {
     const again = await openDatabase({ kind: 'pglite', dataDir })
     expect(again.upgrade).toBeUndefined()
     await again.close()
+  })
+
+  it('completes a swap that stopped after the old directory was moved aside', async () => {
+    const root = await scratch()
+    const { dataDir, backup } = await upgraded(root)
+    // As if Studio stopped between the two renames: no data directory.
+    await rename(dataDir, `${dataDir}.upgrade`)
+    await writeFile(`${dataDir}.upgrading`, JSON.stringify({ phase: 'restored', from: 18, backup }))
+
+    expect(await openAndRead(dataDir)).toEqual({ upgrade: { from: 18, to: engineMajor, backup }, names: ['Kept'] })
+    expect(await dataDirMajor(dataDir)).toBe(engineMajor)
+    expect(await dataDirMajor(backup)).toBe(18)
+    expect((await readdir(root)).filter(name => /\.upgrad/.test(name))).toEqual([])
+  })
+
+  it('completes a swap that stopped before the old directory was moved aside', async () => {
+    const root = await scratch()
+    const { dataDir, backup } = await upgraded(root)
+    // The restored directory is complete, the old one still in place.
+    await rename(dataDir, `${dataDir}.upgrade`)
+    await rename(backup, dataDir)
+    await writeFile(`${dataDir}.upgrading`, JSON.stringify({ phase: 'restored', from: 18, backup }))
+
+    expect(await openAndRead(dataDir)).toEqual({ upgrade: { from: 18, to: engineMajor, backup }, names: ['Kept'] })
+    expect(await dataDirMajor(backup)).toBe(18)
+  })
+
+  it('starts a conversion again that stopped before it was restored', async () => {
+    const root = await scratch()
+    const dataDir = join(root, 'db')
+    await postgres18(dataDir)
+    // A partial restore, and the state of a conversion in progress.
+    await mkdir(`${dataDir}.upgrade`)
+    await writeFile(join(`${dataDir}.upgrade`, 'PG_VERSION'), '19\n')
+    await writeFile(`${dataDir}.upgrading`, JSON.stringify({ phase: 'converting', from: 18, backup: join(root, 'unused') }))
+
+    const result = await openAndRead(dataDir)
+    expect(result.upgrade).toMatchObject({ from: 18, to: engineMajor })
+    expect(result.names).toEqual(['Kept'])
+    expect((await readdir(root)).filter(name => /\.upgrad/.test(name))).toEqual([])
   })
 
   it('leaves data of an engine it cannot read as it is', async () => {

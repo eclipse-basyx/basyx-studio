@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveClaudeAdapter } from './server/lib/agents/claude-adapter'
-import { legacyEnginePackages } from './server/lib/database/upgrade'
+import { legacyEnginePackages } from './shared/database-upgrade'
 import { locales } from './shared/i18n/locales'
 
 // Shown in Settings; container builds pass the snapshot or release version

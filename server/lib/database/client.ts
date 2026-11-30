@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { sql } from 'drizzle-orm'
 import * as schema from '../../database/schema'
 import { lockDataDir } from './lock'
-import { upgradeDataDir } from './upgrade'
+import { recoverUpgrade, upgradeDataDir } from './upgrade'
 
 export type StudioSchema = typeof schema
 export type StudioDatabase = PgDatabase<PgQueryResultHKT, StudioSchema>
@@ -43,11 +43,14 @@ export async function openDatabase (database: StudioConfig['database'] | { kind:
   if (database.kind === 'memory') {
     client = new PGlite({ startParams })
   } else {
-    await mkdir(database.dataDir, { recursive: true })
+    // The lock comes first: an upgrade that an earlier start left unfinished
+    // is completed before anything creates the data directory (ADR 0011).
     unlock = await lockDataDir(database.dataDir)
     try {
-      // Data from an earlier PostgreSQL version moves over once, with a backup (ADR 0011).
-      upgrade = await upgradeDataDir(database.dataDir, async dataDir => {
+      upgrade = await recoverUpgrade(database.dataDir)
+      await mkdir(database.dataDir, { recursive: true })
+      // Data from an earlier PostgreSQL version moves over once, with a backup.
+      upgrade ??= await upgradeDataDir(database.dataDir, async dataDir => {
         const fresh = new PGlite(dataDir, { startParams })
         await fresh.waitReady
         return fresh

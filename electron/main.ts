@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, nativeImage, protocol, safeStorage, session, shell } from 'electron'
 import packageJson from '../package.json'
 import { previewWindowUrl } from '../shared/app-preview-window'
+import { upgradeStartupTimeoutMs, upgradeStateSuffix } from '../shared/database-upgrade'
 import { fileGrantExtensions, isFileGrantKind, isFolderKind, isSaveKind } from '../shared/file-grant-kinds'
 import { PreviewWindows } from './preview-windows'
 
@@ -74,12 +75,20 @@ async function findAvailablePort (): Promise<number> {
   return port
 }
 
+/**
+ * Waits until the service answers. While it moves its database to a newer
+ * PostgreSQL version (its upgrade state file exists, ADR 0011), the deadline
+ * moves along, up to `upgradeStartupTimeoutMs`: a large database takes
+ * longer than a start, and a stuck or failed start still times out.
+ */
 async function waitForStudioService (
   url: string,
   launchSecret: string,
   child: ChildProcess,
+  upgradeState: string,
 ): Promise<void> {
-  const deadline = Date.now() + serviceStartupTimeoutMs
+  const started = Date.now()
+  let deadline = started + serviceStartupTimeoutMs
   let spawnError: Error | undefined
   const captureSpawnError = (error: Error) => {
     spawnError = error
@@ -109,13 +118,18 @@ async function waitForStudioService (
         // The service has not started listening yet.
       }
 
+      if (existsSync(upgradeState)) {
+        deadline = Math.min(Math.max(deadline, Date.now() + serviceStartupTimeoutMs), started + upgradeStartupTimeoutMs)
+      }
       await new Promise(resolve => setTimeout(resolve, 100))
     }
   } finally {
     child.off('error', captureSpawnError)
   }
 
-  throw new Error('Timed out while starting the local Studio Service.')
+  throw new Error(existsSync(upgradeState)
+    ? 'Timed out while the local Studio Service moved its database to a newer PostgreSQL version.'
+    : 'Timed out while starting the local Studio Service.')
 }
 
 /**
@@ -151,6 +165,7 @@ async function startStudioService (): Promise<{ launchSecret: string, url: strin
   const url = `http://${loopbackHost}:${port}/`
 
   const dataKey = await loadDataKey()
+  const dataDir = join(app.getPath('userData'), 'studio-data')
 
   studioService = spawn(process.execPath, [serverEntry], {
     env: {
@@ -159,7 +174,7 @@ async function startStudioService (): Promise<{ launchSecret: string, url: strin
       NITRO_HOST: loopbackHost,
       NITRO_PORT: String(port),
       NUXT_STUDIO_DEPLOYMENT_MODE: 'desktop',
-      STUDIO_DATA_DIR: join(app.getPath('userData'), 'studio-data'),
+      STUDIO_DATA_DIR: dataDir,
       STUDIO_DATA_KEY: dataKey,
       STUDIO_LAUNCH_SECRET: launchSecret,
       STUDIO_BROKER_SECRET: brokerSecret,
@@ -169,7 +184,8 @@ async function startStudioService (): Promise<{ launchSecret: string, url: strin
     stdio: ['ignore', 'inherit', 'inherit'],
   })
 
-  await waitForStudioService(url, launchSecret, studioService)
+  // The service keeps its database in `<STUDIO_DATA_DIR>/db` (server/lib/config.ts).
+  await waitForStudioService(url, launchSecret, studioService, join(dataDir, `db${upgradeStateSuffix}`))
   studioService.once('exit', (code, signal) => {
     if (isQuitting) {
       return
