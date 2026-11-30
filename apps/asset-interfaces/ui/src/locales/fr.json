@@ -532,5 +532,32 @@
     "globals": "Garde des valeurs dans des variables globales ({names}). Un Data Mapping Processor peut exécuter chaque appel dans un état neuf ; utilisez des variables locales.",
     "about": "S’exécute en Lua 5.4 dans le navigateur, sans fichiers, système d’exploitation ni chargement de code.",
     "enterValues": "Saisissez une valeur pour une source pour voir ce que la transformation écrit."
+  },
+  "nodeRed": {
+    "title": "Exporter en flow Node-RED",
+    "button": "Node-RED",
+    "subtitle": "Un onglet par mapping : {count}. Importez le fichier dans Node-RED avec Importer dans son menu.",
+    "environment": "Variables d’environnement",
+    "environmentHint": "Le flow les lit dans le processus Node-RED : le fichier ne contient ni adresse ni secret.",
+    "repositoryUrl": "Le Submodel Repository que le flow lit et écrit, par exemple http://localhost:8081",
+    "token": "Un jeton bearer, si le repository en demande un",
+    "requirements": "Nœuds à installer",
+    "requirementsHint": "Installez ces paquets dans Node-RED (Gérer la palette) avant l’import ; leurs options changent selon les versions, vérifiez donc les nœuds importés.",
+    "coreOnly": "Le flow n’utilise que les nœuds propres à Node-RED.",
+    "notes": "Avant d’exécuter le flow",
+    "about": "Le flow est un point de départ pour exécuter les mappings sans Data Mapping Processor. Il lit les sources, les regroupe par SourceId, les transforme et écrit chaque cible avec l’API du repository.",
+    "cancel": "Annuler",
+    "save": "Enregistrer le flow",
+    "saved": "{file} enregistré.",
+    "needs": "Il nécessite {packages}.",
+    "notesInEditor": "{count} remarques : voir Exporter dans l’éditeur.",
+    "note": {
+      "luaKept": "Mapping {mapping} : sa transformation est en Lua, que Node-RED n’exécute pas. Son nœud function s’arrête sur une erreur jusqu’à ce que vous écriviez la transformation en JavaScript ; le Lua est dans le commentaire de l’onglet.",
+      "bindingUnsupported": "Mapping {mapping} : l’export n’a pas de nœuds Node-RED pour {binding} ; ajoutez un nœud qui lit {id}.",
+      "sourceUnresolved": "Mapping {mapping} : la source {id} n’a pas pu être résolue et est omise.",
+      "sinkUnresolved": "Mapping {mapping} : la cible {id} n’a pas pu être résolue et n’est pas écrite.",
+      "pollingAssumed": "Mapping {mapping} : {id} n’a pas d’intervalle d’interrogation ; le flow le lit toutes les {seconds} s.",
+      "unpaired": "Mapping {mapping} : la source {id} n’a pas de cible avec son ID et n’est pas écrite."
+    }
   }
 }

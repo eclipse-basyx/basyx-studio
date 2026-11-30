@@ -523,3 +523,40 @@ version 1.3.0 declares `sandbox.webAssembly` for the test.
   the demo's hand-written scripts. CI runs Lua 5.4 only: no Lua 5.1 runtime
   fits the unit tests, so 5.1 is covered by the static check and by
   generated code that uses only 5.1 syntax and library functions.
+
+**Phase E (2026-11-30).** The Node-RED export (`model/node-red.ts`), from the
+mapping editor (*Node-RED* in its bar opens a dialog with what the flow
+needs) and from the AIMC view (saved right away, with the notes as a
+notification).
+
+- One tab per mapping configuration. Sources by protocol: HTTP as `inject`
+  and `http request` (the property's field taken from an object payload),
+  MQTT as `mqtt in` with a shared broker config node, Modbus as
+  `modbus-read` (`node-red-contrib-modbus`) with the registers decoded by the
+  AID's payload type and word order, OPC UA as `OpcUa-Item` and
+  `OpcUa-Client` (`node-red-contrib-opcua`), AAS elements read with the
+  repository's API. Each source ends in a function node that names its
+  value by SourceId. Other bindings get a placeholder node and a note.
+- Pairs go straight from source to sink. With a transformation, a `join`
+  builds the object of sources by SourceId (it sends on every update once all
+  arrived) and a function node with one output per sink computes them.
+  Blocks run as their JavaScript (`model/js-blocks.ts`), which the tests run
+  against the Lua of every block case. Hand-written or hand-edited Lua is
+  kept in a comment node; its function node stops with an error until it is
+  written in JavaScript.
+- Sinks are written with `PATCH /submodels/{id}/submodel-elements/{path}/$value`
+  as value-only JSON by the sink's value type. The repository's URL and token
+  are the tab's environment variables, taken from the Node-RED process
+  (`AAS_REPOSITORY_URL`, `AAS_TOKEN`); nothing from Studio is in the file.
+  Node IDs are hashes of the mapping and role, so an export again gives the
+  same flow.
+- Sources without a polling interval are read every 10 s, with a note.
+- Checked in Node-RED 4 (`nodered/node-red`), with Mosquitto and a mock of
+  the PM-200's HTTP API under the demo AID's host names: the flow of the
+  MQTT mapping and of the HTTP mapping (with blocks in place of its Lua)
+  imports through the admin API without warnings and writes into the test
+  environment's BaSyx repository: a plain MQTT number, a field of a JSON
+  payload, and the rounded mean of three polled HTTP values through the
+  join and the blocks' JavaScript; later messages update the targets. The
+  Modbus and OPC UA nodes were not run (their contrib packages were not
+  installed).

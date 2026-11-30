@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LuaFactory } from 'wasmoon'
 import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
+import { compileBlocksToJs } from '../../apps/asset-interfaces/ui/src/model/js-blocks'
 import { codeHash, compileBlocks, conversion, luaNumber, luaString, passThrough, readBlocks, unitsLike } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
 import { checkLua, stripLua } from '../../apps/asset-interfaces/ui/src/model/lua-check'
 import { runTransformation } from '../../apps/asset-interfaces/ui/src/model/lua-run'
@@ -27,34 +28,36 @@ function single (output: Omit<OutputBlock, 'sinkId'>): BlockGraph {
   return { version: 1, outputs: [{ sinkId: 'out', ...output }] }
 }
 
+/** Each step and start, with sources and the value the target gets. */
+const cases: Array<[Omit<OutputBlock, 'sinkId'>, Record<string, number | string | boolean>, unknown]> = [
+  [{ start: { kind: 'source', id: 'x' }, steps: [] }, { x: 4 }, 4],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'linear', factor: 0.1, offset: -5 }] }, { x: 100 }, 5],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'y' } }] }, { x: 230, y: 2 }, 460],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '-', operand: { kind: 'number', value: -2 } }] }, { x: 1 }, 3],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'FAH', to: 'Cel' }, { op: 'round', digits: 1 }] }, { x: 212 }, 100],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'Cel', to: 'K' }] }, { x: 0 }, 273.15],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'Wh', to: 'kWh' }] }, { x: 1500 }, 1.5],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'round', digits: 2 }] }, { x: 3.14159 }, 3.14],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'clamp', min: 0, max: 10 }] }, { x: 12 }, 10],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'clamp', min: 0 }] }, { x: -3 }, 0],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'abs' }] }, { x: -3 }, 3],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '>', operand: { kind: 'number', value: 70 } }] }, { x: 71 }, true],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '~=', operand: { kind: 'source', id: 'y' } }, { op: 'not' }] }, { x: 1, y: 1 }, true],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'running' }, { from: '2', to: 'stopped' }], fallback: 'unknown' }] }, { x: 2 }, 'stopped'],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'running' }], fallback: 'unknown' }] }, { x: 9 }, 'unknown'],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: '42.5' }, 42.5],
+  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'boolean' }] }, { x: 1 }, true],
+  [{ start: { kind: 'aggregate', fn: 'mean', ids: ['a', 'b', 'c'] }, steps: [] }, { a: 1, b: 2, c: 6 }, 3],
+  [{ start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [] }, { a: 1, b: 2 }, 3],
+  [{ start: { kind: 'aggregate', fn: 'max', ids: ['a', 'b'] }, steps: [] }, { a: 1, b: 2 }, 2],
+  [{ start: { kind: 'aggregate', fn: 'all', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, false],
+  [{ start: { kind: 'aggregate', fn: 'any', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, true],
+  [{ start: { kind: 'aggregate', fn: 'countTrue', ids: ['a', 'b', 'c'] }, steps: [] }, { a: true, b: false, c: true }, 2],
+  [{ start: { kind: 'constant', value: 'ok' }, steps: [] }, {}, 'ok'],
+]
+
 describe('blocks', () => {
   it('compiles each step to Lua that computes it', async () => {
-    const cases: Array<[Omit<OutputBlock, 'sinkId'>, Record<string, number | string | boolean>, unknown]> = [
-      [{ start: { kind: 'source', id: 'x' }, steps: [] }, { x: 4 }, 4],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'linear', factor: 0.1, offset: -5 }] }, { x: 100 }, 5],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'y' } }] }, { x: 230, y: 2 }, 460],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '-', operand: { kind: 'number', value: -2 } }] }, { x: 1 }, 3],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'FAH', to: 'Cel' }, { op: 'round', digits: 1 }] }, { x: 212 }, 100],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'Cel', to: 'K' }] }, { x: 0 }, 273.15],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'Wh', to: 'kWh' }] }, { x: 1500 }, 1.5],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'round', digits: 2 }] }, { x: 3.14159 }, 3.14],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'clamp', min: 0, max: 10 }] }, { x: 12 }, 10],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'clamp', min: 0 }] }, { x: -3 }, 0],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'abs' }] }, { x: -3 }, 3],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '>', operand: { kind: 'number', value: 70 } }] }, { x: 71 }, true],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '~=', operand: { kind: 'source', id: 'y' } }, { op: 'not' }] }, { x: 1, y: 1 }, true],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'running' }, { from: '2', to: 'stopped' }], fallback: 'unknown' }] }, { x: 2 }, 'stopped'],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'running' }], fallback: 'unknown' }] }, { x: 9 }, 'unknown'],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: '42.5' }, 42.5],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'boolean' }] }, { x: 1 }, true],
-      [{ start: { kind: 'aggregate', fn: 'mean', ids: ['a', 'b', 'c'] }, steps: [] }, { a: 1, b: 2, c: 6 }, 3],
-      [{ start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [] }, { a: 1, b: 2 }, 3],
-      [{ start: { kind: 'aggregate', fn: 'max', ids: ['a', 'b'] }, steps: [] }, { a: 1, b: 2 }, 2],
-      [{ start: { kind: 'aggregate', fn: 'all', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, false],
-      [{ start: { kind: 'aggregate', fn: 'any', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, true],
-      [{ start: { kind: 'aggregate', fn: 'countTrue', ids: ['a', 'b', 'c'] }, steps: [] }, { a: true, b: false, c: true }, 2],
-      [{ start: { kind: 'constant', value: 'ok' }, steps: [] }, {}, 'ok'],
-    ]
     for (const [output, sources, expected] of cases) {
       const outputs = await run(single(output), sources)
       if (typeof expected === 'number') {
@@ -63,6 +66,31 @@ describe('blocks', () => {
         expect(outputs.out, JSON.stringify(output)).toBe(expected)
       }
     }
+  })
+
+  it('compiles each step to JavaScript that computes what the Lua computes', async () => {
+    const extra: typeof cases = [
+      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'not' }] }, { x: 0 }, false],
+      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: 'abc' }, undefined],
+      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: 'true', to: 'on' }] }] }, { x: true }, 'on'],
+      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'a' }] }, { op: 'map', entries: [{ from: 'a', to: 'b' }] }] }, { x: 1 }, 'b'],
+    ]
+    for (const [output, sources, expected] of [...cases, ...extra]) {
+      const graph = single(output)
+
+      const js = new Function('sources', compileBlocksToJs(graph)) as (sources: Record<string, unknown>) => Record<string, unknown>
+      const fromJs = js(sources).out
+      const fromLua = (await run(graph, sources)).out
+      if (typeof expected === 'number') {
+        expect(fromJs as number, JSON.stringify(output)).toBeCloseTo(fromLua as number, 9)
+      } else {
+        expect(fromJs, JSON.stringify(output)).toBe(fromLua ?? undefined)
+        expect(fromJs, JSON.stringify(output)).toBe(expected)
+      }
+    }
+
+    const partial = new Function('sources', compileBlocksToJs({ version: 1, outputs: [{ sinkId: 'a', start: { kind: 'source', id: 'x' }, steps: [] }, { sinkId: 'b', start: { kind: 'source', id: 'y' }, steps: [] }] })) as (sources: Record<string, unknown>) => Record<string, unknown>
+    expect(partial({ x: 1 })).toEqual({ a: 1 })
   })
 
   it('leaves a target out while a source it needs has no value', async () => {

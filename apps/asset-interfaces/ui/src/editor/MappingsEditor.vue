@@ -26,6 +26,15 @@
           @save="save"
           @show="show"
         >
+          <v-btn
+            v-tooltip="t('nodeRed.title')"
+            data-test="export-node-red"
+            :disabled="loading || model.configurations.length === 0"
+            prepend-icon="mdi-export-variant"
+            :text="t('nodeRed.button')"
+            @click="nodeRed = true"
+          />
+
           <!-- AIMC 1.0 is read-only until converted; the tooltip says why. -->
           <v-btn-secondary
             v-if="version1 && canEdit"
@@ -201,6 +210,15 @@
       @created="applyCreatedTargets"
     />
 
+    <node-red-dialog
+      v-if="nodeRed"
+      :client="client"
+      :model="model"
+      :name="submodelName"
+      :resolve="resolve"
+      @close="nodeRed = false"
+    />
+
     <conflict-dialog v-if="conflict" @close="conflict = false" @reload="reloadAfterConflict" />
 
     <v-dialog v-model="confirmClose" max-width="480">
@@ -252,6 +270,7 @@
   import ElementPicker from './ElementPicker.vue'
   import MappingPane from './MappingPane.vue'
   import MappingPanel from './MappingPanel.vue'
+  import NodeRedDialog from './NodeRedDialog.vue'
   import { describeEndpoint } from './presentation'
   import TransformationTest from './TransformationTest.vue'
 
@@ -275,6 +294,7 @@
   const conflict = ref(false)
   const confirmClose = ref(false)
   const createTargets = ref(false)
+  const nodeRed = ref(false)
   /**
    * The element picker: adding sources or targets (`position` null),
    * changing one (`position`), or a pair, first its source, then its target

@@ -532,5 +532,32 @@
     "globals": "Speichert Werte in globalen Variablen ({names}). Ein Data Mapping Processor kann jeden Aufruf in einem frischen Zustand ausführen; verwenden Sie lokale Variablen.",
     "about": "Läuft in Lua 5.4 im Browser, ohne Dateien, Betriebssystem und Nachladen von Code.",
     "enterValues": "Geben Sie einen Wert für eine Quelle ein, um zu sehen, was die Transformation schreibt."
+  },
+  "nodeRed": {
+    "title": "Als Node-RED-Flow exportieren",
+    "button": "Node-RED",
+    "subtitle": "Ein Tab pro Mapping: {count}. Importieren Sie die Datei in Node-RED über Importieren im Menü.",
+    "environment": "Umgebungsvariablen",
+    "environmentHint": "Der Flow liest sie aus dem Node-RED-Prozess, daher steht keine Adresse und kein Geheimnis in der Datei.",
+    "repositoryUrl": "Das Submodel Repository, aus dem der Flow liest und in das er schreibt, z. B. http://localhost:8081",
+    "token": "Ein Bearer-Token, falls das Repository eines braucht",
+    "requirements": "Zu installierende Nodes",
+    "requirementsHint": "Installieren Sie diese Pakete in Node-RED (Palette verwalten) vor dem Import; ihre Optionen ändern sich zwischen Versionen, prüfen Sie daher die importierten Nodes.",
+    "coreOnly": "Der Flow verwendet nur die eigenen Nodes von Node-RED.",
+    "notes": "Vor dem Ausführen des Flows",
+    "about": "Der Flow ist ein Ausgangspunkt, um die Mappings ohne Data Mapping Processor auszuführen. Er liest die Quellen, fügt sie nach SourceId zusammen, transformiert sie und schreibt jedes Ziel über die API des Repositorys.",
+    "cancel": "Abbrechen",
+    "save": "Flow speichern",
+    "saved": "{file} gespeichert.",
+    "needs": "Er braucht {packages}.",
+    "notesInEditor": "{count} Hinweise: siehe Export im Editor.",
+    "note": {
+      "luaKept": "Mapping {mapping}: Die Transformation ist Lua, das Node-RED nicht ausführt. Ihr Function-Node stoppt mit einem Fehler, bis Sie die Transformation in JavaScript schreiben; das Lua steht im Kommentar des Tabs.",
+      "bindingUnsupported": "Mapping {mapping}: Für {binding} enthält der Export keine Node-RED-Nodes; fügen Sie einen Node hinzu, der {id} liest.",
+      "sourceUnresolved": "Mapping {mapping}: Die Quelle {id} konnte nicht aufgelöst werden und fehlt.",
+      "sinkUnresolved": "Mapping {mapping}: Das Ziel {id} konnte nicht aufgelöst werden und wird nicht geschrieben.",
+      "pollingAssumed": "Mapping {mapping}: {id} hat kein Abfrageintervall; der Flow liest es alle {seconds} s.",
+      "unpaired": "Mapping {mapping}: Die Quelle {id} hat kein Ziel mit ihrer ID und wird nicht geschrieben."
+    }
   }
 }

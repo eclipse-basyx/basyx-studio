@@ -532,5 +532,32 @@
     "globals": "Guarda valores en variables globales ({names}). Un Data Mapping Processor puede ejecutar cada llamada en un estado nuevo; use variables locales.",
     "about": "Se ejecuta en Lua 5.4 en el navegador, sin archivos, sistema operativo ni carga de código.",
     "enterValues": "Introduzca un valor para una fuente para ver lo que escribe la transformación."
+  },
+  "nodeRed": {
+    "title": "Exportar como flow de Node-RED",
+    "button": "Node-RED",
+    "subtitle": "Una pestaña por mapeo: {count}. Importe el archivo en Node-RED con Importar en su menú.",
+    "environment": "Variables de entorno",
+    "environmentHint": "El flow las lee del proceso de Node-RED, así que el archivo no contiene direcciones ni secretos.",
+    "repositoryUrl": "El Submodel Repository del que lee y en el que escribe el flow, p. ej. http://localhost:8081",
+    "token": "Un token bearer, si el repositorio lo necesita",
+    "requirements": "Nodos que instalar",
+    "requirementsHint": "Instale estos paquetes en Node-RED (Gestionar paleta) antes de importar; sus opciones cambian entre versiones, así que revise los nodos importados.",
+    "coreOnly": "El flow solo usa nodos propios de Node-RED.",
+    "notes": "Antes de ejecutar el flow",
+    "about": "El flow es un punto de partida para ejecutar los mapeos sin un Data Mapping Processor. Lee las fuentes, las une por SourceId, las transforma y escribe cada destino con la API del repositorio.",
+    "cancel": "Cancelar",
+    "save": "Guardar flow",
+    "saved": "{file} guardado.",
+    "needs": "Necesita {packages}.",
+    "notesInEditor": "{count} notas: vea Exportar en el editor.",
+    "note": {
+      "luaKept": "Mapeo {mapping}: su transformación es Lua, que Node-RED no ejecuta. Su nodo function se detiene con un error hasta que escriba la transformación en JavaScript; el Lua está en el comentario de la pestaña.",
+      "bindingUnsupported": "Mapeo {mapping}: la exportación no tiene nodos de Node-RED para {binding}; añada un nodo que lea {id}.",
+      "sourceUnresolved": "Mapeo {mapping}: la fuente {id} no se pudo resolver y se omite.",
+      "sinkUnresolved": "Mapeo {mapping}: el destino {id} no se pudo resolver y no se escribe.",
+      "pollingAssumed": "Mapeo {mapping}: {id} no tiene intervalo de sondeo; el flow lo lee cada {seconds} s.",
+      "unpaired": "Mapeo {mapping}: la fuente {id} no tiene ningún destino con su ID y no se escribe."
+    }
   }
 }

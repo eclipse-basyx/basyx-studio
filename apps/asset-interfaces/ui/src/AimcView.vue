@@ -24,6 +24,16 @@
             :text="t('aimc.mappingCount', { count: model.configurations.length })"
           />
 
+          <v-btn
+            v-if="!loading && !error && model.configurations.length > 0"
+            v-tooltip="t('nodeRed.title')"
+            :aria-label="t('nodeRed.title')"
+            data-test="export-node-red"
+            icon="mdi-export-variant"
+            :loading="exporting"
+            @click="exportFlow"
+          />
+
           <!-- The full-screen dialog of this view is the mapping editor (App.vue). -->
           <v-btn-secondary
             v-if="canEdit && !loading && !error"
@@ -169,6 +179,7 @@
   import { useI18n } from './i18n'
   import LuaCode from './LuaCode.vue'
   import { fillBlobValues, readAimc } from './model/aimc'
+  import { exportNodeRed, flowFileName } from './model/node-red'
   import { locate } from './model/references'
   import { resolvedFor, resolveReferences } from './model/resolve'
   import { validateAimcResolved } from './model/validate'
@@ -200,6 +211,32 @@
   }
 
   const findings = computed<Finding[]>(() => submodel.value ? validateAimcResolved(model.value, resolve) : [])
+
+  // The Node-RED flow, saved right away; what it needs and what it could not
+  // carry over comes as a notification (the editor shows it before saving).
+  const exporting = ref(false)
+
+  async function exportFlow () {
+    exporting.value = true
+    try {
+      const name = String(submodel.value?.idShort ?? '')
+      const exported = exportNodeRed(model.value, resolve, name)
+      const file = flowFileName(name)
+      await props.client.ui.saveFile(file, `${JSON.stringify(exported.flow, null, 2)}\n`, 'application/json')
+      const parts = [t('nodeRed.saved', { file })]
+      if (exported.requirements.length > 0) {
+        parts.push(t('nodeRed.needs', { packages: exported.requirements.join(', ') }))
+      }
+      if (exported.notes.length > 0) {
+        parts.push(t('nodeRed.notesInEditor', { count: exported.notes.length }))
+      }
+      await props.client.ui.notify(parts.join(' '), exported.notes.length > 0 ? 'warning' : 'success')
+    } catch (error_) {
+      await props.client.ui.notify(error_ instanceof Error ? error_.message : String(error_), 'error')
+    } finally {
+      exporting.value = false
+    }
+  }
 
   /** Sources and sinks side by side by ID, the unpaired ones on their own. */
   function pairs (configuration: MappingConfiguration): Array<{ id: string, source?: MappingSource, sink?: MappingSink }> {

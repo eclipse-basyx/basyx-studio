@@ -532,5 +532,32 @@
     "globals": "Bewaart waarden in globale variabelen ({names}). Een Data Mapping Processor kan elke aanroep in een nieuwe toestand uitvoeren; gebruik lokale variabelen.",
     "about": "Draait in Lua 5.4 in de browser, zonder bestanden, besturingssysteem of het laden van code.",
     "enterValues": "Voer een waarde voor een bron in om te zien wat de transformatie schrijft."
+  },
+  "nodeRed": {
+    "title": "Exporteren als Node-RED-flow",
+    "button": "Node-RED",
+    "subtitle": "Eén tabblad per mapping: {count}. Importeer het bestand in Node-RED met Importeren in het menu.",
+    "environment": "Omgevingsvariabelen",
+    "environmentHint": "De flow leest ze uit het Node-RED-proces, dus het bestand bevat geen adres of geheim.",
+    "repositoryUrl": "De Submodel Repository waaruit de flow leest en waarnaar hij schrijft, bijv. http://localhost:8081",
+    "token": "Een bearer-token, als de repository er een nodig heeft",
+    "requirements": "Te installeren nodes",
+    "requirementsHint": "Installeer deze pakketten in Node-RED (Palet beheren) vóór het importeren; hun opties veranderen tussen versies, controleer dus de geïmporteerde nodes.",
+    "coreOnly": "De flow gebruikt alleen de eigen nodes van Node-RED.",
+    "notes": "Voordat u de flow uitvoert",
+    "about": "De flow is een startpunt om de mappings zonder Data Mapping Processor uit te voeren. Hij leest de bronnen, voegt ze samen op SourceId, transformeert ze en schrijft elk doel met de API van de repository.",
+    "cancel": "Annuleren",
+    "save": "Flow opslaan",
+    "saved": "{file} opgeslagen.",
+    "needs": "Hij heeft {packages} nodig.",
+    "notesInEditor": "{count} opmerkingen: zie Exporteren in de editor.",
+    "note": {
+      "luaKept": "Mapping {mapping}: de transformatie is Lua, dat Node-RED niet uitvoert. De function-node stopt met een fout totdat u de transformatie in JavaScript schrijft; de Lua staat in het commentaar van het tabblad.",
+      "bindingUnsupported": "Mapping {mapping}: de export heeft geen Node-RED-nodes voor {binding}; voeg een node toe die {id} leest.",
+      "sourceUnresolved": "Mapping {mapping}: de bron {id} kon niet worden opgelost en is weggelaten.",
+      "sinkUnresolved": "Mapping {mapping}: het doel {id} kon niet worden opgelost en wordt niet geschreven.",
+      "pollingAssumed": "Mapping {mapping}: {id} heeft geen pollinginterval; de flow leest het elke {seconds} s.",
+      "unpaired": "Mapping {mapping}: de bron {id} heeft geen doel met zijn ID en wordt niet geschreven."
+    }
   }
 }

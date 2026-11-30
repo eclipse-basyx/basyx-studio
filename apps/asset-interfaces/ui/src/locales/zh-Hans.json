@@ -532,5 +532,32 @@
     "globals": "在全局变量 ({names}) 中保存了值。Data Mapping Processor 可能在全新的状态中运行每次调用，请使用局部变量。",
     "about": "在浏览器中的 Lua 5.4 中运行，不使用文件、操作系统或代码加载。",
     "enterValues": "为源输入一个值，即可查看转换写入的内容。"
+  },
+  "nodeRed": {
+    "title": "导出为 Node-RED 流",
+    "button": "Node-RED",
+    "subtitle": "每个映射一个标签页：{count}。在 Node-RED 菜单中用“导入”导入该文件。",
+    "environment": "环境变量",
+    "environmentHint": "流从 Node-RED 进程读取它们，因此文件中不含地址或密钥。",
+    "repositoryUrl": "流读取和写入的 Submodel Repository，例如 http://localhost:8081",
+    "token": "如果仓库需要，则为 Bearer 令牌",
+    "requirements": "需要安装的节点",
+    "requirementsHint": "导入前在 Node-RED（管理面板）中安装这些包；它们的选项随版本变化，请检查导入的节点。",
+    "coreOnly": "该流只使用 Node-RED 自带的节点。",
+    "notes": "运行流之前",
+    "about": "该流是在没有 Data Mapping Processor 的情况下运行映射的起点。它读取源，按 SourceId 合并，进行转换，并通过仓库的 API 写入每个目标。",
+    "cancel": "取消",
+    "save": "保存流",
+    "saved": "已保存 {file}。",
+    "needs": "需要 {packages}。",
+    "notesInEditor": "{count} 条说明：请参阅编辑器中的导出。",
+    "note": {
+      "luaKept": "映射 {mapping}：其转换是 Lua，Node-RED 无法运行。在用 JavaScript 编写转换之前，其 function 节点会报错停止；Lua 位于标签页的注释中。",
+      "bindingUnsupported": "映射 {mapping}：导出中没有 {binding} 的 Node-RED 节点；请添加一个读取 {id} 的节点。",
+      "sourceUnresolved": "映射 {mapping}：无法解析源 {id}，已省略。",
+      "sinkUnresolved": "映射 {mapping}：无法解析目标 {id}，不会写入。",
+      "pollingAssumed": "映射 {mapping}：{id} 没有轮询间隔；流每 {seconds} 秒读取一次。",
+      "unpaired": "映射 {mapping}：源 {id} 没有相同 ID 的目标，不会写入。"
+    }
   }
 }

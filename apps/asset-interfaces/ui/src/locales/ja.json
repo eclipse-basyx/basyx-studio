@@ -532,5 +532,32 @@
     "globals": "グローバル変数 ({names}) に値を保持しています。Data Mapping Processor は呼び出しごとに新しい状態で実行する場合があるため、ローカル変数を使用してください。",
     "about": "ブラウザー内の Lua 5.4 で、ファイル、オペレーティングシステム、コードの読み込みなしで実行します。",
     "enterValues": "ソースに値を入力すると、変換が書き込む内容が表示されます。"
+  },
+  "nodeRed": {
+    "title": "Node-RED フローとしてエクスポート",
+    "button": "Node-RED",
+    "subtitle": "マッピングごとに 1 つのタブ: {count}。Node-RED のメニューの「読み込み」でファイルを読み込みます。",
+    "environment": "環境変数",
+    "environmentHint": "フローは Node-RED プロセスから読み取るため、ファイルにはアドレスや秘密情報が含まれません。",
+    "repositoryUrl": "フローが読み書きする Submodel Repository (例: http://localhost:8081)",
+    "token": "リポジトリが必要とする場合の Bearer トークン",
+    "requirements": "インストールするノード",
+    "requirementsHint": "読み込む前に Node-RED (パレットの管理) でこれらのパッケージをインストールしてください。オプションはバージョンによって変わるため、読み込んだノードを確認してください。",
+    "coreOnly": "このフローは Node-RED 標準のノードのみを使用します。",
+    "notes": "フローを実行する前に",
+    "about": "このフローは、Data Mapping Processor なしでマッピングを実行するための出発点です。ソースを読み取り、SourceId でまとめ、変換し、各ターゲットをリポジトリの API で書き込みます。",
+    "cancel": "キャンセル",
+    "save": "フローを保存",
+    "saved": "{file} を保存しました。",
+    "needs": "{packages} が必要です。",
+    "notesInEditor": "{count} 件の注意: エディターのエクスポートを参照してください。",
+    "note": {
+      "luaKept": "マッピング {mapping}: 変換は Lua で、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
+      "bindingUnsupported": "マッピング {mapping}: エクスポートには {binding} 用の Node-RED ノードがありません。{id} を読み取るノードを追加してください。",
+      "sourceUnresolved": "マッピング {mapping}: ソース {id} を解決できなかったため省略されます。",
+      "sinkUnresolved": "マッピング {mapping}: ターゲット {id} を解決できなかったため書き込まれません。",
+      "pollingAssumed": "マッピング {mapping}: {id} にはポーリング間隔がありません。フローは {seconds} 秒ごとに読み取ります。",
+      "unpaired": "マッピング {mapping}: ソース {id} には同じ ID のターゲットがないため書き込まれません。"
+    }
   }
 }

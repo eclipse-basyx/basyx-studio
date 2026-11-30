@@ -532,5 +532,32 @@
     "globals": "Keeps values in global variables ({names}). A Data Mapping Processor may run each call in a fresh state, so use local variables.",
     "about": "Runs in Lua 5.4 in the browser, without files, the operating system or loading code.",
     "enterValues": "Enter a value for a source to see what the transformation writes."
+  },
+  "nodeRed": {
+    "title": "Export as Node-RED flow",
+    "button": "Node-RED",
+    "subtitle": "One tab per mapping: {count}. Import the file in Node-RED with Import in its menu.",
+    "environment": "Environment variables",
+    "environmentHint": "The flow reads them from the Node-RED process, so no address or secret is in the file.",
+    "repositoryUrl": "The Submodel Repository the flow reads from and writes to, e.g. http://localhost:8081",
+    "token": "A bearer token, if the repository needs one",
+    "requirements": "Nodes to install",
+    "requirementsHint": "Install these packages in Node-RED (Manage palette) before importing; their options change between versions, so check the imported nodes.",
+    "coreOnly": "The flow uses Node-RED's own nodes only.",
+    "notes": "Before running the flow",
+    "about": "The flow is a starting point to run the mappings without a Data Mapping Processor. It reads the sources, joins them by SourceId, transforms them and writes each target with the repository's API.",
+    "cancel": "Cancel",
+    "save": "Save flow",
+    "saved": "Saved {file}.",
+    "needs": "It needs {packages}.",
+    "notesInEditor": "{count} notes: see Export in the editor.",
+    "note": {
+      "luaKept": "Mapping {mapping}: its transformation is Lua, which Node-RED does not run. Its function node stops with an error until you write the transformation in JavaScript; the Lua is in the tab's comment.",
+      "bindingUnsupported": "Mapping {mapping}: {binding} has no Node-RED nodes in the export; add a node that reads {id}.",
+      "sourceUnresolved": "Mapping {mapping}: the source {id} could not be resolved and is left out.",
+      "sinkUnresolved": "Mapping {mapping}: the target {id} could not be resolved and is not written.",
+      "pollingAssumed": "Mapping {mapping}: {id} has no polling interval; the flow reads it every {seconds} s.",
+      "unpaired": "Mapping {mapping}: the source {id} has no target with its ID and is not written."
+    }
   }
 }
