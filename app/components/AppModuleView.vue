@@ -5,6 +5,7 @@
     <AppFrame
       :key="`${targetId ?? ''}:${shellKey ?? ''}:${module.installationId}:${module.id}`"
       :contribution="module"
+      :list-open="listOpen"
       :shell-id="shellId"
       :sub-path="subPath"
       :target="target?.data.value ?? null"
@@ -38,6 +39,7 @@
         <AppFrame
           :key="`${targetId}:${shellKey ?? ''}:${module.installationId}:${module.id}`"
           :contribution="module"
+          :list-open="listOpen"
           :shell-id="shellId"
           :sub-path="subPath"
           :target="target.data.value"
@@ -50,6 +52,7 @@
       <AppFrame
         :key="`${module.installationId}:${module.id}`"
         :contribution="module"
+        :list-open="listOpen"
         :sub-path="subPath"
         :target="null"
         @navigate="navigate"
@@ -59,6 +62,7 @@
 </template>
 
 <script lang="ts" setup>
+  import { useDisplay } from 'vuetify'
   import { decodeResourceKey } from '~/utils/aas'
 
   // An app module page (MVP-3). Global modules live under /apps, target and
@@ -94,6 +98,16 @@
     return Boolean(target.data.value && !target.error.value && !target.needsAuthorization.value && (module.value.context !== 'shell' || shellId.value))
   })
   const fullPage = computed(() => module.value?.layout === 'fullPage' && frameReady.value)
+
+  // A module with a list (manifest `list`, app API 0.1.17): the app bar shows
+  // the list's toggle while its frame is shown, and the frame learns whether
+  // the list is open. The open state is the one of Studio's own side lists.
+  const ui = useUiStore()
+  const { mdAndUp } = useDisplay()
+  const hasList = computed(() => Boolean(module.value?.list) && frameReady.value)
+  const listOpen = computed(() => hasList.value ? (ui.listDrawer ?? mdAndUp.value) : undefined)
+  watchEffect(() => (ui.moduleList = hasList.value))
+  onScopeDispose(() => (ui.moduleList = false))
 
   const title = computed(() => module.value ? label(module.value.title) : t('app.apps'))
   const trail = computed(() => [{ title: title.value }])

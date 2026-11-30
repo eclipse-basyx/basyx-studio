@@ -205,6 +205,8 @@ export const moduleContributionSchema = z.object({
   context: z.enum(['global', 'target', 'shell']),
   /** `fullPage`: the frame fills the page, without header, card or padding (ADR 0045). */
   layout: z.enum(['standard', 'fullPage']),
+  /** The module shows a list; Studio shows its toggle in its bar and sends `listOpen` (app API 0.1.17). */
+  list: z.boolean(),
 })
 export type ModuleContributionInfo = z.infer<typeof moduleContributionSchema>
 

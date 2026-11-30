@@ -27,8 +27,10 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
 - **As a page of the shell**: *Asset Interfaces* in the navigation while a
   shell is open, with the tabs *Interfaces* and *Mappings*. The button beside
   the tabs switches between the shell's descriptions or configurations and
-  creates a new one from the IDTA template. The button at the start of the bar
-  shows or hides the list of interfaces or mappings.
+  creates a new one from the IDTA template. The list toggle at the start of
+  Studio's bar shows or hides the list of interfaces or mappings, as it does
+  the shell list; in the full-screen editor, the button at the start of the
+  editor's bar does.
 
 Changes go to a draft. *Save* writes the submodel; if someone changed it in
 the meantime, Studio asks whether to reload. *Discard* drops the draft.

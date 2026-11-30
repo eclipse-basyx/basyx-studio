@@ -10,6 +10,7 @@
     "administrator": "Administrador",
     "apps": "Aplicaciones",
     "appModules": "Módulos de aplicaciones",
+    "toggleList": "Mostrar u ocultar la lista",
     "toggleShellList": "Mostrar u ocultar la lista de AAS",
     "target": "Destino",
     "targetNamed": "Destino: {name}",

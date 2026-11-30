@@ -1,7 +1,7 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
     <!-- The list, the whole height of the page; its toggle is at the start of the bar. -->
-    <v-navigation-drawer v-model="listOpen" permanent width="300">
+    <v-navigation-drawer :model-value="list.open.value" permanent width="300">
       <div class="d-flex flex-column h-100">
         <div v-if="canEdit && !loading && !loadError" class="px-3 pt-3">
           <v-menu>
@@ -85,14 +85,16 @@
          dialog's header, with a close button. -->
     <v-app-bar>
       <!-- The list's toggle comes first, as in Studio's bar (not in #prepend,
-           whose automatic margin would push the title and tabs to the middle). -->
+           whose automatic margin would push the title and tabs to the middle).
+           On Studio's page, Studio's bar has it instead (context.listOpen). -->
       <v-btn
+        v-if="list.ownToggle.value"
         v-tooltip="t('editor.toggleList')"
         :aria-label="t('editor.toggleList')"
         class="ms-1"
         data-test="toggle-list"
-        :icon="listOpen ? listOpenIcon : listClosedIcon"
-        @click="listOpen = !listOpen"
+        :icon="list.open.value ? listOpenIcon : listClosedIcon"
+        @click="list.toggle"
       />
 
       <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
@@ -224,7 +226,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { useStudioContext } from '../context'
+  import { useListToggle, useStudioContext } from '../context'
   import { useI18n } from '../i18n'
   import { listClosedIcon, listOpenIcon } from '../icons'
   import { flatProperties, readAid } from '../model/aid'
@@ -251,7 +253,6 @@
   const emit = defineEmits<{ saved: [], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
   /** Whether the list drawer is shown. */
-  const listOpen = ref(true)
 
   const loading = ref(true)
   const loadError = ref<string | null>(null)
@@ -273,6 +274,7 @@
   const applied = ref(0)
 
   const context = useStudioContext(props.client)
+  const list = useListToggle(context)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AidModel>(() => {

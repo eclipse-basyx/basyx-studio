@@ -10,6 +10,7 @@
     "administrator": "Administrator",
     "apps": "Apps",
     "appModules": "App-Module",
+    "toggleList": "Liste ein- oder ausblenden",
     "toggleShellList": "Liste der Verwaltungsschalen ein- oder ausblenden",
     "target": "Ziel",
     "targetNamed": "Ziel: {name}",

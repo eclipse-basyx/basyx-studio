@@ -10,6 +10,7 @@
     "administrator": "Administrateur",
     "apps": "Applications",
     "appModules": "Modules d'application",
+    "toggleList": "Afficher ou masquer la liste",
     "toggleShellList": "Afficher ou masquer la liste des AAS",
     "target": "Cible",
     "targetNamed": "Cible : {name}",

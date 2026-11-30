@@ -24,7 +24,7 @@
     "nl": "Beschrijft hoe de gegevens van een asset bereikbaar zijn (IDTA 02017, Asset Interfaces Description: HTTP, MQTT, Modbus, OPC UA, BACnet, IO-Link, SNMP, CAN), met een editor, import en export van Thing Descriptions en register- en topiclijsten, en toont hoe ze aan AAS-elementen zijn gekoppeld (IDTA 02027, Asset Interfaces Mapping Configuration), met meldingen van wat een koppeling verhindert.",
     "zh-Hans": "描述如何访问资产的数据（IDTA 02017，Asset Interfaces Description：HTTP、MQTT、Modbus、OPC UA、BACnet、IO-Link、SNMP、CAN），提供编辑器、Thing Description 的导入与导出以及寄存器和主题列表，并显示这些数据如何映射到 AAS 元素（IDTA 02027，Asset Interfaces Mapping Configuration），指出妨碍映射运行的问题。"
   },
-  "studioApi": "^0.1.15",
+  "studioApi": "^0.1.17",
   "runtimes": [
     "hosted",
     "desktop"
@@ -100,7 +100,8 @@
         "entry": "ui/index.html",
         "route": "asset-interfaces",
         "context": "shell",
-        "layout": "fullPage"
+        "layout": "fullPage",
+        "list": true
       }
     ]
   }

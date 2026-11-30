@@ -1,7 +1,9 @@
-import type { JsonObject } from '@basyx/studio-sdk'
+import type { AppContext, JsonObject } from '@basyx/studio-sdk'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { ref } from 'vue'
+import { useListToggle } from '../../apps/asset-interfaces/ui/src/context'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
 import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -114,5 +116,21 @@ describe('accessibility', () => {
       .filter(attributes => attributes.includes('@click') && !(attributes.includes('tabindex="0"') && attributes.includes('@keydown.enter')))
       .map(() => name))
     expect(rows).toEqual([])
+  })
+})
+
+describe('the list toggle (ADR 0057)', () => {
+  it('follows Studio where its bar has the toggle, and has its own elsewhere', () => {
+    const context = ref({ listOpen: false } as AppContext)
+    const list = useListToggle(context)
+    expect([list.ownToggle.value, list.open.value]).toEqual([false, false])
+    context.value = { ...context.value, listOpen: true }
+    expect(list.open.value).toBe(true)
+
+    // The full-screen dialog, the app on its own, an older Studio: no listOpen.
+    context.value = {} as AppContext
+    expect([list.ownToggle.value, list.open.value]).toEqual([true, true])
+    list.toggle()
+    expect(list.open.value).toBe(false)
   })
 })

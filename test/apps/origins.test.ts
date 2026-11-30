@@ -208,6 +208,15 @@ describe('origins in the manifest', () => {
     ])
   })
 
+  it('needs Studio app API 0.1.17 for a module list (ADR 0057)', () => {
+    const page = manifestOf({ studioApi: '^0.1.16', contributes: { modules: [{ id: 'm', title: { en: 'M' }, entry: 'ui/index.html', route: 'm', context: 'global', layout: 'fullPage', list: true }] } })
+    expect(findings(page)).toEqual([expect.objectContaining({ message: expect.stringContaining('contributes.modules[0].list needs 0.1.17') })])
+    expect(findings({ ...page, studioApi: '^0.1.17' })).toEqual([])
+    expect(findings(manifestOf({ contributes: { modules: [{ id: 'm', title: { en: 'M' }, entry: 'ui/index.html', route: 'm', context: 'global', list: 'yes' as never }] } }))).toEqual([
+      { path: 'studio-app.json#contributes.modules.0.list', message: 'must be boolean' },
+    ])
+  })
+
   it('matches origins as a CSP host source does in Chromium, including the upgrade to https', () => {
     expect(originCovers('https://*.example.org', 'https://a.b.example.org')).toBe(true)
     expect(originCovers('https://*.example.org', 'https://example.org')).toBe(false)
@@ -324,7 +333,7 @@ describe('installing and updating apps with declared origins', () => {
     const bytes = packageOf({ id: 'org.example.page', version: '1.0.0', contributes: { modules: [{ id: 'page', title: { en: 'Page' }, entry: 'ui/index.html', route: 'page', context: 'global', layout: 'fullPage' }] } })
     const { record } = await installApp(deps, admin, bytes, null, 'o2')
     const [module] = contributionsFor([record], deps.config.apps.baseUrl!, []).modules
-    expect(module).toMatchObject({ layout: 'fullPage', frameOrigin: `http://${record.id}.apps.localhost:3000`, entryUrl: `http://${record.id}.apps.localhost:3000/app/${record.id}/ui/index.html` })
+    expect(module).toMatchObject({ layout: 'fullPage', list: false, frameOrigin: `http://${record.id}.apps.localhost:3000`, entryUrl: `http://${record.id}.apps.localhost:3000/app/${record.id}/ui/index.html` })
     expect(contributionsFor([record], 'http://apps.localhost:3000/app/', []).modules[0]).toMatchObject({ frameOrigin: null })
   })
 

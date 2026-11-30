@@ -65,6 +65,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0054](0054-app-builder-with-coding-agents.md) | Proposed | App Builder on the desktop: Claude, Codex and opencode through ACP write apps in a git folder per app; Studio builds them, shows a preview installation and installs them unsigned or signed with a machine or own key |
 | [0055](0055-corporate-design.md) | Proposed | Corporate design from variables, a branding file and administrators; locked appearance settings enforced by the server; public legal pages and About; Powered by Eclipse BaSyx in every deployment |
 | [0056](0056-asset-interfaces-configurator.md) | Proposed | A bundled configurator app for AID 1.2 and AIMC 2.0, no runtime and no connections to assets; no-code blocks compile to portable Lua, tested with wasmoon in the app frame; Thing Description and Node-RED exports |
+| [0057](0057-list-toggle-for-app-modules.md) | Proposed | Modules that declare a list get its toggle in Studio's app bar and `context.listOpen`; apps keep their own toggle where Studio shows none; the browser's list toggle shows the desktop's sidebar icons |
 
 ## Template
 

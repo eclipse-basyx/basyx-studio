@@ -62,6 +62,15 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
   await expect(app.locator('[data-test="submodel-select"]')).toContainText('AssetInterfacesDescription')
 
+  // The list's toggle is Studio's, in its bar (ADR 0057); the app shows none of its own.
+  const interfaces = app.locator('[data-test="interface-item"]')
+  const listToggle = page.getByRole('button', { name: 'Show or hide the list' })
+  await expect(app.locator('[data-test="toggle-list"]')).toHaveCount(0)
+  await listToggle.click()
+  await expect(interfaces.first()).not.toBeInViewport()
+  await listToggle.click()
+  await expect(interfaces.first()).toBeInViewport()
+
   // OPC UA: the node ID's parts, the row opened with the keyboard.
   await app.locator('[data-test="interface-item"]').filter({ hasText: 'PM-200 OPC UA' }).click()
   const row = app.locator('[data-test="property-row"]').first()

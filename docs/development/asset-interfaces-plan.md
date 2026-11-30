@@ -519,9 +519,10 @@ version 1.3.0 declares `sandbox.webAssembly` for the test.
   ended two seconds after the limit when a call outside Lua's instructions
   takes longer; where no worker starts, it runs on the page.
 - The module's page has the list drawer at full height and the bar to its
-  right, with a button that shows or hides the list, as Studio's AAS list
-  does: the title, the tabs on the bar's lower edge, and a
-  switcher (a button with a menu, as a project switcher) for the shell's
+  right. The module declares `list` (ADR 0057), so Studio's bar shows the
+  list's toggle, as for the AAS list; in the full-screen dialog and when the
+  app runs on its own, the editor's bar starts with its own toggle. The bar
+  holds the title, the tabs on the bar's lower edge, and a switcher (a button with a menu, as a project switcher) for the shell's
   descriptions or configurations, with *New* at the end of its menu.
 - `test/apps/asset-interfaces-lua.test.ts` runs the Lua of every block in
   wasmoon and checks the portability rules, the sandbox, the time limit and

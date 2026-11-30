@@ -10,6 +10,7 @@
     "administrator": "Administrator",
     "apps": "Apps",
     "appModules": "App modules",
+    "toggleList": "Show or hide the list",
     "toggleShellList": "Show or hide the shell list",
     "target": "Target",
     "targetNamed": "Target: {name}",
