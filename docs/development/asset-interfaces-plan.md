@@ -1,0 +1,366 @@
+# Asset interfaces plan: describe asset interfaces and map them to the AAS
+
+- Status: Planned
+- Date: 2026-11-30
+- Depends on: bundled first-party apps
+  ([ADR 0023](../adr/0023-bundled-first-party-apps.md)), structural writes for
+  apps ([ADR 0049](../adr/0049-structural-writes-and-attachments-for-apps.md)),
+  full-page modules ([ADR 0045](../adr/0045-app-origins-embeds-and-full-page-modules.md)),
+  WebAssembly and workers in app frames
+  ([ADR 0038](../adr/0038-webassembly-workers-and-file-reads-for-apps.md)),
+  Vue Flow ([ADR 0034](../adr/0034-bom-viewer-graph-library.md)), the shared
+  file viewer and its Monaco setup
+  ([ADR 0052](../adr/0052-one-file-viewer-for-studio-and-apps.md)) and the
+  decision of this plan
+  ([ADR 0055](../adr/0055-asset-interfaces-configurator.md))
+- Scope decision gate: one bundled app; a configurator that writes the two
+  IDTA submodels and exports them, not a runtime; IDTA 02017 *Asset Interfaces
+  Description* (AID) 1.2.1 for new submodels, 1.0 and 1.1 opened and edited;
+  IDTA 02027 *Asset Interfaces Mapping Configuration* (AIMC) 2.0.1, 1.0
+  converted; Lua transformations tested in the browser only; no connection to
+  a device from Studio
+- Requirements: APP-006, APP-007, APP-009, APP-017, APP-021, APP-024, UX-005,
+  UX-006 ([requirements](../requirements.md))
+
+## Goal
+
+An integrator describes the interfaces of an asset and maps its data to AAS
+elements without writing AAS JSON by hand, and in most cases without writing
+code. The result is two standard submodels in the shell. Any runtime that reads
+them can move the data; the specification calls such a runtime a *Data Mapping
+Processor* (DMP).
+
+> user opens a shell → *Asset interfaces* → *Add interface* → MQTT → imports a
+> WoT Thing Description or enters broker, topics and payload properties →
+> *Mappings* → *New mapping* → drags `temperature` and `humidity` from the
+> interface onto the canvas and two properties of an *Operational Data*
+> submodel next to them → adds a block *Fahrenheit → Celsius* between
+> `temperature` and its sink → *Test* with sample values → saves → exports the
+> mapping as a Node-RED flow, or leaves it to a DMP that reads the shell
+
+Later, a separate DMP service in Go (the successor to the archived BaSyx
+DataBridge) reads the same submodels from the registries and runs them. This
+plan does not build that service. Its only contract with Studio is the two
+standard submodels.
+
+## The standards in short
+
+**AID 1.2.1** (submodel semanticId
+`https://admin-shell.io/idta/AssetInterfacesDescription/1/2/Submodel`) maps the
+W3C WoT Thing Description to AAS. It has one SMC per interface (semanticId
+`.../AssetInterfacesDescription/1/0/Interface`, with a supplemental semanticId
+for the protocol binding and `https://www.w3.org/2019/wot/td`):
+
+- `title`, `created`, `modified`, `support`, `protocolVersion`;
+- `EndpointMetadata`: `base` (optional since 1.2), `contentType`, `security`,
+  `securityDefinitions` (`nosec_sc`, `basic_sc`, `bearer_sc`, `apikey_sc`,
+  `oauth2_sc`, and others);
+- `InteractionMetadata` → `properties` → property definitions (semanticId
+  `.../1/0/PropertyDefinition`) with `key`, `type`, `title`, `observable`,
+  `const`, `default`, `unit`, `min_max`, `lengthRange`, `items`, nested
+  `properties`, `valueSemantics` and `forms` (`href`, `contentType`,
+  `subprotocol`, `security`, and binding terms such as `htv_methodName`,
+  `htv_headers`, `mqv_*`, `modv_*`).
+
+1.2 covers Modbus, HTTP, MQTT, OPC UA, BACnet, IO-Link, SNMP and CAN. Actions
+and events are outside its scope.
+
+**AIMC 2.0.1** (submodel semanticId
+`https://admin-shell.io/idta/AssetInterfacesMappingConfiguration/2/0/Submodel`):
+
+```
+MappingConfigurations          SML, 1
+  MappingConfiguration         SMC, 0..*
+    DefaultPollingInterval     Property xs:double (s), 0..1
+    Transformation             Blob text/plain (Lua), 0..1
+    Sources                    SML, 1
+      Source                   SMC, 1..*: Source (ReferenceElement), PollingInterval 0..1, SourceId
+    Sinks                      SML, 1
+      Sink                     SMC, 1..*: Sink (ReferenceElement), SinkId
+```
+
+- A source is any submodel element, usually an AID property definition. A sink
+  is any submodel element that receives the value. Sources and sinks may be in
+  other shells (a product AAS fed from a machine's AID, a line AAS aggregating
+  device states).
+- Without a transformation, sources and sinks pair by equal `SourceId` and
+  `SinkId`, and their counts must be equal.
+- With a transformation, the Lua function `aimc_main(sources)` receives a table
+  keyed by `SourceId` and returns a table keyed by `SinkId`. It must be
+  stateless. The specification does not fix a Lua version.
+- Synchronous sources (HTTP, Modbus) need a polling interval, either per source
+  or as the default. Asynchronous sources (MQTT) push updates. Any change
+  re-evaluates the whole mapping configuration.
+- AIMC 2.0 removed 1.0's `InterfaceReference` and its `MappingSourceSinkRelations`
+  list of RelationshipElements.
+
+## Decisions
+
+The cross-cutting choices are in [ADR 0055](../adr/0055-asset-interfaces-configurator.md).
+In short:
+
+- **One app, three contributions.** `apps/asset-interfaces`
+  (`org.eclipse.basyx.studio.asset-interfaces`), bundled with Studio:
+  - a submodel view for AID (all three versions' semanticIds);
+  - a submodel view for AIMC (1.0 and 2.0);
+  - a full-page module *Asset interfaces* (context `shell`) with the tabs
+    *Interfaces* and *Mappings*, where all editing happens.
+
+  The views show content and link into the module at the right place. There
+  are no separate viewer apps.
+- **Configurator, not runtime.** The app reads and writes AAS content only.
+  It never connects to a device, broker or endpoint named in an AID.
+- **Round trip without loss.** The model library keeps every element it does
+  not understand (other protocol bindings, extensions, qualifiers, unknown
+  versions) and writes it back unchanged.
+- **No-code transformations compile to Lua.** Blocks generate Lua that uses a
+  subset portable across Lua 5.1 to 5.4. The block graph is kept in a leading
+  Lua comment, so the Blob stays plain, standard Lua. Hand-written Lua is
+  edited in Monaco.
+- **Tests run in the app frame.** Lua runs in Lua 5.4 (wasmoon) in a worker
+  with a time limit, against sample values the user enters or current values
+  of AAS sources.
+- **Exports.** WoT Thing Description (AID ⇄ TD, both directions) and a
+  Node-RED flow per AIMC.
+
+## Design
+
+### Model library
+
+`apps/asset-interfaces/ui/model/` is pure TypeScript without Vue, unit-tested
+with Vitest against the IDTA templates and examples:
+
+- `aid.ts`: submodel ⇄ `AidModel` (interfaces, endpoint, security schemes,
+  property tree with forms). Protocol bindings are recognised by the interface's
+  supplemental semanticId. Each binding has a descriptor in `bindings/`
+  (`http.ts`, `mqtt.ts`, `modbus.ts`, `opcua.ts`, plus a generic one) that lists
+  its form terms, their types and their AAS semanticIds.
+- `aimc.ts`: submodel ⇄ `AimcModel` (configurations, sources, sinks,
+  transformation). `aimc-v1.ts` converts 1.0 to 2.0: each RelationshipElement
+  becomes a source and sink pair with a generated common ID.
+- `references.ts`: ModelReferences to submodel elements and back, including
+  paths through nested SMCs; resolving them across shells through
+  `studio.aas.getElement`.
+- `templates/`: the AID 1.2.1 and AIMC 2.0.1 templates and the instantiation
+  of one interface, one property or one configuration (cardinality and
+  `TemplateQualifier` removal as in ADR 0029). The app carries its own template
+  versions, so a new IDTA version is an app update.
+- `validate.ts`: findings with a severity and a path (see
+  [Validation](#validation)).
+- `td.ts`: AID interface ⇄ WoT Thing Description JSON.
+
+### Views
+
+- **AID view.** One card per interface: protocol chip, title, endpoint,
+  security scheme and a table of properties (name, type, unit, observable,
+  address such as topic, register or node). Nested properties expand. Actions:
+  *Open in editor* (`studio.ui.navigate` to the module), *Export as Thing
+  Description*.
+- **AIMC view.** One row per mapping configuration:
+  `n sources → (transformation) → m sinks`, with polling, a read-only mini
+  graph on expand, and findings such as unresolved references. AIMC 1.0
+  content shows a *Convert to 2.0* action in edit mode. Actions: *Open in
+  editor*, *Export as Node-RED flow*.
+
+### Module: Interfaces tab
+
+- A list of AID submodels in the shell, and their interfaces. *New AID*
+  creates the submodel from the template and adds it to the shell.
+- *Add interface*: choose a protocol. HTTP, MQTT, Modbus and OPC UA get forms
+  of their own. The other 1.2 bindings get a generic form built from the
+  binding descriptor.
+- Endpoint and security: base, content type, security schemes with their
+  fields. A credential value itself never goes into the AID; the form says so.
+- A property tree: add, nest, reorder, duplicate; type, unit (with a picker
+  from common UNECE codes), range, observable; forms per property with the
+  binding's terms (for example method and path for HTTP, topic, QoS and
+  retain for MQTT, function, address, quantity and type for Modbus).
+- Imports: WoT Thing Description (JSON), a Modbus register list (CSV with
+  name, address, type, unit, scale), a list of MQTT topics. Each shows a
+  preview before it writes.
+- Export: the interface as a Thing Description (`studio.ui.saveFile`).
+
+### Module: Mappings tab
+
+- Left: a list of AIMC submodels and their mapping configurations. *New AIMC*
+  creates the submodel. *New mapping* creates a configuration.
+- Middle: the canvas of the selected configuration (Vue Flow, nodes are
+  Vuetify cards):
+  - **source nodes** on the left, added from a picker that offers the
+    properties of the shell's AID submodels first, then any element of any
+    shell (`studio.aas.listShells`, `listSubmodels`, `getSubmodel`);
+  - **sink nodes** on the right, from the same picker, limited to elements
+    that can hold a value;
+  - **block nodes** in between, if the mapping transforms (see below).
+
+  Without blocks, the user draws a line from a source to a sink. The editor
+  gives both the same ID (from the source's name, made unique), so the
+  configuration stays valid without a transformation.
+- Right: the details of the selected node: SourceId or SinkId, polling
+  interval (per source, with the default above), value type and unit of the
+  referenced element, and its findings.
+- **Suggestions**: for a source without a sink, propose existing elements with
+  the same idShort, semanticId or unit. *Create sinks* adds the missing target
+  properties to a chosen submodel (for example a new *Operational Data*
+  submodel), with type and unit taken from the AID property.
+- Saving writes the whole AIMC submodel with a conditional write
+  (`studio.aas.putSubmodel`, ADR 0013). In view mode the canvas is read-only
+  (UX-006). *Edit* asks for edit mode through Studio (APP-021).
+
+### Transformations
+
+Two ways to write one, per mapping configuration:
+
+1. **Blocks** (no code). One block chain per sink:
+   - inputs: sources, constants;
+   - arithmetic: scale and offset, add, subtract, multiply, divide, round,
+     clamp, absolute value;
+   - units: conversion between units of one quantity (temperature, pressure,
+     length, mass, energy, time) from a fixed table;
+   - logic: compare, threshold → boolean, and, or, not, if-then-else;
+   - aggregates over several sources: sum, mean, minimum, maximum, count true;
+   - type: to number, to string, to boolean, map a value (enumeration lookup).
+
+   The chain compiles to Lua (`model/lua-codegen.ts`). The generated script
+   starts with a comment that holds the block graph and a hash of the code:
+
+   ```lua
+   --[[ basyx-studio-blocks/1 sha256=… {"blocks":[…]} ]]
+   function aimc_main(sources)
+     local t = sources["temperature"]
+     return { temperature_c = (t - 32) * 5 / 9 }
+   end
+   ```
+
+   Other tools see plain Lua. When the hash no longer matches, someone edited
+   the code by hand: the editor opens it as code and offers to discard the
+   edits and go back to blocks.
+2. **Lua** (code). Monaco with Lua highlighting, a template with
+   `aimc_main`, the SourceIds and SinkIds as completions, and a check that
+   flags syntax outside the portable subset (`//`, bitwise operators, `goto`,
+   `utf8`, integer-only behaviour) and access to `os`, `io`, `require`, `load`
+   and `debug`.
+
+**Test**: a panel with one input per source. Values come from the user, or
+from the current value for AAS sources (`studio.aas.getElement`). *Run*
+executes `aimc_main` in wasmoon in a dedicated worker, with `io`, `os`,
+`package`, `require`, `load`, `dofile` and `debug` removed. The worker is
+terminated after one second. The panel shows each sink's value, or the error
+with its line, and flags missing or extra SinkIds.
+
+### Validation
+
+Findings are errors (the content is invalid or a DMP cannot run it) or
+warnings, each linked to its element:
+
+- template conformance: cardinality, semanticIds, value types;
+- AID: duplicate property keys, forms without `href`, a security scheme
+  referred to but not defined, a binding term with a wrong type;
+- AIMC: unresolved references, duplicate SourceIds or SinkIds;
+  - without a transformation: unequal counts, or IDs that do not pair;
+  - with a transformation: no `aimc_main`, a syntax error, a sink missing
+    from the test result;
+  - a synchronous source without a polling interval;
+  - a sink that cannot hold a value (an SMC, an Operation);
+  - a type or unit mismatch between source and sink without a transformation.
+
+Saving with errors is allowed (drafts are normal) but asks first. The views
+show the count of findings.
+
+### Exports
+
+- **Thing Description**: one TD per AID interface, or one per AID with
+  several forms. The import is the reverse.
+- **Node-RED flow** per AIMC, one tab per mapping configuration:
+  - sources: `inject` (polling interval) + `http request`, `mqtt in`, or the
+    Modbus and OPC UA contrib nodes, which the export names as requirements;
+  - `join` by SourceId;
+  - a `function` node: block transformations are also compiled to JavaScript
+    (`model/js-codegen.ts`), 1:1 mappings rename keys, and hand-written Lua is
+    added as a comment with a node that fails until it is replaced (the export
+    dialog says so);
+  - one `http request` per sink: `PATCH .../submodels/{id}/submodel-elements/{path}/$value`.
+  
+  The repository URL and credentials are environment variables of the flow
+  (`AAS_REPOSITORY_URL`, `AAS_TOKEN`), never values from Studio.
+
+### Code structure
+
+```
+apps/asset-interfaces/
+  studio-app.json        views, module, permissions, sandbox: { webAssembly, workers }
+  ui/
+    aid-view/            AID submodel view
+    aimc-view/           AIMC submodel view
+    editor/              the module: interfaces/, mappings/, transformations/
+    model/               pure TypeScript, Vitest
+    workers/lua.ts       wasmoon test runner
+    i18n/                seven locales
+```
+
+Permissions: `studio.aas.read`, `studio.aas.write`, `studio.ui.navigation`,
+`studio.ui.notifications`, `studio.ui.saveFiles`, `studio.ui.clipboard`.
+Imports read a file the user picks.
+
+## Definition of done
+
+- A user creates an AID 1.2.1 with an HTTP, an MQTT and a Modbus interface,
+  saves it, and the submodel passes the template check.
+- AID 1.0 and 1.1 examples, and AID content with bindings the forms do not
+  cover, open, edit and save without losing an element (round-trip tests on
+  the IDTA examples).
+- A user creates an AIMC 2.0.1 mapping with three sources and two sinks across
+  two shells, with a block transformation, tests it and saves it. The Lua runs
+  unchanged in Lua 5.1 (gopher-lua, as a future Go DMP would use) and in
+  Lua 5.4. A test in CI runs the generated Lua of all block types in both.
+- An AIMC 1.0 submodel converts to 2.0.
+- TD import and export round-trip the W3C TD examples for HTTP and MQTT.
+- A Node-RED flow exported from an HTTP and an MQTT mapping imports into
+  Node-RED and writes values into a BaSyx Go repository of the test
+  environment.
+- Views and module work on live targets and AASX workspaces, in view and edit
+  mode, in all seven locales, keyboard-accessible, with screen-reader labels.
+
+## Phases
+
+| Phase | Content |
+| --- | --- |
+| A | Model library (AID, AIMC, references, templates, validation) with round-trip tests; app skeleton; AID and AIMC views (read-only) |
+| B | Interfaces tab: HTTP, MQTT and Modbus forms, generic form, property tree, TD import and export, CSV and topic imports |
+| C | Mappings tab: canvas, pickers across shells, 1:1 pairing, details, suggestions, *Create sinks*, validation, AIMC 1.0 conversion |
+| D | Transformations: blocks and Lua generation, Monaco editor, wasmoon test runner, portability check and CI test against Lua 5.1 and 5.4 |
+| E | Node-RED export, with JavaScript generation for blocks |
+| F | OPC UA form; translations, accessibility, user guide; end-to-end tests |
+
+## Known risks
+
+- **Lua portability.** A DMP may use any Lua version. Generated code keeps to
+  the portable subset, and the editor flags hand-written code outside it. A
+  future AIMC version may fix a version.
+- **Value types at the boundary.** The specification does not say how an AID
+  value (a JSON number, a Modbus register pair) becomes a Lua value, or how a
+  returned Lua value becomes the sink's `valueType`. The editor assumes number,
+  string and boolean by the AID `type` and the sink's `valueType`. Raise this
+  with the IDTA working group, and align with the Go DMP when it is planned.
+- **Large AIDs.** Devices with thousands of registers or nodes need a
+  virtualised property tree and a canvas that adds sources from a search, not
+  a palette.
+- **Concurrent edits.** Whole-submodel writes are conditional. A conflict
+  reloads and keeps the draft so the user can apply it again.
+- **Node-RED fidelity.** Contrib node names and options for Modbus and OPC UA
+  change between versions. The export is a starting point, not a guaranteed
+  deployment.
+
+## Out of scope
+
+- Moving data: the DMP is a separate Go service with its own plan.
+  Starting it from the desktop container catalogue (ADR 0033) is a later
+  decision.
+- Any connection from Studio to an asset: browsing an endpoint, reading a
+  live value, discovering MQTT topics or OPC UA nodes. Addresses in an AID are
+  content, and ADR 0040 does not let content choose where Studio connects. A
+  later ADR may allow it per host with consent or through a connection.
+- Running Node-RED nodes or the Node-RED editor in Studio.
+- AID actions and events, and AIMC write-back from the AAS to the asset.
+- Bundling AID and AIMC in Studio's template wizard (ADR 0029); the app
+  creates them.
