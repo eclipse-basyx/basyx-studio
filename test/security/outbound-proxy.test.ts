@@ -148,12 +148,20 @@ interface ProxyRequest {
 async function startConnectProxy (targetPort: () => number): Promise<{ url: string, requests: ProxyRequest[], refuseWith: { status: number | null }, close: () => Promise<void> }> {
   const requests: ProxyRequest[] = []
   const refuseWith = { status: null as number | null }
+  // Tunnels leave the HTTP server once connected: closeAllConnections() does
+  // not end them, and close() would wait for a half-closed one.
+  const tunnels = new Set<Socket>()
+  const track = (socket: Socket) => {
+    tunnels.add(socket)
+    socket.on('close', () => tunnels.delete(socket))
+  }
   const server: Server = createServer((request, response) => {
     requests.push({ method: request.method!, url: request.url!, headers: request.headers })
     response.writeHead(502).end()
   })
   server.on('connect', (request, socket, head) => {
     requests.push({ method: request.method!, url: request.url!, headers: request.headers })
+    track(socket as Socket)
     if (refuseWith.status) {
       socket.end(`HTTP/1.1 ${refuseWith.status} Refused\r\n\r\n`)
       return
@@ -164,6 +172,7 @@ async function startConnectProxy (targetPort: () => number): Promise<{ url: stri
       upstream.pipe(socket)
       socket.pipe(upstream)
     })
+    track(upstream)
     upstream.on('error', () => socket.destroy())
     socket.on('error', () => upstream.destroy())
   })
@@ -175,6 +184,9 @@ async function startConnectProxy (targetPort: () => number): Promise<{ url: stri
     requests,
     refuseWith,
     close: () => new Promise(resolve => {
+      for (const tunnel of tunnels) {
+        tunnel.destroy()
+      }
       server.closeAllConnections()
       server.close(() => resolve())
     }),
