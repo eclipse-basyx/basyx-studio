@@ -68,7 +68,7 @@ and events are outside its scope.
 **AIMC 2.0.1** (submodel semanticId
 `https://admin-shell.io/idta/AssetInterfacesMappingConfiguration/2/0/Submodel`):
 
-```
+```text
 MappingConfigurations          SML, 1
   MappingConfiguration         SMC, 0..*
     DefaultPollingInterval     Property xs:double (s), 0..1
@@ -288,7 +288,7 @@ show the count of findings.
 
 ### Code structure
 
-```
+```text
 apps/asset-interfaces/
   studio-app.json        views, module, permissions, sandbox: { webAssembly, workers }
   ui/
