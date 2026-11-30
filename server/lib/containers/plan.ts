@@ -191,7 +191,9 @@ export function planStack (identity: StackIdentity, input: StackSpec, secrets: S
           env: { POSTGRES_USER: databaseUser, POSTGRES_PASSWORD: { secret: 'POSTGRES_PASSWORD' }, POSTGRES_DB: databaseName },
           // PostgreSQL 18 keeps its data in a versioned folder below this path.
           volume: databaseVolume ? { name: databaseVolume, target: '/var/lib/postgresql' } : null,
-          healthcheck: { test: ['CMD-SHELL', `pg_isready -U ${databaseUser} -d ${databaseName}`], intervalSeconds: 2, retries: 60 },
+          // Over TCP: the temporary server the image runs for its first-start
+          // initialization listens only on the Unix socket.
+          healthcheck: { test: ['CMD-SHELL', `pg_isready -h 127.0.0.1 -U ${databaseUser} -d ${databaseName}`], intervalSeconds: 2, retries: 60 },
         })
         break
       }

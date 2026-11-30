@@ -115,7 +115,7 @@ services:
       - ../quickstart/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
       - basyx-db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U basyx"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U basyx"]
       interval: 5s
       timeout: 5s
       retries: 20

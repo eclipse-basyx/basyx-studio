@@ -1,6 +1,6 @@
-import type { FrameLocator, Locator, Page } from '@playwright/test'
+import type { FrameLocator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { key, registerOpenTarget, setMode, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, setMode, signIn, waitUntilSettled } from './support'
 
 // The bundled Digital Nameplate and Contacts apps on `NameplateDemo` and its
 // 2.0 and 1.0 siblings (test-setup/fixtures/open/studio-nameplate.aasx):
@@ -34,13 +34,6 @@ async function dialogFrame (page: Page, title: string): Promise<FrameLocator> {
   return page.frameLocator(`.v-dialog iframe[title="App: ${title}"]`)
 }
 
-/** Clicks into an app once its frame stopped growing and moving. */
-async function clickIn (frameElement: Locator, target: Locator) {
-  await expect(target).toBeVisible({ timeout: 30_000 })
-  await waitUntilSettled(frameElement)
-  await target.click()
-}
-
 test.beforeEach(async ({ page }) => {
   await signIn(page, 'studio-admin')
   targetId = await registerOpenTarget(page, 'E2E nameplate target')
@@ -71,12 +64,12 @@ test('shows the Digital Nameplate 3.0 with logo, product, manufacturer, markings
   // The address opens in Google Maps, through Studio: the frame opens no windows. It has no copy button.
   await expect(manufacturer.locator('[data-test="detail-row"]').filter({ hasText: 'Industriestraße 12' }).locator('[data-test="detail-copy"]')).toHaveCount(0)
   const map = page.context().waitForEvent('request', request => request.isNavigationRequest() && request.url().startsWith('https://www.google.com/maps/search/?api=1&query=Industriestra%C3%9Fe%2012'))
-  await clickIn(nameplateFrame(page), manufacturer.locator('[data-test="show-on-map"]'))
+  await clickInFrame(nameplateFrame(page), manufacturer.locator('[data-test="show-on-map"]'))
   await map
 
   // The manufacturer as vCard, which Studio's page saves.
   const download = page.waitForEvent('download')
-  await clickIn(nameplateFrame(page), frame.locator('[data-test="save-vcard"]'))
+  await clickInFrame(nameplateFrame(page), frame.locator('[data-test="save-vcard"]'))
   const vcard = await download
   expect(vcard.suggestedFilename()).toBe('Example Drives GmbH.vcf')
   const text = (await vcard.createReadStream().then(async stream => {
@@ -95,7 +88,7 @@ test('shows the Digital Nameplate 3.0 with logo, product, manufacturer, markings
   await expect(frame.locator('[data-test="marking"]').first()).toContainText('EU-DoC GM40-2025-01')
 
   // A card opens the marking's details in Studio's dialog: the app alone over the dimmed page.
-  await clickIn(nameplateFrame(page), frame.locator('[data-test="marking"]').first())
+  await clickInFrame(nameplateFrame(page), frame.locator('[data-test="marking"]').first())
   const dialog = (await dialogFrame(page, 'Digital Nameplate')).locator('[data-test="marking-dialog"]')
   await expect(dialog.locator('[data-test="marking-dialog-name"]')).toHaveText('CE', { timeout: 30_000 })
   await expect(dialog).toContainText('Feb 14, 2030')
@@ -104,7 +97,7 @@ test('shows the Digital Nameplate 3.0 with logo, product, manufacturer, markings
   await expect(page.locator('.v-dialog')).toBeHidden()
 
   // The asset specific properties, collapsed, by guideline.
-  await clickIn(nameplateFrame(page), frame.locator('[data-test="asset-specific-toggle"]'))
+  await clickInFrame(nameplateFrame(page), frame.locator('[data-test="asset-specific-toggle"]'))
   await expect(frame.locator('[data-test="property-group"]')).toHaveText(['General', 'Guideline 2006/42/EC', 'Guideline 2014/35/EU'])
 })
 
@@ -134,12 +127,12 @@ test('shows the contacts with roles, channels and search, and saves one as vCard
 
   // An email address opens in the mail app, not the card's details; Studio's page stays where it is.
   const url = page.url()
-  await clickIn(contactsFrame(page), jane.locator('[data-test="detail-link"]').filter({ hasText: 'jane.doe@example.com' }))
+  await clickInFrame(contactsFrame(page), jane.locator('[data-test="detail-link"]').filter({ hasText: 'jane.doe@example.com' }))
   expect(page.url()).toBe(url)
   await expect(page.locator('.v-dialog')).toHaveCount(0)
 
   // The search finds contacts by any text, also the translated role.
-  await clickIn(contactsFrame(page), frame.locator('[data-test="contact-search"] input'))
+  await clickInFrame(contactsFrame(page), frame.locator('[data-test="contact-search"] input'))
   await frame.locator('[data-test="contact-search"] input').fill('hazardous')
   await expect(frame.locator('[data-test="contact-name"]')).toHaveText(['Alex Kim'])
   await expect(frame.locator('[data-test="contact-count"]')).toHaveText('1 of 4 contacts')
@@ -149,7 +142,7 @@ test('shows the contacts with roles, channels and search, and saves one as vCard
   await expect(frame.locator('[data-test="contact"]')).toHaveCount(4)
 
   // The card opens the contact's details in Studio's dialog, with the vCard.
-  await clickIn(contactsFrame(page), jane.locator('[data-test="contact-name"]'))
+  await clickInFrame(contactsFrame(page), jane.locator('[data-test="contact-name"]'))
   const dialog = (await dialogFrame(page, 'Contacts')).locator('[data-test="contact-dialog"]')
   await expect(dialog.locator('[data-test="contact-dialog-name"]')).toHaveText('Ms Dr. Jane Q. Doe', { timeout: 30_000 })
   await expect(dialog).toContainText('Mon–Thu 9:00–16:00 CET')
@@ -170,7 +163,7 @@ test('closes a contact\'s dialog whose contact cannot be read', async ({ page })
   await page.route('**/api/studio/v1/app-calls', route => (route.request().postDataJSON()?.method === 'studio.aas.getSubmodel'
     ? route.fulfill({ status: 502, contentType: 'application/problem+json', body: JSON.stringify({ status: 502, title: 'Bad Gateway', detail: 'The repository is not available.' }) })
     : route.continue()))
-  await clickIn(contactsFrame(page), frame.locator('[data-test="contact-name"]').first())
+  await clickInFrame(contactsFrame(page), frame.locator('[data-test="contact-name"]').first())
 
   // Studio shows no close button over the frame: the app's own dialog closes it.
   const dialog = (await dialogFrame(page, 'Contacts')).locator('[data-test="dialog-unavailable"]')
@@ -185,7 +178,7 @@ test('changes a contact\'s value in place in edit mode', async ({ page, request 
   await setMode(page, 'Edit')
 
   // In the details, every element is a row to change.
-  await clickIn(contactsFrame(page), frame.locator('[data-test="contact-name"]').first())
+  await clickInFrame(contactsFrame(page), frame.locator('[data-test="contact-name"]').first())
   const dialog = (await dialogFrame(page, 'Contacts')).locator('[data-test="contact-dialog"]')
   try {
     await dialog.getByRole('button', { name: 'Edit Department' }).click({ timeout: 30_000 })
@@ -212,10 +205,10 @@ test('changes a contact\'s value in place in edit mode', async ({ page, request 
 
 test('opens full screen with the search kept, from its own button where Studio shows none', async ({ page }) => {
   const frame = await openSubmodel(page, 'Contacts', shell, contacts, '[data-test="contact"]')
-  await clickIn(contactsFrame(page), frame.locator('[data-test="contact-search"] input'))
+  await clickInFrame(contactsFrame(page), frame.locator('[data-test="contact-search"] input'))
   await frame.locator('[data-test="contact-search"] input').fill('chicago')
   await expect(frame.locator('[data-test="contact"]')).toHaveCount(1)
-  await clickIn(contactsFrame(page), frame.locator('[data-test="contacts-fullscreen"]'))
+  await clickInFrame(contactsFrame(page), frame.locator('[data-test="contacts-fullscreen"]'))
   const dialogFrame = page.frameLocator('.v-dialog iframe[title="App: Contacts"]')
   await expect(dialogFrame.locator('[data-test="contact-name"]')).toHaveText(['Example Drives Inc.'], { timeout: 30_000 })
   await expect(dialogFrame.locator('[data-test="contacts-fullscreen"]')).toHaveCount(0)
