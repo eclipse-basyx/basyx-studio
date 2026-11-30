@@ -82,7 +82,7 @@
     "@basyx/studio-app-kit": "workspace:*",
     "@basyx/studio-sdk": "workspace:*",
     "@electric-sql/pglite-tools": "^0.5.1",
-    "@intlify/message-compiler": "^11.4.23",
+    "@intlify/message-compiler": "^11.4.24",
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/fonts": "^1.2.1",
     "@pinia/nuxt": "^1.0.3",
