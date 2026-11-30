@@ -213,6 +213,7 @@ describe('guarded fetch through a CONNECT proxy', () => {
   let mutualTls: { url: string, close: () => Promise<void> }
   /** Closes every connection right after the TLS handshake, without an alert. */
   let closing: ReturnType<typeof createTlsServer>
+  const closingSockets = new Set<Socket>()
   let tunnelTo = () => targetPort
   let proxy: Awaited<ReturnType<typeof startConnectProxy>>
 
@@ -235,6 +236,10 @@ describe('guarded fetch through a CONNECT proxy', () => {
     targetPort = (target.address() as { port: number }).port
     mutualTls = await startMutualTlsServer(server, ca)
     closing = createTlsServer({ key: server.keyPem, cert: server.certPem }, socket => socket.end())
+    closing.on('connection', (socket: Socket) => {
+      closingSockets.add(socket)
+      socket.on('close', () => closingSockets.delete(socket))
+    })
     await new Promise<void>(resolve => closing.listen(0, '127.0.0.1', resolve))
     proxy = await startConnectProxy(() => tunnelTo())
   })
@@ -248,11 +253,15 @@ describe('guarded fetch through a CONNECT proxy', () => {
 
   afterAll(async () => {
     setDefaultCACertificates(defaultCas)
+    // The proxy first: its tunnels hold connections to the targets.
+    await proxy?.close()
     target?.closeAllConnections()
     await new Promise(resolve => target?.close(resolve))
     await mutualTls?.close()
+    for (const socket of closingSockets) {
+      socket.destroy()
+    }
     await new Promise(resolve => closing?.close(resolve))
-    await proxy?.close()
   })
 
   function useProxy (env: NodeJS.ProcessEnv = {}): void {
