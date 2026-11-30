@@ -6,7 +6,7 @@ import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import { connect, createServer as createTcpServer } from 'node:net'
-import { getCACertificates, setDefaultCACertificates } from 'node:tls'
+import { createServer as createTlsServer, getCACertificates, setDefaultCACertificates } from 'node:tls'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { ConfigurationError, loadStudioConfig } from '~~/server/lib/config'
 import { agentKey, checkHost, configureOutboundProxy, createGuardedFetch, NetworkFailure } from '~~/server/lib/network/guarded-fetch'
@@ -148,12 +148,20 @@ interface ProxyRequest {
 async function startConnectProxy (targetPort: () => number): Promise<{ url: string, requests: ProxyRequest[], refuseWith: { status: number | null }, close: () => Promise<void> }> {
   const requests: ProxyRequest[] = []
   const refuseWith = { status: null as number | null }
+  // Tunnels leave the HTTP server once connected: closeAllConnections() does
+  // not end them, and close() would wait for a half-closed one.
+  const tunnels = new Set<Socket>()
+  const track = (socket: Socket) => {
+    tunnels.add(socket)
+    socket.on('close', () => tunnels.delete(socket))
+  }
   const server: Server = createServer((request, response) => {
     requests.push({ method: request.method!, url: request.url!, headers: request.headers })
     response.writeHead(502).end()
   })
   server.on('connect', (request, socket, head) => {
     requests.push({ method: request.method!, url: request.url!, headers: request.headers })
+    track(socket as Socket)
     if (refuseWith.status) {
       socket.end(`HTTP/1.1 ${refuseWith.status} Refused\r\n\r\n`)
       return
@@ -164,6 +172,7 @@ async function startConnectProxy (targetPort: () => number): Promise<{ url: stri
       upstream.pipe(socket)
       socket.pipe(upstream)
     })
+    track(upstream)
     upstream.on('error', () => socket.destroy())
     socket.on('error', () => upstream.destroy())
   })
@@ -175,6 +184,9 @@ async function startConnectProxy (targetPort: () => number): Promise<{ url: stri
     requests,
     refuseWith,
     close: () => new Promise(resolve => {
+      for (const tunnel of tunnels) {
+        tunnel.destroy()
+      }
       server.closeAllConnections()
       server.close(() => resolve())
     }),
@@ -199,6 +211,9 @@ describe('guarded fetch through a CONNECT proxy', () => {
   let target: ReturnType<typeof createHttpsServer>
   let targetPort = 0
   let mutualTls: { url: string, close: () => Promise<void> }
+  /** Closes every connection right after the TLS handshake, without an alert. */
+  let closing: ReturnType<typeof createTlsServer>
+  const closingSockets = new Set<Socket>()
   let tunnelTo = () => targetPort
   let proxy: Awaited<ReturnType<typeof startConnectProxy>>
 
@@ -220,6 +235,12 @@ describe('guarded fetch through a CONNECT proxy', () => {
     await new Promise<void>(resolve => target.listen(0, '127.0.0.1', resolve))
     targetPort = (target.address() as { port: number }).port
     mutualTls = await startMutualTlsServer(server, ca)
+    closing = createTlsServer({ key: server.keyPem, cert: server.certPem }, socket => socket.end())
+    closing.on('connection', (socket: Socket) => {
+      closingSockets.add(socket)
+      socket.on('close', () => closingSockets.delete(socket))
+    })
+    await new Promise<void>(resolve => closing.listen(0, '127.0.0.1', resolve))
     proxy = await startConnectProxy(() => tunnelTo())
   })
 
@@ -232,10 +253,15 @@ describe('guarded fetch through a CONNECT proxy', () => {
 
   afterAll(async () => {
     setDefaultCACertificates(defaultCas)
+    // The proxy first: its tunnels hold connections to the targets.
+    await proxy?.close()
     target?.closeAllConnections()
     await new Promise(resolve => target?.close(resolve))
     await mutualTls?.close()
-    await proxy?.close()
+    for (const socket of closingSockets) {
+      socket.destroy()
+    }
+    await new Promise(resolve => closing?.close(resolve))
   })
 
   function useProxy (env: NodeJS.ProcessEnv = {}): void {
@@ -275,8 +301,19 @@ describe('guarded fetch through a CONNECT proxy', () => {
     expect(response.status).toBe(200)
     const failure = await failureOf(createGuardedFetch(policy())(`${targetOrigin}/description`))
     expect(failure.kind).toBe('client_certificate_required')
-    // The diagnostic handshake after the failure tunnels through the proxy too.
-    expect(proxy.requests.length).toBeGreaterThan(2)
+    // A diagnostic handshake, where undici reports no TLS alert, tunnels too.
+    expect(proxy.requests.length).toBeGreaterThanOrEqual(2)
+    expect(proxy.requests.every(request => request.method === 'CONNECT' && request.headers['proxy-authorization'])).toBe(true)
+  })
+
+  it('diagnoses a target that closes after the handshake through the tunnel', async () => {
+    useProxy()
+    tunnelTo = () => (closing.address() as { port: number }).port
+    const failure = await failureOf(createGuardedFetch(policy())(`${targetOrigin}/description`))
+    expect(failure.kind).toBe('client_certificate_required')
+    expect(failure.message).toContain('closed the connection after the TLS handshake')
+    // The request and the diagnostic handshake, both through the proxy.
+    expect(proxy.requests).toHaveLength(2)
     expect(proxy.requests.every(request => request.method === 'CONNECT' && request.headers['proxy-authorization'])).toBe(true)
   })
 
