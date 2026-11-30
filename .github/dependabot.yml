@@ -9,6 +9,10 @@ updates:
     # Matches minimumReleaseAge in pnpm-workspace.yaml.
     cooldown:
       default-days: 1
+    # The PostgreSQL 18 engine that moves old desktop data (ADR 0011) stays on PGlite 0.5.
+    ignore:
+      - dependency-name: "pglite-pg18"
+      - dependency-name: "pglite-tools-pg18"
     groups:
       nuxt-stack:
         patterns:

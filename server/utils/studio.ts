@@ -24,6 +24,7 @@ import { CopyPlanStore } from '../lib/copies/store'
 import { SecretCipher } from '../lib/crypto/cipher'
 import { openDatabase } from '../lib/database/client'
 import { applyMigrations } from '../lib/database/migrate'
+import { DatabaseUpgradeError } from '../lib/database/upgrade'
 import { FileGrantStore } from '../lib/desktop/grants'
 import { parseInfrastructureSources } from '../lib/infrastructure-file'
 import { createInfrastructure, deleteInfrastructure, reconcileManagedInfrastructures } from '../lib/infrastructures'
@@ -136,6 +137,9 @@ async function initialize (): Promise<StudioRuntime> {
     console.info(`[studio] ${describeOutboundProxy(config.outboundProxy)}`)
   }
   const handle = await openDatabase(config.database)
+  if (handle.upgrade) {
+    console.info(`[studio] moved the database from PostgreSQL ${handle.upgrade.from} to ${handle.upgrade.to}; the previous data is kept in ${handle.upgrade.backup}`)
+  }
   try {
     const applied = await applyMigrations(handle.db, await loadMigrationsFromAssets())
     if (applied.length > 0) {
@@ -251,7 +255,11 @@ async function initialize (): Promise<StudioRuntime> {
 /** The process-wide Studio runtime (configuration, database, cipher, credential broker). */
 export function useStudio (): Promise<StudioRuntime> {
   runtime ??= initialize().catch(error => {
-    runtime = undefined
+    // A failed engine upgrade is not started again by every request
+    // (ADR 0011); the next start of Studio tries again.
+    if (!(error instanceof DatabaseUpgradeError)) {
+      runtime = undefined
+    }
     throw error
   })
   return runtime

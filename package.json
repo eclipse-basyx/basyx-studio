@@ -65,6 +65,8 @@
     "nuxt": "^4.7.0",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
+    "pglite-pg18": "npm:@electric-sql/pglite@0.5.17",
+    "pglite-tools-pg18": "npm:@electric-sql/pglite-tools@0.4.17",
     "pinia": "^4.1.0",
     "semver": "^7.8.6",
     "undici": "^8.14.0",

@@ -5,13 +5,14 @@ import type { AddressInfo } from 'node:net'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 
 import { app, BrowserWindow, dialog, ipcMain, nativeImage, protocol, safeStorage, session, shell } from 'electron'
 import packageJson from '../package.json'
 import { previewWindowUrl } from '../shared/app-preview-window'
+import { databaseDirName, upgradeFailureSuffix, upgradeStartupTimeoutMs, upgradeStateSuffix } from '../shared/database-upgrade'
 import { fileGrantExtensions, isFileGrantKind, isFolderKind, isSaveKind } from '../shared/file-grant-kinds'
 import { PreviewWindows } from './preview-windows'
 
@@ -74,12 +75,23 @@ async function findAvailablePort (): Promise<number> {
   return port
 }
 
+/**
+ * Waits until the service answers. While it moves its database to a newer
+ * PostgreSQL version (its upgrade state file exists, ADR 0011), the deadline
+ * moves along, up to `upgradeStartupTimeoutMs`: a large database takes
+ * longer than a start, and a stuck start still times out. A failed upgrade
+ * ends the wait at once with the reason the service recorded.
+ */
 async function waitForStudioService (
   url: string,
   launchSecret: string,
   child: ChildProcess,
+  database: string,
 ): Promise<void> {
-  const deadline = Date.now() + serviceStartupTimeoutMs
+  const upgradeState = `${database}${upgradeStateSuffix}`
+  const upgradeFailure = `${database}${upgradeFailureSuffix}`
+  const started = Date.now()
+  let deadline = started + serviceStartupTimeoutMs
   let spawnError: Error | undefined
   const captureSpawnError = (error: Error) => {
     spawnError = error
@@ -109,13 +121,21 @@ async function waitForStudioService (
         // The service has not started listening yet.
       }
 
+      if (existsSync(upgradeFailure)) {
+        throw new Error(await readFile(upgradeFailure, 'utf8'))
+      }
+      if (existsSync(upgradeState)) {
+        deadline = Math.min(Math.max(deadline, Date.now() + serviceStartupTimeoutMs), started + upgradeStartupTimeoutMs)
+      }
       await new Promise(resolve => setTimeout(resolve, 100))
     }
   } finally {
     child.off('error', captureSpawnError)
   }
 
-  throw new Error('Timed out while starting the local Studio Service.')
+  throw new Error(existsSync(upgradeState)
+    ? 'Timed out while the local Studio Service moved its database to a newer PostgreSQL version.'
+    : 'Timed out while starting the local Studio Service.')
 }
 
 /**
@@ -151,6 +171,9 @@ async function startStudioService (): Promise<{ launchSecret: string, url: strin
   const url = `http://${loopbackHost}:${port}/`
 
   const dataKey = await loadDataKey()
+  const dataDir = join(app.getPath('userData'), 'studio-data')
+  // A failure recorded by an earlier start is not this start's.
+  await rm(join(dataDir, `${databaseDirName}${upgradeFailureSuffix}`), { force: true })
 
   studioService = spawn(process.execPath, [serverEntry], {
     env: {
@@ -159,7 +182,7 @@ async function startStudioService (): Promise<{ launchSecret: string, url: strin
       NITRO_HOST: loopbackHost,
       NITRO_PORT: String(port),
       NUXT_STUDIO_DEPLOYMENT_MODE: 'desktop',
-      STUDIO_DATA_DIR: join(app.getPath('userData'), 'studio-data'),
+      STUDIO_DATA_DIR: dataDir,
       STUDIO_DATA_KEY: dataKey,
       STUDIO_LAUNCH_SECRET: launchSecret,
       STUDIO_BROKER_SECRET: brokerSecret,
@@ -169,7 +192,7 @@ async function startStudioService (): Promise<{ launchSecret: string, url: strin
     stdio: ['ignore', 'inherit', 'inherit'],
   })
 
-  await waitForStudioService(url, launchSecret, studioService)
+  await waitForStudioService(url, launchSecret, studioService, join(dataDir, databaseDirName))
   studioService.once('exit', (code, signal) => {
     if (isQuitting) {
       return
