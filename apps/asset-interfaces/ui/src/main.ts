@@ -4,9 +4,11 @@ import { connect } from '@basyx/studio-sdk'
 import { VAlert } from 'vuetify/components/VAlert'
 import { VApp } from 'vuetify/components/VApp'
 import { VAppBar, VAppBarTitle } from 'vuetify/components/VAppBar'
+import { VAutocomplete } from 'vuetify/components/VAutocomplete'
 import { VAvatar } from 'vuetify/components/VAvatar'
 import { VBtn } from 'vuetify/components/VBtn'
 import { VCard, VCardActions, VCardItem, VCardSubtitle, VCardText, VCardTitle } from 'vuetify/components/VCard'
+import { VCheckboxBtn } from 'vuetify/components/VCheckbox'
 import { VChip } from 'vuetify/components/VChip'
 import { VCombobox } from 'vuetify/components/VCombobox'
 import { VDialog } from 'vuetify/components/VDialog'
@@ -48,6 +50,7 @@ await mountApp(App, {
   VApp,
   VAppBar,
   VAppBarTitle,
+  VAutocomplete,
   VAvatar,
   VBtn,
   VCard,
@@ -56,6 +59,7 @@ await mountApp(App, {
   VCardSubtitle,
   VCardText,
   VCardTitle,
+  VCheckboxBtn,
   VChip,
   VCol,
   VCombobox,

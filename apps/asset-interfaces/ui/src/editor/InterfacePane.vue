@@ -1,8 +1,8 @@
 <template>
   <div class="d-flex flex-column ga-4" data-test="interface-pane">
     <div class="d-flex align-center ga-4">
-      <v-avatar color="primary" rounded="lg" size="48" variant="tonal">
-        <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" size="26" />
+      <v-avatar color="primary" rounded="lg" size="40" variant="tonal">
+        <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" size="22" />
       </v-avatar>
 
       <div class="flex-grow-1 overflow-hidden">
@@ -13,6 +13,8 @@
           <span class="text-body-medium text-medium-emphasis text-mono text-truncate">{{ item.base || t('editor.noEndpoint') }}</span>
         </div>
       </div>
+
+      <findings-button :findings="findings" @show="path => emit('show', path)" />
 
       <v-btn data-test="export-td" prepend-icon="mdi-file-export-outline" :text="t('editor.exportTd')" @click="emit('export', item.path)" />
 
@@ -32,10 +34,6 @@
         </v-list>
       </v-menu>
     </div>
-
-    <v-alert v-if="ownFindings.length > 0" density="compact" :type="ownFindings.some(finding => finding.severity === 'error') ? 'error' : 'warning'">
-      <div v-for="(finding, index) in ownFindings" :key="index" class="text-body-medium">{{ t(`finding.${finding.code}`, finding.params) }}</div>
-    </v-alert>
 
     <div>
       <v-tabs v-model="tab">
@@ -105,6 +103,7 @@
   import type { Finding } from '../model/validate'
   import type { JsonObject } from '@basyx/studio-sdk'
   import { computed, ref } from 'vue'
+  import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties } from '../model/aid'
   import { bindingOf } from '../model/bindings'
@@ -124,6 +123,7 @@
     remove: [path: string]
     select: [path: string]
     add: [parentPath: string]
+    show: [path: string]
   }>()
   const { t } = useI18n()
 
@@ -131,8 +131,6 @@
   const confirmRemove = ref(false)
 
   const propertyCount = computed(() => flatProperties(props.item.properties).length)
-  /** Findings about the interface, not about one of its properties (the table marks those). */
-  const ownFindings = computed(() => props.findings.filter(finding => !finding.path.includes('.InteractionMetadata.')))
 
   function remove () {
     confirmRemove.value = false

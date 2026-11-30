@@ -233,3 +233,35 @@ export function convertAimcToV2 (submodel: JsonObject): JsonObject {
     : clone(element))
   return converted
 }
+
+/** Reads an element as the AAS API's element read returns it, with its Blob value. */
+export type ElementGetter = (idShortPath: string) => Promise<JsonObject | null>
+
+/**
+ * Fills in the values of Blobs that a submodel read left out. The AAS API
+ * leaves Blob values out of a submodel unless asked for, and Studio reads
+ * submodels without them; an element read includes them. Without this, a
+ * mapping's Lua transformation would look empty. Returns how many it filled.
+ */
+export async function fillBlobValues (submodel: JsonObject, getElement: ElementGetter): Promise<number> {
+  const missing: Array<{ element: JsonObject, path: string }> = []
+  const walk = (element: JsonObject, path: string) => {
+    for (const [index, child] of children(element).entries()) {
+      const childPath = element.modelType === 'SubmodelElementList' ? itemPath(path, index) : joinPath(path, String(child.idShort ?? ''))
+      if (child.modelType === 'Blob' && child.value === undefined) {
+        missing.push({ element: child, path: childPath })
+      }
+      walk(child, childPath)
+    }
+  }
+  walk(submodel, '')
+  let filled = 0
+  await Promise.all(missing.map(async ({ element, path }) => {
+    const read = await getElement(path).catch(() => null)
+    if (read && typeof read.value === 'string') {
+      element.value = read.value
+      filled++
+    }
+  }))
+  return filled
+}

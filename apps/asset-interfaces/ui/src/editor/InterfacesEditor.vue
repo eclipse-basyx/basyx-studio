@@ -4,15 +4,17 @@
          dialog's header, with the close button Studio's would have. -->
     <v-app-bar v-if="dialog">
       <v-app-bar-title>
-        <span class="text-title-large">{{ t('aid.title') }}</span>
-        <span v-if="model.version" class="text-body-medium text-medium-emphasis ms-2">{{ submodelName }} · AID {{ model.version }}</span>
+        <div class="d-flex align-center ga-2">
+          <span class="text-title-large text-truncate">{{ submodelName || t('aid.title') }}</span>
+          <v-chip v-if="model.version" v-tooltip="t('aid.title')" :text="`AID ${model.version}`" />
+        </div>
       </v-app-bar-title>
 
       <template #append>
         <editor-actions
           :can-edit="canEdit"
           :dirty="dirty"
-          :findings="findings"
+          :findings="submodelFindings"
           :saving="saving"
           @discard="discard"
           @save="save"
@@ -92,12 +94,12 @@
               </v-avatar>
             </template>
 
-            <template v-if="errorPaths.has(item.path)" #append>
+            <template v-if="severityOf.has(item.path)" #append>
               <v-icon
-                v-tooltip="t('editor.hasErrors')"
-                :aria-label="t('editor.hasErrors')"
-                color="error"
-                icon="mdi-alert-circle-outline"
+                v-tooltip="severityOf.get(item.path) === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings')"
+                :aria-label="severityOf.get(item.path) === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings')"
+                :color="severityOf.get(item.path)"
+                :icon="severityOf.get(item.path) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
                 size="small"
               />
             </template>
@@ -134,7 +136,7 @@
               :can-edit="canEdit"
               class="me-2"
               :dirty="dirty"
-              :findings="findings"
+              :findings="submodelFindings"
               :saving="saving"
               @discard="discard"
               @save="save"
@@ -159,19 +161,6 @@
               type="info"
             />
 
-            <v-alert
-              v-if="notice"
-              closable
-              data-test="notice"
-              :text="notice.text"
-              :type="notice.type"
-              @click:close="notice = null"
-            >
-              <template v-if="notice.conflict" #append>
-                <v-btn :text="t('editor.reload')" @click="reload" />
-              </template>
-            </v-alert>
-
             <interface-pane
               v-if="selected"
               :key="selected.path"
@@ -185,6 +174,7 @@
               @import="kind => (importKind = kind)"
               @remove="removeInterface"
               @select="path => (panel = { mode: 'edit', path })"
+              @show="show"
             />
 
             <v-empty-state
@@ -205,6 +195,8 @@
     </v-main>
 
     <import-dialog v-if="importKind" :kind="importKind" @apply="applyImport" @close="importKind = null" />
+
+    <conflict-dialog v-if="conflict" @close="conflict = false" @reload="reloadAfterConflict" />
 
     <v-dialog v-model="confirmClose" max-width="480">
       <v-card>
@@ -243,6 +235,7 @@
   import { clone } from '../model/elements'
   import { importThingDescription, toThingDescription } from '../model/td'
   import { validateAid } from '../model/validate'
+  import ConflictDialog from './ConflictDialog.vue'
   import EditorActions from './EditorActions.vue'
   import ImportDialog from './ImportDialog.vue'
   import InterfacePane from './InterfacePane.vue'
@@ -257,19 +250,19 @@
   // (`dialog`), the editor's bar is the dialog's header.
 
   const props = defineProps<{ client: StudioClient, submodelId: string, dialog?: boolean }>()
-  const emit = defineEmits<{ saved: [], close: [] }>()
+  const emit = defineEmits<{ saved: [], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
 
   const loading = ref(true)
   const loadError = ref<string | null>(null)
   const saving = ref(false)
-  const notice = ref<{ type: 'success' | 'error' | 'warning', text: string, conflict?: boolean } | null>(null)
+  /** Someone else saved the submodel since it was read. */
+  const conflict = ref(false)
   const importKind = ref<ImportKind | null>(null)
   const confirmClose = ref(false)
 
-  // Plain JSON, not a reactive proxy: the changes copy elements with
-  // structuredClone, which cannot copy proxies. `version` makes the model
-  // read the draft again after each change.
+  // Plain JSON, not a reactive proxy, so the changes work on the content
+  // itself. `version` makes the model read the draft again after each change.
   const draft = shallowRef<JsonObject | null>(null)
   const saved = ref('')
   const revision = ref('')
@@ -288,7 +281,19 @@
     return draft.value ? readAid(draft.value) : { version: undefined, interfaces: [] }
   })
   const findings = computed(() => draft.value ? validateAid(model.value) : [])
-  const errorPaths = computed(() => new Set(findings.value.filter(finding => finding.severity === 'error').map(finding => finding.path.split('.', 1)[0]!)))
+  /** The worst finding of each interface, for its marker in the list. */
+  const severityOf = computed(() => {
+    const map = new Map<string, 'error' | 'warning'>()
+    for (const finding of findings.value) {
+      const path = finding.path.split('.', 1)[0]!
+      if (path && map.get(path) !== 'error') {
+        map.set(path, finding.severity)
+      }
+    }
+    return map
+  })
+  /** Findings about the whole submodel, for the bar; the others are in each interface's header. */
+  const submodelFindings = computed(() => findings.value.filter(finding => !model.value.interfaces.some(item => finding.path === item.path || finding.path.startsWith(`${item.path}.`))))
   const dirty = computed(() => {
     void version.value
     return draft.value !== null && JSON.stringify(draft.value) !== saved.value
@@ -303,6 +308,8 @@
       panel.value = null
     }
   })
+
+  watch(dirty, value => emit('dirty', value))
 
   /** Runs a change on the draft and reads the model again. */
   function change (apply: (submodel: JsonObject) => void) {
@@ -368,7 +375,6 @@
       return
     }
     saving.value = true
-    notice.value = null
     try {
       const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: clone(draft.value), revision: revision.value })
       saved.value = JSON.stringify(draft.value)
@@ -378,11 +384,11 @@
       emit('saved')
     } catch (error) {
       if (error instanceof StudioError && error.code === 'revision_conflict') {
-        notice.value = { type: 'warning', text: t('editor.conflict'), conflict: true }
+        conflict.value = true
       } else if (error instanceof StudioError && error.code === 'target_forbidden') {
-        notice.value = { type: 'error', text: t('editor.forbidden') }
+        await props.client.ui.notify(t('editor.forbidden'), 'error')
       } else {
-        notice.value = { type: 'error', text: error instanceof Error ? error.message : String(error) }
+        await props.client.ui.notify(error instanceof Error ? error.message : String(error), 'error')
       }
     } finally {
       saving.value = false
@@ -395,8 +401,12 @@
     panel.value = null
   }
 
+  async function reloadAfterConflict () {
+    conflict.value = false
+    await reload()
+  }
+
   async function reload () {
-    notice.value = null
     panel.value = null
     await load()
   }
@@ -443,7 +453,7 @@
         const result = importThingDescription(submodel, payload.td)
         created = result.interfaces
         if (result.notes.length > 0) {
-          notice.value = { type: 'warning', text: result.notes.map(note => t(`import.note.${note.code}`, note.params)).join(' ') }
+          void props.client.ui.notify(result.notes.map(note => t(`import.note.${note.code}`, note.params)).join(' '), 'warning')
         }
       })
       if (created[0]) {

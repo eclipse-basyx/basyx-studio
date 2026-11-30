@@ -1,6 +1,6 @@
 # Asset interfaces plan: describe asset interfaces and map them to the AAS
 
-- Status: Phases A and B implemented 2026-11-30 (see [implementation status](#implementation-status))
+- Status: Phases A to C implemented 2026-11-30 (see [implementation status](#implementation-status))
 - Date: 2026-11-30
 - Depends on: bundled first-party apps
   ([ADR 0023](../adr/0023-bundled-first-party-apps.md)), structural writes for
@@ -432,3 +432,47 @@ mode). App version 1.1.0 asks for `studio.aas.write` and
 - Not yet: HTTP headers, BACnet data types and IO-Link/CAN payload mappings
   (nested collections of terms) are kept but not edited; combo security
   schemes are left to the AAS editor.
+
+**Phase C (2026-11-30).** The mapping editor, app version 1.2.0: the
+module's page has the tabs *Interfaces* and *Mappings* (its sub-path, so
+links and history keep the tab), and the AIMC view opens the same editor in
+its full-screen dialog.
+
+- Laid out as the interfaces editor: the mappings in a drawer, the selected
+  one as a graph (Vue Flow, ADR 0034's pattern: Vuetify cards as nodes) or
+  as a table, the selection in a details drawer. The graph is a form, not a
+  drawing: fixed layout, no zoom or pan, fitted to its width. A line from a
+  source to a target pairs them (the target takes the source's ID); the
+  details drawer and the table do the same for the keyboard. A mapping
+  with a Lua transformation draws every source into a Lua node and every
+  target out of it; the script is shown and can be removed, editing it is
+  phase D.
+- `model/aimc-edit.ts` changes AIMC 2.0 drafts: mappings, sources and
+  sinks, references, IDs (a renamed source renames its paired sink),
+  pairing and unpairing, polling intervals, transformations, and the
+  conversion of 1.0 in place. 1.0 content is read-only until converted.
+- Sources and targets come from an element picker over any shell of the
+  target (the shell's interface properties first), from suggestions by
+  name (`model/targets.ts`: `power_total` fits `Power.Total`), or from
+  *Create targets*, which writes new properties to a submodel of the shell
+  (or a new one) right away and pairs them; the mapping itself is written
+  with Save.
+- Findings are checked with the resolved sources and targets
+  (`validateAimcResolved`, shared with the view) and marked on the nodes.
+- The views load without the editors: the editors, Vue Flow and the
+  templates load when an editor opens.
+- Blob values: the AAS API leaves them out of submodel reads unless asked
+  (`extent=withBlobValue`), and Studio reads submodels without them, so a
+  mapping's Lua script came without its text. The app reads each Blob that
+  came without a value as an element (`fillBlobValues`; Studio's element
+  read asks for Blob values). Studio's writes keep a Blob's value when one
+  comes back without it, so saving never erased a script.
+- Findings are a button with a menu in the bars and headers, never a
+  banner, so nothing moves when they change; save conflicts ask in a dialog,
+  import notes and created targets are Studio notifications. Polling is a
+  button with a menu, as the time series view's auto refresh.
+- Lua scripts show in Monaco, read-only for now (`LuaCode.vue`), set up as
+  Studio's code views with Monaco's own Lua tokenizer. Its editor worker
+  starts from a `blob:` URL (`?worker&inline`), so the manifest declares
+  `sandbox.workers` (ADR 0038) from app version 1.2.0. Monaco loads only
+  when a script is shown; without it, the script shows as plain text.

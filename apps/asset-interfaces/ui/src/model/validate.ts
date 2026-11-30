@@ -1,10 +1,13 @@
 import type { AidModel } from './aid'
 import type { AimcModel, MappingConfiguration } from './aimc'
 import type { BindingId } from './bindings'
+import type { Reference } from './references'
+import type { Resolved } from './resolve'
 import { flatProperties } from './aid'
 import { bindingOf } from './bindings'
 import { joinPath } from './elements'
 import { locate } from './references'
+import { canHoldValue } from './resolve'
 
 // Findings about AID and AIMC content: errors make it invalid or keep a Data
 // Mapping Processor from running it, warnings point at likely mistakes.
@@ -171,6 +174,34 @@ export function validateAimc (model: AimcModel, context: MappingContext = {}): F
   }
   for (const configuration of model.configurations) {
     findings.push(...validateConfiguration(configuration, context))
+  }
+  return findings
+}
+
+/**
+ * Findings about an AIMC with its sources and sinks resolved: those of
+ * `validateAimc`, with the polling interval checked by each source's
+ * binding, references to elements that are missing or not readable, and
+ * sinks that cannot hold a value.
+ */
+export function validateAimcResolved (model: AimcModel, resolve: (reference: Reference | null) => Resolved): Finding[] {
+  const findings = validateAimc(model, {
+    bindingOfSource: (index, configuration) => resolve(configuration.sources[index]!.reference).aid?.item.binding,
+  })
+  for (const configuration of model.configurations) {
+    for (const source of configuration.sources) {
+      if (locate(source.reference) && !resolve(source.reference).found) {
+        findings.push({ severity: 'warning', code: 'sourceNotFound', path: source.path ?? configuration.path, params: { id: source.sourceId } })
+      }
+    }
+    for (const sink of configuration.sinks) {
+      const target = resolve(sink.reference)
+      if (locate(sink.reference) && !target.found) {
+        findings.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
+      } else if (target.found && !canHoldValue(target.element)) {
+        findings.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
+      }
+    }
   }
   return findings
 }

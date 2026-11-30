@@ -111,9 +111,13 @@ export function cardinality (element: JsonObject): string | undefined {
   return value ? value.replace(/^Zeroto/, 'ZeroTo').replace(/^Oneto/, 'OneTo') : undefined
 }
 
-/** A deep copy of JSON content. */
+/**
+ * A deep copy of JSON content. Through JSON rather than structuredClone,
+ * which cannot copy the reactive proxies Vue wraps content in.
+ */
 export function clone<T> (value: T): T {
-  return structuredClone(value)
+  // eslint-disable-next-line unicorn/prefer-structured-clone -- structuredClone throws on Vue's reactive proxies.
+  return JSON.parse(JSON.stringify(value)) as T
 }
 
 /** A Blob's value (base64) as UTF-8 text. */

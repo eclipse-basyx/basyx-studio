@@ -5,6 +5,8 @@
 
       <template #append>
         <div class="d-flex align-center ga-2">
+          <findings-button :findings="findings" />
+
           <v-chip
             v-if="!loading && !error"
             data-test="interface-count"
@@ -33,7 +35,6 @@
     </v-card-text>
 
     <div v-else class="d-flex flex-column ga-3 px-4 pb-4">
-      <finding-list :findings="findings" />
 
       <v-expansion-panels multiple>
         <v-expansion-panel v-for="item in model.interfaces" :key="item.path" data-test="interface" :value="item.path">
@@ -66,7 +67,7 @@
   import { loadSubmodel } from '@basyx/studio-app-kit'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref } from 'vue'
-  import FindingList from './FindingList.vue'
+  import FindingsButton from './FindingsButton.vue'
   import { useI18n } from './i18n'
   import InterfaceDetails from './InterfaceDetails.vue'
   import { flatProperties, readAid } from './model/aid'

@@ -1,15 +1,38 @@
 <template>
   <v-view-card>
     <v-card-item>
-      <v-card-subtitle data-test="aimc-version">{{ version }}</v-card-subtitle>
+      <v-card-subtitle class="d-flex align-center ga-2" data-test="aimc-version">
+        {{ version }}
+        <v-icon
+          v-if="model.version === '1.0'"
+          v-tooltip="t('aimc.version1')"
+          :aria-label="t('aimc.version1')"
+          data-test="version-1"
+          icon="mdi-information-outline"
+          size="small"
+        />
+      </v-card-subtitle>
 
       <template #append>
-        <v-chip
-          v-if="!loading && !error"
-          data-test="mapping-count"
-          prepend-icon="mdi-transit-connection-variant"
-          :text="t('aimc.mappingCount', { count: model.configurations.length })"
-        />
+        <div class="d-flex align-center ga-2">
+          <findings-button :findings="findings" />
+
+          <v-chip
+            v-if="!loading && !error"
+            data-test="mapping-count"
+            prepend-icon="mdi-transit-connection-variant"
+            :text="t('aimc.mappingCount', { count: model.configurations.length })"
+          />
+
+          <!-- The full-screen dialog of this view is the mapping editor (App.vue). -->
+          <v-btn-secondary
+            v-if="canEdit && !loading && !error"
+            data-test="open-editor"
+            prepend-icon="mdi-pencil-outline"
+            :text="t('aid.edit')"
+            @click="client.ui.openFullscreen('editor', { header: false })"
+          />
+        </div>
       </template>
     </v-card-item>
 
@@ -18,9 +41,6 @@
     <v-alert v-else-if="error" class="ma-4" :text="error" type="error" />
 
     <div v-else class="d-flex flex-column ga-3 px-4 pb-4">
-      <v-alert v-if="model.version === '1.0'" data-test="version-1" :text="t('aimc.version1')" type="info" />
-
-      <finding-list :findings="findings" />
 
       <div v-if="model.configurations.length === 0" class="text-body-medium text-medium-emphasis" data-test="aimc-empty">
         {{ t('aimc.empty') }}
@@ -125,9 +145,7 @@
               <div>
                 <div class="text-title-small mb-2">{{ t('aimc.transformation') }}</div>
 
-                <v-sheet border class="pa-3 overflow-x-auto" data-test="transformation" rounded="lg">
-                  <pre class="ma-0">{{ configuration.transformation }}</pre>
-                </v-sheet>
+                <lua-code data-test="transformation" :label="t('aimc.transformation')" :model-value="configuration.transformation" />
               </div>
             </div>
           </v-expansion-panel-text>
@@ -147,12 +165,13 @@
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref } from 'vue'
   import EndpointLabel from './EndpointLabel.vue'
-  import FindingList from './FindingList.vue'
+  import FindingsButton from './FindingsButton.vue'
   import { useI18n } from './i18n'
-  import { readAimc } from './model/aimc'
+  import LuaCode from './LuaCode.vue'
+  import { fillBlobValues, readAimc } from './model/aimc'
   import { locate } from './model/references'
-  import { canHoldValue, resolvedFor, resolveReferences } from './model/resolve'
-  import { validateAimc } from './model/validate'
+  import { resolvedFor, resolveReferences } from './model/resolve'
+  import { validateAimcResolved } from './model/validate'
 
   // An Asset Interfaces Mapping Configuration (IDTA 02027): one panel per
   // mapping with its sources, targets and Lua transformation, each source
@@ -169,6 +188,10 @@
   /** The submodels of the shell the view is shown in, which Studio can open. */
   const shellSubmodels = ref(new Set<string>())
 
+  const context = ref(props.client.context)
+  props.client.onContext(value => (context.value = value))
+  const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
+
   const model = computed<AimcModel>(() => submodel.value ? readAimc(submodel.value) : { version: undefined, configurations: [] })
   const version = computed(() => model.value.version ? t('aimc.version', { version: model.value.version }) : t('aimc.title'))
 
@@ -176,30 +199,7 @@
     return resolvedFor(resolved.value, reference)
   }
 
-  const findings = computed<Finding[]>(() => {
-    if (!submodel.value) {
-      return []
-    }
-    const list = validateAimc(model.value, {
-      bindingOfSource: (index, configuration) => resolve(configuration.sources[index]!.reference).aid?.item.binding,
-    })
-    for (const configuration of model.value.configurations) {
-      for (const source of configuration.sources) {
-        if (locate(source.reference) && !resolve(source.reference).found) {
-          list.push({ severity: 'warning', code: 'sourceNotFound', path: source.path ?? configuration.path, params: { id: source.sourceId } })
-        }
-      }
-      for (const sink of configuration.sinks) {
-        const target = resolve(sink.reference)
-        if (locate(sink.reference) && !target.found) {
-          list.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
-        } else if (target.found && !canHoldValue(target.element)) {
-          list.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
-        }
-      }
-    }
-    return list
-  })
+  const findings = computed<Finding[]>(() => submodel.value ? validateAimcResolved(model.value, resolve) : [])
 
   /** Sources and sinks side by side by ID, the unpaired ones on their own. */
   function pairs (configuration: MappingConfiguration): Array<{ id: string, source?: MappingSource, sink?: MappingSink }> {
@@ -226,7 +226,10 @@
 
   async function load () {
     try {
-      submodel.value = await loadSubmodel(props.client)
+      const read = await loadSubmodel(props.client)
+      // Submodel reads leave Blob values out: read each transformation's script.
+      await fillBlobValues(read, async path => (await props.client.aas.getElement(String(read.id), path)).value)
+      submodel.value = read
       const references = model.value.configurations.flatMap(configuration => [
         ...configuration.sources.map(source => source.reference),
         ...configuration.sinks.map(sink => sink.reference),
