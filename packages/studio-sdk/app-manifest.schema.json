@@ -244,6 +244,10 @@
         "layout": {
           "description": "standard (default): in a card below a header with breadcrumbs. fullPage: the frame fills the page from the navigation rail to the window's edges, without header, card or padding. Needs Studio app API 0.1.3.",
           "enum": ["standard", "fullPage"]
+        },
+        "list": {
+          "description": "The module shows a list beside its page. Studio shows the list's toggle in its bar and sends whether the list is open in context.listOpen. Needs Studio app API 0.1.17.",
+          "type": "boolean"
         }
       }
     }

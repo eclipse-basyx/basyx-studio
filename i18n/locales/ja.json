@@ -10,6 +10,7 @@
     "administrator": "管理者",
     "apps": "アプリ",
     "appModules": "アプリモジュール",
+    "toggleList": "一覧を表示/非表示",
     "toggleShellList": "管理シェルの一覧を表示/非表示",
     "target": "ターゲット",
     "targetNamed": "ターゲット: {name}",

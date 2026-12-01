@@ -16,10 +16,13 @@
            app the traffic lights come first. Between the controls of the
            bar, 8 px each (`me-2`). -->
       <div class="title-bar-start d-flex align-center flex-1-1-0 ps-1">
+        <!-- The list toggle shows the desktop window's sidebar icons here too. -->
         <v-app-bar-nav-icon
           v-if="listToggleShown && !inDesktopWindow"
-          :aria-label="inSubmodelBrowser ? t('app.toggleSubmodelList') : t('app.toggleShellList')"
+          :aria-label="listToggleLabel"
           class="me-2"
+          data-test="list-toggle"
+          :icon="listDrawerOpen ? '$sidebarOpen' : '$sidebar'"
           @click="ui.listDrawer = !(ui.listDrawer ?? mdAndUp)"
         />
 
@@ -45,8 +48,9 @@
 
           <v-btn-history
             v-if="listToggleShown"
-            :aria-label="inSubmodelBrowser ? t('app.toggleSubmodelList') : t('app.toggleShellList')"
+            :aria-label="listToggleLabel"
             class="me-2"
+            data-test="list-toggle"
             :icon="listDrawerOpen ? '$sidebarOpen' : '$sidebar'"
             @click="ui.listDrawer = !(ui.listDrawer ?? mdAndUp)"
           />
@@ -667,8 +671,17 @@
   const routeTarget = useTarget(() => targetId.value ?? '')
   const inShellBrowser = computed(() => targetId.value !== null && route.path.startsWith(`/targets/${targetId.value}/shells`))
   const inSubmodelBrowser = computed(() => targetId.value !== null && route.path.startsWith(`/targets/${targetId.value}/submodels`))
-  /** The app bar's toggle of the shell or submodel list, first in the bar. */
-  const listToggleShown = computed(() => (inShellBrowser.value || inSubmodelBrowser.value) && !panel.current.value)
+  /**
+   * The app bar's toggle of the shell or submodel list, or of an app
+   * module's list (manifest `list`, app API 0.1.17), first in the bar.
+   */
+  const listToggleShown = computed(() => (inShellBrowser.value || inSubmodelBrowser.value || ui.moduleList) && !panel.current.value)
+  const listToggleLabel = computed(() => {
+    if (inSubmodelBrowser.value) {
+      return t('app.toggleSubmodelList')
+    }
+    return inShellBrowser.value ? t('app.toggleShellList') : t('app.toggleList')
+  })
   /** The selected submodel of the submodel view, for the list's highlight. */
   const selectedSubmodelKey = computed(() => typeof route.query.submodel === 'string' ? route.query.submodel : null)
   /** The shell list is open unless the user closed it; on phones it starts closed. */

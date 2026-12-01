@@ -1,0 +1,283 @@
+/* eslint-disable unicorn/prefer-https -- the binding vocabularies' namespaces use http by specification; they are names, not network URLs. */
+import type { AidInterface, AidProperty } from './aid'
+import type { FormFields, PropertyFields } from './aid-edit'
+import type { BindingId } from './bindings'
+import type { JsonObject } from '@basyx/studio-sdk'
+import { readAid } from './aid'
+import { addInterface, addProperty, addSecurityScheme, removeSecurityScheme, schemeTemplates, setEndpointSecurity, setEndpointTerm, setInterfaceField, setPropertyFields, setSchemeField } from './aid-edit'
+import { bindingOf, bindings } from './bindings'
+import { elementAt } from './references'
+
+// AID interfaces as W3C WoT Thing Descriptions and back. AID maps the TD
+// (IDTA 02017): a property definition is a TD property affordance, its form
+// a TD form, and the binding terms the TD's prefixed terms (`htv_methodName`
+// is `htv:methodName`).
+
+/** The JSON-LD prefixes of the bindings, as TDs declare them in `@context`. */
+const namespaces: Partial<Record<BindingId, string>> = {
+  http: 'http://www.w3.org/2011/http#',
+  mqtt: 'http://www.w3.org/2018/wot/mqtt#',
+  modbus: 'https://www.w3.org/2019/wot/modbus#',
+  opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
+  bacnet: 'http://www.w3.org/2022/bacnet#',
+}
+
+const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
+
+/** `htv_methodName` → `htv:methodName`. */
+function tdTerm (idShort: string): string {
+  return idShort.replace(/^([a-z]+v)_/, '$1:')
+}
+
+/** A term's value as JSON: booleans and numbers by the binding's value type. */
+function termJson (binding: BindingId | undefined, idShort: string, value: string): unknown {
+  const term = binding ? bindingOf(binding).formTerms.find(entry => entry.idShort === idShort) ?? bindingOf(binding).endpointTerms.find(entry => entry.idShort === idShort) : undefined
+  if (term?.valueType === 'xs:boolean') {
+    return value === 'true'
+  }
+  if (term && /integer|double|decimal|float|long|int$/i.test(term.valueType) && value.trim() !== '' && Number.isFinite(Number(value))) {
+    return Number(value)
+  }
+  return value
+}
+
+function numeric (value: string | undefined): number | string | undefined {
+  return value !== undefined && value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : value
+}
+
+function affordance (binding: BindingId | undefined, property: AidProperty): JsonObject {
+  const result: JsonObject = {}
+  const set = (key: string, value: unknown) => {
+    if (value !== undefined && value !== '') {
+      result[key] = value
+    }
+  }
+  set('title', property.title)
+  set('type', property.type)
+  set('unit', property.unit)
+  set('observable', property.observable)
+  set('const', property.constant)
+  set('default', property.defaultValue)
+  set('minimum', numeric(property.min))
+  set('maximum', numeric(property.max))
+  if (property.properties.length > 0) {
+    result.properties = Object.fromEntries(property.properties.map(child => [child.key ?? child.idShort, affordance(binding, child)]))
+  }
+  if (property.form) {
+    const form: JsonObject = {}
+    if (property.form.href) {
+      form.href = property.form.href
+    }
+    if (property.form.contentType) {
+      form.contentType = property.form.contentType
+    }
+    if (property.form.subprotocol) {
+      form.subprotocol = property.form.subprotocol
+    }
+    for (const term of property.form.terms) {
+      if (term.value !== undefined && term.value !== '') {
+        form[tdTerm(term.idShort)] = termJson(binding, term.idShort, term.value)
+      }
+    }
+    result.forms = [form]
+  }
+  return result
+}
+
+/** An interface as a Thing Description. */
+export function toThingDescription (item: AidInterface): JsonObject {
+  const namespace = item.binding ? namespaces[item.binding] : undefined
+  const prefix = item.binding ? bindingOf(item.binding).prefix.replace(/_$/, '') : undefined
+  const used = item.security.filter(Boolean)
+  const schemes = item.securitySchemes.length > 0 ? item.securitySchemes : [{ name: 'nosec_sc', scheme: 'nosec', path: '', fields: [] }]
+  const td: JsonObject = {
+    '@context': namespace && prefix ? [tdContext, { [prefix]: namespace }] : [tdContext],
+    '@type': 'Thing',
+    'title': item.title ?? item.idShort,
+  }
+  if (item.base) {
+    td.base = item.base
+  }
+  if (item.support) {
+    td.support = item.support
+  }
+  td.securityDefinitions = Object.fromEntries(schemes.map(scheme => [scheme.name, {
+    scheme: scheme.scheme ?? 'nosec',
+    ...Object.fromEntries(scheme.fields.filter(field => field.value !== undefined && field.value !== '').map(field => [field.idShort, field.value])),
+  }]))
+  td.security = used.length > 0 ? used : [schemes[0]!.name]
+  for (const term of item.endpointTerms) {
+    if (term.value !== undefined && term.value !== '') {
+      td[tdTerm(term.idShort)] = termJson(item.binding, term.idShort, term.value)
+    }
+  }
+  td.properties = Object.fromEntries(item.properties.map(property => [property.key ?? property.idShort, affordance(item.binding, property)]))
+  return td
+}
+
+/** A finding of an import, as a text key (`import.<code>`) with parameters. */
+export interface ImportNote {
+  code: string
+  params?: Record<string, string | number>
+}
+
+function bindingOfForm (form: JsonObject, base: string | undefined): BindingId | undefined {
+  const keys = Object.keys(form)
+  for (const binding of bindings) {
+    const prefix = bindingOf(binding.id).prefix.replace(/_$/, ':')
+    if (keys.some(key => key.startsWith(prefix))) {
+      return binding.id
+    }
+  }
+  if (keys.some(key => key.startsWith('modbus:'))) {
+    return 'modbus'
+  }
+  if (keys.some(key => key.startsWith('opcua:'))) {
+    return 'opcua'
+  }
+  const href = typeof form.href === 'string' ? form.href : ''
+  const scheme = /^([a-z][a-z\d+.-]*):/i.exec(href)?.[1] ?? /^([a-z][a-z\d+.-]*):/i.exec(base ?? '')?.[1]
+  return scheme ? bindings.find(binding => binding.schemes.includes(scheme.toLowerCase()))?.id : undefined
+}
+
+function text (value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    return value
+  }
+  return typeof value === 'number' || typeof value === 'boolean' ? String(value) : undefined
+}
+
+function fieldsOf (name: string, value: JsonObject): PropertyFields {
+  const fields: PropertyFields = {
+    title: typeof value.title === 'string' ? value.title : name,
+    type: text(value.type),
+    unit: text(value.unit),
+    observable: typeof value.observable === 'boolean' ? value.observable : undefined,
+    constant: text(value.const),
+    defaultValue: text(value.default),
+    min: text(value.minimum),
+    max: text(value.maximum),
+  }
+  return Object.fromEntries(Object.entries(fields).filter(([, entry]) => entry !== undefined)) as PropertyFields
+}
+
+function objects (value: unknown): Array<[string, JsonObject]> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, JsonObject] => typeof entry[1] === 'object' && entry[1] !== null)
+    : []
+}
+
+/** The TD's terms of a binding (`modv:function`) as AID idShorts (`modv_function`). */
+function bindingTerms (binding: BindingId, source: JsonObject): Record<string, string | undefined> {
+  const prefix = bindingOf(binding).prefix.replace(/_$/, ':')
+  return Object.fromEntries(Object.entries(source)
+    .filter(([key]) => key.startsWith(prefix))
+    .map(([key, value]) => [`${prefix.slice(0, -1)}_${key.slice(prefix.length)}`, text(value)]))
+}
+
+/** The scheme definition names of the template by scheme (`basic` → `basic_sc`). */
+function schemeNames (): Map<string, string> {
+  return new Map(schemeTemplates().map(scheme => [String((scheme.value as JsonObject[]).find(field => field.idShort === 'scheme')?.value), String(scheme.idShort)]))
+}
+
+/** Adds the TD's security schemes that AID has to an interface and uses them as the TD does. */
+function importSecurity (submodel: JsonObject, path: string, td: JsonObject): string[] {
+  const names = schemeNames()
+  const skipped: string[] = []
+  const mapped = new Map<string, string>()
+  for (const [name, definition] of objects(td.securityDefinitions)) {
+    const target = names.get(String(definition.scheme))
+    if (!target) {
+      skipped.push(name)
+      continue
+    }
+    addSecurityScheme(submodel, path, target)
+    for (const [field, value] of Object.entries(definition)) {
+      if (field !== 'scheme' && text(value) !== undefined) {
+        setSchemeField(submodel, path, target, field, text(value))
+      }
+    }
+    mapped.set(name, target)
+  }
+  const security = (Array.isArray(td.security) ? td.security : [td.security]).flatMap(name => mapped.get(String(name)) ?? [])
+  if (security.length > 0) {
+    setEndpointSecurity(submodel, path, security)
+    if (![...mapped.values()].includes('nosec_sc')) {
+      removeSecurityScheme(submodel, path, 'nosec_sc')
+    }
+  }
+  return skipped
+}
+
+/** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
+function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject): void {
+  const form = Array.isArray(value.forms) ? value.forms[0] as JsonObject | undefined : undefined
+  const formFields: FormFields | undefined = form
+    ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
+    : undefined
+  const path = addProperty(submodel, parentPath, name, fieldsOf(name, value), formFields)
+  if (elementAt(submodel, path)?.idShort !== name) {
+    // The TD's name is not a valid idShort: AID keeps it as `key`.
+    setPropertyFields(submodel, path, { key: name })
+  }
+  for (const [childName, child] of objects(value.properties)) {
+    importProperty(submodel, binding, path, childName, child)
+  }
+}
+
+/** The TD's properties by the binding their first form uses. */
+function propertiesByBinding (td: JsonObject, base: string | undefined): Map<BindingId, Array<[string, JsonObject]>> {
+  const groups = new Map<BindingId, Array<[string, JsonObject]>>()
+  for (const [name, property] of objects(td.properties)) {
+    const form = Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
+    const binding = (form && bindingOfForm(form, base)) ?? bindingOfForm({}, base) ?? 'http'
+    groups.set(binding, [...(groups.get(binding) ?? []), [name, property]])
+  }
+  if (groups.size === 0) {
+    groups.set(bindingOfForm({}, base) ?? 'http', [])
+  }
+  return groups
+}
+
+/**
+ * Adds a Thing Description to an AID draft: one interface per binding its
+ * forms use, with title, base, security schemes, the binding's endpoint
+ * terms and the properties. Returns the paths of the new interfaces and
+ * notes about what was left out.
+ */
+export function importThingDescription (submodel: JsonObject, td: JsonObject): { interfaces: string[], notes: ImportNote[] } {
+  const notes: ImportNote[] = []
+  const base = typeof td.base === 'string' ? td.base : undefined
+  const title = typeof td.title === 'string' ? td.title : 'Thing'
+  const skippedAffordances = [...objects(td.actions), ...objects(td.events)].length
+  if (skippedAffordances > 0) {
+    notes.push({ code: 'actionsSkipped', params: { count: skippedAffordances } })
+  }
+  const groups = propertiesByBinding(td, base)
+  const baseScheme = /^([a-z][a-z\d+.-]*):/i.exec(base ?? '')?.[1]?.toLowerCase()
+  const created: string[] = []
+  for (const [binding, properties] of groups) {
+    const ownBase = groups.size === 1 || (baseScheme !== undefined && bindingOf(binding).schemes.includes(baseScheme)) ? base : undefined
+    const path = addInterface(submodel, binding, groups.size === 1 ? title : `${title} (${bindingOf(binding).label})`, ownBase)
+    created.push(path)
+    if (typeof td.support === 'string') {
+      setInterfaceField(submodel, path, 'support', td.support)
+    }
+    for (const [idShort, value] of Object.entries(bindingTerms(binding, td))) {
+      setEndpointTerm(submodel, path, idShort, value)
+    }
+    const skippedSchemes = importSecurity(submodel, path, td)
+    if (created.length === 1) {
+      notes.push(...skippedSchemes.map(name => ({ code: 'schemeSkipped', params: { name } })))
+    }
+    for (const [name, property] of properties) {
+      importProperty(submodel, binding, path, name, property)
+    }
+  }
+  return { interfaces: created, notes }
+}
+
+/** The interfaces of an AID draft, read again after changes, by path. */
+export function interfaceAt (submodel: JsonObject, path: string): AidInterface | undefined {
+  return readAid(submodel).interfaces.find(item => item.path === path)
+}

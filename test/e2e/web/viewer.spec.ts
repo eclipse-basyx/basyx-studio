@@ -136,10 +136,16 @@ test('lists concept descriptions and saves settings per user', async ({ page }) 
   await expect(page.locator('tbody tr').first()).toBeVisible()
 
   await page.goto(`/targets/${targetId}/concepts?panel=settings`)
+  // The choice is saved with a request; reload only once it was saved.
+  const saved = page.waitForResponse(response => response.url().endsWith('/api/studio/v1/me/preferences') && response.request().method() === 'PUT')
   await page.getByRole('button', { name: 'Dark' }).click()
+  expect((await saved).ok()).toBe(true)
   await page.reload()
   await expect(page.locator('.v-application')).toHaveClass(/v-theme--dark/)
+  // Back to the system theme, saved before the next test reads the preferences.
+  const restored = page.waitForResponse(response => response.url().endsWith('/api/studio/v1/me/preferences') && response.request().method() === 'PUT')
   await page.getByRole('button', { name: 'System' }).click()
+  expect((await restored).ok()).toBe(true)
 })
 
 test('shows a problem, not a server error, for a target that is gone', async ({ page }) => {

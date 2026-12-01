@@ -6,7 +6,7 @@
 export const protocolVersion = 'studio-sdk/0'
 
 /** Version of the Studio app API that manifests name in `studioApi`. */
-export const studioAppApiVersion = '0.1.16'
+export const studioAppApiVersion = '0.1.17'
 
 /** The largest file `studio.ui.readFile` hands to an app (200 MiB). */
 export const readFileMaxBytes = 200 * 1024 * 1024
@@ -194,6 +194,13 @@ export interface ModuleContribution {
   context: ModuleContext
   /** Default `standard`. */
   layout?: ModuleLayout
+  /**
+   * The module shows a list beside its page, e.g. of the things it edits.
+   * Studio then shows the list's toggle in its own bar, where it toggles
+   * the shell and submodel lists, and sends whether the list is open in
+   * `context.listOpen` (Studio app API 0.1.17).
+   */
+  list?: boolean
 }
 
 export type JsonObject = Record<string, unknown>
@@ -236,6 +243,14 @@ export interface AppContext {
   fullscreenOpen?: boolean
   /** True in the full-screen dialog that `studio.ui.openFullscreen` opens. */
   fullscreen: boolean
+  /**
+   * Whether the module's list is open, for a module that declares `list`:
+   * Studio shows the list's toggle in its bar and the app shows or hides
+   * the list as this says. Absent where Studio shows no such toggle (a
+   * full-screen dialog, a view, an app running on its own, a Studio before
+   * app API 0.1.17): there the app shows a toggle of its own.
+   */
+  listOpen?: boolean
   /**
    * True where Studio shows a full-screen button for the view, e.g. on a
    * shell's Overview, which opens it with the state of

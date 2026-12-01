@@ -59,6 +59,7 @@ ranges on the packages to use what they added.
 | 0.1.14 | `ui.saveFile` and permission `studio.ui.saveFiles`; `mailto:` and `tel:` in `ui.openExternal`; `savedFiles` in `testing`; in the app kit, `./contacts` for IDTA 02002 contact information (names, addresses, channels, vCard) |
 | 0.1.15 | `aas.describeConcepts` (units, names and definitions from the target's concept descriptions); `conceptDescriptions` in `memoryAas`; in the app kit, `./editing` for changing values in place (`useFieldEditor`, also Ranges, and the row actions) |
 | 0.1.16 | `shape` and the optional deployment `font` URL in `context.theme`. The app kit's `mountApp` applies both. |
+| 0.1.17 | Module `list` in the manifest and `context.listOpen`: Studio shows the toggle of a module's list in its app bar (ADR 0057) |
 
 While the app API is `0.x`, additions that existing apps do not need (new
 optional methods or manifest fields) are app API patch versions, so that a
@@ -111,6 +112,22 @@ A module is shown in a card below a header with breadcrumbs. With
 the navigation rail to the window's edges, below Studio's app bar: no header,
 card or padding. Studio's app bar keeps the target, the edit switch and the
 user menu; show the target's name yourself if the page needs it.
+
+A module that shows a list beside its page, as Studio shows shells beside
+theirs, declares `"list": true` (Studio app API 0.1.17). Studio then shows
+the list's toggle in its own app bar, at the place of the shell list's
+toggle, and keeps one open state for the lists of all pages. The app reads
+it from `context.listOpen` and shows or hides its list. Where
+`context.listOpen` is absent (in a full-screen dialog, when the app runs on
+its own or in `createTestStudio`, or on an older Studio), the app shows a
+toggle of its own, first in its bar:
+
+```ts
+const hostList = computed(() => context.value.listOpen !== undefined)
+const ownListOpen = ref(true)
+const listOpen = computed(() => context.value.listOpen ?? ownListOpen.value)
+// <v-btn v-if="!hostList" @click="ownListOpen = !ownListOpen" … />
+```
 
 A module with pages of its own keeps the page in its sub-path:
 `ui.navigate(subPath)` changes it and replaces the URL's history entry, e.g.

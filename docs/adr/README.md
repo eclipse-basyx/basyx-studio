@@ -53,7 +53,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0042](0042-external-files-through-studio.md) | Proposed | Files that AAS content names at other hosts, fetched by Studio's server for origins the deployment lists |
 | [0043](0043-published-sdk-and-app-kit.md) | Proposed, amended by 0053 | `@basyx/studio-sdk`, `@basyx/studio-app-kit` and `@basyx/file-viewer` on npm with provenance; a test transport; the `studio-app` command |
 | [0044](0044-app-package-signatures-trust-store-and-updates.md) | Proposed | cosign-compatible package signatures, a trust store of publisher keys per app ID, in-place updates with consent, managed packages |
-| [0045](0045-app-origins-embeds-and-full-page-modules.md) | Proposed, amended by 0051 | One origin per app installation; declared frame, connect, image and media origins; full-page modules |
+| [0045](0045-app-origins-embeds-and-full-page-modules.md) | Proposed, amended by 0051 and 0057 | One origin per app installation; declared frame, connect, image and media origins; full-page modules |
 | [0047](0047-http-connections-for-apps.md) | Proposed | `http` connections bound to app connections; declared OpenAPI operations; `studio.connections.call`; token exchange for the signed-in user |
 | [0048](0048-app-settings-and-connection-status.md) | Proposed | Declared app settings per installation and per infrastructure (dialog, declared YAML), resolved into the context with each connection's `{ bound }`; not for secrets |
 | [0049](0049-structural-writes-and-attachments-for-apps.md) | Proposed | Structural writes and attachment uploads for apps on the editor's paths; edit mode checked on the server |
@@ -64,6 +64,8 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0053](0053-one-version-for-studio-and-its-packages.md) | Proposed | One version for Studio, `@basyx/studio-sdk`, `@basyx/studio-app-kit` and `@basyx/file-viewer`; a release workflow, run with the version, commits and tags it and releases the packages, binaries and image |
 | [0054](0054-app-builder-with-coding-agents.md) | Proposed | App Builder on the desktop: Claude, Codex and opencode through ACP write apps in a git folder per app; Studio builds them, shows a preview installation and installs them unsigned or signed with a machine or own key |
 | [0055](0055-corporate-design.md) | Proposed | Corporate design from variables, a branding file and administrators; locked appearance settings enforced by the server; public legal pages and About; Powered by Eclipse BaSyx in every deployment |
+| [0056](0056-asset-interfaces-configurator.md) | Accepted | A bundled configurator app for AID 1.2 and AIMC 2.0, no runtime and no connections to assets; no-code blocks compile to portable Lua, tested with wasmoon in the app frame; Thing Description and Node-RED exports |
+| [0057](0057-list-toggle-for-app-modules.md) | Accepted | Modules that declare a list get its toggle in Studio's app bar and `context.listOpen`; apps keep their own toggle where Studio shows none; the browser's list toggle shows the desktop's sidebar icons |
 
 ## Template
 

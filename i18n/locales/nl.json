@@ -10,6 +10,7 @@
     "administrator": "Beheerder",
     "apps": "Apps",
     "appModules": "App-modules",
+    "toggleList": "Lijst tonen of verbergen",
     "toggleShellList": "Lijst met AAS'en tonen of verbergen",
     "target": "Doel",
     "targetNamed": "Doel: {name}",

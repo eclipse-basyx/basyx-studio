@@ -10,6 +10,11 @@ export const useUiStore = defineStore('ui', () => {
   const commandOpen = ref(false)
   /** `null` lets the drawer decide by screen size. */
   const listDrawer = ref<boolean | null>(null)
+  /**
+   * The open app module shows a list (manifest `list`, app API 0.1.17): the
+   * bar shows the list's toggle, and `listDrawer` says whether it is open.
+   */
+  const moduleList = ref(false)
   const detailsDrawer = ref(false)
   /** The import dialog of the current target, with a file dropped on the page if any. */
   const uploadOpen = ref(false)
@@ -37,5 +42,5 @@ export const useUiStore = defineStore('ui', () => {
     uploadOpen.value = true
   }
 
-  return { mode, editing, commandOpen, listDrawer, detailsDrawer, uploadOpen, uploadFile, uploadShellKey, arcade, restored, toggleMode, openUpload, workspaceRestored }
+  return { mode, editing, commandOpen, listDrawer, moduleList, detailsDrawer, uploadOpen, uploadFile, uploadShellKey, arcade, restored, toggleMode, openUpload, workspaceRestored }
 })

@@ -137,6 +137,8 @@
     fullscreenControl?: boolean
     /** A host overlay covers the frame and handles interaction. */
     overlayActive?: boolean
+    /** Whether the module's list is open, where Studio's bar shows its toggle (`context.listOpen`, app API 0.1.17). */
+    listOpen?: boolean
   }>()
   const emit = defineEmits<{
     'navigate': [subPath: string, history: 'push' | 'replace']
@@ -186,6 +188,7 @@
     subPath: props.subPath ?? '',
     mode: ui.mode,
     fullscreen: props.fullscreen ?? false,
+    ...(props.listOpen === undefined ? {} : { listOpen: props.listOpen }),
     fills: !props.fit,
     fullscreenOpen: fullscreenOpen.value || viewOpen.value,
     fullscreenControl: props.fullscreenControl ?? false,

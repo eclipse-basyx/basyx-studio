@@ -1,0 +1,150 @@
+import type { AppContext, JsonObject } from '@basyx/studio-sdk'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { ref } from 'vue'
+import { useListToggle } from '../../apps/asset-interfaces/ui/src/context'
+import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
+import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+import { containingPath } from '../../apps/asset-interfaces/ui/src/reveal'
+
+// The OPC UA form's node IDs, and what keeps the app usable in every
+// locale and without a mouse: the same texts in all seven languages, every
+// text the templates ask for, icon buttons with a name, rows reachable with
+// the keyboard.
+
+const source = new URL('../../apps/asset-interfaces/ui/src/', import.meta.url).pathname
+
+describe('OPC UA node IDs', () => {
+  it('reads and writes the forms OPC UA uses', () => {
+    expect(parseNodeId('ns=2;s=Device.Temperature')).toEqual({ namespace: '2', type: 's', identifier: 'Device.Temperature' })
+    expect(parseNodeId('i=2258')).toEqual({ namespace: '', type: 'i', identifier: '2258' })
+    expect(parseNodeId('nsu=http://example.com/UA/;s=A;B')).toEqual({ namespace: 'http://example.com/UA/', type: 's', identifier: 'A;B' })
+    expect(parseNodeId(' ns=2;i=2258 ')).toEqual({ namespace: '2', type: 'i', identifier: '2258' })
+    expect(parseNodeId('ns=2;s=Temperature ')?.identifier).toBe('Temperature ')
+    expect(parseNodeId('ns=1;i=abc')).toBeUndefined()
+    expect(parseNodeId('Temperature')).toBeUndefined()
+    expect(formatNodeId({ namespace: '0', type: 'i', identifier: '85' })).toBe('i=85')
+    expect(formatNodeId({ namespace: 'urn:x', type: 'g', identifier: '72962b91-fa75-4ae6-8d28-b404dc7daf63' })).toBe('nsu=urn:x;g=72962b91-fa75-4ae6-8d28-b404dc7daf63')
+    expect(nodeIdProblem({ namespace: '', type: 'g', identifier: 'x' })).toBe('guid')
+  })
+
+  it('writes node IDs into hrefs so that they read back as they were', () => {
+    for (const identifier of ['a&b%c d#e', 'Level%', '100%25', 'Temperature ', ' Pressure']) {
+      const node = { namespace: '2', type: 's' as const, identifier }
+      expect(nodeIdOfHref(hrefOfNodeId(node))).toEqual(node)
+    }
+    expect(hrefOfNodeId({ namespace: '2', type: 's', identifier: 'a&b' })).toBe('?id=ns=2;s=a%26b')
+  })
+
+  it('finds the node ID in an href and keeps the rest of the href', () => {
+    expect(nodeIdOfHref('?id=ns=2;s=Temperature')).toEqual({ namespace: '2', type: 's', identifier: 'Temperature' })
+    expect(nodeIdOfHref('/?id=ns%3D3%3Bi%3D1001')).toEqual({ namespace: '3', type: 'i', identifier: '1001' })
+    expect(nodeIdOfHref('Temperature')).toBeUndefined()
+    const node = { namespace: '4', type: 's' as const, identifier: 'Speed' }
+    expect(hrefOfNodeId(node)).toBe('?id=ns=4;s=Speed')
+    expect(hrefOfNodeId(node, '/?id=ns=2;s=Old&mode=read')).toBe('/?id=ns=4;s=Speed&mode=read')
+  })
+
+  it('warns about an OPC UA address that is no node ID', () => {
+    const demo = JSON.parse(readFileSync(new URL('../../test-setup/fixtures/open/studio-asset-interfaces.json', import.meta.url), 'utf8')) as { submodels: JsonObject[] }
+    const submodel = structuredClone(demo.submodels.find(item => item.idShort === 'AssetInterfacesDescription')!)
+    expect(validateAid(readAid(submodel)).filter(finding => finding.code === 'opcuaNodeId')).toEqual([])
+    // Turn the OPC UA property's href into a plain name.
+    const text = JSON.stringify(submodel).replace(/"\?id=ns=[^"]*"/, '"Temperature"')
+    expect(validateAid(readAid(JSON.parse(text) as JsonObject)).filter(finding => finding.code === 'opcuaNodeId')).toHaveLength(1)
+  })
+})
+
+describe('translations', () => {
+  const locales = ['en', 'de', 'fr', 'es', 'nl', 'ja', 'zh-Hans']
+  const texts = Object.fromEntries(locales.map(locale => [locale, JSON.parse(readFileSync(join(source, 'locales', `${locale}.json`), 'utf8')) as JsonObject]))
+  const flat = (value: JsonObject, prefix = ''): Map<string, string> => new Map(Object.entries(value).flatMap(([key, child]) =>
+    typeof child === 'object' && child !== null ? [...flat(child as JsonObject, `${prefix}${key}.`)] : [[`${prefix}${key}`, String(child)]]))
+  const english = flat(texts.en!)
+
+  it('has every text in every locale, with the same placeholders', () => {
+    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map(match => match[1]).toSorted()
+    for (const locale of locales) {
+      const translated = flat(texts[locale]!)
+      expect([...translated.keys()].toSorted(), locale).toEqual([...english.keys()].toSorted())
+      for (const [key, text] of english) {
+        expect(placeholders(translated.get(key)!), `${locale} ${key}`).toEqual(placeholders(text))
+      }
+    }
+  })
+
+  it('has the texts the templates and scripts ask for', () => {
+    const files = (directory: string): string[] => readdirSync(directory).flatMap(name => {
+      const path = join(directory, name)
+      return statSync(path).isDirectory() ? files(path) : (/\.(?:vue|ts)$/.test(name) ? [path] : [])
+    })
+    const missing = files(source).flatMap(file => [...readFileSync(file, 'utf8').matchAll(/\bt\('([\w.]+)'/g)]
+      .map(match => match[1]!)
+      .filter(key => !english.has(key))
+      .map(key => `${file.slice(source.length)}: ${key}`))
+    expect(missing).toEqual([])
+  })
+})
+
+describe('accessibility', () => {
+  const templates = readdirSync(source, { recursive: true, encoding: 'utf8' })
+    .filter(name => name.endsWith('.vue'))
+    .map(name => {
+      const text = readFileSync(join(source, name), 'utf8')
+      return { name, template: text.slice(0, text.indexOf('<script')) }
+    })
+
+  it('names every button that shows only an icon', () => {
+    const unnamed = templates.flatMap(({ name, template }) => [...template.matchAll(/<v-btn[\w-]*\b([^>]*?)\/?>/g)]
+      .map(match => match[1]!)
+      .filter(attributes => /\s:?icon=/.test(attributes) && !/aria-label|\s:?text=/.test(attributes))
+      .map(attributes => `${name}: ${attributes.replaceAll(/\s+/g, ' ').trim()}`))
+    expect(unnamed).toEqual([])
+  })
+
+  it('lets screen readers see every icon that carries a label', () => {
+    // Vuetify hides an icon that is not clickable from them, its label too.
+    const hidden = templates.flatMap(({ name, template }) => [...template.matchAll(/<v-icon\b([^>]*?)\/?>/g)]
+      .map(match => match[1]!)
+      .filter(attributes => /\s:?aria-label=/.test(attributes) && !(attributes.includes('aria-hidden="false"') && attributes.includes('role="img"')))
+      .map(attributes => `${name}: ${attributes.replaceAll(/\s+/g, ' ').trim()}`))
+    expect(hidden).toEqual([])
+  })
+
+  it('lets the keyboard reach every row that a click selects', () => {
+    const rows = templates.flatMap(({ name, template }) => [...template.matchAll(/<tr\b([^>]*)>/g)]
+      .map(match => match[1]!)
+      .filter(attributes => attributes.includes('@click') && !(attributes.includes('tabindex="0"') && attributes.includes('@keydown.enter')))
+      .map(() => name))
+    expect(rows).toEqual([])
+  })
+})
+
+describe('the list toggle (ADR 0057)', () => {
+  it('follows Studio where its bar has the toggle, and has its own elsewhere', () => {
+    const context = ref({ listOpen: false } as AppContext)
+    const list = useListToggle(context)
+    expect([list.ownToggle.value, list.open.value]).toEqual([false, false])
+    context.value = { ...context.value, listOpen: true }
+    expect(list.open.value).toBe(true)
+
+    // The full-screen dialog, the app on its own, an older Studio: no listOpen.
+    context.value = {} as AppContext
+    expect([list.ownToggle.value, list.open.value]).toEqual([true, true])
+    list.toggle()
+    expect(list.open.value).toBe(false)
+  })
+})
+
+describe('showing a finding', () => {
+  it('finds the row or panel a finding\'s path is in', () => {
+    const rows = ['HTTP', 'HTTP.InteractionMetadata.properties.Power', 'MappingConfigurations[0]', 'MappingConfigurations[0].Sources[1]', undefined]
+    expect(containingPath('HTTP.InteractionMetadata.properties.Power.forms.href', rows)).toBe('HTTP.InteractionMetadata.properties.Power')
+    expect(containingPath('HTTP.title', rows)).toBe('HTTP')
+    expect(containingPath('HTTPS', rows)).toBeUndefined()
+    expect(containingPath('MappingConfigurations[0].Sources[1].SourceId', rows)).toBe('MappingConfigurations[0].Sources[1]')
+    expect(containingPath('MappingConfigurations[0].Sources[10]', rows)).toBe('MappingConfigurations[0]')
+  })
+})

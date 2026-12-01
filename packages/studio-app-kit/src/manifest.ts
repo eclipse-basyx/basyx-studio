@@ -209,6 +209,9 @@ function usedFeatures (manifest: AppManifest): { path: string, since: string }[]
     if (module.layout !== undefined) {
       features.push({ path: `contributes.modules[${index}].layout`, since: '0.1.3' })
     }
+    if (module.list !== undefined) {
+      features.push({ path: `contributes.modules[${index}].list`, since: '0.1.17' })
+    }
   }
   if (manifest.connections !== undefined) {
     features.push({ path: 'connections', since: '0.1.6' })

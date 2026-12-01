@@ -1,0 +1,241 @@
+<template>
+  <div class="d-flex flex-column h-100" data-test="property-panel">
+    <v-toolbar class="px-1 flex-shrink-0">
+      <v-toolbar-title class="text-title-medium">{{ heading }}</v-toolbar-title>
+
+      <v-btn
+        :aria-label="t('editor.close')"
+        data-test="property-close"
+        icon="mdi-close"
+        size="small"
+        @click="emit('close')"
+      />
+    </v-toolbar>
+
+    <v-divider />
+
+    <div class="flex-grow-1 overflow-y-auto px-4">
+      <form-section :title="t('editor.section.identity')">
+        <v-text-field
+          v-model="state.name"
+          :autofocus="target.mode === 'add'"
+          data-test="property-name"
+          :hint="t('editor.nameHint')"
+          :label="t('editor.idShort')"
+          persistent-hint
+          :readonly="!canEdit"
+        />
+
+        <v-text-field v-model="state.title" data-test="property-title" :label="t('editor.title')" :readonly="!canEdit" />
+
+        <v-text-field
+          v-model="state.key"
+          :hint="t('editor.keyHint')"
+          :label="t('editor.key')"
+          persistent-hint
+          :readonly="!canEdit"
+        />
+      </form-section>
+
+      <form-section :last="!topLevel" :title="t('editor.section.value')">
+        <v-select
+          v-model="state.type"
+          clearable
+          data-test="property-type"
+          :items="types"
+          :label="t('aid.type')"
+          :readonly="!canEdit"
+        >
+          <template #item="{ props: itemProps, item: type }">
+            <v-list-item v-bind="itemProps" :prepend-icon="typeIcon(type)" />
+          </template>
+        </v-select>
+
+        <v-combobox
+          v-model="state.unit"
+          clearable
+          data-test="property-unit"
+          :hint="t('editor.unitHint')"
+          :items="units"
+          :label="t('aid.unit')"
+          persistent-hint
+          :readonly="!canEdit"
+        />
+
+        <div class="d-flex ga-3">
+          <v-text-field v-model="state.min" :label="t('editor.min')" :readonly="!canEdit" />
+          <v-text-field v-model="state.max" :label="t('editor.max')" :readonly="!canEdit" />
+        </div>
+
+        <v-text-field v-model="state.defaultValue" :label="t('editor.default')" :readonly="!canEdit" />
+
+        <v-switch
+          v-model="state.observable"
+          data-test="property-observable"
+          :hint="t('editor.observableHint')"
+          :label="t('editor.observable')"
+          persistent-hint
+          :readonly="!canEdit"
+        />
+      </form-section>
+
+      <form-section v-if="topLevel" :hint="t(`editor.formHint.${item.binding ?? 'other'}`)" last :title="t('editor.form')">
+        <opc-ua-node-field v-if="item.binding === 'opcua'" v-model="state.href" :readonly="!canEdit" />
+
+        <v-text-field
+          v-else
+          v-model="state.href"
+          data-test="property-href"
+          :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
+          :label="t(`editor.href.${item.binding ?? 'other'}`)"
+          persistent-hint
+          :readonly="!canEdit"
+        />
+
+        <term-field
+          v-for="term in formTerms"
+          :key="term.idShort"
+          :can-edit="canEdit"
+          :term="term"
+          :value="state.terms[term.idShort]"
+          @update="value => (state.terms[term.idShort] = value)"
+        />
+
+        <v-combobox
+          v-model="state.contentType"
+          clearable
+          :items="['application/json', 'application/octet-stream', 'text/plain']"
+          :label="t('aid.contentType')"
+          :readonly="!canEdit"
+        />
+
+        <v-text-field v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
+      </form-section>
+    </div>
+
+    <!-- Always in view below the scrolling form, as Studio's details drawer has it. -->
+    <div v-if="canEdit" class="bg-surface border-t px-4 py-3 d-flex align-center ga-2 flex-shrink-0">
+      <v-chip v-if="dirty" color="warning" :text="t('editor.unapplied')" />
+      <v-spacer />
+      <v-btn data-test="property-cancel" :text="target.mode === 'add' ? t('editor.cancel') : t('editor.discard')" @click="target.mode === 'add' ? emit('close') : reset()" />
+      <v-btn-primary data-test="property-apply" :disabled="!state.name.trim() || (!dirty && target.mode === 'edit')" :text="target.mode === 'add' ? t('editor.create') : t('editor.apply')" @click="apply" />
+    </div>
+  </div>
+</template>
+
+<script lang="ts" setup>
+  import type { AidInterface, AidProperty } from '../model/aid'
+  import type { PropertyFields } from '../model/aid-edit'
+  import type { JsonObject } from '@basyx/studio-sdk'
+  import { computed, reactive, watch } from 'vue'
+  import { useI18n } from '../i18n'
+  import { flatProperties, resolveHref } from '../model/aid'
+  import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
+  import { bindingOf } from '../model/bindings'
+  import FormSection from './FormSection.vue'
+  import OpcUaNodeField from './OpcUaNodeField.vue'
+  import { typeIcon } from './presentation'
+  import TermField from './TermField.vue'
+
+  /** A new property below an interface or object property, or an existing one. */
+  export type PanelTarget = { mode: 'add', parentPath: string } | { mode: 'edit', path: string }
+
+  // A property in the editor's details drawer, as Studio edits elements: its
+  // identity, its value's schema (type, unit, range, …) and, for properties
+  // of the interface itself, where the value is in the asset (href) with
+  // the binding's terms, such as the HTTP method, the MQTT QoS or the Modbus
+  // function. Nested properties of objects have no form of their own.
+  // Changes apply to the draft with Apply (Create for a new one).
+
+  const props = defineProps<{ item: AidInterface, target: PanelTarget, canEdit: boolean }>()
+  const emit = defineEmits<{ apply: [apply: (submodel: JsonObject) => string], close: [], dirty: [dirty: boolean] }>()
+  const { t } = useI18n()
+
+  const types = ['number', 'integer', 'boolean', 'string', 'object', 'array', 'null']
+  const units = ['V', 'A', 'W', 'kW', 'kWh', 'Wh', 'Hz', 'Cel', 'K', 'Pa', 'bar', 'm', 'mm', 's', 'ms', 'min', 'h', '%', 'rpm', 'm/s', 'l/min', 'kg']
+
+  const existing = computed<AidProperty | undefined>(() => props.target.mode === 'edit'
+    ? flatProperties(props.item.properties).find(property => property.path === (props.target as { path: string }).path)
+    : undefined)
+  const topLevel = computed(() => props.target.mode === 'add'
+    ? props.target.parentPath === props.item.path
+    : props.item.properties.some(property => property.path === existing.value?.path))
+  const formTerms = computed(() => props.item.binding ? bindingOf(props.item.binding).formTerms.filter(term => term.valueType !== 'collection' && term.valueType !== 'reference') : [])
+  const heading = computed(() => props.target.mode === 'add' ? t('editor.newProperty') : (existing.value?.title || existing.value?.idShort || ''))
+
+  /** New properties start with the terms most devices need. */
+  const defaults: Record<string, Record<string, string>> = {
+    http: { htv_methodName: 'GET' },
+    mqtt: { mqv_controlPacket: 'subscribe' },
+    modbus: { modv_function: 'readHoldingRegisters' },
+  }
+
+  function initial () {
+    const source = existing.value
+    return {
+      name: source?.idShort ?? '',
+      title: source?.title ?? '',
+      key: source?.key ?? '',
+      type: source?.type ?? null as string | null,
+      unit: source?.unit ?? null as string | null,
+      observable: source?.observable ?? false,
+      min: source?.min ?? '',
+      max: source?.max ?? '',
+      defaultValue: source?.defaultValue ?? '',
+      href: source?.form?.href ?? '',
+      contentType: source?.form?.contentType ?? null as string | null,
+      subprotocol: source?.form?.subprotocol ?? '',
+      terms: Object.fromEntries((source?.form?.terms ?? Object.entries(source ? {} : defaults[props.item.binding ?? ''] ?? {}).map(([idShort, value]) => ({ idShort, value })))
+        .map(term => [term.idShort, term.value])) as Record<string, string | undefined>,
+    }
+  }
+
+  const state = reactive(initial())
+  const start = JSON.stringify(state)
+  const dirty = computed(() => JSON.stringify(state) !== start)
+  // The editor asks before closing or switching while the panel has changes.
+  watch(dirty, value => emit('dirty', value))
+
+  function reset () {
+    Object.assign(state, JSON.parse(start))
+  }
+
+  const resolved = computed(() => {
+    const address = resolveHref(props.item.base, state.href.trim() || undefined)
+    return address && address !== state.href.trim() ? address : undefined
+  })
+
+  function apply () {
+    const fields: PropertyFields = {
+      title: state.title.trim() || undefined,
+      key: state.key.trim() || undefined,
+      type: state.type ?? undefined,
+      unit: state.unit?.trim() || undefined,
+      // AID's observable defaults to false: only a true one is written.
+      observable: state.observable ? true : undefined,
+      min: state.min.trim() || undefined,
+      max: state.max.trim() || undefined,
+      defaultValue: state.defaultValue.trim() || undefined,
+    }
+    const form = {
+      href: state.href.trim() || undefined,
+      contentType: state.contentType ?? undefined,
+      subprotocol: state.subprotocol.trim() || undefined,
+      terms: { ...state.terms },
+    }
+    const name = state.name.trim()
+    const target = props.target
+    const isTopLevel = topLevel.value
+    emit('apply', submodel => {
+      if (target.mode === 'add') {
+        return addProperty(submodel, target.parentPath, name, fields, isTopLevel ? form : undefined)
+      }
+      const path = renameProperty(submodel, target.path, name)
+      setPropertyFields(submodel, path, fields)
+      if (isTopLevel) {
+        setFormFields(submodel, path, form)
+      }
+      return path
+    })
+  }
+</script>

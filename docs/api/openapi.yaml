@@ -6260,7 +6260,7 @@ components:
             allOf:
               - { $ref: '#/components/schemas/AppContributionBase' }
               - type: object
-                required: [kind, icon, route, context, layout]
+                required: [kind, icon, route, context, layout, list]
                 properties:
                   kind: { const: module }
                   icon: { type: [string, 'null'] }
@@ -6269,6 +6269,9 @@ components:
                   layout:
                     enum: [standard, fullPage]
                     description: '`fullPage`: the frame fills the page, without header, card or padding (ADR 0045).'
+                  list:
+                    type: boolean
+                    description: The module shows a list; Studio shows its toggle in its bar and sends `listOpen` in the app context (ADR 0057).
     AppCallRequest:
       type: object
       additionalProperties: false
