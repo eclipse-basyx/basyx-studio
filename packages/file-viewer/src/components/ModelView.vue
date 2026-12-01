@@ -67,8 +67,14 @@
   const view = useModelView(() => viewerThemeOf(theme.current.value.colors, theme.current.value.dark))
   const viewer = view.viewer
 
+  // IFC and STEP get a copy: they hand the bytes to a worker, which empties
+  // the array, and the file's state keeps them for other views of the file
+  // (the full-screen dialog) and its download. The first bytes may turn one
+  // into the other, never into another format. The other formats are read
+  // on the page and leave the array as it is.
   function load () {
-    void view.load(async () => props.bytes, props.format)
+    const parsedInWorker = props.format === 'ifc' || props.format === 'step'
+    void view.load(async () => (parsedInWorker ? props.bytes.slice() : props.bytes), props.format)
   }
 
   onMounted(load)

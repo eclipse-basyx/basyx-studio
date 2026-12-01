@@ -34,9 +34,10 @@ geometry kernel to turn into triangles.
 - **occt-import-js** (LGPL-2.1; OpenCascade compiled to WebAssembly) reads
   STEP. It is used unmodified and loaded as a separate module and
   WebAssembly file, so it can be replaced on its own.
-- IFC and STEP are parsed in a module worker; the parsers, their
-  WebAssembly (about 1.6 MB and 7.6 MB) and three.js's loaders load only when
-  a model of their format is shown.
+- IFC and STEP are parsed in a worker, a classic script so that it starts
+  in app frames ([ADR 0038](0038-webassembly-workers-and-file-reads-for-apps.md));
+  the parsers, their WebAssembly (about 1.6 MB and 7.6 MB) and three.js's
+  loaders load only when a model of their format is shown.
 
 ## Consequences
 

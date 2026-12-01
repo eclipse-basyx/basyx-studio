@@ -13,7 +13,7 @@ export type ParserResponse
     | { type: 'error', id: number, message: string }
 
 /** What the worker posts: responses, and once at startup that it is ready. */
-export type WorkerMessage = ParserResponse | { type: 'ready' }
+export type WorkerMessage = ParserResponse | { type: 'ready', script: string }
 
 /** The buffers of the batches, to transfer them instead of copying. */
 export function transferablesOf (meshes: MeshBatch[]): ArrayBuffer[] {

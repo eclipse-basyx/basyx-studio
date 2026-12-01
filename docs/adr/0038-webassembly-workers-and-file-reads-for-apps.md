@@ -1,7 +1,7 @@
 # 0038: WebAssembly, workers and file reads for app frames
 
 - Status: Proposed
-- Date: 2026-10-18; revised 2026-10-19 (external files)
+- Date: 2026-10-18; revised 2026-10-19 (external files), 2026-12-01 (classic workers)
 - Deciders: BaSyx Studio maintainers
 - Requirements: APP-006, APP-007, APP-010, APP-011
 
@@ -37,6 +37,18 @@ workers (`worker-src 'none'`).
   from `blob:` URLs because a frame's origin is opaque; they inherit the
   frame's policy, so they load and fetch only the app's own files. The Apps
   page lists both for every installation that declares them.
+- **Workers are classic scripts that start from their own text.** In a
+  frame whose origin is opaque, Chromium starts no module worker
+  (`new Worker(url, { type: 'module' })` fails), and a classic worker can
+  fetch but not load scripts (`importScripts` fails, also for `blob:`
+  URLs). So apps build workers as self-contained classic scripts
+  (`worker.format: 'iife'` in the kit's `studioApp()` preset,
+  [ADR 0043](0043-published-sdk-and-app-kit.md)), and the 3D viewer fetches
+  its parser worker's script and starts a classic worker from a `blob:` URL
+  of that text. Where the script is an ES module (Vite's dev server, a
+  build with `worker.format: 'es'`), it imports it in a module worker,
+  as in Studio's page. Where no worker starts, it parses on the main
+  thread.
 - **`studio.ui.readExternalFile(submodelId, idShortPath)`** returns a file
   that an element names by an http(s) address at another host, e.g. a 3D
   model of IDTA 02026 kept only as an `ExternalFile`. The element is a File

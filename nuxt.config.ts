@@ -109,9 +109,10 @@ export default defineNuxtConfig({
   },
 
   vite: {
-    // The 3D viewer's parser worker (packages/file-viewer/src/model) is a module, so
-    // it can load the IFC and STEP parsers on demand.
-    worker: { format: 'es' },
+    // Classic workers, as in apps (studioApp() of the kit): the 3D viewer
+    // (packages/file-viewer/src/model) starts its parser worker from the
+    // script's text, which needs a self-contained script (ADR 0038).
+    worker: { format: 'iife' },
   },
 
   routeRules: {

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenTarget, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, runningBlobWorkers, signIn, waitUntilSettled } from './support'
 
 // 3D models in the hosted build (ADR 0038, 0039): 3D files in the file view
 // of the Visualization tab (ADR 0052), and the bundled 3D Models app for IDTA
@@ -40,11 +40,25 @@ test.beforeEach(async ({ page }) => {
   targetId = await registerOpenTarget(page, 'E2E 3D models target')
 })
 
-test('shows STL, OBJ, glTF, GLB, STEP and IFC files in 3D', async ({ page }) => {
+test('shows STL, OBJ, glTF, GLB, STEP and IFC files in 3D', async ({ page, baseURL }) => {
   test.setTimeout(120_000)
   for (const [element, format] of [['Stl', 'STL'], ['Obj', 'OBJ'], ['Gltf', 'glTF'], ['Glb', 'GLB'], ['Step', 'STEP'], ['Ifc', 'IFC']] as const) {
     await page.goto(elementUrl(element))
     await expectModel(page, format)
+    if (format === 'STEP' || format === 'IFC') {
+      // Parsed in a worker, not on Studio's main thread (ADR 0038).
+      expect(await runningBlobWorkers(page)).toEqual([expect.stringMatching(`^blob:${baseURL}/`)])
+    }
+    if (format === 'STEP') {
+      // The worker had a copy: the full-screen view of the same file still
+      // has its bytes.
+      await page.locator('[data-test="file-viewer-maximize"]').click()
+      const dialog = page.locator('[data-test="file-viewer-dialog"] [data-test="model-view"]')
+      await expect(dialog.getByText('STEP', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(dialog.getByText(/\d+ triangles?/)).toBeVisible({ timeout: 30_000 })
+      await page.locator('[data-test="file-viewer-close"]').click()
+      await expect(page.locator('[data-test="file-viewer-dialog"]')).toBeHidden()
+    }
   }
   // IFC elements can be picked.
   await expect(page.locator('[data-test="model-view-element"]')).toContainText('Click an element to see its properties.')
@@ -80,9 +94,12 @@ test('shows the Models3D submodel in the bundled 3D Models app', async ({ page }
   // Studio's card has a full-screen button, so the viewer shows none of its own.
   await expect(frame.locator('[data-test="viewer-fullscreen"]')).toHaveCount(0)
 
-  // IFC in the app frame: web-ifc runs as WebAssembly in a blob: worker (ADR 0038).
+  // IFC in the app frame: web-ifc runs as WebAssembly in a blob: worker of
+  // the frame, whose origin is opaque (`blob:null/`), not on its main
+  // thread (ADR 0038).
   await clickInApp(page, frame.locator('[data-test="model-switcher-item"]').filter({ hasText: 'Workshop building' }))
   await expect(frame.locator('[data-test="viewer-element"]')).toContainText('Click an element to see its properties.', { timeout: 30_000 })
+  expect(await runningBlobWorkers(page)).toEqual([expect.stringMatching(/^blob:null\//)])
 
   // A version only at an external host shows its preview and the link.
   await clickInApp(page, frame.locator('[data-test="model-switcher-item"]').filter({ hasText: 'Motor (external)' }))

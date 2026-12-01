@@ -36,7 +36,10 @@ registry, in versions that say which Studio they work with.
     `./app-manifest.schema.json`. No runtime dependencies.
   - `@basyx/studio-app-kit`: what was `apps/shared` (`mountApp`, Studio's
     Vuetify defaults and aliases, theme sync, AAS reading helpers, i18n),
-    `./vite` with the `studioApp()` preset, `./settings.scss`, the manifest
+    `./vite` with the `studioApp()` preset (workers built as classic
+    scripts, `iife`, which app frames can start,
+    [ADR 0038](0038-webassembly-workers-and-file-reads-for-apps.md)),
+    `./settings.scss`, the manifest
     and package checks and signatures (`./manifest`, `./package`,
     `./signature`), and the `studio-app` command. `@basyx/studio-sdk`, Vue,
     Vuetify, Vite and Sass are peer dependencies, so an app has one copy of
