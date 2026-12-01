@@ -5,6 +5,7 @@ import type { Resolved } from './resolve'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { resolveHref, termValue } from './aid'
 import { bindingOf } from './bindings'
+import { payloadTypeOf } from './imports'
 import { compileBlocksToJs } from './js-blocks'
 import { codeHash, commentText, readBlocks } from './lua-blocks'
 import { formatNodeId, nodeIdOfHref } from './opcua'
@@ -93,20 +94,21 @@ function valueOnlyCode (valueType: string | undefined): string {
 
 /** JavaScript that decodes Modbus registers into the AID's payload type. */
 function modbusDecodeCode (form: AidForm | undefined, item: AidInterface): string[] {
-  const type = (form ? termValue(form.terms, 'modv_type') : undefined)?.replace(/^xsd?:/, '') ?? ''
+  // `xsd:float32` and `uint16` read as `float` and `unsignedShort`, as the register list import writes them.
+  const type = payloadTypeOf((form ? termValue(form.terms, 'modv_type') : undefined) ?? '').type
   const word = termValue(form?.terms ?? [], 'modv_mostSignificantWord') ?? termValue(item.endpointTerms, 'modv_mostSignificantWord')
   const lines = [
     'const registers = Array.isArray(msg.payload) ? msg.payload : [msg.payload];',
   ]
-  if (/^(?:float|double|int|unsignedInt|long|integer)$/.test(type) || type === 'float32') {
+  const multiRegister = ['float', 'double', 'int', 'unsignedInt', 'integer', 'long', 'unsignedLong']
+  if (multiRegister.includes(type)) {
     lines.push(
       `const words = ${word === 'false' ? 'registers.slice().reverse()' : 'registers'};`,
       'const buffer = Buffer.alloc(words.length * 2);',
       'words.forEach((word, index) => buffer.writeUInt16BE(word & 0xFFFF, index * 2));',
     )
     switch (type) {
-      case 'float':
-      case 'float32': {
+      case 'float': {
         lines.push('let value = buffer.readFloatBE(0);')
 
         break
@@ -121,17 +123,37 @@ function modbusDecodeCode (form: AidForm | undefined, item: AidInterface): strin
 
         break
       }
+      case 'unsignedLong': {
+        lines.push('let value = Number(buffer.readBigUInt64BE(0));')
+
+        break
+      }
       default: {
         // long: four registers; int and integer: two; a single register: 16 bits.
         lines.push('let value = words.length >= 4 ? Number(buffer.readBigInt64BE(0)) : words.length >= 2 ? buffer.readInt32BE(0) : buffer.readInt16BE(0);')
       }
     }
-  } else if (type === 'boolean') {
-    lines.push('let value = Boolean(registers[0]);')
-  } else if (type === 'short') {
-    lines.push('let value = registers[0] > 0x7FFF ? registers[0] - 0x10000 : registers[0];')
   } else {
-    lines.push('let value = registers[0];')
+    switch (type) {
+      case 'boolean': {
+        lines.push('let value = Boolean(registers[0]);')
+
+        break
+      }
+      case 'short': {
+        lines.push('let value = registers[0] > 0x7FFF ? registers[0] - 0x10000 : registers[0];')
+
+        break
+      }
+      case 'byte': {
+        lines.push('let value = (registers[0] & 0xFF) > 0x7F ? (registers[0] & 0xFF) - 0x100 : registers[0] & 0xFF;')
+
+        break
+      }
+      default: {
+        lines.push('let value = registers[0];')
+      }
+    }
   }
   return lines
 }

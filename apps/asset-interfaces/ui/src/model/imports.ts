@@ -61,17 +61,32 @@ function delimiterOf (header: string): string {
   return counts.reduce((best, entry) => (entry[1] > best[1] ? entry : best))[0]
 }
 
-/** Payload types that take two registers. */
-const twoRegisters = /^(?:xsd?:)?(?:float|float32|int32|uint32|integer|int|unsignedint|real)$/i
-/** Payload types that take four: `long` is 64 bits in XML Schema. */
-const fourRegisters = /^(?:xsd?:)?(?:double|float64|int64|uint64|long|unsignedlong|lreal)$/i
+/**
+ * The payload types of `modv:type` (XML Schema names) for the names register
+ * lists use (`float32`, `uint16`, `DINT`), and how many registers each takes.
+ * Other names are kept as written, in one register.
+ */
+const payloadTypes: Array<{ type: string, registers: number, names: string[] }> = [
+  { type: 'boolean', registers: 1, names: ['boolean', 'bool', 'coil'] },
+  { type: 'byte', registers: 1, names: ['byte', 'int8', 'sint'] },
+  { type: 'unsignedByte', registers: 1, names: ['unsignedbyte', 'uint8', 'usint'] },
+  { type: 'short', registers: 1, names: ['short', 'int16'] },
+  { type: 'unsignedShort', registers: 1, names: ['unsignedshort', 'uint16', 'uint', 'word'] },
+  { type: 'int', registers: 2, names: ['int', 'int32', 'dint'] },
+  { type: 'unsignedInt', registers: 2, names: ['unsignedint', 'uint32', 'udint', 'dword'] },
+  { type: 'integer', registers: 2, names: ['integer'] },
+  { type: 'long', registers: 4, names: ['long', 'int64', 'lint'] },
+  { type: 'unsignedLong', registers: 4, names: ['unsignedlong', 'uint64', 'ulint', 'lword'] },
+  { type: 'float', registers: 2, names: ['float', 'float32', 'real'] },
+  { type: 'double', registers: 4, names: ['double', 'float64', 'lreal'] },
+  { type: 'string', registers: 1, names: ['string'] },
+]
 
-/** How many registers a payload type takes by default. */
-function registersOf (type: string): number {
-  if (fourRegisters.test(type)) {
-    return 4
-  }
-  return twoRegisters.test(type) ? 2 : 1
+/** A register list's type as a payload type and its registers; `xsd:` and `xs:` prefixes are dropped. */
+export function payloadTypeOf (given: string): { type: string, registers: number } {
+  const name = given.replace(/^xsd?:/i, '')
+  const known = payloadTypes.find(entry => entry.names.includes(name.toLowerCase()))
+  return known ? { type: known.type, registers: known.registers } : { type: name, registers: 1 }
 }
 
 /** The JSON schema type of a payload type: `float` → `number`, `uint16` → `integer`. */
@@ -129,12 +144,13 @@ export function parseModbusCsv (input: string): ImportResult {
       continue
     }
     const type = cell('type')
+    const payload = payloadTypeOf(type)
     const given = cell('quantity')
     if (given && !/^\d+$/.test(given)) {
       result.errors.push({ line: row.line, code: 'quantityInvalid', params: { value: given } })
       continue
     }
-    const quantity = given ? Number(given) : registersOf(type)
+    const quantity = given ? Number(given) : payload.registers
     const unit = cell('unit')
     const title = cell('title')
     result.properties.push({
@@ -148,7 +164,7 @@ export function parseModbusCsv (input: string): ImportResult {
         href: quantity === 1 ? address : `${address}?quantity=${quantity}`,
         terms: {
           modv_function: cell('function') || 'readHoldingRegisters',
-          ...(type ? { modv_type: type.includes(':') ? type : `xsd:${type}` } : {}),
+          ...(type ? { modv_type: `xsd:${payload.type}` } : {}),
         },
       },
     })

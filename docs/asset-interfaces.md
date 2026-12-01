@@ -73,7 +73,10 @@ Saving with findings is allowed: a draft may be incomplete.
 - a **Modbus register list**: *Import* on the *Properties* tab of a Modbus
   interface reads a CSV with a header row naming at least `name` and
   `address` (also `register`, `offset`), and optionally `quantity`, `type`,
-  `unit`, `title` and `function`, separated by `,`, `;` or tabs;
+  `unit`, `title` and `function`, separated by `,`, `;` or tabs. Types such
+  as `float32`, `uint16`, `int64` or `DINT` are written as XML Schema types
+  (`xsd:float`, `xsd:unsignedShort`, `xsd:long`, `xsd:int`), and without a
+  `quantity` column a property gets as many registers as its type needs;
 - **MQTT topics**: *Import* on the *Properties* tab of an MQTT interface
   reads one topic per line.
 

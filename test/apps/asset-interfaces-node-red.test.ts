@@ -132,6 +132,18 @@ describe('Node-RED export', () => {
     // 2^40 + 5 in four big-endian registers.
     expect(runFunction(decode, { payload: [0, 0x01_00, 0, 5] }).result).toMatchObject({ payload: 2 ** 40 + 5 })
 
+    // The names register lists use, as the import writes or keeps them.
+    const decoded = (type: string, quantity: number, payload: number[]) => {
+      const flow = exportNodeRed({ version: '2.0', configurations: [configuration('modbus')] }, lookup(source('modbus', `40001?quantity=${quantity}`, [['modv_type', type]])), 'M').flow as Node[]
+      return runFunction(flow.find(node => node.type === 'function' && String(node.func).includes('registers'))!, { payload }).result
+    }
+    expect(decoded('xsd:float64', 4, [0x3F_F0, 0, 0, 0])).toMatchObject({ payload: 1 })
+    expect(decoded('xsd:double', 4, [0x3F_F0, 0, 0, 0])).toMatchObject({ payload: 1 })
+    expect(decoded('xsd:uint32', 2, [0xFF_FF, 0xFF_FE])).toMatchObject({ payload: 4_294_967_294 })
+    expect(decoded('xsd:int32', 2, [0xFF_FF, 0xFF_FE])).toMatchObject({ payload: -2 })
+    expect(decoded('xsd:unsignedLong', 4, [0, 0x01_00, 0, 5])).toMatchObject({ payload: 2 ** 40 + 5 })
+    expect(decoded('xsd:int16', 1, [0xFF_FF])).toMatchObject({ payload: -1 })
+
     const other = exportNodeRed({ version: '2.0', configurations: [configuration('other')] }, lookup(source('bacnet', 'dev\nINJECTED()', [], 'Bad\nINJECTED()')), 'M').flow as Node[]
     const placeholder = other.find(node => node.type === 'function' && String(node.func).startsWith('// Read'))!
     expect(placeholder.func!.split('\n', 1)[0]).toContain('INJECTED()')
