@@ -9,18 +9,29 @@ type Pending = {
 
 const absolute = (url: string) => new URL(url, document.baseURI).href
 
+type Send = (request: ParserRequest, transfer: Transferable[]) => void
+
+/** Whether a worker's script is a classic script or an ES module. */
+type WorkerKind = 'classic' | 'module'
+
 /**
- * Runs a parser (IFC or STEP) in its worker. The worker starts from a
- * `blob:` URL that imports the bundled script, which also works in the
- * opaque origin of a sandboxed app frame. Where no worker can start, the
- * parsers run on the main thread.
+ * Runs a parser (IFC or STEP) in its worker. In the opaque origin of a
+ * sandboxed app frame (ADR 0038), Chromium starts no module worker, and a
+ * classic one cannot load scripts (`importScripts`); it can only fetch. So
+ * the worker starts from a `blob:` URL that holds the bundled script itself,
+ * built as a classic script (Vite's `worker.format: 'iife'`, the default and
+ * that of `studioApp()`). Where the script is an ES module (Vite's dev
+ * server, or a build with `worker.format: 'es'`), it is imported by a
+ * module worker instead. Where no worker starts, the parsers run on the
+ * main thread.
  */
 export class ParserClient {
   #pending = new Map<number, Pending>()
   #nextId = 1
-  #ready: Promise<(request: ParserRequest, transfer: Transferable[]) => void>
+  #ready: Promise<Send>
   #worker: Worker | null = null
   #blobUrl: string | null = null
+  #disposed = false
   readonly #parser: ModelParser
 
   constructor (parser: ModelParser) {
@@ -40,6 +51,7 @@ export class ParserClient {
   }
 
   dispose (): void {
+    this.#disposed = true
     this.#worker?.terminate()
     if (this.#blobUrl) {
       URL.revokeObjectURL(this.#blobUrl)
@@ -85,18 +97,39 @@ export class ParserClient {
     this.#pending.delete(response.id)
   }
 
+  /** The first worker that starts: the classic script, else the module. */
+  async #startWorker (): Promise<Send> {
+    const url = absolute(this.#parser.workerUrl)
+    try {
+      const script = await fetch(url).then(response => (response.ok ? response.text() : Promise.reject(new Error(response.statusText))))
+      return await this.#startWorkerFrom(new Blob([script], { type: 'text/javascript' }), 'classic')
+    } catch {
+      return this.#startWorkerFrom(new Blob([`import ${JSON.stringify(url)}`], { type: 'text/javascript' }), 'module')
+    }
+  }
+
   /** Resolves once the worker answered, so nothing is handed to a worker that never started. */
-  #startWorker (): Promise<(request: ParserRequest, transfer: Transferable[]) => void> {
+  #startWorkerFrom (script: Blob, kind: WorkerKind): Promise<Send> {
     return new Promise((resolve, reject) => {
-      this.#blobUrl = URL.createObjectURL(new Blob([`import ${JSON.stringify(absolute(this.#parser.workerUrl))}`], { type: 'text/javascript' }))
-      const worker = new Worker(this.#blobUrl, { type: 'module' })
+      if (this.#disposed) {
+        reject(new Error('The viewer was closed.'))
+        return
+      }
+      const blobUrl = URL.createObjectURL(script)
+      const worker = new Worker(blobUrl, { type: kind })
       this.#worker = worker
-      worker.addEventListener('error', () => {
+      this.#blobUrl = blobUrl
+      const stop = () => {
         worker.terminate()
+        URL.revokeObjectURL(blobUrl)
+        this.#worker = null
+        this.#blobUrl = null
         reject(new Error('The parser worker did not start.'))
-      }, { once: true })
+      }
+      worker.addEventListener('error', stop, { once: true })
       worker.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
         if (event.data.type === 'ready') {
+          worker.removeEventListener('error', stop)
           resolve((request, transfer) => worker.postMessage(request, transfer))
         } else {
           this.#receive(event.data)

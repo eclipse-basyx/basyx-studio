@@ -29,6 +29,18 @@ export async function waitUntilSettled (locator: Locator): Promise<void> {
 }
 
 /**
+ * The `blob:` URLs of the workers that run in the page and its frames, as
+ * the 3D viewer's parser worker starts (ADR 0038). A worker that did not
+ * start is terminated, and the viewer then parses on the main thread, so a
+ * running one means a model was parsed in a worker.
+ */
+export async function runningBlobWorkers (page: Page): Promise<string[]> {
+  const workers = page.workers().filter(worker => worker.url().startsWith('blob:'))
+  const running = await Promise.all(workers.map(worker => worker.evaluate(() => true).catch(() => false)))
+  return workers.filter((_, index) => running[index]).map(worker => worker.url())
+}
+
+/**
  * Clicks an element in an app frame once the frame, scrolled to show it,
  * stopped moving. A click scrolls its target into view itself and presses
  * at once; an app frame runs in a process of its own, and a press right

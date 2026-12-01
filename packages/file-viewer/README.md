@@ -118,7 +118,9 @@ the rest:
   ([ADR 0038](../../docs/adr/0038-webassembly-workers-and-file-reads-for-apps.md));
 - occt-import-js is built without `new Function`, which an app frame's
   Content Security Policy forbids, also in the STEP worker;
-- workers are ES modules;
+- workers are classic scripts (`iife`): an app frame without an origin of
+  its own starts no module worker, so the viewer starts its parser worker
+  from the script's text;
 - in the dev server, the package is not pre-bundled, and its CommonJS
   dependency occt-import-js is.
 

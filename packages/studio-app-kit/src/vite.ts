@@ -149,10 +149,11 @@ export interface StudioAppOptions {
  * The Vite preset of a Studio app (ADR 0043): the UI in `ui/` is built to
  * `dist/ui/` with relative URLs, as Studio serves it under
  * `/app/<installation>/ui/` (`studio-app pack` packages `dist/`); Vuetify
- * is compiled with Studio's Sass settings; workers are ES modules, and
- * occt-import-js runs without `new Function` in them too. In the dev
- * server, Vuetify and the kit are not pre-bundled, so their stylesheets
- * get Studio's settings as well.
+ * is compiled with Studio's Sass settings; workers are classic scripts
+ * (`iife`), as an app frame without an origin of its own starts no module
+ * worker (ADR 0038), and occt-import-js runs without `new Function` in them
+ * too. In the dev server, Vuetify and the kit are not pre-bundled, so their
+ * stylesheets get Studio's settings as well.
  *
  *   export default defineConfig({ plugins: [vue(), studioApp()] })
  */
@@ -166,7 +167,7 @@ export function studioApp (options: StudioAppOptions = {}): PluginOption[] {
         root,
         base: './',
         build: { outDir: `${depth}/dist/${root}`, emptyOutDir: true },
-        worker: { format: 'es', plugins: () => [occtWithoutEval()] },
+        worker: { format: 'iife', plugins: () => [occtWithoutEval()] },
         optimizeDeps: {
           exclude: ['vuetify', '@basyx/studio-app-kit', '@basyx/file-viewer'],
           // The file viewer is served as it is (its 3D view's WebAssembly and
