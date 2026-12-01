@@ -227,7 +227,9 @@ The preset builds `ui/index.html` to `dist/ui/` with relative URLs, as
 Studio serves an app under `/app/<installation>/ui/`, and compiles Vuetify's
 Sass with Studio's settings, in the dev server too. Workers are classic
 scripts (`iife`), as an app frame without an origin of its own starts no
-module worker, and occt-import-js (STEP in `@basyx/file-viewer`) is built without
+module worker (set `worker.format: 'es'` in the app's Vite config to keep
+module workers, which then start only where the app has an origin of its
+own), and occt-import-js (STEP in `@basyx/file-viewer`) is built without
 `new Function`, which app frames forbid. `studioApp({ root: 'web' })` uses
 another folder.
 

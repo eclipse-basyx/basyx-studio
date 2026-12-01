@@ -67,8 +67,11 @@
   const view = useModelView(() => viewerThemeOf(theme.current.value.colors, theme.current.value.dark))
   const viewer = view.viewer
 
+  // A copy: IFC and STEP hand the bytes to a worker, which empties the
+  // array, and the file's state keeps them for other views of the file (the
+  // full-screen dialog) and its download.
   function load () {
-    void view.load(async () => props.bytes, props.format)
+    void view.load(async () => props.bytes.slice(), props.format)
   }
 
   onMounted(load)

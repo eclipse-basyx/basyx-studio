@@ -49,6 +49,16 @@ test('shows STL, OBJ, glTF, GLB, STEP and IFC files in 3D', async ({ page, baseU
       // Parsed in a worker, not on Studio's main thread (ADR 0038).
       expect(await runningBlobWorkers(page)).toEqual([expect.stringMatching(`^blob:${baseURL}/`)])
     }
+    if (format === 'STEP') {
+      // The worker had a copy: the full-screen view of the same file still
+      // has its bytes.
+      await page.locator('[data-test="file-viewer-maximize"]').click()
+      const dialog = page.locator('[data-test="file-viewer-dialog"] [data-test="model-view"]')
+      await expect(dialog.getByText('STEP', { exact: true })).toBeVisible({ timeout: 30_000 })
+      await expect(dialog.getByText(/\d+ triangles?/)).toBeVisible({ timeout: 30_000 })
+      await page.locator('[data-test="file-viewer-close"]').click()
+      await expect(page.locator('[data-test="file-viewer-dialog"]')).toBeHidden()
+    }
   }
   // IFC elements can be picked.
   await expect(page.locator('[data-test="model-view-element"]')).toContainText('Click an element to see its properties.')

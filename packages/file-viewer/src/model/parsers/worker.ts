@@ -19,6 +19,10 @@ export function serveParser (open: OpenModel): void {
     scope.postMessage(response, response.type === 'meshes' ? transferablesOf(response.meshes) : [])
   })
   scope.addEventListener('message', event => void handle(event.data))
-  // Tells the viewer the worker started; until then it sends nothing.
-  scope.postMessage({ type: 'ready' }, [])
+  // Tells the viewer the worker started; until then it sends nothing. The
+  // script's URL keeps an ES build of the worker from starting as a classic
+  // script (./client.ts), where its relative imports would not resolve: no
+  // classic script may name `import.meta`, and a classic (iife) build
+  // replaces it.
+  scope.postMessage({ type: 'ready', script: import.meta.url }, [])
 }
