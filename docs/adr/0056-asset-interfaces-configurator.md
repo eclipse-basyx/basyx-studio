@@ -1,6 +1,6 @@
 # 0056: Asset interfaces app: a configurator for AID and AIMC, Lua tested in the browser
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-30
 - Deciders: BaSyx Studio maintainers
 - Extends: Vue Flow of [ADR 0034](0034-bom-viewer-graph-library.md) to a

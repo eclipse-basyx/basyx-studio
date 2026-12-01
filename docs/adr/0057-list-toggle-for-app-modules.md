@@ -1,6 +1,6 @@
 # 0057: The list toggle of app modules in Studio's app bar
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-30
 - Deciders: BaSyx Studio maintainers
 - Amends: full-page modules of
