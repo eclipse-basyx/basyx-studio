@@ -1,14 +1,14 @@
 import type { RunnerMessage, RunRequest } from './lua.worker'
 import type { LuaValue, RunResult } from './model/lua-run'
-import type { LuaFactory } from 'wasmoon'
 import wasmUrl from 'wasmoon/dist/glue.wasm?url'
 import LuaWorker from './lua.worker?worker&inline'
 import { runTimeoutMs } from './model/lua-run'
 
 // Runs a transformation in Lua 5.4 (wasmoon, 0.3 MB of WebAssembly), loaded
 // on first use. In a worker started from a blob: URL (`?worker&inline`), the
-// only kind an app frame may start (`sandbox.workers`, ADR 0038); where no
-// worker starts, on the page, where the time limit still stops loops in Lua.
+// only kind an app frame may start (`sandbox.workers`, ADR 0038). Where no
+// worker starts, nothing runs: on the page, a script stuck in a library call
+// could not be stopped and would freeze the editor.
 
 /** How long past the time limit the worker may take before it is ended. */
 const graceMs = 2000
@@ -54,20 +54,13 @@ function stopWorker (reason: string, timeout = false) {
   pending.clear()
 }
 
-/** One engine factory for runs on the page: it compiles the WebAssembly once. */
-let pageFactory: Promise<LuaFactory> | undefined
-
-async function runOnPage (script: string, sources: Record<string, LuaValue>, timeoutMs: number): Promise<RunResult> {
-  pageFactory ??= import('wasmoon').then(({ LuaFactory }) => new LuaFactory(absolute(wasmUrl)))
-  const [factory, { runTransformation }] = await Promise.all([pageFactory, import('./model/lua-run')])
-  return runTransformation(factory, script, sources, timeoutMs)
-}
-
 /** Runs `aimc_main(sources)` of a script once. */
 export async function runLua (script: string, sources: Record<string, LuaValue>, timeoutMs = runTimeoutMs): Promise<RunResult> {
   ready ??= startWorker()
   if (!(await ready) || !worker) {
-    return runOnPage(script, sources, timeoutMs)
+    // The next run tries again.
+    ready = undefined
+    return { ok: false, error: 'The Lua worker could not start.', line: undefined, timeout: false }
   }
   const id = nextId++
   const request: RunRequest = { id, wasmUrl: absolute(wasmUrl), script, sources, timeoutMs }

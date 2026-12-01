@@ -249,8 +249,8 @@ executes `aimc_main` in wasmoon in a dedicated worker, with `io`, `os`,
 `package`, `require`, `load`, `dofile`, `debug` and `collectgarbage` removed.
 An instruction hook stops the script after one second; a worker that does not
 answer within two more seconds (a call outside Lua's instructions) is ended.
-Where no worker starts, the test runs on the page with the hook alone. The
-panel shows each sink's value, or the error with its line, and flags missing
+Where no worker starts, the test does not run: on the page, nothing could
+end a call outside Lua's instructions. The panel shows each sink's value, or the error with its line, and flags missing
 or extra SinkIds.
 
 ### Validation
@@ -517,7 +517,8 @@ version 1.3.0 declares `sandbox.webAssembly` for the test.
   variables a script added (state a stateless DMP would not keep). In the
   app it runs in a worker from a `blob:` URL (`?worker&inline`) that is
   ended two seconds after the limit when a call outside Lua's instructions
-  takes longer; where no worker starts, it runs on the page.
+  takes longer; where no worker starts, the test reports that and does not
+  run.
 - The module's page has the list drawer at full height and the bar to its
   right. The module declares `list` (ADR 0057), so Studio's bar shows the
   list's toggle, as for the AAS list; in the full-screen dialog and when the

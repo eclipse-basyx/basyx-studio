@@ -208,14 +208,19 @@ describe('imports', () => {
       'voltage_l1;3000;float;V;Voltage L1',
       'state;100;uint16;;Operating state',
       'energy;3200;double;kWh;',
+      'counter;3300;xsd:long;;',
+      'power;3400;float32;W;',
       ';4000;float;;',
       'broken;x;float;;',
     ].join('\n'))
-    expect(result.errors).toEqual([{ line: 5, code: 'nameMissing' }, { line: 6, code: 'addressInvalid', params: { value: 'x' } }])
+    expect(result.errors).toEqual([{ line: 7, code: 'nameMissing' }, { line: 8, code: 'addressInvalid', params: { value: 'x' } }])
     expect(result.properties.map(property => [property.name, property.form.href, property.fields.type, property.form.terms?.modv_type])).toEqual([
       ['voltage_l1', '3000?quantity=2', 'number', 'xsd:float'],
       ['state', '100', 'integer', 'xsd:uint16'],
       ['energy', '3200?quantity=4', 'number', 'xsd:double'],
+      // Without a quantity column: 64 bits in four registers, 32 in two.
+      ['counter', '3300?quantity=4', 'integer', 'xsd:long'],
+      ['power', '3400?quantity=2', 'number', 'xsd:float32'],
     ])
     expect(result.properties[0]!.fields).toMatchObject({ title: 'Voltage L1', unit: 'V' })
     expect(parseModbusCsv('foo,bar\n1,2').errors).toEqual([{ line: 1, code: 'headerMissing', params: { columns: 'name, address' } }])

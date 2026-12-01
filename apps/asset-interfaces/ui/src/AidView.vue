@@ -5,7 +5,7 @@
 
       <template #append>
         <div class="d-flex align-center ga-2">
-          <findings-button :findings="findings" />
+          <findings-button :findings="findings" @show="show" />
 
           <v-chip
             v-if="!loading && !error"
@@ -36,8 +36,14 @@
 
     <div v-else class="d-flex flex-column ga-3 px-4 pb-4">
 
-      <v-expansion-panels multiple>
-        <v-expansion-panel v-for="item in model.interfaces" :key="item.path" data-test="interface" :value="item.path">
+      <v-expansion-panels v-model="openPanels" multiple>
+        <v-expansion-panel
+          v-for="item in model.interfaces"
+          :key="item.path"
+          :data-path="item.path"
+          data-test="interface"
+          :value="item.path"
+        >
           <v-expansion-panel-title>
             <div class="d-flex align-center ga-3 flex-grow-1 me-2">
               <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" />
@@ -53,7 +59,7 @@
           </v-expansion-panel-title>
 
           <v-expansion-panel-text>
-            <interface-details :item="item" />
+            <interface-details :item="item" :shown="shown" />
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>
@@ -74,6 +80,7 @@
   import { flatProperties, readAid } from './model/aid'
   import { bindingOf } from './model/bindings'
   import { validateAid } from './model/validate'
+  import { containingPath, useReveal } from './reveal'
 
   // An Asset Interfaces Description (IDTA 02017): one panel per interface
   // with its protocol, endpoint, security and properties. Read-only; the
@@ -92,6 +99,16 @@
   const model = computed<AidModel>(() => submodel.value ? readAid(submodel.value) : { version: undefined, interfaces: [] })
   const findings = computed(() => submodel.value ? validateAid(model.value) : [])
   const version = computed(() => model.value.version ? t('aid.version', { version: model.value.version }) : t('aid.title'))
+
+  // A finding chosen in the menu: its interface opens, its property is marked.
+  const { open: openPanels, shown, reveal } = useReveal()
+
+  function show (path: string) {
+    const item = model.value.interfaces.find(entry => containingPath(path, [entry.path]))
+    if (item) {
+      void reveal(item.path, containingPath(path, flatProperties(item.properties).map(property => property.path)))
+    }
+  }
 
   async function load () {
     try {

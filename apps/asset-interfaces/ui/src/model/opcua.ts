@@ -22,13 +22,18 @@ export function formatNodeId (node: NodeId): string {
   return `${prefix}${node.type}=${node.identifier}`
 }
 
-/** A node ID's parts; `undefined` for text that is none. */
+/**
+ * A node ID's parts; `undefined` for text that is none. A string or opaque
+ * identifier is kept as written, spaces at its end too: they are part of it.
+ */
 export function parseNodeId (text: string): NodeId | undefined {
-  const match = /^(?:nsu?=([^;]*);)?([isgb])=(.+)$/s.exec(text.trim())
+  const match = /^(?:nsu?=([^;]*);)?([isgb])=(.+)$/s.exec(text.trimStart())
   if (!match) {
     return undefined
   }
-  const node: NodeId = { namespace: match[1] ?? '', type: match[2] as NodeIdType, identifier: match[3]! }
+  const type = match[2] as NodeIdType
+  const identifier = type === 'i' || type === 'g' ? match[3]!.trim() : match[3]!
+  const node: NodeId = { namespace: (match[1] ?? '').trim(), type, identifier }
   return nodeIdProblem(node) === undefined ? node : undefined
 }
 

@@ -17,7 +17,7 @@
 
       <template #append>
         <div class="d-flex align-center ga-2">
-          <findings-button :findings="findings" />
+          <findings-button :findings="findings" @show="show" />
 
           <v-chip
             v-if="!loading && !error"
@@ -58,10 +58,11 @@
         {{ t('aimc.empty') }}
       </div>
 
-      <v-expansion-panels v-else multiple>
+      <v-expansion-panels v-else v-model="openPanels" multiple>
         <v-expansion-panel
           v-for="configuration in model.configurations"
           :key="configuration.path"
+          :data-path="configuration.path"
           data-test="mapping"
           :value="configuration.path"
         >
@@ -96,14 +97,14 @@
                 <tr v-for="pair in pairs(configuration)" :key="pair.id" data-test="pair">
                   <td class="text-no-wrap">{{ pair.id }}</td>
 
-                  <td class="py-2 w-50">
+                  <td :class="['py-2 w-50', marked(pair.source?.path)]" :data-path="pair.source?.path">
                     <endpoint-label v-if="pair.source" :can-open="canOpen(pair.source.reference)" :resolved="resolve(pair.source.reference)" @open="open" />
                     <span v-else class="text-medium-emphasis">—</span>
                   </td>
 
                   <td><v-icon icon="mdi-arrow-right" size="small" /></td>
 
-                  <td class="py-2 w-50">
+                  <td :class="['py-2 w-50', marked(pair.sink?.path)]" :data-path="pair.sink?.path">
                     <endpoint-label v-if="pair.sink" :can-open="canOpen(pair.sink.reference)" :resolved="resolve(pair.sink.reference)" @open="open" />
                     <span v-else class="text-medium-emphasis">—</span>
                   </td>
@@ -118,7 +119,7 @@
 
                   <v-table-sheet data-test="sources">
                     <tbody>
-                      <tr v-for="source in configuration.sources" :key="source.sourceId">
+                      <tr v-for="source in configuration.sources" :key="source.sourceId" :class="marked(source.path)" :data-path="source.path">
                         <td class="text-no-wrap">{{ source.sourceId }}</td>
 
                         <td class="py-2 w-100">
@@ -142,7 +143,7 @@
 
                   <v-table-sheet data-test="sinks">
                     <tbody>
-                      <tr v-for="sink in configuration.sinks" :key="sink.sinkId">
+                      <tr v-for="sink in configuration.sinks" :key="sink.sinkId" :class="marked(sink.path)" :data-path="sink.path">
                         <td class="text-no-wrap">{{ sink.sinkId }}</td>
 
                         <td class="py-2 w-100">
@@ -186,6 +187,7 @@
   import { locate } from './model/references'
   import { resolvedFor, resolveReferences } from './model/resolve'
   import { validateAimcResolved } from './model/validate'
+  import { containingPath, useReveal } from './reveal'
 
   // An Asset Interfaces Mapping Configuration (IDTA 02027): one panel per
   // mapping with its sources, targets and Lua transformation, each source
@@ -213,6 +215,21 @@
   }
 
   const findings = computed<Finding[]>(() => submodel.value ? validateAimcResolved(model.value, resolve) : [])
+
+  // A finding chosen in the menu: its mapping opens, its source or target is marked.
+  const { open: openPanels, shown, reveal } = useReveal()
+
+  function show (path: string) {
+    const configuration = model.value.configurations.find(entry => containingPath(path, [entry.path]))
+    if (configuration) {
+      const parts = [...configuration.sources, ...configuration.sinks].map(entry => entry.path)
+      void reveal(configuration.path, containingPath(path, parts))
+    }
+  }
+
+  function marked (path: string | undefined): string | undefined {
+    return path !== undefined && path === shown.value ? 'bg-surface-light' : undefined
+  }
 
   // The Node-RED flow, saved right away; what it needs and what it could not
   // carry over comes as a notification (the editor shows it before saving).

@@ -33,7 +33,13 @@
         </thead>
 
         <tbody>
-          <tr v-for="row in properties" :key="row.property.path" data-test="property">
+          <tr
+            v-for="row in properties"
+            :key="row.property.path"
+            :class="row.property.path === shown ? 'bg-surface-light' : undefined"
+            :data-path="row.property.path"
+            data-test="property"
+          >
             <td class="py-2" :class="`ps-${4 + 4 * Math.min(row.depth, 3)}`">
               <div class="d-flex align-center ga-1">
                 <v-icon v-if="row.depth > 0" icon="mdi-subdirectory-arrow-right" size="small" />
@@ -83,7 +89,8 @@
   // An interface's endpoint, security and binding terms, and its properties
   // with type, unit, address in the asset and the terms of their forms.
 
-  const props = defineProps<{ item: AidInterface }>()
+  /** `shown`: the property a chosen finding is about, marked. */
+  const props = defineProps<{ item: AidInterface, shown?: string }>()
   const { t } = useI18n()
 
   /** `mqv_qos` → `qos`: the binding's prefix is shown once, as the protocol. */

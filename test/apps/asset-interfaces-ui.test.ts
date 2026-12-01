@@ -7,6 +7,7 @@ import { useListToggle } from '../../apps/asset-interfaces/ui/src/context'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
 import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+import { containingPath } from '../../apps/asset-interfaces/ui/src/reveal'
 
 // The OPC UA form's node IDs, and what keeps the app usable in every
 // locale and without a mouse: the same texts in all seven languages, every
@@ -20,6 +21,8 @@ describe('OPC UA node IDs', () => {
     expect(parseNodeId('ns=2;s=Device.Temperature')).toEqual({ namespace: '2', type: 's', identifier: 'Device.Temperature' })
     expect(parseNodeId('i=2258')).toEqual({ namespace: '', type: 'i', identifier: '2258' })
     expect(parseNodeId('nsu=http://example.com/UA/;s=A;B')).toEqual({ namespace: 'http://example.com/UA/', type: 's', identifier: 'A;B' })
+    expect(parseNodeId(' ns=2;i=2258 ')).toEqual({ namespace: '2', type: 'i', identifier: '2258' })
+    expect(parseNodeId('ns=2;s=Temperature ')?.identifier).toBe('Temperature ')
     expect(parseNodeId('ns=1;i=abc')).toBeUndefined()
     expect(parseNodeId('Temperature')).toBeUndefined()
     expect(formatNodeId({ namespace: '0', type: 'i', identifier: '85' })).toBe('i=85')
@@ -28,7 +31,7 @@ describe('OPC UA node IDs', () => {
   })
 
   it('writes node IDs into hrefs so that they read back as they were', () => {
-    for (const identifier of ['a&b%c d#e', 'Level%', '100%25']) {
+    for (const identifier of ['a&b%c d#e', 'Level%', '100%25', 'Temperature ', ' Pressure']) {
       const node = { namespace: '2', type: 's' as const, identifier }
       expect(nodeIdOfHref(hrefOfNodeId(node))).toEqual(node)
     }
@@ -132,5 +135,16 @@ describe('the list toggle (ADR 0057)', () => {
     expect([list.ownToggle.value, list.open.value]).toEqual([true, true])
     list.toggle()
     expect(list.open.value).toBe(false)
+  })
+})
+
+describe('showing a finding', () => {
+  it('finds the row or panel a finding\'s path is in', () => {
+    const rows = ['HTTP', 'HTTP.InteractionMetadata.properties.Power', 'MappingConfigurations[0]', 'MappingConfigurations[0].Sources[1]', undefined]
+    expect(containingPath('HTTP.InteractionMetadata.properties.Power.forms.href', rows)).toBe('HTTP.InteractionMetadata.properties.Power')
+    expect(containingPath('HTTP.title', rows)).toBe('HTTP')
+    expect(containingPath('HTTPS', rows)).toBeUndefined()
+    expect(containingPath('MappingConfigurations[0].Sources[1].SourceId', rows)).toBe('MappingConfigurations[0].Sources[1]')
+    expect(containingPath('MappingConfigurations[0].Sources[10]', rows)).toBe('MappingConfigurations[0]')
   })
 })

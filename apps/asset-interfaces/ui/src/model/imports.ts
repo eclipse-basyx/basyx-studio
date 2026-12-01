@@ -62,8 +62,9 @@ function delimiterOf (header: string): string {
 }
 
 /** Payload types that take two registers. */
-const twoRegisters = /^(?:xsd?:)?(?:float|int32|uint32|integer|int|long|unsignedint|real)$/i
-const fourRegisters = /^(?:xsd?:)?(?:double|int64|uint64|unsignedlong|lreal)$/i
+const twoRegisters = /^(?:xsd?:)?(?:float|float32|int32|uint32|integer|int|unsignedint|real)$/i
+/** Payload types that take four: `long` is 64 bits in XML Schema. */
+const fourRegisters = /^(?:xsd?:)?(?:double|float64|int64|uint64|long|unsignedlong|lreal)$/i
 
 /** How many registers a payload type takes by default. */
 function registersOf (type: string): number {
