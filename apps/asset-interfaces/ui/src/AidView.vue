@@ -45,7 +45,7 @@
           :value="item.path"
         >
           <v-expansion-panel-title>
-            <div class="d-flex align-center ga-3 flex-grow-1 me-2">
+            <div class="d-flex flex-wrap align-center ga-3 flex-grow-1 me-2">
               <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" />
 
               <div class="flex-grow-1">
@@ -53,8 +53,10 @@
                 <div class="text-body-small text-medium-emphasis text-break">{{ item.base || item.idShort }}</div>
               </div>
 
-              <v-chip color="primary" data-test="binding" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
-              <v-chip :text="t('aid.propertyCount', { count: flatProperties(item.properties).length })" />
+              <div class="d-flex ga-2">
+                <v-chip color="primary" data-test="binding" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
+                <v-chip :text="t('aid.propertyCount', { count: flatProperties(item.properties).length })" />
+              </div>
             </div>
           </v-expansion-panel-title>
 

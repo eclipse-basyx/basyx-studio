@@ -21,8 +21,10 @@
 
       <div v-if="properties.length === 0" class="text-body-medium text-medium-emphasis">{{ t('aid.noProperties') }}</div>
 
+      <!-- Five columns where the frame is wide; one where it is narrow, with
+           type, unit, address and terms below the name. -->
       <v-table-sheet v-else data-test="properties">
-        <thead>
+        <thead v-if="smAndUp">
           <tr>
             <th>{{ t('aid.name') }}</th>
             <th>{{ t('aid.type') }}</th>
@@ -57,17 +59,28 @@
               </div>
 
               <div v-if="row.property.title" class="text-body-small text-medium-emphasis">{{ row.property.key ?? row.property.idShort }}</div>
+
+              <template v-if="!smAndUp">
+                <div class="text-body-small">{{ [row.property.type, row.property.unit].filter(Boolean).join(' · ') }}</div>
+                <div class="text-body-small text-medium-emphasis text-break">{{ addressOf(item.binding, item.base, row.property.form) ?? '' }}</div>
+
+                <div v-if="termChips(row.property).length > 0" class="d-flex flex-wrap ga-1 pt-1">
+                  <v-chip v-for="term in termChips(row.property)" :key="term" :text="term" />
+                </div>
+              </template>
             </td>
 
-            <td>{{ row.property.type ?? '' }}</td>
-            <td>{{ row.property.unit ?? '' }}</td>
-            <td class="text-break">{{ addressOf(item.binding, item.base, row.property.form) ?? '' }}</td>
+            <template v-if="smAndUp">
+              <td>{{ row.property.type ?? '' }}</td>
+              <td>{{ row.property.unit ?? '' }}</td>
+              <td class="text-break">{{ addressOf(item.binding, item.base, row.property.form) ?? '' }}</td>
 
-            <td>
-              <div class="d-flex flex-wrap ga-1 py-1">
-                <v-chip v-for="term in termChips(row.property)" :key="term" :text="term" />
-              </div>
-            </td>
+              <td>
+                <div class="d-flex flex-wrap ga-1 py-1">
+                  <v-chip v-for="term in termChips(row.property)" :key="term" :text="term" />
+                </div>
+              </td>
+            </template>
           </tr>
         </tbody>
       </v-table-sheet>
@@ -82,6 +95,7 @@
 <script lang="ts" setup>
   import type { AidInterface, AidProperty, TermValue } from './model/aid'
   import { computed } from 'vue'
+  import { useDisplay } from 'vuetify'
   import { useI18n } from './i18n'
   import { addressOf } from './model/aid'
   import { bindingOf } from './model/bindings'
@@ -92,6 +106,7 @@
   /** `shown`: the property a chosen finding is about, marked. */
   const props = defineProps<{ item: AidInterface, shown?: string }>()
   const { t } = useI18n()
+  const { smAndUp } = useDisplay()
 
   /** `mqv_qos` → `qos`: the binding's prefix is shown once, as the protocol. */
   function termLabel (term: TermValue): string {

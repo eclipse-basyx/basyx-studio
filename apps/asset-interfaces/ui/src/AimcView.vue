@@ -82,9 +82,10 @@
           </v-expansion-panel-title>
 
           <v-expansion-panel-text>
-            <!-- Without a transformation, sources and targets pair by ID. -->
+            <!-- Without a transformation, sources and targets pair by ID: side
+                 by side, or one below the other where the frame is narrow. -->
             <v-table-sheet v-if="configuration.transformation === undefined" data-test="pairs">
-              <thead>
+              <thead v-if="smAndUp">
                 <tr>
                   <th>{{ t('aimc.id') }}</th>
                   <th>{{ t('aimc.source') }}</th>
@@ -95,18 +96,36 @@
 
               <tbody>
                 <tr v-for="pair in pairs(configuration)" :key="pair.id" data-test="pair">
-                  <td class="text-no-wrap">{{ pair.id }}</td>
+                  <template v-if="smAndUp">
+                    <td class="text-no-wrap">{{ pair.id }}</td>
 
-                  <td :class="['py-2 w-50', marked(pair.source?.path)]" :data-path="pair.source?.path">
-                    <endpoint-label v-if="pair.source" :can-open="canOpen(pair.source.reference)" :resolved="resolve(pair.source.reference)" @open="open" />
-                    <span v-else class="text-medium-emphasis">—</span>
-                  </td>
+                    <td :class="['py-2 w-50', marked(pair.source?.path)]" :data-path="pair.source?.path">
+                      <endpoint-label v-if="pair.source" :can-open="canOpen(pair.source.reference)" :resolved="resolve(pair.source.reference)" @open="open" />
+                      <span v-else class="text-medium-emphasis">—</span>
+                    </td>
 
-                  <td><v-icon icon="mdi-arrow-right" size="small" /></td>
+                    <td><v-icon icon="mdi-arrow-right" size="small" /></td>
 
-                  <td :class="['py-2 w-50', marked(pair.sink?.path)]" :data-path="pair.sink?.path">
-                    <endpoint-label v-if="pair.sink" :can-open="canOpen(pair.sink.reference)" :resolved="resolve(pair.sink.reference)" @open="open" />
-                    <span v-else class="text-medium-emphasis">—</span>
+                    <td :class="['py-2 w-50', marked(pair.sink?.path)]" :data-path="pair.sink?.path">
+                      <endpoint-label v-if="pair.sink" :can-open="canOpen(pair.sink.reference)" :resolved="resolve(pair.sink.reference)" @open="open" />
+                      <span v-else class="text-medium-emphasis">—</span>
+                    </td>
+                  </template>
+
+                  <td v-else class="py-2">
+                    <div class="text-body-small text-medium-emphasis mb-1">{{ pair.id }}</div>
+
+                    <div :class="['rounded', marked(pair.source?.path)]" :data-path="pair.source?.path">
+                      <endpoint-label v-if="pair.source" :can-open="canOpen(pair.source.reference)" :resolved="resolve(pair.source.reference)" @open="open" />
+                      <span v-else class="text-medium-emphasis">—</span>
+                    </div>
+
+                    <v-icon class="my-1" icon="mdi-arrow-down" size="small" />
+
+                    <div :class="['rounded', marked(pair.sink?.path)]" :data-path="pair.sink?.path">
+                      <endpoint-label v-if="pair.sink" :can-open="canOpen(pair.sink.reference)" :resolved="resolve(pair.sink.reference)" @open="open" />
+                      <span v-else class="text-medium-emphasis">—</span>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -120,13 +139,23 @@
                   <v-table-sheet data-test="sources">
                     <tbody>
                       <tr v-for="source in configuration.sources" :key="source.sourceId" :class="marked(source.path)" :data-path="source.path">
-                        <td class="text-no-wrap">{{ source.sourceId }}</td>
+                        <td v-if="smAndUp" class="text-no-wrap">{{ source.sourceId }}</td>
 
                         <td class="py-2 w-100">
+                          <div v-if="!smAndUp" class="d-flex align-center ga-2 mb-1">
+                            <span class="text-body-small text-medium-emphasis flex-grow-1">{{ source.sourceId }}</span>
+
+                            <v-chip
+                              v-if="source.pollingInterval !== undefined"
+                              prepend-icon="mdi-timer-outline"
+                              :text="t('aimc.polling', { seconds: source.pollingInterval })"
+                            />
+                          </div>
+
                           <endpoint-label :can-open="canOpen(source.reference)" :resolved="resolve(source.reference)" @open="open" />
                         </td>
 
-                        <td class="text-no-wrap">
+                        <td v-if="smAndUp" class="text-no-wrap">
                           <v-chip
                             v-if="source.pollingInterval !== undefined"
                             prepend-icon="mdi-timer-outline"
@@ -144,9 +173,10 @@
                   <v-table-sheet data-test="sinks">
                     <tbody>
                       <tr v-for="sink in configuration.sinks" :key="sink.sinkId" :class="marked(sink.path)" :data-path="sink.path">
-                        <td class="text-no-wrap">{{ sink.sinkId }}</td>
+                        <td v-if="smAndUp" class="text-no-wrap">{{ sink.sinkId }}</td>
 
                         <td class="py-2 w-100">
+                          <div v-if="!smAndUp" class="text-body-small text-medium-emphasis mb-1">{{ sink.sinkId }}</div>
                           <endpoint-label :can-open="canOpen(sink.reference)" :resolved="resolve(sink.reference)" @open="open" />
                         </td>
                       </tr>
@@ -177,6 +207,7 @@
   import { loadSubmodel } from '@basyx/studio-app-kit'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref, watch } from 'vue'
+  import { useDisplay } from 'vuetify'
   import { useStudioContext } from './context'
   import EndpointLabel from './EndpointLabel.vue'
   import FindingsButton from './FindingsButton.vue'
@@ -196,6 +227,7 @@
 
   const props = defineProps<{ client: StudioClient }>()
   const { t } = useI18n()
+  const { smAndUp } = useDisplay()
 
   const loading = ref(true)
   const error = ref<string | null>(null)
