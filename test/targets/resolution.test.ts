@@ -34,18 +34,24 @@ describe('descriptor endpoints', () => {
     expect(repositoryBaseOf('http://aas.example.com/api/shells', 'shells')).toBeNull()
   })
 
-  it.each([
-    // As a registry behind a proxy answers: an href without scheme and host.
-    '/aas-environment/shells/Q0gy',
-    'shells/Q0gy',
-  ])('resolves the relative descriptor endpoint %s against the registry', async href => {
-    const fetchApi = async () => Response.json({ id: 'CH2', endpoints: [{ interface: 'AAS-3.0', protocolInformation: { href } }] })
+  describe('relative descriptor endpoints', () => {
     const base = 'https://demo.example.com/aas-environment'
-    const http = { configuration: () => new Configuration({ basePath: base, fetchApi }) }
-    // Registry only, so the SDK cannot fall back to a repository URL.
-    const record = { template: 'full', endpoints: [{ type: 'aasRegistry', url: `${base}/` }] }
-    const resolver = new EndpointResolver(record as unknown as InfrastructureRecord, http as unknown as TargetHttp)
-    await expect(resolver.shellBase('CH2')).resolves.toBe(base)
+    function resolverFor (href: string): EndpointResolver {
+      const fetchApi = async () => Response.json({ id: 'CH2', endpoints: [{ interface: 'AAS-3.0', protocolInformation: { href } }] })
+      const http = { configuration: () => new Configuration({ basePath: base, fetchApi }) }
+      // Registry only, so the SDK cannot fall back to a repository URL.
+      const record = { template: 'full', endpoints: [{ type: 'aasRegistry', url: `${base}/` }] }
+      return new EndpointResolver(record as unknown as InfrastructureRecord, http as unknown as TargetHttp)
+    }
+
+    it('resolves an absolute path against the registry', async () => {
+      // As a registry behind a proxy answers: an href without scheme and host.
+      await expect(resolverFor('/aas-environment/shells/Q0gy').shellBase('CH2')).resolves.toBe(base)
+    })
+
+    it.each(['shells/Q0gy', 'demo.example.com/aas-environment/shells/Q0gy'])('refuses the ambiguous endpoint %s', async href => {
+      await expect(resolverFor(href).shellBase('CH2')).rejects.toMatchObject({ code: 'target_invalid_response' })
+    })
   })
 
   it('lists a shell from its descriptor', () => {

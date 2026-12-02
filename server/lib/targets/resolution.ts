@@ -118,15 +118,15 @@ export class EndpointResolver {
       // The registry does not know it and there is no repository to ask.
       throw new StudioProblem('target_resource_not_found')
     }
-    // Registries behind a proxy may return endpoints relative to themselves
-    // (`/aas-environment/shells/…`), as the AAS Web UI accepts. A
-    // path-relative `shells/…` (not seen in practice) is deliberately taken
-    // relative to the registry base, with a trailing slash to keep its last
-    // segment, not to the descriptor URL as RFC 3986 would
-    // (`…/shell-descriptors/shells/…`).
-    const href = URL.parse(result.data, `${serviceUrl(this.record, registry)}/`)?.href
+    // Registries behind a proxy may return endpoints as absolute paths
+    // (`/aas-environment/shells/…`), as the AAS Web UI accepts. Other
+    // relative forms are ambiguous (`shells/…`, or a host without a scheme)
+    // and refused.
+    const href = result.data.startsWith('/')
+      ? URL.parse(result.data, serviceUrl(this.record, registry))?.href
+      : URL.parse(result.data)?.href
     if (!href) {
-      throw new StudioProblem('target_invalid_response', `The registry returned an endpoint that is not a URL.`)
+      throw new StudioProblem('target_invalid_response', 'The registry returned an endpoint that is not an absolute URL or path.')
     }
     if (!isUnderBase(href, this.#bases)) {
       throw new StudioProblem('descriptor_endpoint_blocked', `${new URL(href).origin} is not one of this infrastructure's endpoints.`)
