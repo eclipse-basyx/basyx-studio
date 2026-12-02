@@ -62,7 +62,7 @@
     "jsqr": "1.4.0",
     "monaco-editor": "^0.57.0",
     "node-forge": "^1.4.4",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "openid-client": "^6.9.1",
     "pg": "^8.23.1",
     "pglite-pg18": "npm:@electric-sql/pglite@0.5.17",
