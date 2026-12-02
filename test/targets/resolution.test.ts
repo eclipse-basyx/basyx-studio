@@ -34,12 +34,16 @@ describe('descriptor endpoints', () => {
     expect(repositoryBaseOf('http://aas.example.com/api/shells', 'shells')).toBeNull()
   })
 
-  it('resolves a relative descriptor endpoint against the registry', async () => {
+  it.each([
     // As a registry behind a proxy answers: an href without scheme and host.
-    const fetchApi = async () => Response.json({ id: 'CH2', endpoints: [{ interface: 'AAS-3.0', protocolInformation: { href: '/aas-environment/shells/Q0gy' } }] })
+    '/aas-environment/shells/Q0gy',
+    'shells/Q0gy',
+  ])('resolves the relative descriptor endpoint %s against the registry', async href => {
+    const fetchApi = async () => Response.json({ id: 'CH2', endpoints: [{ interface: 'AAS-3.0', protocolInformation: { href } }] })
     const base = 'https://demo.example.com/aas-environment'
     const http = { configuration: () => new Configuration({ basePath: base, fetchApi }) }
-    const record = { template: 'full', endpoints: [{ type: 'aasRegistry', url: base }, { type: 'aasRepository', url: base }] }
+    // Registry only, so the SDK cannot fall back to a repository URL.
+    const record = { template: 'full', endpoints: [{ type: 'aasRegistry', url: `${base}/` }] }
     const resolver = new EndpointResolver(record as unknown as InfrastructureRecord, http as unknown as TargetHttp)
     await expect(resolver.shellBase('CH2')).resolves.toBe(base)
   })

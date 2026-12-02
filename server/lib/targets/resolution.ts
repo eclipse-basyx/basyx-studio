@@ -119,8 +119,9 @@ export class EndpointResolver {
       throw new StudioProblem('target_resource_not_found')
     }
     // Registries behind a proxy may return endpoints relative to themselves
-    // (`/aas-environment/shells/…`), as the AAS Web UI accepts.
-    const href = URL.parse(result.data, serviceUrl(this.record, registry))?.href
+    // (`/aas-environment/shells/…`), as the AAS Web UI accepts. The trailing
+    // slash keeps the registry's last segment for `shells/…`.
+    const href = URL.parse(result.data, `${serviceUrl(this.record, registry)}/`)?.href
     if (!href) {
       throw new StudioProblem('target_invalid_response', `The registry returned an endpoint that is not a URL.`)
     }
