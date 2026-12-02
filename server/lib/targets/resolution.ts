@@ -118,10 +118,16 @@ export class EndpointResolver {
       // The registry does not know it and there is no repository to ask.
       throw new StudioProblem('target_resource_not_found')
     }
-    if (!isUnderBase(result.data, this.#bases)) {
-      throw new StudioProblem('descriptor_endpoint_blocked', `${new URL(result.data).origin} is not one of this infrastructure's endpoints.`)
+    // Registries behind a proxy may return endpoints relative to themselves
+    // (`/aas-environment/shells/…`), as the AAS Web UI accepts.
+    const href = URL.parse(result.data, serviceUrl(this.record, registry))?.href
+    if (!href) {
+      throw new StudioProblem('target_invalid_response', `The registry returned an endpoint that is not a URL.`)
     }
-    const base = repositoryBaseOf(result.data, collection)
+    if (!isUnderBase(href, this.#bases)) {
+      throw new StudioProblem('descriptor_endpoint_blocked', `${new URL(href).origin} is not one of this infrastructure's endpoints.`)
+    }
+    const base = repositoryBaseOf(href, collection)
     if (!base) {
       throw new StudioProblem('target_invalid_response', `The registry returned an endpoint that is not a ${collection} resource.`)
     }

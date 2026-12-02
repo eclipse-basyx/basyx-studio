@@ -1,6 +1,9 @@
+import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
+import type { TargetHttp } from '~~/server/lib/targets/http'
+import { Configuration } from 'basyx-typescript-sdk'
 import { describe, expect, it } from 'vitest'
 import { descriptorSummary } from '~~/server/lib/aas/shells'
-import { isUnderBase, repositoryBaseOf } from '~~/server/lib/targets/resolution'
+import { EndpointResolver, isUnderBase, repositoryBaseOf } from '~~/server/lib/targets/resolution'
 
 describe('descriptor endpoints', () => {
   const bases = ['http://aas.example.com/api/', 'https://registry.example.com']
@@ -29,6 +32,16 @@ describe('descriptor endpoints', () => {
     expect(repositoryBaseOf('http://aas.example.com/api/shells/YWJj', 'shells')).toBe('http://aas.example.com/api')
     expect(repositoryBaseOf('http://aas.example.com/submodels/YWJj/', 'submodels')).toBe('http://aas.example.com')
     expect(repositoryBaseOf('http://aas.example.com/api/shells', 'shells')).toBeNull()
+  })
+
+  it('resolves a relative descriptor endpoint against the registry', async () => {
+    // As a registry behind a proxy answers: an href without scheme and host.
+    const fetchApi = async () => Response.json({ id: 'CH2', endpoints: [{ interface: 'AAS-3.0', protocolInformation: { href: '/aas-environment/shells/Q0gy' } }] })
+    const base = 'https://demo.example.com/aas-environment'
+    const http = { configuration: () => new Configuration({ basePath: base, fetchApi }) }
+    const record = { template: 'full', endpoints: [{ type: 'aasRegistry', url: base }, { type: 'aasRepository', url: base }] }
+    const resolver = new EndpointResolver(record as unknown as InfrastructureRecord, http as unknown as TargetHttp)
+    await expect(resolver.shellBase('CH2')).resolves.toBe(base)
   })
 
   it('lists a shell from its descriptor', () => {
