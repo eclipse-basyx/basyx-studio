@@ -360,7 +360,7 @@
   }
   // Edit in the shell list's row menu opens the page first (ADR 0059).
   watch([() => ui.pageRequest, () => shell.data.value?.key], ([request, key]) => {
-    if (request?.action === 'edit' && request.key === key) {
+    if (request?.action === 'edit' && request.targetId === targetId.value && request.key === key) {
       ui.pageRequest = null
       editShell()
     }

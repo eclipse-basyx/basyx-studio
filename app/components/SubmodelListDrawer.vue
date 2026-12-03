@@ -470,7 +470,7 @@
   function openWith (action: 'edit' | 'convert') {
     const entry = menu.value
     if (entry) {
-      ui.pageRequest = { key: entry.submodel.key, action }
+      ui.pageRequest = { targetId: entry.targetId, key: entry.submodel.key, action }
       void router.push({ path: `/targets/${entry.targetId}/submodels`, query: { ...searchState.value, submodel: entry.submodel.key } })
     }
   }

@@ -448,7 +448,7 @@
   function editFromMenu () {
     const entry = menu.value
     if (entry) {
-      ui.pageRequest = { key: entry.shell.key, action: 'edit' }
+      ui.pageRequest = { targetId: entry.targetId, key: entry.shell.key, action: 'edit' }
       void router.push({ path: `/targets/${entry.targetId}/shells/${entry.shell.key}`, query: searchState.value })
     }
   }

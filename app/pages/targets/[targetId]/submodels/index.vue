@@ -345,7 +345,7 @@
   const convertSubmodel = () => (convertTarget.value = submodelItem.value)
   // Edit and Convert in the submodel list's row menu open the page first (ADR 0059).
   watch([() => ui.pageRequest, () => metadata.data.value?.key, submodelItem], ([request, key, item]) => {
-    if (!request || request.key !== key) {
+    if (!request || request.targetId !== targetId.value || request.key !== key) {
       return
     }
     if (request.action === 'edit') {
