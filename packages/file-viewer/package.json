@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
-    "@vitejs/plugin-vue": "^6.0.11",
+    "@vitejs/plugin-vue": "^6.1.1",
     "monaco-editor": "^0.58.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.0",
