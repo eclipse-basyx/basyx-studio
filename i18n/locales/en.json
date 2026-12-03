@@ -1043,7 +1043,7 @@
     "withAccess": "People and groups with access",
     "nobody": "Nobody else has access yet.",
     "you": "You",
-    "roleOf": "Role of {subject}",
+    "roleOf": "{role}, role of {subject}",
     "remove": "Remove access",
     "removeTitle": "Remove access?",
     "removeText": "{subject} loses the role {role}. Access through groups or the access policy may still apply.",
@@ -1055,6 +1055,7 @@
     "removed": "Access removed",
     "refresh": "Refresh",
     "conflict": "Access was changed in the meantime. The current access is shown; please review and try again.",
+    "noRevision": "The target sent no revision for this access, so Studio cannot change it safely. Refresh, or ask your administrator to check the infrastructure.",
     "invitationLink": "Invitation link",
     "invitations": {
       "notice": "An invitation link grants a role to whoever signs in and accepts it. Share it only with the intended people.",
@@ -1076,7 +1077,11 @@
       "status": "Expires {date} · used {used} of {max}",
       "onePerson": "One person",
       "revoke": "Revoke invitation",
-      "revoked": "Invitation revoked"
+      "revoked": "Invitation revoked",
+      "revokeTitle": "Revoke invitation?",
+      "revokeText": "The link stops working at once, also for people you have already sent it to. This cannot be undone.",
+      "revokeConfirm": "Revoke",
+      "loadFailed": "The open invitations could not be loaded."
     },
     "shellLinks": {
       "notice": "Viewers, editors and executors of a linked shell get the same access to this submodel. Owners of the shell do not become owners here. A link applies only while the shell references this submodel, and you need to manage both.",
@@ -1089,7 +1094,10 @@
       "linkedAt": "Linked {date}",
       "unlink": "Remove link",
       "unlinkFrom": "Remove the link to {id}",
-      "updated": "Shell links updated"
+      "updated": "Shell links updated",
+      "unlinkTitle": "Remove shell link?",
+      "unlinkText": "People with access to {id} lose the access they have to this submodel through it. Their own grants remain.",
+      "unlinkConfirm": "Remove"
     },
     "relations": {
       "viewer": "Viewer",

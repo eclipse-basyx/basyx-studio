@@ -103,7 +103,8 @@ export function defineInvitationHandler (kind: AccessKind) {
     const input = await readValidated(event, invitationInputSchema)
     const opened = await openTarget(event)
     await requireCapability(opened, 'sharing')
-    const expiresAt = new Date(Date.now() + input.expiresInHours * 60 * 60 * 1000).toISOString()
+    const hours = input.expiresInHours ?? (input.expiresInDays === undefined ? 168 : input.expiresInDays * 24)
+    const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
     const details = { operation: 'invite', ...object, relation: input.relation, maxUses: input.maxUses, restricted: Boolean(input.expectedPrincipal) }
     try {
       const invitation = await opened.target.invite(object, { relation: input.relation, expiresAt, maxUses: input.maxUses, expectedPrincipal: input.expectedPrincipal })

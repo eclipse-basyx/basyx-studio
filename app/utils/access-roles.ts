@@ -45,3 +45,12 @@ export function sortedGrants (grants: AccessGrant[]): AccessGrant[] {
   }
   return grants.toSorted((left, right) => rank(left.relation) - rank(right.relation) || left.subject.localeCompare(right.subject))
 }
+
+/** A change in the Share dialog that cannot be undone, shown for confirmation before `run`. */
+export interface PendingConfirmation {
+  title: string
+  text: string
+  /** The label of the confirming button. */
+  confirm: string
+  run: () => void
+}

@@ -5423,7 +5423,7 @@ components:
     AccessDocument:
       type: object
       additionalProperties: false
-      required: [manageable, grants, revision, principal, rights, inheritance, derivedFrom]
+      required: [manageable, grants, revision, principal, issuer, rights, inheritance, derivedFrom]
       properties:
         manageable:
           type: boolean
@@ -5444,6 +5444,10 @@ components:
               properties:
                 issuer: { type: string }
                 subject: { type: string }
+        issuer:
+          type: [string, 'null']
+          deprecated: true
+          description: The signed-in user's issuer, kept for earlier clients; use `principal.issuer`.
         rights:
           type: array
           description: The signed-in user's rights and where each comes from.
@@ -5501,7 +5505,8 @@ components:
       required: [relation]
       properties:
         relation: { type: string, pattern: '^[a-z][\w-]{0,63}$' }
-        expiresInHours: { type: integer, minimum: 1, maximum: 2160, default: 168 }
+        expiresInHours: { type: integer, minimum: 1, maximum: 2160, description: 'Hours until the link expires; 168 (a week) without this and `expiresInDays`.' }
+        expiresInDays: { type: integer, minimum: 1, maximum: 90, deprecated: true, description: 'Use `expiresInHours`. Only read without `expiresInHours`.' }
         maxUses: { type: integer, minimum: 1, maximum: 100, default: 1 }
         expectedPrincipal:
           type: object

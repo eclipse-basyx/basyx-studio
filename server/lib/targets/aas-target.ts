@@ -68,13 +68,6 @@ export interface SubmodelOwnership {
   scanned: number | null
 }
 
-/**
- * The AAS operations the Studio API needs, independent of where the data
- * lives (ADR 0003). Implemented by live infrastructures and desktop AASX
- * workspaces; route handlers only see this interface. Operations a target
- * cannot do fail with `unsupported_operation`, and its capabilities say so
- * beforehand.
- */
 /** A new invitation as the target takes it. */
 export interface InvitationRequest {
   relation: string
@@ -83,6 +76,13 @@ export interface InvitationRequest {
   expectedPrincipal?: AccessPrincipal
 }
 
+/**
+ * The AAS operations the Studio API needs, independent of where the data
+ * lives (ADR 0003). Implemented by live infrastructures and desktop AASX
+ * workspaces; route handlers only see this interface. Operations a target
+ * cannot do fail with `unsupported_operation`, and its capabilities say so
+ * beforehand.
+ */
 export interface AasTarget {
   readonly capabilities: TargetCapabilities
 

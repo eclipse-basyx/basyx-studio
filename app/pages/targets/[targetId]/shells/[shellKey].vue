@@ -372,7 +372,7 @@
   // Structure actions need the target to accept structural writes (MVP-5 plan, P1).
   const canEditShell = tree.canCreate
   const canDelete = computed(() => ui.editing && capabilities.value.deleteShells && can('delete'))
-  const canShare = computed(() => capabilities.value.sharing && can('manage'))
+  const canShare = computed(() => capabilities.value.sharing && can('read'))
 
   const exportFormats = computed(() => [
     { value: 'aasx', title: t('shell.formats.aasx'), subtitle: '.aasx', icon: 'mdi-package-variant-closed' },

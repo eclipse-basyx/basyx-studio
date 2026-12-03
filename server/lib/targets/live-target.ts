@@ -136,6 +136,14 @@ function unaddressableFile (idShortPath: string): void {
   }
 }
 
+/** `null` for a resource the user may not read that way (404); every other failure stands. */
+function notFoundAsNull (error: unknown): null {
+  if (error instanceof StudioProblem && error.code === 'target_resource_not_found') {
+    return null
+  }
+  throw error
+}
+
 export class LiveAasTarget implements AasTarget {
   readonly capabilities: TargetCapabilities
   readonly #http: TargetHttp
@@ -1011,27 +1019,22 @@ export class LiveAasTarget implements AasTarget {
     const [grants, effective, principal] = await Promise.all([
       this.#http.request(base, path).then(
         async response => ({ document: await response.json() as JsonObject, revision: response.headers.get('etag') }),
-        (error: unknown) => {
-          if (error instanceof StudioProblem && error.code === 'target_resource_not_found') {
-            return null
-          }
-          throw error
-        },
+        notFoundAsNull,
       ),
-      this.#http.json<JsonObject>(base, `${path}/effective`).catch(() => null),
+      this.#http.json<JsonObject>(base, `${path}/effective`).catch(notFoundAsNull),
       this.#http.json<JsonObject>(base, '/security/rebac/principal').catch(() => ({} as JsonObject)),
     ])
     if (!grants && !effective) {
       throw new StudioProblem('target_resource_not_found', 'The resource does not exist, or you have no access to it.')
     }
     const wholeSubmodel = object.resource === 'submodels' && !object.path
+    const issuer = typeof principal.issuer === 'string' ? principal.issuer : null
     return {
       manageable: grants !== null,
       grants: grants ? toAccessGrants(grants.document) : [],
       revision: grants?.revision ?? null,
-      principal: typeof principal.issuer === 'string' && typeof principal.subject === 'string'
-        ? { issuer: principal.issuer, subject: principal.subject }
-        : null,
+      principal: issuer && typeof principal.subject === 'string' ? { issuer, subject: principal.subject } : null,
+      issuer,
       rights: effective ? toAccessRights(effective) : [],
       inheritance: grants && wholeSubmodel ? toInheritanceLinks(grants.document) : null,
       derivedFrom: grants ? toDerivedFrom(grants.document) : null,
@@ -1046,7 +1049,7 @@ export class LiveAasTarget implements AasTarget {
       headers: { 'If-Match': revision },
     })
     await response.body?.cancel()
-    return this.access(object)
+    return this.#readBack(object)
   }
 
   async setInheritance (object: AccessObject, aasIds: string[], revision: string): Promise<AccessDocument> {
@@ -1060,7 +1063,7 @@ export class LiveAasTarget implements AasTarget {
       headers: { 'If-Match': revision },
     })
     await response.body?.cancel()
-    return this.access(object)
+    return this.#readBack(object)
   }
 
   async effectiveRights (object: AccessObject): Promise<EffectiveRights> {
@@ -1091,6 +1094,21 @@ export class LiveAasTarget implements AasTarget {
   async acceptInvitation (token: string): Promise<void> {
     const response = await this.#http.request('aasRepository', '/security/rebac/invitations/accept', { method: 'POST', body: { token } })
     await response.body?.cancel()
+  }
+
+  /**
+   * The access after a change the target accepted. Users who removed their
+   * own last right can no longer read it (404): the change still stands.
+   */
+  async #readBack (object: AccessObject): Promise<AccessDocument> {
+    try {
+      return await this.access(object)
+    } catch (error) {
+      if (error instanceof StudioProblem && error.code === 'target_resource_not_found') {
+        return { manageable: false, grants: [], revision: null, principal: null, issuer: null, rights: [], inheritance: null, derivedFrom: null }
+      }
+      throw error
+    }
   }
 
   /** The first shell that references each submodel, if the AAS repository can query (element hits). */

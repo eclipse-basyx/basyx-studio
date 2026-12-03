@@ -612,6 +612,8 @@ export interface AccessDocument {
   revision: string | null
   /** The signed-in user, for new grants and to mark their own. */
   principal: AccessPrincipal | null
+  /** @deprecated Use `principal.issuer`. The signed-in user's issuer, kept for v1 clients. */
+  issuer: string | null
   /** The signed-in user's rights and where each comes from. */
   rights: AccessRight[]
   /** Shells whose access this submodel follows; `null` where links do not apply (all but whole submodels). */
@@ -634,12 +636,15 @@ export const accessInheritanceInputSchema = z.object({ aasIds: z.array(z.string(
 
 export const invitationInputSchema = z.object({
   relation: relationSchema,
-  expiresInHours: z.number().int().min(1).max(2160).default(168),
+  /** Hours until the link expires; 168 (a week) if neither this nor `expiresInDays` is given. */
+  expiresInHours: z.number().int().min(1).max(2160).optional(),
+  /** @deprecated Use `expiresInHours`. Days until the link expires, used only without `expiresInHours`. */
+  expiresInDays: z.number().int().min(1).max(90).optional(),
   maxUses: z.number().int().min(1).max(100).default(1),
   /** Only this user may accept the invitation. */
   expectedPrincipal: z.object({ issuer: z.string().min(1).max(2000), subject: z.string().min(1).max(500) }).optional(),
 })
-export type InvitationInput = z.infer<typeof invitationInputSchema>
+export type InvitationInput = z.input<typeof invitationInputSchema>
 
 /** An open invitation; its token is only shown when it is created. */
 export interface Invitation {

@@ -19,6 +19,7 @@
 
       <ProblemAlert v-if="error" class="mb-4" :error="error" />
       <v-alert v-if="conflict" class="mb-4" :text="t('share.conflict')" type="warning" />
+      <v-alert v-if="document?.manageable && !document.revision" class="mb-4" :text="t('share.noRevision')" type="warning" />
 
       <v-alert
         v-if="message"
@@ -64,7 +65,7 @@
                 <v-col cols="12" sm>
                   <v-text-field
                     v-model="subject"
-                    :disabled="saving"
+                    :disabled="locked"
                     :hint="t(subjectType === 'group' ? 'share.groupHint' : 'share.userIdHint')"
                     :label="t(subjectType === 'group' ? 'share.groupName' : 'share.userId')"
                     persistent-hint
@@ -73,7 +74,7 @@
                 </v-col>
 
                 <v-col cols="8" sm="4">
-                  <v-select v-model="relation" :disabled="saving" :items="roleItems" :label="t('share.role')">
+                  <v-select v-model="relation" :disabled="locked" :items="roleItems" :label="t('share.role')">
                     <template #item="{ props: itemProps, item }">
                       <v-list-item v-bind="itemProps" :prepend-icon="item.icon" :subtitle="item.subtitle" />
                     </template>
@@ -94,7 +95,7 @@
               <div class="d-flex flex-wrap align-center ga-2 mt-1">
                 <v-btn
                   v-if="document.principal && subjectType === 'user'"
-                  :disabled="saving"
+                  :disabled="locked"
                   prepend-icon="mdi-account-arrow-left-outline"
                   :text="t('share.useMyAccount')"
                   @click="useMyAccount"
@@ -113,7 +114,7 @@
                   v-if="showIssuer"
                   v-model="issuer"
                   class="mt-2"
-                  :disabled="saving"
+                  :disabled="locked"
                   :hint="t('share.issuerHint')"
                   :label="t('share.issuer')"
                   persistent-hint
@@ -173,10 +174,10 @@
                       <v-btn-secondary
                         v-bind="activator"
                         append-icon="mdi-chevron-down"
-                        :aria-label="t('share.roleOf', { subject: item.subject })"
+                        :aria-label="t('share.roleOf', { role: t(`share.relations.${knownRole(item.relation)}`, { relation: item.relation }), subject: item.subject })"
                         class="px-3"
                         density="comfortable"
-                        :disabled="saving"
+                        :disabled="locked"
                         :text="t(`share.relations.${knownRole(item.relation)}`, { relation: item.relation })"
                       />
                     </template>
@@ -194,7 +195,7 @@
                         />
 
                         <v-divider class="my-1" />
-                        <v-list-item base-color="error" prepend-icon="mdi-account-remove-outline" :title="t('share.remove')" @click="pendingRemoval = item" />
+                        <v-list-item base-color="error" prepend-icon="mdi-account-remove-outline" :title="t('share.remove')" @click="confirmRemoval(item)" />
                       </v-list>
                     </v-card>
                   </v-menu>
@@ -205,22 +206,30 @@
 
           <v-tabs-window-item value="links">
             <ShareInvitations
+              ref="invitationsList"
               :access-url="accessUrl"
               :principal="document.principal"
               :roles="roleItems.filter(role => role.value !== 'owner')"
               :target-id="targetId"
+              @confirm="pending = $event"
               @error="error = $event"
             />
           </v-tabs-window-item>
 
           <v-tabs-window-item v-if="document.inheritance" value="shells">
-            <ShareShellLinks :disabled="saving" :links="document.inheritance" @update="updateShellLinks" />
+            <ShareShellLinks :disabled="locked" :links="document.inheritance" @confirm="pending = $event" @update="updateShellLinks" />
           </v-tabs-window-item>
         </v-tabs-window>
       </template>
 
       <template #actions-start>
-        <v-btn-secondary :loading="loading" prepend-icon="mdi-refresh" :text="t('share.refresh')" @click="load" />
+        <v-btn-secondary
+          :disabled="saving"
+          :loading="loading"
+          prepend-icon="mdi-refresh"
+          :text="t('share.refresh')"
+          @click="refresh"
+        />
       </template>
 
       <template #actions>
@@ -228,13 +237,13 @@
       </template>
     </DialogCard>
 
-    <v-dialog max-width="420" :model-value="pendingRemoval !== null" @update:model-value="value => { if (!value) pendingRemoval = null }">
-      <DialogCard :title="t('share.removeTitle')">
-        {{ removalText }}
+    <v-dialog max-width="420" :model-value="pending !== null" @update:model-value="value => { if (!value) pending = null }">
+      <DialogCard :title="pending?.title ?? ''">
+        {{ pending?.text }}
 
         <template #actions>
-          <v-btn :text="t('common.cancel')" @click="pendingRemoval = null" />
-          <v-btn-primary color="error" :text="t('share.removeConfirm')" @click="remove" />
+          <v-btn :text="t('common.cancel')" @click="pending = null" />
+          <v-btn-primary color="error" :text="pending?.confirm" @click="confirmPending" />
         </template>
       </DialogCard>
     </v-dialog>
@@ -243,9 +252,10 @@
 
 <script lang="ts" setup>
   import type { AccessDocument, AccessGrant } from '#shared/contract'
+  import type { PendingConfirmation } from '~/utils/access-roles'
   import { useDisplay } from 'vuetify'
   import { StudioApiError } from '~/composables/useStudioApi'
-  import { isPrincipal, knownRole, rightIcons, roleIcons, rolesFor, sameGrant, sortedGrants } from '~/utils/accessRoles'
+  import { isPrincipal, knownRole, rightIcons, roleIcons, rolesFor, sameGrant, sortedGrants } from '~/utils/access-roles'
 
   /** `path`: the shared resource below the target, e.g. `shells/{key}` or `submodels/{key}/elements/{key}`. */
   const props = defineProps<{ targetId: string, path: string, label: string }>()
@@ -264,7 +274,11 @@
   /** A change Studio refused before sending it, e.g. a role someone has already. */
   const message = ref('')
   const tab = ref('people')
-  const pendingRemoval = ref<AccessGrant | null>(null)
+  /** A change that cannot be undone, waiting for the user to confirm it. */
+  const pending = ref<PendingConfirmation | null>(null)
+  const invitationsList = useTemplateRef<{ load: () => Promise<void> }>('invitationsList')
+  /** Only the latest load or save may update the dialog: the dialog may since show another resource, or a newer state. */
+  let latestRequest = 0
 
   const subject = ref('')
   const subjectType = ref<'user' | 'group'>('user')
@@ -287,16 +301,9 @@
     subtitle: t(`share.relations.${value}Hint`),
     icon: roleIcons[value] ?? 'mdi-account-key-outline',
   })))
-  const canAdd = computed(() => !saving.value && Boolean(subject.value.trim()) && Boolean(issuer.value.trim()))
-  const removalText = computed(() => {
-    const grant = pendingRemoval.value
-    if (!grant) {
-      return ''
-    }
-    return isPrincipal(grant, document.value?.principal ?? null)
-      ? t('share.removeSelf')
-      : t('share.removeText', { subject: grant.subject, role: t(`share.relations.${knownRole(grant.relation)}`, { relation: grant.relation }) })
-  })
+  /** Changes need the revision that was read; without one the target cannot guard them. */
+  const locked = computed(() => saving.value || !document.value?.revision)
+  const canAdd = computed(() => !locked.value && Boolean(subject.value.trim()) && Boolean(issuer.value.trim()))
 
   function knownSource (source: string): string {
     return ['abac', 'abac-conditional', 'rebac', 'administrator'].includes(source) ? source : 'other'
@@ -311,24 +318,42 @@
   }
 
   async function load () {
+    const request = ++latestRequest
     loading.value = true
     error.value = null
     try {
-      document.value = await api<AccessDocument>(accessUrl.value)
+      const loaded = await api<AccessDocument>(accessUrl.value)
+      if (request !== latestRequest) {
+        return
+      }
+      document.value = loaded
       // New grants name the user's own identity provider unless the user chose another.
-      if (!issuer.value && document.value.principal) {
-        issuer.value = document.value.principal.issuer
+      if (!issuer.value && loaded.principal) {
+        issuer.value = loaded.principal.issuer
       }
       showIssuer.value ||= !issuer.value
     } catch (error_) {
-      error.value = error_
+      if (request === latestRequest) {
+        error.value = error_
+      }
     } finally {
-      loading.value = false
+      if (request === latestRequest) {
+        loading.value = false
+      }
     }
+  }
+
+  function refresh () {
+    void load()
+    void invitationsList.value?.load()
   }
 
   watch([open, () => props.path], ([isOpen]) => {
     if (!isOpen) {
+      // Drops the answers of requests still running.
+      latestRequest++
+      loading.value = false
+      saving.value = false
       return
     }
     // One dialog serves several resources: never show another one's access while this one loads or fails.
@@ -336,7 +361,7 @@
     conflict.value = false
     message.value = ''
     tab.value = 'people'
-    pendingRemoval.value = null
+    pending.value = null
     void load()
   }, { immediate: true })
 
@@ -346,15 +371,23 @@
     if (!revision) {
       return false
     }
+    const request = ++latestRequest
     saving.value = true
     error.value = null
     conflict.value = false
     message.value = ''
     try {
-      document.value = await api<AccessDocument>(`${accessUrl.value}${path}`, { method: 'PUT', headers: { 'If-Match': revision }, body })
+      const saved = await api<AccessDocument>(`${accessUrl.value}${path}`, { method: 'PUT', headers: { 'If-Match': revision }, body })
+      if (request !== latestRequest) {
+        return false
+      }
+      document.value = saved
       notifications.notify({ text: success, color: 'success' })
       return true
     } catch (error_) {
+      if (request !== latestRequest) {
+        return false
+      }
       if (error_ instanceof StudioApiError && error_.code === 'revision_conflict') {
         conflict.value = true
         await load()
@@ -363,7 +396,9 @@
       }
       return false
     } finally {
-      saving.value = false
+      if (request === latestRequest) {
+        saving.value = false
+      }
     }
   }
 
@@ -406,12 +441,21 @@
     void saveGrants(grants, t('share.roleChanged'))
   }
 
-  function remove () {
-    const removed = pendingRemoval.value
-    pendingRemoval.value = null
-    if (removed) {
-      void saveGrants((document.value?.grants ?? []).filter(grant => !sameGrant(grant, removed)), t('share.removed'))
+  function confirmRemoval (grant: AccessGrant) {
+    pending.value = {
+      title: t('share.removeTitle'),
+      text: isPrincipal(grant, document.value?.principal ?? null)
+        ? t('share.removeSelf')
+        : t('share.removeText', { subject: grant.subject, role: t(`share.relations.${knownRole(grant.relation)}`, { relation: grant.relation }) }),
+      confirm: t('share.removeConfirm'),
+      run: () => void saveGrants((document.value?.grants ?? []).filter(other => !sameGrant(other, grant)), t('share.removed')),
     }
+  }
+
+  function confirmPending () {
+    const confirmed = pending.value
+    pending.value = null
+    confirmed?.run()
   }
 
   function updateShellLinks (aasIds: string[]) {

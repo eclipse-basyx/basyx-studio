@@ -39,24 +39,24 @@
       <template v-for="(shellLink, index) in links" :key="shellLink.aasId">
         <v-divider v-if="index > 0" />
 
-        <v-list-item
-          prepend-icon="$aas"
+        <RecordListItem
+          icon="$aas"
           :subtitle="shellLink.approvedAt ? t('share.shellLinks.linkedAt', { date: new Date(shellLink.approvedAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }) }) : undefined"
         >
           <template #title>
             <span class="text-break">{{ shellLink.aasId }}</span>
           </template>
 
-          <template #append>
+          <template #actions>
             <v-btn
               v-tooltip="t('share.shellLinks.unlink')"
               :aria-label="t('share.shellLinks.unlinkFrom', { id: shellLink.aasId })"
               :disabled="disabled"
               icon="mdi-link-variant-off"
-              @click="emit('update', linkedIds.filter(id => id !== shellLink.aasId))"
+              @click="confirmUnlink(shellLink.aasId)"
             />
           </template>
-        </v-list-item>
+        </RecordListItem>
       </template>
     </v-list-records>
   </v-card>
@@ -64,9 +64,11 @@
 
 <script lang="ts" setup>
   import type { InheritanceLink } from '#shared/contract'
+  import type { PendingConfirmation } from '~/utils/access-roles'
+  import { decodeResourceKey } from '~/utils/aas'
 
   const props = defineProps<{ links: InheritanceLink[], disabled?: boolean }>()
-  const emit = defineEmits<{ update: [aasIds: string[]] }>()
+  const emit = defineEmits<{ update: [aasIds: string[]], confirm: [confirmation: PendingConfirmation] }>()
 
   const { t, locale } = useI18n()
   const route = useRoute()
@@ -74,17 +76,12 @@
   const aasId = ref('')
   const linkedIds = computed(() => props.links.map(link => link.aasId))
   /** The shell open on this page, offered as the obvious link. */
-  const contextShellId = computed(() => {
-    const key = route.params.shellKey
-    if (typeof key !== 'string') {
-      return null
-    }
-    try {
-      // Resource keys are base64url of the identifier (server/lib/aas/keys.ts).
-      const binary = atob(key.replaceAll('-', '+').replaceAll('_', '/'))
-      return new TextDecoder().decode(Uint8Array.from(binary, char => char.codePointAt(0)!))
-    } catch {
-      return null
+  const contextShellId = computed(() => typeof route.params.shellKey === 'string' ? decodeResourceKey(route.params.shellKey) : null)
+
+  // The typed ID stays until the target has accepted the link, so a refused one can be corrected.
+  watch(linkedIds, ids => {
+    if (ids.includes(aasId.value.trim())) {
+      aasId.value = ''
     }
   })
 
@@ -94,6 +91,14 @@
       return
     }
     emit('update', [...new Set([...linkedIds.value, trimmed])])
-    aasId.value = ''
+  }
+
+  function confirmUnlink (id: string) {
+    emit('confirm', {
+      title: t('share.shellLinks.unlinkTitle'),
+      text: t('share.shellLinks.unlinkText', { id }),
+      confirm: t('share.shellLinks.unlinkConfirm'),
+      run: () => emit('update', linkedIds.value.filter(other => other !== id)),
+    })
   }
 </script>

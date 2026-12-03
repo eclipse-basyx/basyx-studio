@@ -16,7 +16,7 @@ interface FakeEvent {
 }
 
 function document (revision: string) {
-  return { manageable: true, grants: [], revision, principal: null, rights: [], inheritance: null, derivedFrom: null }
+  return { manageable: true, grants: [], revision, principal: null, issuer: null, rights: [], inheritance: null, derivedFrom: null }
 }
 
 const target = {
@@ -146,6 +146,26 @@ describe('the sharing route handlers', () => {
     })
   })
 
+  it('audit removing your own last right as a success, with the access you have left', async () => {
+    const left = { ...document('"3"'), manageable: false, revision: null }
+    target.setAccess.mockResolvedValueOnce(left as never)
+    await expect(run(defineAccessPutHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { headers: { 'if-match': '"2"' }, body: { grants: [] } })))
+      .resolves
+      .toEqual(left)
+    expect(opened.auditWrite).toHaveBeenLastCalledWith('success', { operation: 'setAccess', resource: 'shells', id: 'urn:aas', grants: 0 })
+  })
+
+  it('still read the deprecated lifetime in days, without hours', async () => {
+    const before = Date.now()
+    await run(defineInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { body: { relation: 'viewer', expiresInDays: 1 } }))
+    await run(defineInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { body: { relation: 'viewer' } }))
+    const lifetimes = target.invite.mock.calls.map(call => Date.parse((call as unknown as [unknown, { expiresAt: string }])[1].expiresAt) - before)
+    expect(lifetimes[0]).toBeGreaterThanOrEqual(86_400_000 - 1000)
+    expect(lifetimes[0]).toBeLessThanOrEqual(86_400_000 + 1000)
+    expect(lifetimes[1]).toBeGreaterThanOrEqual(7 * 86_400_000 - 1000)
+    expect(lifetimes[1]).toBeLessThanOrEqual(7 * 86_400_000 + 1000)
+  })
+
   it('create invitations that expire after the chosen hours, for one user if named', async () => {
     const before = Date.now()
     const expectedPrincipal = { issuer: 'https://idp', subject: 'bob' }
@@ -166,6 +186,12 @@ describe('the sharing route handlers', () => {
     await expect(run(defineRevokeInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas'), invitationId: 'inv-1' }, { csrf: false })))
       .rejects
       .toMatchObject({ code: 'csrf_rejected' })
+    for (const invitationId of ['../grants', 'a b', 'x'.repeat(201)]) {
+      await expect(run(defineRevokeInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas'), invitationId })))
+        .rejects
+        .toMatchObject({ code: 'invalid_request' })
+    }
+    expect(target.revokeInvitation).not.toHaveBeenCalled()
     await run(defineRevokeInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas'), invitationId: 'inv-1' }))
     expect(target.revokeInvitation).toHaveBeenCalledWith({ resource: 'shells', id: 'urn:aas' }, 'inv-1')
     expect(opened.auditWrite).toHaveBeenLastCalledWith('success', { operation: 'revokeInvitation', resource: 'shells', id: 'urn:aas', invitationId: 'inv-1' })

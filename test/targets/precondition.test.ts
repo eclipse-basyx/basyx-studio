@@ -6,12 +6,17 @@ import { LiveAasTarget } from '~~/server/lib/targets/live-target'
 import { policy, record } from '../support/live'
 
 // A stand-in repository that answers every request with 412 Precondition
-// Failed, with or without a precondition (issue #195).
+// Failed, with or without a precondition (issue #195), or with 409 Conflict
+// below `/conflict`.
 
-describe('a 412 answer from the target', () => {
+describe('a 412 or 409 answer from the target', () => {
   let url = ''
 
-  const server = createServer((_request, response) => {
+  const server = createServer((request, response) => {
+    if (request.url?.startsWith('/conflict')) {
+      response.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ messages: [{ text: 'already linked' }] }))
+      return
+    }
     response.writeHead(412, { 'Content-Type': 'application/json' }).end(JSON.stringify({ messages: [{ text: 'precondition failed' }] }))
   })
 
@@ -43,5 +48,11 @@ describe('a 412 answer from the target', () => {
       code: 'target_request_rejected',
       detail: expect.stringContaining('although Studio sent no precondition'),
     })
+  })
+
+  it('is a rejected request on 409, for every target request', async () => {
+    await expect(new TargetHttp(options()).request('aasRepository', '/conflict/shells/x', { method: 'PUT', headers: { 'If-Match': '"1"' } }))
+      .rejects
+      .toMatchObject({ code: 'target_request_rejected', detail: expect.stringContaining('already linked') })
   })
 })

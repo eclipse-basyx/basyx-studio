@@ -1043,7 +1043,7 @@
     "withAccess": "Personen und Gruppen mit Zugriff",
     "nobody": "Noch hat niemand sonst Zugriff.",
     "you": "Sie",
-    "roleOf": "Rolle von {subject}",
+    "roleOf": "{role}, Rolle von {subject}",
     "remove": "Zugriff entfernen",
     "removeTitle": "Zugriff entfernen?",
     "removeText": "{subject} verliert die Rolle {role}. Zugriff über Gruppen oder die Zugriffsrichtlinie kann weiter bestehen.",
@@ -1055,6 +1055,7 @@
     "removed": "Zugriff entfernt",
     "refresh": "Aktualisieren",
     "conflict": "Der Zugriff wurde zwischenzeitlich geändert. Der aktuelle Zugriff wird angezeigt; bitte prüfen und erneut versuchen.",
+    "noRevision": "Das Ziel hat keine Revision für diesen Zugriff gesendet, daher kann Studio ihn nicht sicher ändern. Aktualisieren Sie, oder bitten Sie Ihre Administration, die Infrastruktur zu prüfen.",
     "invitationLink": "Einladungslink",
     "invitations": {
       "notice": "Ein Einladungslink gewährt jedem, der sich anmeldet und ihn annimmt, eine Rolle. Teilen Sie ihn nur mit den vorgesehenen Personen.",
@@ -1076,7 +1077,11 @@
       "status": "Läuft ab {date} · {used} von {max} verwendet",
       "onePerson": "Eine Person",
       "revoke": "Einladung widerrufen",
-      "revoked": "Einladung widerrufen"
+      "revoked": "Einladung widerrufen",
+      "revokeTitle": "Einladung widerrufen?",
+      "revokeText": "Der Link funktioniert sofort nicht mehr, auch für Personen, denen Sie ihn schon geschickt haben. Das lässt sich nicht rückgängig machen.",
+      "revokeConfirm": "Widerrufen",
+      "loadFailed": "Die offenen Einladungen konnten nicht geladen werden."
     },
     "shellLinks": {
       "notice": "Betrachter, Bearbeiter und Ausführende einer verknüpften Verwaltungsschale erhalten denselben Zugriff auf dieses Teilmodell. Eigentümer der Verwaltungsschale werden hier nicht Eigentümer. Eine Verknüpfung gilt nur, solange die Verwaltungsschale dieses Teilmodell referenziert, und Sie müssen beide verwalten.",
@@ -1089,7 +1094,10 @@
       "linkedAt": "Verknüpft am {date}",
       "unlink": "Verknüpfung entfernen",
       "unlinkFrom": "Verknüpfung zu {id} entfernen",
-      "updated": "Verknüpfungen aktualisiert"
+      "updated": "Verknüpfungen aktualisiert",
+      "unlinkTitle": "Verknüpfung entfernen?",
+      "unlinkText": "Personen mit Zugriff auf {id} verlieren den Zugriff, den sie darüber auf dieses Teilmodell haben. Ihre eigenen Freigaben bleiben bestehen.",
+      "unlinkConfirm": "Entfernen"
     },
     "relations": {
       "viewer": "Betrachter",

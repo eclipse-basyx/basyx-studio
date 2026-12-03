@@ -85,7 +85,8 @@
 
   <v-list-subheader class="px-0 mt-4" :title="t('share.invitations.openHeading')" />
 
-  <v-skeleton-loader v-if="invitations === null" type="list-item-two-line" />
+  <p v-if="loadFailed" class="text-body-medium text-medium-emphasis my-0">{{ t('share.invitations.loadFailed') }}</p>
+  <v-skeleton-loader v-else-if="invitations === null" type="list-item-two-line" />
   <p v-else-if="invitations.length === 0" class="text-body-medium text-medium-emphasis my-0">{{ t('share.invitations.none') }}</p>
 
   <v-card v-else>
@@ -93,8 +94,8 @@
       <template v-for="(invitation, index) in invitations" :key="invitation.id">
         <v-divider v-if="index > 0" />
 
-        <v-list-item
-          :prepend-icon="roleIcons[invitation.relation] ?? 'mdi-account-key-outline'"
+        <RecordListItem
+          :icon="roleIcons[invitation.relation] ?? 'mdi-account-key-outline'"
           :subtitle="t('share.invitations.status', {
             date: new Date(invitation.expiresAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }),
             used: invitation.usedCount,
@@ -108,16 +109,16 @@
             </div>
           </template>
 
-          <template #append>
+          <template #actions>
             <v-btn
               v-tooltip="t('share.invitations.revoke')"
               :aria-label="t('share.invitations.revoke')"
               :disabled="busy"
               icon="mdi-link-off"
-              @click="revoke(invitation)"
+              @click="confirmRevoke(invitation)"
             />
           </template>
-        </v-list-item>
+        </RecordListItem>
       </template>
     </v-list-records>
   </v-card>
@@ -125,7 +126,8 @@
 
 <script lang="ts" setup>
   import type { AccessPrincipal, Invitation, InvitationInput, InvitationResult } from '#shared/contract'
-  import { knownRole, roleIcons } from '~/utils/accessRoles'
+  import type { PendingConfirmation } from '~/utils/access-roles'
+  import { knownRole, roleIcons } from '~/utils/access-roles'
 
   const props = defineProps<{
     targetId: string
@@ -134,7 +136,7 @@
     roles: Array<{ value: string, title: string, subtitle: string, icon: string }>
     principal: AccessPrincipal | null
   }>()
-  const emit = defineEmits<{ error: [error: unknown] }>()
+  const emit = defineEmits<{ error: [error: unknown], confirm: [confirmation: PendingConfirmation] }>()
 
   const { t, locale } = useI18n()
   const api = useStudioApi()
@@ -150,6 +152,9 @@
   ])
 
   const invitations = ref<Invitation[] | null>(null)
+  const loadFailed = ref(false)
+  /** Only the latest lookup may update the list: an earlier one can finish after a create or revoke. */
+  let latestLoad = 0
   const relation = ref('viewer')
   const lifetime = ref(24)
   const maxUses = ref(1)
@@ -159,6 +164,8 @@
   const busy = ref(false)
   /** The link of the invitation just created: the target shows its token only once. */
   const createdLink = ref('')
+  /** The ID of that invitation, so revoking another one keeps the link; `null` if the list did not tell. */
+  const createdId = ref<string | null>(null)
 
   const recipientComplete = computed(() => Boolean(expectedSubject.value.trim() && expectedIssuer.value.trim()))
 
@@ -170,18 +177,28 @@
 
   watch(() => props.accessUrl, () => {
     createdLink.value = ''
+    createdId.value = null
+    invitations.value = null
     void load()
   }, { immediate: true })
 
   async function load () {
-    invitations.value = null
+    const request = ++latestLoad
+    loadFailed.value = false
     try {
-      invitations.value = await api<Invitation[]>(`${props.accessUrl}/invitations`)
+      const loaded = await api<Invitation[]>(`${props.accessUrl}/invitations`)
+      if (request === latestLoad) {
+        invitations.value = loaded
+      }
     } catch (error) {
-      invitations.value = []
-      emit('error', error)
+      if (request === latestLoad) {
+        loadFailed.value = true
+        emit('error', error)
+      }
     }
   }
+
+  defineExpose({ load })
 
   async function create () {
     // A restricted invitation must never be created without its recipient.
@@ -195,11 +212,15 @@
       maxUses: maxUses.value,
       ...(restricted.value ? { expectedPrincipal: { issuer: expectedIssuer.value.trim(), subject: expectedSubject.value.trim() } } : {}),
     }
+    const known = new Set((invitations.value ?? []).map(invitation => invitation.id))
     try {
       const invitation = await api<InvitationResult>(`${props.accessUrl}/invitations`, { method: 'POST', body })
       createdLink.value = `${window.location.origin}${studioUrl.page(`/targets/${props.targetId}/invite/${encodeURIComponent(invitation.token)}`)}`
+      createdId.value = null
       expectedSubject.value = ''
       await load()
+      const added = (invitations.value ?? []).filter(other => !known.has(other.id))
+      createdId.value = added.length === 1 ? added[0]!.id : null
     } catch (error) {
       emit('error', error)
     } finally {
@@ -207,18 +228,30 @@
     }
   }
 
+  function confirmRevoke (invitation: Invitation) {
+    emit('confirm', {
+      title: t('share.invitations.revokeTitle'),
+      text: t('share.invitations.revokeText'),
+      confirm: t('share.invitations.revokeConfirm'),
+      run: () => void revoke(invitation),
+    })
+  }
+
   async function revoke (invitation: Invitation) {
     busy.value = true
     try {
       await api(`${props.accessUrl}/invitations/${encodeURIComponent(invitation.id)}`, { method: 'DELETE' })
-      // The shown link may be the one just revoked.
-      createdLink.value = ''
+      if (createdId.value === invitation.id) {
+        createdLink.value = ''
+        createdId.value = null
+      }
       notifications.notify({ text: t('share.invitations.revoked'), color: 'success' })
-      await load()
     } catch (error) {
       emit('error', error)
     } finally {
       busy.value = false
     }
+    // Also after a failure: someone else may have revoked it already.
+    await load()
   }
 </script>
