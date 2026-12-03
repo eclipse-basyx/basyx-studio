@@ -163,6 +163,7 @@
                         v-bind="activator"
                         append-icon="mdi-chevron-down"
                         :aria-label="t('share.roleOf', { subject: item.subject })"
+                        class="ms-n4"
                         :disabled="saving"
                         :text="t(`share.relations.${knownRole(item.relation)}`, { relation: item.relation })"
                       />
@@ -263,7 +264,7 @@
   const grantHeaders = computed(() => [
     { key: 'subject', title: t('share.columns.subject'), sortable: false, cellProps: { class: 'ps-2' } },
     { key: 'subjectType', title: t('share.columns.type'), sortable: false },
-    { key: 'relation', title: t('share.role'), sortable: false, align: 'end' as const },
+    { key: 'relation', title: t('share.role'), sortable: false },
   ])
 
   const accessUrl = computed(() => `/targets/${props.targetId}/${props.path}/access`)
