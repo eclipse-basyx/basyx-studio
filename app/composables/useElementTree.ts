@@ -398,9 +398,10 @@ export function useElementTree (options: ElementTreeOptions) {
     }
   }
 
-  function openRowMenu (event: MouseEvent, item: ShellTreeItem) {
+  /** Opens the row menu at a row: from its menu button in edit mode, or by right-click in any mode. */
+  function openRowMenu (activator: HTMLElement, item: ShellTreeItem) {
     menuItem.value = item
-    rowMenuActivator.value = event.currentTarget as HTMLElement
+    rowMenuActivator.value = activator
     rowMenuOpen.value = true
   }
   const jsonTarget = ref<ShellTreeItem | null>(null)

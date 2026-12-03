@@ -114,6 +114,7 @@
       :items="treeItems"
       :load-children="tree.loadChildren"
       :search="treeSearch ?? undefined"
+      @contextmenu="openContextMenu"
     >
       <template #prepend="{ item }">
         <v-icon v-if="item.more" icon="mdi-dots-horizontal" />
@@ -122,6 +123,9 @@
       </template>
 
       <template #title="{ item }">
+        <!-- Names the row for its context menu. -->
+        <span :data-row="item.id" />
+
         <span v-if="item.more" class="text-primary">{{ t('shell.showMore', { count: Math.min(levelPageSize, item.more.remaining), remaining: item.more.remaining }) }}</span>
 
         <span v-else-if="item.unavailable" v-tooltip="t(`shell.unavailable.${item.unavailable}`)" class="text-disabled">{{ item.title }}</span>
@@ -174,7 +178,7 @@
           density="comfortable"
           icon="mdi-dots-vertical"
           size="x-small"
-          @click.stop="tree.openRowMenu($event, item)"
+          @click.stop="tree.openRowMenu($event.currentTarget as HTMLElement, item)"
         />
       </template>
     </v-treeview>
@@ -248,7 +252,7 @@
           <v-list-item prepend-icon="mdi-link-variant" :title="t('edit.copyReference')" @click="tree.copyReference(menuItem)" />
 
           <!-- Duplicating, moving and deleting change the parent: the element's 'delete' right. -->
-          <template v-if="tree.canMenu('delete')">
+          <template v-if="structureMode && tree.canMenu('delete')">
             <v-list-item prepend-icon="mdi-content-duplicate" :title="t('edit.duplicate')" @click="tree.duplicate(menuItem)" />
 
             <v-divider class="my-1" />
@@ -360,10 +364,23 @@
   } = tree
   // A submodel row's menu also opens for its page's actions (copy, remove from
   // the shell); changing the submodel needs the right on that submodel.
-  const menuEditable = computed(() => menuItem.value !== null && tree.canMenu('update'))
+  // The menu also opens by right-click in view mode, for copying and sharing; changes need edit mode.
+  const menuEditable = computed(() => structureMode.value && menuItem.value !== null && tree.canMenu('update'))
   // Submodels and elements are shared on their own (ReBAC), by users who may manage them.
   const canShare = computed(() => capabilities.value.sharing && menuItem.value !== null && tree.canMenu('manage'))
   const shareTarget = ref<ShellTreeItem | null>(null)
+  /** Right-click on a row opens its menu in any mode, in place of the browser's. */
+  function openContextMenu (event: MouseEvent) {
+    const row = (event.target as HTMLElement).closest<HTMLElement>('.v-treeview-item')
+    const id = row?.querySelector<HTMLElement>('[data-row]')?.dataset.row
+    const item = id ? tree.trees.lookup(id) : null
+    if (!row || !item || !tree.hasActions(item)) {
+      return
+    }
+    event.preventDefault()
+    tree.openRowMenu(row, item)
+  }
+
   function sharePath (item: ShellTreeItem): string {
     return item.elementKey ? `submodels/${item.submodelKey}/elements/${item.elementKey}` : `submodels/${item.submodelKey}`
   }
