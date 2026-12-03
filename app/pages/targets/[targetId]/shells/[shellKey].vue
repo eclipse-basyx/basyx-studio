@@ -401,6 +401,12 @@
   const instanceOpen = ref(false)
   const removeSubmodelTarget = ref<ShellTreeItem | null>(null)
   const alsoDelete = ref(false)
+  // A choice for one submodel never carries over to the next.
+  watch(removeSubmodelTarget, target => {
+    if (!target) {
+      alsoDelete.value = false
+    }
+  })
   const removingSubmodel = ref(false)
 
   function editShell () {
@@ -440,7 +446,7 @@
     await tree.guard(async () => {
       await api(`/targets/${targetId.value}/shells/${shellKey.value}/submodel-refs/${item.submodelKey}`, {
         method: 'DELETE',
-        query: { deleteSubmodel: String(alsoDelete.value) },
+        query: { deleteSubmodel: String(alsoDelete.value && tree.canIn(item.submodelKey, 'delete')) },
       })
       if (selectedItem.value?.submodelKey === item.submodelKey) {
         tree.select(null)

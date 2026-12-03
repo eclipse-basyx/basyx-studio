@@ -14,6 +14,7 @@ import { noCapabilities } from '#shared/contract'
 import { expandAllCap, itemId } from '~/composables/useShellTrees'
 import { StudioApiError } from '~/composables/useStudioApi'
 import { decodeResourceKey, detailsModes } from '~/utils/aas'
+import { hasOwnGrants, rowCan, submodelCan } from '~/utils/rights'
 
 /** Live value cards on the Overview, so a large submodel cannot fill it. */
 const liveSignalLimit = 8
@@ -85,32 +86,25 @@ export function useElementTree (options: ElementTreeOptions) {
   })
   /** The user's right on a submodel and its elements; a submodel whose rights are unknown offers nothing. */
   function canIn (submodelKey: string, action: keyof EffectiveRights): boolean {
-    return !sharing.value || (submodelRights.data.value?.[submodelKey]?.[action] ?? false)
+    return submodelCan(sharing.value, submodelRights.data.value, submodelKey, action)
   }
   /** Structure actions are offered at all: edit mode, now, and a target that takes them; the rights decide per row. */
   const structureMode = computed(() => ui.editing && capabilities.value.writeStructure && !asOf.value)
 
-  // Elements are shared on their own too: a grant covers the element and its
-  // descendants, and an element's effective rights include its submodel's.
-  // Operation variables and file parts have no grants of their own.
-  const ownGrants = (item: ShellTreeItem | null) => Boolean(item?.elementKey) && !(decodeResourceKey(item!.elementKey!) ?? '@').includes('@')
+  // Elements are shared on their own too (utils/rights).
   /** The rights on a row: its element's, or its submodel's; the page's without a row. */
   function useItemRights (item: () => ShellTreeItem | null) {
     const rights = useQuery({
       key: () => ['targets', targetId.value, 'submodels', item()?.submodelKey ?? '', 'elements', item()?.elementKey ?? '', 'rights'],
       query: ({ signal }) => api<EffectiveRights>(`/targets/${targetId.value}/submodels/${item()!.submodelKey}/elements/${item()!.elementKey}/rights`, { signal }),
-      enabled: () => sharing.value && ownGrants(item()),
+      enabled: () => sharing.value && hasOwnGrants(item()),
     })
-    return (action: keyof EffectiveRights): boolean => {
-      const current = item()
-      if (!current) {
-        return options.can(action)
-      }
-      if (!sharing.value) {
-        return true
-      }
-      return ownGrants(current) ? (rights.data.value?.[action] ?? false) : canIn(current.submodelKey, action)
-    }
+    return (action: keyof EffectiveRights): boolean => rowCan(action, item(), {
+      sharing: sharing.value,
+      page: options.can,
+      submodel: canIn,
+      element: rights.data.value,
+    })
   }
 
   // Point in time: the end of the chosen day, or now for today.

@@ -249,12 +249,13 @@ export async function removeSubmodel (context: CreationContext, shellId: string,
 
 /**
  * Deletes a shell and, on request, the submodels it references (the Web UI's
- * delete dialog). Each submodel reports its own outcome; one that is gone
- * already counts as removed. Descriptors follow the sync plan.
+ * delete dialog). Each submodel reports its own outcome. Descriptors follow
+ * the sync plan.
  *
- * With sharing, a submodel the user may not delete is kept (`skipped`): the
- * target answers 404 for it, which would otherwise count as removed and drop
- * its descriptor.
+ * Without sharing, a submodel that is gone already counts as removed. With
+ * sharing, the target answers 404 both for a submodel that is gone and for
+ * one the user may not delete, so a submodel without a confirmed delete
+ * right is kept (`skipped`) with its descriptor, even if it is gone.
  */
 export async function deleteShellWithSubmodels (context: CreationContext, shellId: string, deleteSubmodels: boolean): Promise<SyncStep[]> {
   const { target, plan } = context

@@ -169,10 +169,12 @@
           icon="mdi-circle-medium"
         />
 
-        <!-- Structure actions: edit mode only (UX-006). One menu for the page (below), so
-             a refresh of the rows never closes it. -->
+        <!-- The row's actions, also by right-click. In view mode it offers copying and
+             Share, so touch devices, which have no right-click, reach them too; changes
+             stay behind edit mode (UX-006). One menu for the page (below), so a refresh
+             of the rows never closes it. -->
         <v-btn
-          v-if="structureMode && tree.hasActions(item)"
+          v-if="tree.hasActions(item)"
           :aria-label="t('edit.rowMenu')"
           class="ms-1"
           density="comfortable"

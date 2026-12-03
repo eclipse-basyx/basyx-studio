@@ -149,6 +149,10 @@
   async function load () {
     loading.value = true
     error.value = null
+    // One dialog serves several resources: never show another one's grants while this one loads or fails.
+    grants.value = []
+    revision.value = null
+    issuer.value = null
     try {
       apply(await api<AccessDocument>(accessUrl()))
     } catch (error_) {
