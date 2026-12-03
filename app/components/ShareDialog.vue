@@ -128,13 +128,24 @@
             <v-card v-else>
               <v-data-table
                 v-model:items-per-page="grantsPerPage"
+                :filter-keys="['subject', 'issuer']"
                 :headers="grantHeaders"
                 :hide-default-footer="document.grants.length <= 5"
                 :item-value="grantKey"
                 :items="sortedGrants(document.grants)"
                 :items-per-page-options="[5, 10, 25]"
                 :mobile="xs"
+                :search="grantSearch"
               >
+                <template #[`header.subject`]>
+                  <v-text-field
+                    v-model="grantSearch"
+                    clearable
+                    :label="t('share.columns.subject')"
+                    prepend-inner-icon="mdi-magnify"
+                  />
+                </template>
+
                 <template #[`item.subject`]="{ item }">
                   <div class="d-flex align-center ga-2 py-1">
                     <v-avatar color="primary" size="small" variant="tonal">
@@ -261,8 +272,9 @@
   const showIssuer = ref(false)
 
   const grantsPerPage = ref(5)
+  const grantSearch = ref('')
   const grantHeaders = computed(() => [
-    { key: 'subject', title: t('share.columns.subject'), sortable: false, cellProps: { class: 'ps-2' } },
+    { key: 'subject', title: t('share.columns.subject'), sortable: false, headerProps: { class: 'ps-2' }, cellProps: { class: 'ps-2' } },
     { key: 'subjectType', title: t('share.columns.type'), sortable: false },
     { key: 'relation', title: t('share.role'), sortable: false },
   ])
