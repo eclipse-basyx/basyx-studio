@@ -1,6 +1,6 @@
 <template>
   <v-dialog v-model="open" max-width="560" scrollable>
-    <DialogCard :title="t('share.title', { name: shellLabel })">
+    <DialogCard :title="t('share.title', { name: label })">
       <p class="text-body-medium text-medium-emphasis mt-0 mb-3">{{ t('share.subtitle') }}</p>
 
       <ProblemAlert v-if="error" class="mb-4" :error="error" />
@@ -82,7 +82,13 @@
           <v-list-item v-if="grants.length === 0" :title="t('share.nobody')" />
         </v-list>
 
-        <v-alert class="mt-2" density="compact" :text="t('share.inheritance')" type="info" />
+        <v-alert
+          v-if="resource === 'shells'"
+          class="mt-2"
+          density="compact"
+          :text="t('share.inheritance')"
+          type="info"
+        />
       </template>
 
       <template #actions-start>
@@ -98,11 +104,11 @@
 </template>
 
 <script lang="ts" setup>
-  import type { AccessDocument, AccessGrant, InvitationResult } from '#shared/contract'
+  import type { AccessDocument, AccessGrant, AccessResource, InvitationResult } from '#shared/contract'
   import { accessRelations } from '#shared/contract'
   import { StudioApiError } from '~/composables/useStudioApi'
 
-  const props = defineProps<{ targetId: string, shellKey: string, shellLabel: string }>()
+  const props = defineProps<{ targetId: string, resource: AccessResource, resourceKey: string, label: string }>()
   const open = defineModel<boolean>({ required: true })
 
   const { t } = useI18n()
@@ -130,7 +136,7 @@
   }
 
   function accessUrl () {
-    return `/targets/${props.targetId}/shells/${props.shellKey}/access`
+    return `/targets/${props.targetId}/${props.resource}/${props.resourceKey}/access`
   }
 
   function apply (document: AccessDocument) {

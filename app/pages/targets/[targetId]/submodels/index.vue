@@ -177,6 +177,15 @@
           @pick="addToShell"
         />
 
+        <ShareDialog
+          v-if="canShare && submodelKey"
+          v-model="shareOpen"
+          :label="submodelLabel"
+          resource="submodels"
+          :resource-key="submodelKey"
+          :target-id="targetId"
+        />
+
         <v-dialog v-model="confirmDelete" max-width="480">
           <DialogCard :title="t('submodels.deleteTitle', { name: submodelLabel })">
             <p class="text-body-medium mb-2">{{ t('submodels.deleteText') }}</p>
@@ -252,7 +261,7 @@
 </template>
 
 <script lang="ts" setup>
-  import type { DeleteResult, ElementDetail, ShellSummary, SubmodelDetail, SubmodelOwners, SubmodelRef, TargetCapabilities } from '#shared/contract'
+  import type { DeleteResult, EffectiveRights, ElementDetail, ShellSummary, SubmodelDetail, SubmodelOwners, SubmodelRef, TargetCapabilities } from '#shared/contract'
   import type { HeaderAction } from '~/utils/resource-header'
   import { useQuery } from '@pinia/colada'
   import { useDisplay } from 'vuetify'
@@ -294,6 +303,15 @@
     query: ({ signal }) => api<SubmodelOwners>(`/targets/${targetId.value}/submodels/${submodelKey.value}/shells`, { signal }),
     enabled: ready,
   })
+  // The user's rights on the submodel (D15): its actions and sharing, as a shell's.
+  const rights = useQuery({
+    key: () => ['targets', targetId.value, 'submodels', submodelKey.value ?? '', 'rights'],
+    query: ({ signal }) => api<EffectiveRights>(`/targets/${targetId.value}/submodels/${submodelKey.value}/rights`, { signal }),
+    enabled: () => ready() && capabilities.value.sharing,
+  })
+  const can = (action: keyof EffectiveRights) => !capabilities.value.sharing || (rights.data.value?.[action] ?? false)
+  const canShare = computed(() => capabilities.value.sharing && can('manage'))
+  const shareOpen = ref(false)
   const owningShells = computed<ShellSummary[]>(() => owners.data.value?.items[0]?.shells ?? [])
 
   const submodelJson = computed(() => (metadata.data.value?.submodel ?? {}) as Record<string, any>)
@@ -345,13 +363,12 @@
   ])
 
   // The tree, the selection and structure editing, shared with the shell
-  // page. Rights are granted per shell (D15); for a submodel on its own the
-  // target decides when it is written.
+  // page, with the user's rights on the submodel (D15).
   const tree = useElementTree({
     targetId: () => targetId.value,
     target: () => target.data.value,
     refs: () => refs.value,
-    can: () => true,
+    can,
     onResourcesChanged: () => afterChange(),
     subject: () => submodelKey.value,
   })
@@ -396,9 +413,10 @@
     ...(canEdit.value ? [{ id: 'edit', title: t('submodels.edit'), icon: 'mdi-pencil-outline', rank: 1, onClick: () => tree.select(submodelKey.value) }] : []),
     ...(canCreate.value && isTemplate.value ? [{ id: 'convert', title: t('edit.convert'), icon: 'mdi-file-replace-outline', rank: 3, onClick: () => (convertTarget.value = submodelItem.value) }] : []),
     { id: 'export', title: t('shell.export'), icon: 'mdi-download', rank: 2, primary: true, items: exportFormats.value },
+    ...(canShare.value ? [{ id: 'share', title: t('share.share'), icon: 'mdi-account-multiple-plus-outline', rank: 4, onClick: () => (shareOpen.value = true) }] : []),
     { id: 'copy', title: t('copies.copySubmodel'), icon: 'mdi-content-copy', rank: 4, menuOnly: true, onClick: copySubmodel },
     ...(canCreate.value ? [{ id: 'add-to-shell', title: t('submodels.addToShell'), icon: 'mdi-link-variant-plus', rank: 4, menuOnly: true, onClick: () => (pickShellOpen.value = true) }] : []),
-    ...(canCreate.value ? [{ id: 'delete', title: t('submodels.delete'), icon: 'mdi-delete-outline', rank: 5, danger: true, onClick: openDelete }] : []),
+    ...(canCreate.value && can('delete') ? [{ id: 'delete', title: t('submodels.delete'), icon: 'mdi-delete-outline', rank: 5, danger: true, onClick: openDelete }] : []),
   ])
 
   const tab = computed({

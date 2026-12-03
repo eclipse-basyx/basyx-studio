@@ -168,7 +168,7 @@
         <!-- Structure actions: edit mode only (UX-006). One menu for the page (below), so
              a refresh of the rows never closes it. -->
         <v-btn
-          v-if="canEditStructure && tree.hasActions(item)"
+          v-if="tree.hasActions(item) && (tree.canEditStructureIn(item.submodelKey) || (item.modelType === 'Submodel' && canEditStructure))"
           :aria-label="t('edit.rowMenu')"
           class="ms-1"
           density="comfortable"
@@ -184,13 +184,13 @@
     <v-card v-if="menuItem" @click="tree.closeRowMenu">
       <v-list>
         <v-list-item
-          v-if="menuItem.modelType === 'Submodel'"
+          v-if="menuItem.modelType === 'Submodel' && menuEditable"
           prepend-icon="mdi-pencil-outline"
           :title="t('edit.editSubmodel')"
           @click="tree.select(menuItem.id)"
         />
 
-        <v-list-group v-if="tree.isContainerItem(menuItem) && menuItem.modelType !== 'SubmodelElementList'">
+        <v-list-group v-if="menuEditable && tree.isContainerItem(menuItem) && menuItem.modelType !== 'SubmodelElementList'">
           <template #activator="{ props: group }">
             <v-list-item v-bind="group" prepend-icon="mdi-plus" :title="t('edit.addElement')" />
           </template>
@@ -205,14 +205,14 @@
         </v-list-group>
 
         <v-list-item
-          v-else-if="tree.isContainerItem(menuItem)"
+          v-else-if="menuEditable && tree.isContainerItem(menuItem)"
           prepend-icon="mdi-plus"
           :title="t('edit.addElement')"
           @click="tree.startCreate(menuItem, null)"
         />
 
         <!-- As every add menu (A1): new, pasted, from JSON or XML. -->
-        <template v-if="tree.isContainerItem(menuItem)">
+        <template v-if="menuEditable && tree.isContainerItem(menuItem)">
           <v-list-item
             :disabled="!tree.clipboard.copied"
             prepend-icon="mdi-content-paste"
@@ -232,7 +232,7 @@
 
         <template v-if="menuItem.modelType === 'Submodel' && capabilities.createResources">
           <v-list-item
-            v-if="menuItem.kind === 'Template'"
+            v-if="menuEditable && menuItem.kind === 'Template'"
             prepend-icon="mdi-file-replace-outline"
             :title="t('edit.convert')"
             @click="convertTarget = menuItem"
@@ -243,7 +243,7 @@
         </template>
 
         <template v-if="menuItem.elementKey">
-          <v-divider v-if="tree.isContainerItem(menuItem)" class="my-1" />
+          <v-divider v-if="menuEditable && tree.isContainerItem(menuItem)" class="my-1" />
           <v-list-item prepend-icon="mdi-content-copy" :title="t('edit.copy')" @click="tree.copyElement(menuItem)" />
           <v-list-item prepend-icon="mdi-link-variant" :title="t('edit.copyReference')" @click="tree.copyReference(menuItem)" />
           <v-list-item prepend-icon="mdi-content-duplicate" :title="t('edit.duplicate')" @click="tree.duplicate(menuItem)" />
@@ -339,4 +339,7 @@
     pendingDelete,
     removing,
   } = tree
+  // A submodel row's menu also opens for its page's actions (copy, remove from
+  // the shell); changing the submodel needs the right on that submodel.
+  const menuEditable = computed(() => menuItem.value !== null && tree.canEditStructureIn(menuItem.value.submodelKey))
 </script>

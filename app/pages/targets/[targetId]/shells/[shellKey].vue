@@ -96,7 +96,13 @@
                   :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
                 />
 
-                <v-list-item base-color="error" prepend-icon="mdi-file-remove-outline" :title="t('edit.removeSubmodel')" @click="removeSubmodelTarget = item" />
+                <v-list-item
+                  v-if="canEditShell"
+                  base-color="error"
+                  prepend-icon="mdi-file-remove-outline"
+                  :title="t('edit.removeSubmodel')"
+                  @click="removeSubmodelTarget = item"
+                />
               </template>
             </ElementTreeCard>
           </v-tabs-window-item>
@@ -148,8 +154,9 @@
         <ShareDialog
           v-if="canShare"
           v-model="shareOpen"
-          :shell-key="shellKey"
-          :shell-label="shellLabel"
+          :label="shellLabel"
+          resource="shells"
+          :resource-key="shellKey"
           :target-id="targetId"
         />
 
@@ -157,7 +164,12 @@
           <DialogCard :title="t('edit.removeSubmodelTitle', { name: removeSubmodelTarget?.title ?? '' })">
             {{ t('edit.removeSubmodelText') }}
 
-            <v-checkbox v-model="alsoDelete" class="mt-2" :label="t('edit.alsoDelete')" />
+            <v-checkbox
+              v-if="removeSubmodelTarget && tree.canIn(removeSubmodelTarget.submodelKey, 'delete')"
+              v-model="alsoDelete"
+              class="mt-2"
+              :label="t('edit.alsoDelete')"
+            />
 
             <template #actions>
               <v-btn :text="t('common.cancel')" @click="removeSubmodelTarget = null" />
