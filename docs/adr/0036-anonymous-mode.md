@@ -5,6 +5,8 @@
 - Deciders: BaSyx Studio maintainers
 - Requirements: DEP-005, SEC-001
 - Amends: [ADR 0002](0002-bff-and-authentication.md)
+- Amended by: [ADR 0058](0058-browser-local-preferences-without-login.md)
+  (preferences of anonymous visitors)
 
 ## Context
 

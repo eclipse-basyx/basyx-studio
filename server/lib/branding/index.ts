@@ -1,5 +1,5 @@
 import type { BrandingAdminView, BrandingAssetSlot, BrandingField, BrandingSettings, BrandingSource, LegalPage, LegalSource, LockableSetting } from '#shared/branding'
-import type { Preferences, StudioContext } from '#shared/contract'
+import type { StudioContext } from '#shared/contract'
 import type { BrandingConfig } from '../config'
 import type { StudioDeps } from '../deps'
 import type { BrandingAsset, BrandingLayer } from './file'
@@ -348,37 +348,6 @@ export async function brandingAdminView (deps: Pick<StudioDeps, 'db' | 'config'>
     updatedAt: admin.updatedAt?.toISOString() ?? null,
     updatedBy: admin.updatedBy,
   }
-}
-
-/** The values a deployment gives preferences: defaults for users who keep them, and the locked ones. */
-export interface PreferencePolicy {
-  defaults: Partial<Pick<Preferences, LockableSetting>>
-  locked: LockableSetting[]
-  /** The UI languages users may pick; all when `null`. */
-  languages: string[] | null
-}
-
-/** The preference policy of a branding. */
-export function preferencePolicy (settings: BrandingSettings): PreferencePolicy {
-  const defaults: PreferencePolicy['defaults'] = {}
-  if (settings.theme) {
-    defaults.theme = settings.theme
-  }
-  if (settings.background) {
-    defaults.background = settings.background
-  }
-  if (settings.shape) {
-    defaults.shape = settings.shape
-  }
-  if (settings.uiLanguage) {
-    defaults.uiLanguage = settings.uiLanguage
-  }
-  if (settings.valueLanguage) {
-    defaults.valueLanguage = settings.valueLanguage
-  }
-  // The accent's default is `basyx`, which stands for the deployment's accent.
-  defaults.accent = 'basyx'
-  return { defaults, locked: settings.locked ?? [], languages: settings.languages ?? null }
 }
 
 /** Warnings about the branding at startup. */

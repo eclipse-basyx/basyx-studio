@@ -113,7 +113,8 @@ export async function openTargetFor (access: TargetAccess): Promise<OpenedTarget
     actor,
     auditWrite: (outcome, details) => audit('target.write', outcome, details),
     target,
-    syncPlan: async () => syncPlan(record, (await getPreferences(studio, actor.subject)).syncOverrides[record.id]),
+    // Anonymous visitors keep their preferences in the browser: only the infrastructure's default applies (ADR 0058).
+    syncPlan: async () => syncPlan(record, studio.config.anonymous ? undefined : (await getPreferences(studio, actor.subject)).syncOverrides[record.id]),
     idScheme: { type: record.sync.idScheme ?? 'iri', prefix: record.sync.idPrefix ?? defaultIdScheme.prefix },
   }
 }
@@ -144,7 +145,8 @@ export function capabilityRestrictions (config: StudioConfig): CapabilityRestric
   return { readOnly: config.deployment.readOnly, uploads: config.deployment.uploads }
 }
 
-export function toTarget (record: InfrastructureRecord, authenticationState: AuthenticationState, restrictions: CapabilityRestrictions): Target {
+/** A live target as the caller sees it; anonymous visitors cannot choose a registry sync (ADR 0058). */
+export function toTarget (record: InfrastructureRecord, authenticationState: AuthenticationState, config: StudioConfig): Target {
   return {
     id: record.id,
     kind: 'live',
@@ -152,9 +154,9 @@ export function toTarget (record: InfrastructureRecord, authenticationState: Aut
     description: record.description,
     securityMode: record.security.mode,
     authenticationState,
-    capabilities: restrictCapabilities(liveCapabilities(record), restrictions),
+    capabilities: restrictCapabilities(liveCapabilities(record), capabilityRestrictions(config)),
     workspace: null,
-    registrySync: studioSyncs(record) ? { studioDefault: record.sync.studioDefault, userOverride: record.sync.userOverride } : null,
+    registrySync: studioSyncs(record) ? { studioDefault: record.sync.studioDefault, userOverride: record.sync.userOverride && !config.anonymous } : null,
   }
 }
 
