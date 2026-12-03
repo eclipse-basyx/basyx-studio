@@ -674,7 +674,8 @@
     "value": "值",
     "clipboardUnavailable": "剪贴板不可用",
     "cancel": "取消",
-    "close": "关闭"
+    "close": "关闭",
+    "done": "完成"
   },
   "time": {
     "now": "刚刚",

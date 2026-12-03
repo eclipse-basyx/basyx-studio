@@ -674,7 +674,8 @@
     "value": "値",
     "clipboardUnavailable": "クリップボードを使用できません",
     "cancel": "キャンセル",
-    "close": "閉じる"
+    "close": "閉じる",
+    "done": "完了"
   },
   "time": {
     "now": "たった今",

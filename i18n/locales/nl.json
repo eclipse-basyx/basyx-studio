@@ -674,7 +674,8 @@
     "value": "Waarde",
     "clipboardUnavailable": "Het klembord is niet beschikbaar",
     "cancel": "Annuleren",
-    "close": "Sluiten"
+    "close": "Sluiten",
+    "done": "Klaar"
   },
   "time": {
     "now": "zojuist",

@@ -210,7 +210,7 @@
       </template>
 
       <template #actions>
-        <v-btn-primary :text="t('common.close')" @click="open = false" />
+        <v-btn-primary :text="t('common.done')" @click="open = false" />
       </template>
     </DialogCard>
 

@@ -764,7 +764,8 @@
     "value": "Value",
     "clipboardUnavailable": "The clipboard is not available",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "done": "Done"
   },
   "time": {
     "now": "just now",

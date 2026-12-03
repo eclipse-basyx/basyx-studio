@@ -406,7 +406,8 @@
     "value": "Wert",
     "clipboardUnavailable": "Die Zwischeablaach geht net",
     "cancel": "Loss mer's",
-    "close": "Zumache"
+    "close": "Zumache",
+    "done": "Fertisch"
   },
   "time": {
     "now": "grad ewe",

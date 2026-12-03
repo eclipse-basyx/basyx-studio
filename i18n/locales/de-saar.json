@@ -406,7 +406,8 @@
     "value": "Wert",
     "clipboardUnavailable": "Die Zwischeablach geht net",
     "cancel": "Losse mer's",
-    "close": "Zumache"
+    "close": "Zumache",
+    "done": "Ferdisch"
   },
   "time": {
     "now": "grad ewe",

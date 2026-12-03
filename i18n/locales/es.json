@@ -674,7 +674,8 @@
     "value": "Valor",
     "clipboardUnavailable": "El portapapeles no está disponible",
     "cancel": "Cancelar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "done": "Listo"
   },
   "time": {
     "now": "ahora mismo",

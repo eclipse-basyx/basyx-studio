@@ -674,7 +674,8 @@
     "value": "Valeur",
     "clipboardUnavailable": "Le presse-papiers n'est pas disponible",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "done": "Terminé"
   },
   "time": {
     "now": "à l'instant",

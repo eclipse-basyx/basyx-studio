@@ -764,7 +764,8 @@
     "value": "Wert",
     "clipboardUnavailable": "Die Zwischenablage ist nicht verfügbar",
     "cancel": "Abbrechen",
-    "close": "Schließen"
+    "close": "Schließen",
+    "done": "Fertig"
   },
   "time": {
     "now": "gerade eben",
