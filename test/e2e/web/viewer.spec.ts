@@ -90,6 +90,23 @@ test('shows a read-only past state', async ({ page }) => {
   await expect(page.getByText(/Read-only view of the state on/)).toHaveCount(0)
 })
 
+test('runs app views of a past state read-only', async ({ page }) => {
+  await page.goto(`/targets/${targetId}/shells/${key(motorShell)}?tab=overview`)
+  const widget = page.locator('[data-test="overview-widget-view"]').filter({ hasText: 'Digital Nameplate' }).first()
+  const nameplate = page.frameLocator('iframe[title="App: Digital Nameplate"]').first()
+  // Now: the target takes writes, so the app gets `mode: edit` and shows its pencils (ADR 0059).
+  await widget.scrollIntoViewIfNeeded()
+  await expect(nameplate.getByRole('button', { name: 'Edit Serial number' })).toBeVisible()
+
+  // A past state is read-only, in apps too: they get `mode: view`.
+  await page.getByRole('button', { name: 'Now' }).click()
+  await page.locator('button[aria-current="date"]').click()
+  await expect(page.getByText(/Read-only view of the state on/)).toBeVisible()
+  await widget.scrollIntoViewIfNeeded()
+  await expect(nameplate.getByText('SN-2024-DM3000-0042')).toBeVisible()
+  await expect(nameplate.getByRole('button', { name: 'Edit Serial number' })).toHaveCount(0)
+})
+
 test('exports a shell and imports the export again', async ({ page }) => {
   await page.goto(`/targets/${targetId}/shells/${key(edgeCasesShell)}`)
   await page.getByRole('button', { name: 'Export' }).click()
