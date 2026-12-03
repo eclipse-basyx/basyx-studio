@@ -26,6 +26,7 @@
   "qr": {
     "title": "アセットの QR コード",
     "show": "グローバルアセット ID の QR コードを表示",
+    "showShort": "QR コードを表示",
     "alt": "{id} の QR コード",
     "download": "SVG をダウンロード",
     "copyId": "ID をコピー"

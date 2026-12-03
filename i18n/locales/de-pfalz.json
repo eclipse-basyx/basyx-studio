@@ -19,6 +19,7 @@
   "qr": {
     "title": "QR-Code vum Asset",
     "show": "De QR-Code vun de globale Asset-ID zeiche",
+    "showShort": "QR-Code zeiche",
     "alt": "QR-Code vun {id}",
     "download": "SVG runnerlade",
     "copyId": "ID abschreiwe"

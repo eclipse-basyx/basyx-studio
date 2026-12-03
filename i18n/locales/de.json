@@ -27,6 +27,7 @@
   "qr": {
     "title": "QR-Code des Assets",
     "show": "QR-Code der globalen Asset-ID anzeigen",
+    "showShort": "QR-Code anzeigen",
     "alt": "QR-Code von {id}",
     "download": "SVG herunterladen",
     "copyId": "ID kopieren"

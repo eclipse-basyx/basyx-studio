@@ -97,11 +97,11 @@
             <v-list-item
               v-intersect.once="(visible: boolean) => visible && onRowSeen(submodel.key, index)"
               :active="submodel.key === activeKey"
-              :class="index === 0 ? 'mt-2' : undefined"
+              :class="[index === 0 ? 'mt-2' : undefined, menuOpen && menu?.submodel.key === submodel.key ? 'bg-surface-light' : undefined]"
               :title="submodelTitle(submodel)"
               :to="rowLink(submodel.key)"
               @click="onOpen"
-              @contextmenu="openMenu(submodel.key, $event)"
+              @contextmenu="openMenu(submodel, $event)"
             >
               <template #prepend>
                 <v-avatar :color="submodel.kind === 'Template' ? 'warning' : 'primary'" size="36" variant="tonal">
@@ -195,6 +195,25 @@
 
     <AasTextDialog v-model="jsonOpen" kind="submodel" :target-id="targetId" :title="t('copies.text.title.submodel')" />
   </template>
+
+  <!-- A right-click on a row: the submodel's actions at the pointer, without
+       opening it; the row stays highlighted while the menu is open. -->
+  <SubmodelActions
+    v-if="menu"
+    v-slot="{ actions }"
+    :convert="() => openWith('convert')"
+    :edit="() => openWith('edit')"
+    :kind="menu.submodel.kind"
+    :label="submodelTitle(menu.submodel)"
+    :submodel-id="menu.submodel.id"
+    :submodel-key="menu.submodel.key"
+    :target-id="targetId"
+    @deleted="onDeleted"
+  >
+    <v-menu v-model="menuOpen" :target="menu.at">
+      <ResourceActionList :actions="splitActions(actions, 'narrow').menu" />
+    </v-menu>
+  </SubmodelActions>
 </template>
 
 <script lang="ts" setup>
@@ -204,6 +223,7 @@
   import { useDisplay } from 'vuetify'
   import { parseSearch, submodelSearchFields } from '#shared/search/expression'
   import { langText, modelTypeIcon, targetIcon } from '~/utils/aas'
+  import { splitActions } from '~/utils/resource-header'
 
   // The submodels of a target on their own (the submodel view), as the shell
   // list does it for shells: a search, the kind, cursor pages and the open
@@ -425,23 +445,27 @@
     }
   }
 
-  // Right-click selects the submodel, as a file manager does, and its page's
-  // header opens all of the submodel's actions at the pointer.
-  function openMenu (key: string, event: MouseEvent) {
+  // A right-click opens the submodel's actions at the pointer; the submodel stays closed.
+  const menu = ref<{ submodel: SubmodelSummary, at: [number, number] } | null>(null)
+  const menuOpen = ref(false)
+  function openMenu (submodel: SubmodelSummary, event: MouseEvent) {
     event.preventDefault()
-    ui.resourceMenu = { key, at: [event.clientX, event.clientY] }
-    if (key !== props.activeKey) {
-      // The row is in sight under the pointer: the list must not scroll away from the menu.
-      scrolledTo = key
+    menu.value = { submodel, at: [event.clientX, event.clientY] }
+    menuOpen.value = true
+  }
+  /** Edit and Convert open the submodel, whose page then carries them out. */
+  function openWith (action: 'edit' | 'convert') {
+    const key = menu.value?.submodel.key
+    if (key) {
+      ui.pageRequest = { key, action }
       void router.push(rowLink(key))
     }
   }
-  // A request for a submodel that was not opened (it failed, or the user went elsewhere) lapses.
-  watch(() => props.activeKey, key => {
-    if (ui.resourceMenu && ui.resourceMenu.key !== key) {
-      ui.resourceMenu = null
+  function onDeleted () {
+    if (menu.value?.submodel.key === props.activeKey) {
+      void router.push({ path: `/targets/${props.targetId}/submodels`, query: searchState.value })
     }
-  })
+  }
 
   function reset () {
     clearSearch()

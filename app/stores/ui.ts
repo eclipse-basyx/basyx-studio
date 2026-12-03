@@ -16,8 +16,8 @@ export const useUiStore = defineStore('ui', () => {
   const detailsDrawer = ref(false)
   /** A tree row whose form the details drawer opens once it shows the row (ADR 0059). */
   const editRequest = ref<string | null>(null)
-  /** A right-click on a shell or submodel row: its page's header opens its actions there. */
-  const resourceMenu = ref<{ key: string, at: [number, number] } | null>(null)
+  /** An action of a list's row menu that the shell's or submodel's page carries out once it is open (ADR 0059). */
+  const pageRequest = ref<{ key: string, action: 'edit' | 'convert' } | null>(null)
   /** The import dialog of the current target, with a file dropped on the page if any. */
   const uploadOpen = ref(false)
   const uploadFile = shallowRef<File | null>(null)
@@ -38,5 +38,5 @@ export const useUiStore = defineStore('ui', () => {
     uploadOpen.value = true
   }
 
-  return { commandOpen, listDrawer, moduleList, detailsDrawer, editRequest, resourceMenu, uploadOpen, uploadFile, uploadShellKey, arcade, restored, openUpload, workspaceRestored }
+  return { commandOpen, listDrawer, moduleList, detailsDrawer, editRequest, pageRequest, uploadOpen, uploadFile, uploadShellKey, arcade, restored, openUpload, workspaceRestored }
 })

@@ -26,6 +26,7 @@
   "qr": {
     "title": "资产二维码",
     "show": "显示全局资产 ID 的二维码",
+    "showShort": "显示二维码",
     "alt": "{id} 的二维码",
     "download": "下载 SVG",
     "copyId": "复制 ID"

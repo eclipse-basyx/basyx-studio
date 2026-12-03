@@ -26,6 +26,7 @@
   "qr": {
     "title": "Código QR del activo",
     "show": "Mostrar el código QR del ID global del activo",
+    "showShort": "Mostrar código QR",
     "alt": "Código QR de {id}",
     "download": "Descargar SVG",
     "copyId": "Copiar ID"

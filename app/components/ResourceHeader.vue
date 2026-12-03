@@ -82,13 +82,6 @@
       </div>
     </template>
 
-    <!-- All actions at the pointer, for a right-click on the resource's row in its list. -->
-    <v-menu v-model="contextOpen" :target="contextAt ?? undefined">
-      <v-card>
-        <ResourceActionList :actions="contextActions" />
-      </v-card>
-    </v-menu>
-
     <slot />
   </v-card>
 </template>
@@ -103,8 +96,6 @@
     meta: HeaderMeta[]
     identifiers: HeaderIdentifier[]
     actions: HeaderAction[]
-    /** The resource's key: a right-click on its list row opens its actions here (`ui.resourceMenu`). */
-    menuKey?: string
   }>()
   defineSlots<{
     'avatar': (props: { large: boolean }) => unknown
@@ -125,18 +116,4 @@
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
 
   const showIdentifiers = ref(false)
-
-  // A right-click on the resource's row in its list asks for the menu; the
-  // page may still be loading then, so the request waits here for its key.
-  const ui = useUiStore()
-  const contextOpen = ref(false)
-  const contextAt = ref<[number, number] | null>(null)
-  const contextActions = computed(() => splitActions(props.actions, 'narrow').menu)
-  watch([() => ui.resourceMenu, () => props.menuKey], ([request, key]) => {
-    if (request && request.key === key) {
-      contextAt.value = request.at
-      contextOpen.value = contextActions.value.length > 0
-      ui.resourceMenu = null
-    }
-  }, { immediate: true })
 </script>

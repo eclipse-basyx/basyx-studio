@@ -97,11 +97,11 @@
               <v-list-item
                 v-intersect.once="(visible: boolean) => visible && onRowSeen(shell.key, index)"
                 :active="shell.key === activeKey"
-                :class="index === 0 ? 'mt-2' : undefined"
+                :class="[index === 0 ? 'mt-2' : undefined, menuOpen && menu?.shell.key === shell.key ? 'bg-surface-light' : undefined]"
                 :title="shellTitle(shell)"
                 :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: searchState }"
                 @click="onOpen"
-                @contextmenu="openMenu(shell.key, $event)"
+                @contextmenu="openMenu(shell, $event)"
               >
                 <template #prepend>
                   <ShellAvatar :shell="shell" size="36" :target-id="targetId" :thumbnails="thumbnails" />
@@ -193,6 +193,25 @@
 
     <AasTextDialog v-model="textOpen" kind="shell" :target-id="targetId" :title="t('copies.text.title.shell')" />
   </template>
+
+  <!-- A right-click on a row: the shell's actions at the pointer, without
+       opening it; the row stays highlighted while the menu is open. -->
+  <ShellActions
+    v-if="menu"
+    v-slot="{ actions }"
+    :asset-kind="menu.shell.assetKind"
+    :edit="editFromMenu"
+    :global-asset-id="menu.shell.globalAssetId"
+    :id-short="menu.shell.idShort"
+    :label="shellTitle(menu.shell)"
+    :shell-key="menu.shell.key"
+    :target-id="targetId"
+    @deleted="onDeleted"
+  >
+    <v-menu v-model="menuOpen" :target="menu.at">
+      <ResourceActionList :actions="splitActions(actions, 'narrow').menu" />
+    </v-menu>
+  </ShellActions>
 </template>
 
 <script lang="ts" setup>
@@ -202,6 +221,7 @@
   import { useDisplay } from 'vuetify'
   import { parseSearch } from '#shared/search/expression'
   import { langText, targetIcon } from '~/utils/aas'
+  import { splitActions } from '~/utils/resource-header'
 
   const props = defineProps<{ targetId: string, activeKey: string | null }>()
 
@@ -414,23 +434,27 @@
     }
   }
 
-  // Right-click selects the shell, as a file manager does, and its page's
-  // header opens all of the shell's actions at the pointer.
-  function openMenu (key: string, event: MouseEvent) {
+  // A right-click opens the shell's actions at the pointer; the shell stays closed.
+  const menu = ref<{ shell: ShellSummary, at: [number, number] } | null>(null)
+  const menuOpen = ref(false)
+  function openMenu (shell: ShellSummary, event: MouseEvent) {
     event.preventDefault()
-    ui.resourceMenu = { key, at: [event.clientX, event.clientY] }
-    if (key !== props.activeKey) {
-      // The row is in sight under the pointer: the list must not scroll away from the menu.
-      scrolledTo = key
+    menu.value = { shell, at: [event.clientX, event.clientY] }
+    menuOpen.value = true
+  }
+  /** Edit opens the shell, whose page then opens its form. */
+  function editFromMenu () {
+    const key = menu.value?.shell.key
+    if (key) {
+      ui.pageRequest = { key, action: 'edit' }
       void router.push({ path: `/targets/${props.targetId}/shells/${key}`, query: searchState.value })
     }
   }
-  // A request for a shell that was not opened (it failed, or the user went elsewhere) lapses.
-  watch(() => props.activeKey, key => {
-    if (ui.resourceMenu && ui.resourceMenu.key !== key) {
-      ui.resourceMenu = null
+  function onDeleted () {
+    if (menu.value?.shell.key === props.activeKey) {
+      void router.push({ path: `/targets/${props.targetId}/shells`, query: searchState.value })
     }
-  })
+  }
 
   function reset () {
     clearSearch()

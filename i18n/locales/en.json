@@ -27,6 +27,7 @@
   "qr": {
     "title": "QR code of the asset",
     "show": "Show the QR code of the global asset ID",
+    "showShort": "Show QR code",
     "alt": "QR code of {id}",
     "download": "Download SVG",
     "copyId": "Copy ID"

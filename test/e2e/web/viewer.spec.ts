@@ -105,11 +105,16 @@ test('exports a shell and imports the export again', async ({ page }) => {
 
 test('opens a shell\'s actions by right-click on its list row', async ({ page }) => {
   await page.goto(`/targets/${targetId}/shells/${key(edgeCasesShell)}`)
-  // Right-click selects the shell and opens all of its header's actions at the pointer (ADR 0059).
+  // Right-click opens all of the shell's actions at the pointer; the open shell stays open (ADR 0059).
   await page.getByRole('link').filter({ hasText: motorShell }).click({ button: 'right' })
-  await expect(page).toHaveURL(new RegExp(`/shells/${key(motorShell)}`))
   await expect(page.getByRole('listitem').filter({ hasText: 'Copy shell' })).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'Delete shell' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/shells/${key(edgeCasesShell)}`))
+
+  // Edit opens the shell, then its form.
+  await page.getByRole('listitem').filter({ hasText: /^Edit$/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/shells/${key(motorShell)}`))
+  await expect(page.getByText('Edit shell')).toBeVisible()
 })
 
 test('deletes a shell only after confirmation', async ({ page }) => {

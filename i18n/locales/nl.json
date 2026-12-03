@@ -26,6 +26,7 @@
   "qr": {
     "title": "QR-code van het asset",
     "show": "QR-code van de globale asset-ID tonen",
+    "showShort": "QR-code tonen",
     "alt": "QR-code van {id}",
     "download": "SVG downloaden",
     "copyId": "ID kopiëren"
