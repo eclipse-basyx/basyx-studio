@@ -5,8 +5,9 @@ import type { SyncPlan } from '../aas/sync'
 import type { AasTarget, ElementSnapshot, StructureResult } from '../targets/aas-target'
 import type { AppInstallationRecord } from './store'
 import type { TrustStore } from './trust'
-import type { ConceptInfo, Methods } from '@basyx/studio-sdk/protocol'
+import type { ConceptInfo, FoundSubmodel, Methods } from '@basyx/studio-sdk/protocol'
 import { editModeMethods, methodPermissions } from '#shared/contract'
+import { formatFilter } from '#shared/search/expression'
 import { toConceptInfo } from '../aas/basyx-go'
 import { addSubmodel, createShell, createStandaloneSubmodel, deleteShellWithSubmodels, deleteSubmodelWithReferences } from '../aas/creation'
 import { childProperty, containerChildren, verifySubmodel } from '../aas/edits'
@@ -211,6 +212,78 @@ async function describeConcepts (target: AasTarget, ids: string[]): Promise<Arra
   return ids.map(id => found.get(id) ?? null)
 }
 
+/** Submodels read per request when `findSubmodels` filters the submodel list itself. */
+const findPageSize = 100
+/** Pages of the submodel list `findSubmodels` reads at most per call (1,000 submodels) before it returns a short page. */
+export const findScanPages = 10
+
+/** Where a filtered scan resumes: the list's cursor and the rows of that page already read. */
+interface ScanCursor { cursor?: string, skip: number }
+
+function parseScanCursor (cursor: string | undefined): ScanCursor {
+  if (cursor === undefined) {
+    return { skip: 0 }
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as ScanCursor
+    if ((parsed.cursor === undefined || typeof parsed.cursor === 'string') && Number.isInteger(parsed.skip) && parsed.skip >= 0) {
+      return parsed
+    }
+  } catch {
+    // Not JSON: refused below like any other cursor this call did not return.
+  }
+  throw new StudioProblem('invalid_request', 'The cursor is not one findSubmodels returned.')
+}
+
+/**
+ * The submodels with a semantic ID (app API 0.1.18), by the paths of the
+ * submodel view: the submodel repository's query endpoint or a workspace's
+ * own search where there is one, else the submodel list (registry or
+ * repository), filtered here up to `findScanPages` pages per call. The
+ * target reads as the user, so their rights apply. The shells come from
+ * `submodelOwners`, by query or by reading the shells.
+ */
+async function findSubmodels (target: AasTarget, semanticId: string, limit: number, cursor: string | undefined): Promise<Methods['studio.aas.findSubmodels']['result']> {
+  let found: Array<{ id: string, idShort: string | null, semanticId: string | null }>
+  let nextCursor: string | null
+  if (target.capabilities.submodelSearch !== 'filter') {
+    const page = await target.searchSubmodels({ expression: formatFilter({ field: 'semanticId', operator: 'equals', value: semanticId }) }, limit, cursor)
+    found = page.items
+    nextCursor = page.page.nextCursor
+  } else if (target.capabilities.submodelListSource) {
+    const position = parseScanCursor(cursor)
+    found = []
+    for (let reads = 1; ; reads++) {
+      const page = await target.listSubmodels(findPageSize, position.cursor)
+      let row = position.skip
+      for (; row < page.items.length && found.length < limit; row++) {
+        if (page.items[row]!.semanticId === semanticId) {
+          found.push(page.items[row]!)
+        }
+      }
+      const rest: ScanCursor | null = row < page.items.length
+        ? { cursor: position.cursor, skip: row }
+        : (page.page.nextCursor ? { cursor: page.page.nextCursor, skip: 0 } : null)
+      if (!rest || found.length >= limit || reads >= findScanPages) {
+        nextCursor = rest && Buffer.from(JSON.stringify(rest)).toString('base64url')
+        break
+      }
+      Object.assign(position, rest)
+    }
+  } else {
+    throw new StudioProblem('unsupported_operation', 'This target reaches submodels only through their shells; list them per shell with listSubmodels.')
+  }
+  const owners = await target.submodelOwners(found.map(item => item.id))
+  const items = found.map((item): FoundSubmodel => ({
+    id: item.id,
+    idShort: item.idShort,
+    semanticId: item.semanticId,
+    status: 'available',
+    shellIds: (owners.shells[item.id] ?? []).map(shell => shell.id),
+  }))
+  return { items, page: { nextCursor, hasMore: nextCursor !== null }, shellsComplete: owners.complete }
+}
+
 /**
  * Runs an AAS capability method on the caller's target. Parameters are
  * already validated; structural writes use the editor's code paths, so
@@ -240,6 +313,9 @@ export async function executeAasMethod (context: AasCallContext, method: AasMeth
       const refs = await resolveSubmodelRefs(target, await target.submodelIds(params.shellId))
       // The SDK's shape (studio-sdk/0): the fields are named, so new ones on Studio's own references stay internal.
       return { items: refs.map(ref => ({ id: ref.submodelId, idShort: ref.idShort, semanticId: ref.semanticId, status: ref.status })) }
+    }
+    case 'studio.aas.findSubmodels': {
+      return findSubmodels(target, params.semanticId, params.limit ?? 50, params.cursor)
     }
     case 'studio.aas.getSubmodel': {
       return target.submodel(params.submodelId)

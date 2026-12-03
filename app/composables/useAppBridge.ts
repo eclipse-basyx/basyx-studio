@@ -92,6 +92,7 @@ const embeddedAllowed = new Set<AppMethodName>([
   'studio.aas.listShells',
   'studio.aas.getShell',
   'studio.aas.listSubmodels',
+  'studio.aas.findSubmodels',
   'studio.aas.getSubmodel',
   'studio.aas.getSubmodelSnapshot',
   'studio.aas.getElement',

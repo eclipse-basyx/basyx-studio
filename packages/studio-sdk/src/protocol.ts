@@ -6,7 +6,7 @@
 export const protocolVersion = 'studio-sdk/0'
 
 /** Version of the Studio app API that manifests name in `studioApi`. */
-export const studioAppApiVersion = '0.1.17'
+export const studioAppApiVersion = '0.1.18'
 
 /** The largest file `studio.ui.readFile` hands to an app (200 MiB). */
 export const readFileMaxBytes = 200 * 1024 * 1024
@@ -376,6 +376,14 @@ export interface SubmodelSummary {
   status: 'available' | 'forbidden' | 'not_found' | 'error'
 }
 
+/**
+ * A submodel `studio.aas.findSubmodels` found (Studio app API 0.1.18), with
+ * the shells that reference it as far as Studio found them.
+ */
+export interface FoundSubmodel extends SubmodelSummary {
+  shellIds: string[]
+}
+
 export interface Page<T> {
   items: T[]
   page: { nextCursor: string | null, hasMore: boolean }
@@ -705,6 +713,17 @@ export interface Methods {
   'studio.aas.listShells': { params: { limit?: number, cursor?: string }, result: Page<ShellSummary> }
   'studio.aas.getShell': { params: { shellId: string }, result: JsonObject }
   'studio.aas.listSubmodels': { params: { shellId: string }, result: { items: SubmodelSummary[] } }
+  /**
+   * The submodels of the active target whose semantic ID (its first key) is
+   * `semanticId`, cursor-paged, e.g. every nameplate, without reading each
+   * shell's submodels. A page may hold fewer than `limit` items, even none,
+   * while `hasMore` is true. `shellsComplete` is false when Studio read only
+   * part of the target's shells for `shellIds` (Studio app API 0.1.18).
+   */
+  'studio.aas.findSubmodels': {
+    params: { semanticId: string, limit?: number, cursor?: string }
+    result: Page<FoundSubmodel> & { shellsComplete: boolean }
+  }
   'studio.aas.getSubmodel': { params: { submodelId: string }, result: JsonObject }
   'studio.aas.getElement': { params: { submodelId: string, idShortPath: string }, result: ElementSnapshot }
   /**
@@ -868,6 +887,7 @@ export const methodPermissions: Record<MethodName, Permission | null> = {
   'studio.aas.listShells': 'studio.aas.read',
   'studio.aas.getShell': 'studio.aas.read',
   'studio.aas.listSubmodels': 'studio.aas.read',
+  'studio.aas.findSubmodels': 'studio.aas.read',
   'studio.aas.getSubmodel': 'studio.aas.read',
   'studio.aas.getElement': 'studio.aas.read',
   'studio.aas.describeConcepts': 'studio.aas.read',

@@ -369,6 +369,7 @@ export const appMethodParamsSchemas = {
   'studio.aas.listShells': listQuerySchema.strict(),
   'studio.aas.getShell': z.object({ shellId: identifier }).strict(),
   'studio.aas.listSubmodels': z.object({ shellId: identifier }).strict(),
+  'studio.aas.findSubmodels': listQuerySchema.extend({ semanticId: identifier }).strict(),
   'studio.aas.getSubmodel': z.object({ submodelId: identifier }).strict(),
   'studio.aas.getElement': z.object({ submodelId: identifier, idShortPath }).strict(),
   'studio.aas.describeConcepts': z.object({ ids: z.array(identifier).max(describeConceptsMaxIds) }).strict(),

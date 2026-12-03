@@ -233,6 +233,7 @@ export function memoryAas (options: MemoryAasOptions = {}): MemoryAas {
     structureRevision: structureRevision(childrenOf(submodel)),
   })
 
+  const semanticIdOf = (submodel: JsonObject) => (submodel.semanticId as { keys?: Array<{ value?: string }> } | undefined)?.keys?.[0]?.value ?? null
   const reference = (submodelId: string) => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value: submodelId }] })
   const referencedIds = (shell: JsonObject) => ((shell.submodels ?? []) as Array<{ keys?: Array<{ value?: string }> }>).map(ref => ref.keys?.at(-1)?.value).filter((id): id is string => typeof id === 'string')
   const newId = (kind: string) => `urn:uuid:${globalThis.crypto?.randomUUID?.() ?? `${kind}-${Date.now()}-${Math.random().toString(16).slice(2)}`}`
@@ -269,10 +270,22 @@ export function memoryAas (options: MemoryAasOptions = {}): MemoryAas {
     'studio.aas.listSubmodels': ({ shellId }) => ({
       items: referencedIds(shellOf(shellId)).map((id): SubmodelSummary => {
         const submodel = submodels.find(candidate => candidate.id === id)
-        const semanticId = (submodel?.semanticId as { keys?: Array<{ value?: string }> } | undefined)?.keys?.[0]?.value ?? null
-        return { id, idShort: (submodel?.idShort as string | undefined) ?? null, semanticId, status: submodel ? 'available' : 'not_found' }
+        return { id, idShort: (submodel?.idShort as string | undefined) ?? null, semanticId: submodel ? semanticIdOf(submodel) : null, status: submodel ? 'available' : 'not_found' }
       }),
     }),
+    'studio.aas.findSubmodels': ({ semanticId, limit = 50, cursor }) => {
+      const start = cursor ? Number(cursor) : 0
+      const matching = submodels.filter(submodel => semanticIdOf(submodel) === semanticId)
+      const items = matching.slice(start, start + limit).map(submodel => ({
+        id: String(submodel.id),
+        idShort: (submodel.idShort as string | undefined) ?? null,
+        semanticId,
+        status: 'available' as const,
+        shellIds: shells.filter(shell => referencedIds(shell).includes(String(submodel.id))).map(shell => String(shell.id)),
+      }))
+      const more = start + limit < matching.length
+      return { items, page: { nextCursor: more ? String(start + limit) : null, hasMore: more }, shellsComplete: true }
+    },
     'studio.aas.getSubmodel': ({ submodelId }) => structuredClone(submodelOf(submodelId)),
     'studio.aas.getSubmodelSnapshot': ({ submodelId }) => submodelSnapshot(submodelOf(submodelId)),
     'studio.aas.getElement': ({ submodelId, idShortPath }) => snapshot(locate(submodelId, idShortPath).element),
