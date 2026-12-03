@@ -4,12 +4,13 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { brandingContext, brandingWarnings, mergeBranding, preferencePolicy } from '~~/server/lib/branding'
+import { brandingContext, brandingWarnings, mergeBranding } from '~~/server/lib/branding'
 import { exportBrandingArchive, importBrandingArchive } from '~~/server/lib/branding/archive'
 import * as brandingFile from '~~/server/lib/branding/file'
 import { BrandingFileError, parseBrandingFile, readBrandingFile, systemBrandingFile } from '~~/server/lib/branding/file'
 import { ConfigurationError, loadStudioConfig } from '~~/server/lib/config'
 import { appBrandFontUrl, colorNotes, pickLocalized } from '#shared/branding'
+import { effectivePreferences, preferencePolicy, preferencesToStore } from '#shared/preference-policy'
 import { roundedShapeDefaults, withShape } from '../../packages/studio-app-kit/src/vuetify-defaults'
 
 const env = {
@@ -199,6 +200,23 @@ describe('branding sources', () => {
       locked: ['theme'],
       languages: ['de', 'en'],
     })
+  })
+
+  // Anonymous visitors' preferences live in the browser, under the same policy (ADR 0036).
+  it('applies the policy to preferences kept in the browser', () => {
+    // The context's branding, with `null` for what the deployment leaves open.
+    const policy = preferencePolicy({ theme: 'dark', background: null, shape: null, uiLanguage: null, valueLanguage: null, languages: null, locked: ['theme'] })
+    const shown = effectivePreferences({}, policy)
+    expect(shown.theme).toBe('dark')
+
+    // A locked setting keeps what was stored; one equal to the default is not stored.
+    const stored = preferencesToStore({ ...shown, theme: 'light', valueLanguage: 'de', shape: 'normal' }, { theme: 'system' }, policy)
+    expect(stored).toMatchObject({ theme: 'system', valueLanguage: 'de' })
+    expect(stored.shape).toBeUndefined()
+    expect(effectivePreferences(structuredClone(stored), policy)).toMatchObject({ theme: 'dark', valueLanguage: 'de' })
+
+    // Storage someone edited by hand falls back to the defaults.
+    expect(effectivePreferences({ refreshIntervalSeconds: 0 }, policy).refreshIntervalSeconds).toBe(5)
   })
 
   it('warns about hard-to-read colours and missing legal pages of hosted deployments', () => {

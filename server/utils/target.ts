@@ -113,7 +113,8 @@ export async function openTargetFor (access: TargetAccess): Promise<OpenedTarget
     actor,
     auditWrite: (outcome, details) => audit('target.write', outcome, details),
     target,
-    syncPlan: async () => syncPlan(record, (await getPreferences(studio, actor.subject)).syncOverrides[record.id]),
+    // Anonymous visitors keep their preferences in the browser: only the infrastructure's default applies (ADR 0036).
+    syncPlan: async () => syncPlan(record, studio.config.anonymous ? undefined : (await getPreferences(studio, actor.subject)).syncOverrides[record.id]),
     idScheme: { type: record.sync.idScheme ?? 'iri', prefix: record.sync.idPrefix ?? defaultIdScheme.prefix },
   }
 }

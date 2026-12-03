@@ -381,7 +381,8 @@
     key: ['targets'],
     query: ({ signal }) => api<{ items: Target[] }>('/targets', { signal }),
   })
-  const choices = computed(() => (targets.data.value?.items ?? []).filter(target => target.registrySync?.userOverride))
+  // Anonymous visitors' preferences stay in the browser, where Studio cannot read a sync choice (ADR 0036).
+  const choices = computed(() => session.context?.anonymous ? [] : (targets.data.value?.items ?? []).filter(target => target.registrySync?.userOverride))
 
   function syncItems (studioDefault: SyncMode) {
     return [

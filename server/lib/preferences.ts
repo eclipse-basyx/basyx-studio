@@ -1,48 +1,18 @@
 import type { LockableSetting } from '#shared/branding'
 import type { Preferences } from '#shared/contract'
-import type { PreferencePolicy } from './branding'
+import type { PreferencePolicy, StoredPreferences } from '#shared/preference-policy'
 import type { StudioDeps } from './deps'
 import { eq, sql } from 'drizzle-orm'
 import { lockableSettings } from '#shared/branding'
-import { defaultPreferences, preferencesSchema } from '#shared/contract'
+import { preferencesSchema } from '#shared/contract'
+import { defaultOf, effectivePreferences, noPolicy } from '#shared/preference-policy'
 import { userPreferences } from '../database/schema'
 import { StudioProblem } from './problem'
-
-/** No defaults, no locks: Studio's own defaults apply. */
-const noPolicy: PreferencePolicy = { defaults: {}, locked: [], languages: null }
-
-type Stored = Partial<Record<keyof Preferences, unknown>>
-
-/** The deployment's value of a setting, else Studio's default. */
-function defaultOf (policy: PreferencePolicy, key: LockableSetting): unknown {
-  return policy.defaults[key] ?? defaultPreferences[key]
-}
-
-/**
- * The preferences in effect (ADR 0055): what the user chose, the
- * deployment's defaults where they did not choose, and the deployment's
- * values for locked settings. Stored values that no longer validate fall
- * back to the defaults.
- */
-export function effectivePreferences (stored: Stored, policy: PreferencePolicy = noPolicy): Preferences {
-  const merged: Stored = { ...stored }
-  for (const key of lockableSettings) {
-    if (policy.locked.includes(key) || merged[key] === undefined) {
-      merged[key] = defaultOf(policy, key)
-    }
-  }
-  const parsed = preferencesSchema.safeParse(merged)
-  const preferences = parsed.success ? parsed.data : preferencesSchema.parse(Object.fromEntries(lockableSettings.map(key => [key, defaultOf(policy, key)])))
-  if (policy.languages && preferences.uiLanguage && !policy.languages.includes(preferences.uiLanguage)) {
-    preferences.uiLanguage = (policy.defaults.uiLanguage as Preferences['uiLanguage']) ?? null
-  }
-  return preferences
-}
 
 /** The user's preferences in effect. */
 export async function getPreferences (deps: Pick<StudioDeps, 'db'>, subject: string, policy: PreferencePolicy = noPolicy): Promise<Preferences> {
   const [row] = await deps.db.select().from(userPreferences).where(eq(userPreferences.subject, subject))
-  return effectivePreferences((row?.preferences ?? {}) as Stored, policy)
+  return effectivePreferences((row?.preferences ?? {}) as StoredPreferences, policy)
 }
 
 /**

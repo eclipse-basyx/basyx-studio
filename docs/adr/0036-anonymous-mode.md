@@ -21,7 +21,13 @@ without login unless Keycloak is configured.
 - Every browser still gets its own **session**, created by server middleware
   on its first page or API request, as the shared user `anonymous`. CSRF
   tokens and per-session target credentials (`delegated_user`) work as with a
-  login, and preferences are shared by all anonymous visitors.
+  login. Preferences stay in each visitor's browser (local storage), with
+  the deployment's defaults and locks applied as on the server (ADR 0055):
+  stored on the server for the one shared user, one visitor's theme, pins and
+  recently opened shells would reach every other visitor. The server returns
+  only the deployment's defaults to anonymous visitors, refuses to save their
+  preferences, and ignores user sync choices, so an infrastructure's default
+  sync applies.
 - `STUDIO_ANONYMOUS_ROLES` sets the roles of that user; adding the
   administrator role (`STUDIO_ADMIN_ROLE`) lets visitors manage
   infrastructures and apps. Authorization code is the same as for OIDC users.
