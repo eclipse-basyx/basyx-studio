@@ -21,7 +21,7 @@
     "wasmoon": "^1.16.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.10",
+    "@vitejs/plugin-vue": "^6.1.1",
     "sass": "^1.108.1",
     "vite": "^8.4.0"
   }
