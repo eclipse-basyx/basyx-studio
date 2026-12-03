@@ -32,9 +32,12 @@
   alias and the `v-tooltip` directive.
   The look comes from `packages/studio-app-kit/src/vuetify-defaults.ts`.
 - Menus are a `<v-menu>` with a bare `<v-list>` of `<v-list-item>`s
-  (`prepend-icon`, `title`, `subtitle`). Do not style the list or its items
-  (`density`, `slim`, `bg-color`, `border`, `rounded`, `elevation`,
-  `min-height`, `nav`); the menu defaults give them their compact look.
+  (`prepend-icon`, `title`, `subtitle`), grouped by bare `<v-divider>`s
+  and `<v-list-subheader>`s. Do not style the list, its items, subheaders
+  or dividers (`density`, `slim`, `prepend-gap`, `bg-color`, `border`,
+  `rounded`, `elevation`, `min-height`, `nav`, padding or margin classes);
+  the menu defaults make every menu dense: 32 px rows, 8 px padding,
+  small icons, 4 px around dividers. Change the look there, not in a menu.
 - Full-screen dialogs, and app views that fill the window, run edge to
   edge: their surface is `<v-card-fullscreen>`, never a `<v-card>`, so it
   has no border and no radius.

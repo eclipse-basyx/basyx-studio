@@ -242,7 +242,7 @@
         </template>
 
         <template v-if="menuItem.elementKey">
-          <v-divider v-if="menuEditable && tree.isContainerItem(menuItem)" class="my-1" />
+          <v-divider v-if="menuEditable && tree.isContainerItem(menuItem)" />
           <v-list-item prepend-icon="mdi-content-copy" :title="t('edit.copy')" @click="tree.copyElement(menuItem)" />
           <v-list-item prepend-icon="mdi-link-variant" :title="t('edit.copyReference')" @click="tree.copyReference(menuItem)" />
 
@@ -250,17 +250,17 @@
           <template v-if="structureMode && tree.canMenu('delete')">
             <v-list-item prepend-icon="mdi-content-duplicate" :title="t('edit.duplicate')" @click="tree.duplicate(menuItem)" />
 
-            <v-divider class="my-1" />
+            <v-divider />
             <v-list-item :disabled="!tree.canMove(menuItem) || tree.position(menuItem) <= 0" prepend-icon="mdi-arrow-up" :title="t('edit.moveUp')" @click="tree.move(menuItem, -1)" />
             <v-list-item :disabled="!tree.canMove(menuItem) || tree.position(menuItem) < 0 || tree.position(menuItem) >= tree.siblingCount(menuItem) - 1" prepend-icon="mdi-arrow-down" :title="t('edit.moveDown')" @click="tree.move(menuItem, 1)" />
 
-            <v-divider class="my-1" />
+            <v-divider />
             <v-list-item base-color="error" prepend-icon="mdi-delete-outline" :title="t('edit.delete')" @click="pendingDelete = menuItem" />
           </template>
         </template>
 
         <template v-if="canShare">
-          <v-divider class="my-1" />
+          <v-divider />
           <v-list-item prepend-icon="mdi-account-multiple-plus-outline" :title="t('share.share')" @click="shareTarget = menuItem" />
         </template>
       </v-list>

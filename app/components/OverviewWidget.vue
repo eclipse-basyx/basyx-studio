@@ -57,7 +57,7 @@
               <v-list-item :disabled="first" prepend-icon="mdi-arrow-up" :title="t('overview.moveEarlier')" @click="emit('move', -1)" />
               <v-list-item :disabled="last" prepend-icon="mdi-arrow-down" :title="t('overview.moveLater')" @click="emit('move', 1)" />
 
-              <v-divider class="my-1" />
+              <v-divider />
               <v-list-subheader :title="t('overview.width')" />
 
               <v-list-item
@@ -73,7 +73,7 @@
               </v-list-item>
             </template>
 
-            <v-divider class="my-1" />
+            <v-divider />
             <v-list-item prepend-icon="mdi-eye-off-outline" :title="t('overview.hide')" @click="emit('hide')" />
           </v-list>
         </v-menu>

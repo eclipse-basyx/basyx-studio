@@ -50,7 +50,7 @@
             @click="actions.saveAs()"
           />
 
-          <v-divider class="my-1" />
+          <v-divider />
 
           <v-list-item
             :disabled="actions.busy.value !== null"

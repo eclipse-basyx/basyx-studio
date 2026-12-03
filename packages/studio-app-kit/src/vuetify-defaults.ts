@@ -37,8 +37,11 @@ export const buttonGroupDefaults = {
 } as const
 
 /*
- * Menus are dense, as in shadcn: compact rows, slim icons, body-sized text.
- * Items are inset evenly (pa-1) with a smaller radius (4 px) than the menu
+ * Menus are dense, as in shadcn: 32 px rows with 8 px side padding, small
+ * (18 px) icons 8 px from their text, body-sized text, subheaders in line
+ * with the items, and dividers 4 px from the rows around them. Templates
+ * set none of this, not even a divider's margin. Items are inset evenly
+ * (pa-1) with a smaller radius (4 px) than the menu
  * card (8 px), so their highlight follows the card's corners. Lists are
  * transparent elsewhere; the menus of selects, comboboxes and autocompletes
  * have no card around their list, so it brings the surface. Every menu looks
@@ -50,15 +53,26 @@ export const buttonGroupDefaults = {
 export const menuDefaults = {
   VMenu: {
     VCard: { flat: false, VList: { border: false, rounded: 0, elevation: 0 } },
-    VList: { density: 'compact', slim: true, bgColor: 'surface', class: 'pa-1 text-body-medium', border: true, rounded: 'lg', elevation: 1 },
-    VListItem: { minHeight: 36, rounded: true },
+    VList: {
+      density: 'compact',
+      slim: true,
+      prependGap: 8,
+      bgColor: 'surface',
+      class: 'pa-1 text-body-medium',
+      border: true,
+      rounded: 'lg',
+      elevation: 1,
+      VListSubheader: { class: 'px-2' },
+      VDivider: { class: 'my-1' },
+    },
+    VListItem: { minHeight: 32, rounded: true, class: 'px-2', VIcon: { size: 'small' } },
     // A menu's search is its header: lower than a dialog's or the command palette's.
     VTextField: { density: 'compact' },
   },
 } as const
 
 /** Props that style a menu's list or items; the menu defaults above set them, never a template. */
-export const menuStyleProps = ['density', 'slim', 'bg-color', 'border', 'rounded', 'elevation', 'min-height', 'nav'] as const
+export const menuStyleProps = ['density', 'slim', 'prepend-gap', 'bg-color', 'border', 'rounded', 'elevation', 'min-height', 'nav'] as const
 
 /*
  * The layout of a page: a flat app bar and drawers divided from the content

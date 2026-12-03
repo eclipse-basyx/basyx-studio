@@ -14,7 +14,7 @@
           :title="item.title"
         />
 
-        <v-divider class="my-1" />
+        <v-divider />
       </template>
 
       <v-list-item v-else :prepend-icon="action.icon" :title="action.title" @click="action.onClick?.()" />

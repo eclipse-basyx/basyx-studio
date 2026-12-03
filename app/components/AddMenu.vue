@@ -35,7 +35,7 @@
           @click="item.onClick"
         />
 
-        <v-divider class="my-1" />
+        <v-divider />
 
         <!-- One line each, as every menu: what is pasted, or how to copy something first. -->
         <v-list-item

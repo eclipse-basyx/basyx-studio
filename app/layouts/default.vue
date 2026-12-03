@@ -195,7 +195,7 @@
                 :title="displayName"
               />
 
-              <v-divider class="my-1" />
+              <v-divider />
               <!-- Without the rail (phones), the administration panels are reached from here. -->
               <template v-if="!mdAndUp">
                 <v-list-item
@@ -216,7 +216,7 @@
               />
 
               <!-- The deployment's help and support, About and the legal pages (ADR 0055). -->
-              <v-divider class="my-1" />
+              <v-divider />
 
               <v-list-item
                 v-if="branding.helpUrl.value"

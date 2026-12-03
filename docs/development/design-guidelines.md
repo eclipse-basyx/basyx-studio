@@ -108,6 +108,13 @@ writes.
 - Preserve readable button labels rather than forcing uppercase.
 - Build reusable payload-driven context menus for projects, infrastructures,
   shells, and similar lists.
+- Menus are dense: 32 px rows with 8 px side padding, 18 px icons 8 px from
+  their text, 14 px text, compact subheaders in line with the items, and
+  dividers 4 px from the rows around them. Every menu gets this look from the
+  shared menu defaults (`packages/studio-app-kit/src/vuetify-defaults.ts`);
+  a template sets no density, padding, icon size or divider margin. Keep
+  menus short: a divider only between groups of actions, a subheader only
+  where a group needs a name.
 - Use skeletons for predictable loading layouts and explicit empty/error states.
 
 ## Viewer (MVP-4)

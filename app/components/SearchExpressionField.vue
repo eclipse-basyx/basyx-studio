@@ -87,7 +87,7 @@
             </template>
           </v-list-item>
 
-          <v-divider class="my-1" />
+          <v-divider />
         </template>
 
         <template v-if="!queryActive">
@@ -147,7 +147,7 @@
 
           <!-- Filters by facet, e.g. the source of a concept description. -->
           <template v-for="group in groups" :key="group.title">
-            <v-divider class="my-1" />
+            <v-divider />
 
             <v-list-subheader :title="group.title" />
 
@@ -167,7 +167,7 @@
         </template>
 
         <template v-if="advancedEnabled">
-          <v-divider v-if="!queryActive" class="my-1" />
+          <v-divider v-if="!queryActive" />
 
           <v-list-item
             prepend-icon="mdi-code-json"
