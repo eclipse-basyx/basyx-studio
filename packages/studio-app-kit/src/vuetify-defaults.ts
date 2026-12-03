@@ -12,6 +12,8 @@ export const fieldDefaults = {
   VCombobox: field,
   VFileInput: field,
   VTextarea: field,
+  // Its stacked up/down buttons with 18 px icons are 1 px taller than the field: 16 px icons keep it 36 px.
+  VNumberInput: { ...field, VBtn: { VIcon: { size: 16 } } },
   VCheckbox: { density: 'compact', color: 'primary', hideDetails: 'auto' },
   VSwitch: { color: 'primary', inset: true, hideDetails: true, density: 'compact' },
 } as const
@@ -112,6 +114,7 @@ export const roundedShapeDefaults = {
   VCombobox: roundedField,
   VFileInput: roundedField,
   VTextarea: roundedField,
+  VNumberInput: roundedField,
   VDialog: { VCard: { rounded: 'xl' } },
   // Menu items stay a step smaller than their menu, as in the normal shape.
   VMenu: { VCard: { rounded: 'xl' }, VList: { rounded: 'xl' }, VListItem: { rounded: 'lg' } },

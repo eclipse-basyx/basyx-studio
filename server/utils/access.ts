@@ -1,6 +1,6 @@
-import type { AccessDocument, AccessObject, AccessResource, EffectiveRights, InvitationResult } from '#shared/contract'
+import type { AccessDocument, AccessObject, AccessResource, EffectiveRights, Invitation, InvitationResult } from '#shared/contract'
 import type { RequestEvent } from 'nuxt/server'
-import { getRequestHeader } from 'nuxt/server'
+import { getRequestHeader, setResponseStatus } from 'nuxt/server'
 import { allRights } from '~~/server/lib/aas/basyx-go'
 import { decodeKey } from '~~/server/lib/aas/keys'
 import { StudioProblem } from '~~/server/lib/problem'
@@ -8,7 +8,7 @@ import { requireCsrf } from '~~/server/utils/auth'
 import { elementRoute } from '~~/server/utils/elements'
 import { defineStudioHandler, readValidated, routeParam } from '~~/server/utils/handler'
 import { openTarget, requireCapability } from '~~/server/utils/target'
-import { accessGrantsInputSchema, invitationInputSchema } from '#shared/contract'
+import { accessGrantsInputSchema, accessInheritanceInputSchema, invitationInputSchema } from '#shared/contract'
 
 // The sharing routes of shells, submodels, their elements and concept
 // descriptions (ReBAC): the same four handlers, for the resource named by
@@ -71,7 +71,31 @@ export function defineAccessPutHandler (kind: AccessKind) {
   })
 }
 
-/** Creates an invitation that grants a relation on the resource to whoever accepts it. */
+/** Replaces the shells whose access a submodel follows; `If-Match` must carry the revision that was read. */
+export function defineInheritanceHandler () {
+  return defineStudioHandler(async (event): Promise<AccessDocument> => {
+    await requireCsrf(event)
+    const object = objectOf(event, 'submodels')
+    const revision = getRequestHeader(event, 'if-match')
+    if (!revision) {
+      throw new StudioProblem('precondition_required')
+    }
+    const { aasIds } = await readValidated(event, accessInheritanceInputSchema)
+    const opened = await openTarget(event)
+    await requireCapability(opened, 'sharing')
+    const details = { operation: 'setInheritance', ...object, shells: aasIds.length }
+    try {
+      const document = await opened.target.setInheritance(object, aasIds, revision)
+      await opened.auditWrite('success', details)
+      return document
+    } catch (error) {
+      await opened.auditWrite('failure', { ...details, code: error instanceof StudioProblem ? error.code : 'internal_error' })
+      throw error
+    }
+  })
+}
+
+/** Creates an invitation that grants a relation on the resource to whoever accepts it, or to one user only. */
 export function defineInvitationHandler (kind: AccessKind) {
   return defineStudioHandler(async (event): Promise<InvitationResult> => {
     await requireCsrf(event)
@@ -79,16 +103,50 @@ export function defineInvitationHandler (kind: AccessKind) {
     const input = await readValidated(event, invitationInputSchema)
     const opened = await openTarget(event)
     await requireCapability(opened, 'sharing')
-    const expiresAt = new Date(Date.now() + input.expiresInDays * 24 * 60 * 60 * 1000).toISOString()
-    const details = { operation: 'invite', ...object, relation: input.relation, maxUses: input.maxUses }
+    const expiresAt = new Date(Date.now() + input.expiresInHours * 60 * 60 * 1000).toISOString()
+    const details = { operation: 'invite', ...object, relation: input.relation, maxUses: input.maxUses, restricted: Boolean(input.expectedPrincipal) }
     try {
-      const invitation = await opened.target.invite(object, input.relation, expiresAt, input.maxUses)
+      const invitation = await opened.target.invite(object, { relation: input.relation, expiresAt, maxUses: input.maxUses, expectedPrincipal: input.expectedPrincipal })
       await opened.auditWrite('success', details)
       return invitation
     } catch (error) {
       await opened.auditWrite('failure', { ...details, code: error instanceof StudioProblem ? error.code : 'internal_error' })
       throw error
     }
+  })
+}
+
+/** The open invitations of a resource, without their tokens. */
+export function defineInvitationsHandler (kind: AccessKind) {
+  return defineStudioHandler(async (event): Promise<Invitation[]> => {
+    const object = objectOf(event, kind)
+    const opened = await openTarget(event)
+    await requireCapability(opened, 'sharing')
+    return opened.target.invitations(object)
+  })
+}
+
+/** Revokes an open invitation, so its link no longer grants anything. */
+export function defineRevokeInvitationHandler (kind: AccessKind) {
+  return defineStudioHandler(async (event): Promise<null> => {
+    await requireCsrf(event)
+    const object = objectOf(event, kind)
+    const invitationId = routeParam(event, 'invitationId')
+    if (!/^[\w-]{1,200}$/.test(invitationId)) {
+      throw new StudioProblem('invalid_request', 'Malformed invitation ID.')
+    }
+    const opened = await openTarget(event)
+    await requireCapability(opened, 'sharing')
+    const details = { operation: 'revokeInvitation', ...object, invitationId }
+    try {
+      await opened.target.revokeInvitation(object, invitationId)
+      await opened.auditWrite('success', details)
+    } catch (error) {
+      await opened.auditWrite('failure', { ...details, code: error instanceof StudioProblem ? error.code : 'internal_error' })
+      throw error
+    }
+    setResponseStatus(event, 204)
+    return null
   })
 }
 

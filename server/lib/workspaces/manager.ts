@@ -62,7 +62,10 @@ class WorkspaceAasTarget implements AasTarget {
   changes = unsupported
   access = unsupported
   setAccess = unsupported
+  setInheritance = unsupported
   invite = unsupported
+  invitations = unsupported
+  revokeInvitation = unsupported
   acceptInvitation = unsupported
   // A file has no endpoints to download from.
   download = unsupported

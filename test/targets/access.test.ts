@@ -56,6 +56,99 @@ describe('the $access paths of shared resources', () => {
   })
 })
 
+describe('the access document of a shared resource', () => {
+  let url = ''
+  let grantsStatus = 200
+  const bodies: unknown[] = []
+
+  const server = createServer((request, response) => {
+    const path = request.url ?? ''
+    let body = ''
+    request.on('data', chunk => {
+      body += chunk
+    })
+    request.on('end', () => {
+      if (body) {
+        bodies.push(JSON.parse(body))
+      }
+      if (path.endsWith('/$access') && grantsStatus !== 200) {
+        response.writeHead(grantsStatus).end()
+        return
+      }
+      const answers: Record<string, unknown> = {
+        '/security/rebac/principal': { issuer: 'https://idp', subject: 'alice' },
+        '/effective': { rights: [{ action: 'read', source: 'rebac' }, { action: 'manage', source: 'none' }] },
+        '/$access': { grants: [], inheritance: [{ aasId: 'urn:aas', approvedAt: '2030-01-01T00:00:00Z' }], derivedFrom: { type: 'aas', id: 'urn:aas' } },
+        '/invitations': { invitations: [{ id: 'i1', relation: 'viewer', expiresAt: '2030-01-01T00:00:00Z', maxUses: 1, usedCount: 0 }] },
+      }
+      const key = Object.keys(answers).find(suffix => path.endsWith(suffix))
+      if (request.method === 'PUT' || request.method === 'DELETE') {
+        response.writeHead(204).end()
+        return
+      }
+      response.writeHead(200, { 'Content-Type': 'application/json', 'ETag': '"7"' }).end(JSON.stringify(key ? answers[key] : {}))
+    })
+  })
+
+  const target = () => new LiveAasTarget({
+    record: record(url, { mode: 'unsecured' as const }),
+    access: { accessToken: undefined, downstreamIdentity: null },
+    policy: policy(url),
+    requestId: 'test-request',
+    onUnauthorized: async () => {},
+  })
+
+  beforeAll(async () => {
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  })
+
+  afterAll(async () => {
+    await new Promise(resolve => server.close(resolve))
+  })
+
+  it('carries the user, their rights, shell links and the source resource', async () => {
+    grantsStatus = 200
+    await expect(target().access({ resource: 'submodels', id: 'urn:s' })).resolves.toEqual({
+      manageable: true,
+      grants: [],
+      revision: '"7"',
+      principal: { issuer: 'https://idp', subject: 'alice' },
+      rights: [{ action: 'read', source: 'rebac' }],
+      inheritance: [{ aasId: 'urn:aas', approvedAt: '2030-01-01T00:00:00Z' }],
+      derivedFrom: { type: 'aas', id: 'urn:aas' },
+    })
+    // Shell links belong to whole submodels only.
+    await expect(target().access({ resource: 'submodels', id: 'urn:s', path: 'Name' })).resolves.toMatchObject({ inheritance: null })
+  })
+
+  it('is not manageable when the target hides the grants but reports the rights', async () => {
+    grantsStatus = 404
+    try {
+      await expect(target().access({ resource: 'shells', id: 'urn:a' })).resolves.toMatchObject({
+        manageable: false,
+        grants: [],
+        revision: null,
+        rights: [{ action: 'read', source: 'rebac' }],
+      })
+    } finally {
+      grantsStatus = 200
+    }
+  })
+
+  it('lists and revokes invitations, and replaces the shell links of whole submodels only', async () => {
+    const live = target()
+    bodies.length = 0
+    await expect(live.invitations({ resource: 'shells', id: 'urn:a' })).resolves.toEqual([
+      { id: 'i1', relation: 'viewer', expiresAt: '2030-01-01T00:00:00Z', maxUses: 1, usedCount: 0, restricted: false },
+    ])
+    await expect(live.revokeInvitation({ resource: 'shells', id: 'urn:a' }, 'i1')).resolves.toBeUndefined()
+    await live.setInheritance({ resource: 'submodels', id: 'urn:s' }, ['urn:aas'], '"7"')
+    expect(bodies).toEqual([{ aasIds: ['urn:aas'] }])
+    await expect(live.setInheritance({ resource: 'shells', id: 'urn:a' }, [], '"7"')).rejects.toMatchObject({ code: 'invalid_request' })
+  })
+})
+
 describe('deleting a shell with submodels under sharing', () => {
   it('keeps the submodels the user may not delete, and their descriptors', async () => {
     const deleted: string[] = []

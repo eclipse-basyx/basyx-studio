@@ -1042,6 +1042,24 @@ paths:
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/shells/{shellKey}/access/invitations:
+    get:
+      tags: [AAS]
+      operationId: listShellInvitations
+      summary: List the open invitations of the shell
+      description: Needs the `sharing` capability. Tokens are not listed; the target shows a token only when it creates the invitation.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/ShellKey'
+      responses:
+        '200':
+          description: Open invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
     post:
       tags: [AAS]
       operationId: createShellInvitation
@@ -1063,6 +1081,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/shells/{shellKey}/access/invitations/{invitationId}:
+    delete:
+      tags: [AAS]
+      operationId: revokeShellInvitation
+      summary: Revoke an open invitation of the shell
+      description: Needs the `sharing` capability. The link no longer grants anything.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/ShellKey'
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[\w-]{1,200}$' }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Invitation revoked }
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/submodels/{submodelKey}/rights:
@@ -1127,6 +1164,24 @@ paths:
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/submodels/{submodelKey}/access/invitations:
+    get:
+      tags: [AAS]
+      operationId: listSubmodelInvitations
+      summary: List the open invitations of the submodel
+      description: Needs the `sharing` capability. Tokens are not listed; the target shows a token only when it creates the invitation.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+      responses:
+        '200':
+          description: Open invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
     post:
       tags: [AAS]
       operationId: createSubmodelInvitation
@@ -1148,6 +1203,52 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/access/invitations/{invitationId}:
+    delete:
+      tags: [AAS]
+      operationId: revokeSubmodelInvitation
+      summary: Revoke an open invitation of the submodel
+      description: Needs the `sharing` capability. The link no longer grants anything.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[\w-]{1,200}$' }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Invitation revoked }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/access/inheritance:
+    put:
+      tags: [AAS]
+      operationId: replaceSubmodelInheritance
+      summary: Replace the shells whose access the submodel follows
+      description: Needs the `sharing` capability. Viewers, editors and executors of a linked shell get the same access to the submodel while the shell references it. Without `If-Match` the request fails with `precondition_required`.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessInheritanceInput' }
+      responses:
+        '200':
+          description: Updated access
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/submodels/{submodelKey}/elements/{elementKey}/rights:
@@ -1214,6 +1315,25 @@ paths:
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/submodels/{submodelKey}/elements/{elementKey}/access/invitations:
+    get:
+      tags: [AAS]
+      operationId: listElementInvitations
+      summary: List the open invitations of the submodel element
+      description: Needs the `sharing` capability. Tokens are not listed; the target shows a token only when it creates the invitation.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - $ref: '#/components/parameters/ElementKey'
+      responses:
+        '200':
+          description: Open invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
     post:
       tags: [AAS]
       operationId: createElementInvitation
@@ -1236,6 +1356,26 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/elements/{elementKey}/access/invitations/{invitationId}:
+    delete:
+      tags: [AAS]
+      operationId: revokeElementInvitation
+      summary: Revoke an open invitation of the submodel element
+      description: Needs the `sharing` capability. The link no longer grants anything.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - $ref: '#/components/parameters/ElementKey'
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[\w-]{1,200}$' }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Invitation revoked }
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/concept-descriptions/{resourceKey}/rights:
@@ -1300,6 +1440,24 @@ paths:
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/concept-descriptions/{resourceKey}/access/invitations:
+    get:
+      tags: [AAS]
+      operationId: listConceptDescriptionInvitations
+      summary: List the open invitations of the concept description
+      description: Needs the `sharing` capability. Tokens are not listed; the target shows a token only when it creates the invitation.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/ResourceKey'
+      responses:
+        '200':
+          description: Open invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
     post:
       tags: [AAS]
       operationId: createConceptDescriptionInvitation
@@ -1321,6 +1479,25 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/concept-descriptions/{resourceKey}/access/invitations/{invitationId}:
+    delete:
+      tags: [AAS]
+      operationId: revokeConceptDescriptionInvitation
+      summary: Revoke an open invitation of the concept description
+      description: Needs the `sharing` capability. The link no longer grants anything.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/ResourceKey'
+        - name: invitationId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[\w-]{1,200}$' }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Invitation revoked }
         default: { $ref: '#/components/responses/Problem' }
 
   /targets/{targetId}/invitations:
@@ -5246,17 +5423,68 @@ components:
     AccessDocument:
       type: object
       additionalProperties: false
-      required: [grants, revision, issuer]
+      required: [manageable, grants, revision, principal, rights, inheritance, derivedFrom]
       properties:
+        manageable:
+          type: boolean
+          description: False when the signed-in user may not manage the access; `grants` is empty then.
         grants:
           type: array
           items: { $ref: '#/components/schemas/AccessGrant' }
         revision:
           type: [string, 'null']
-          description: Opaque revision; send it back as `If-Match` when replacing the grants.
-        issuer:
-          type: [string, 'null']
-          description: Issuer of the signed-in user, for new grants.
+          description: Opaque revision; send it back as `If-Match` when replacing the grants or shell links.
+        principal:
+          description: The signed-in user as sharing identifies them, for new grants.
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [issuer, subject]
+              properties:
+                issuer: { type: string }
+                subject: { type: string }
+        rights:
+          type: array
+          description: The signed-in user's rights and where each comes from.
+          items:
+            type: object
+            additionalProperties: false
+            required: [action, source]
+            properties:
+              action: { type: string, enum: [read, update, delete, execute, manage] }
+              source: { type: string, description: '`abac`, `abac-conditional`, `rebac` or `administrator`' }
+        inheritance:
+          description: Shells whose access a whole submodel follows; `null` for other resources.
+          oneOf:
+            - type: 'null'
+            - type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [aasId, approvedAt]
+                properties:
+                  aasId: { type: string }
+                  approvedAt: { type: string }
+        derivedFrom:
+          description: The resource this one was created from and whose access it follows.
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [type, id]
+              properties:
+                type: { type: string }
+                id: { type: string }
+    AccessInheritanceInput:
+      type: object
+      additionalProperties: false
+      required: [aasIds]
+      properties:
+        aasIds:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1, maxLength: 2000 }
     EffectiveRights:
       type: object
       additionalProperties: false
@@ -5273,8 +5501,27 @@ components:
       required: [relation]
       properties:
         relation: { type: string, pattern: '^[a-z][\w-]{0,63}$' }
-        expiresInDays: { type: integer, minimum: 1, maximum: 90, default: 7 }
+        expiresInHours: { type: integer, minimum: 1, maximum: 2160, default: 168 }
         maxUses: { type: integer, minimum: 1, maximum: 100, default: 1 }
+        expectedPrincipal:
+          type: object
+          description: Only this user may accept the invitation.
+          additionalProperties: false
+          required: [issuer, subject]
+          properties:
+            issuer: { type: string, minLength: 1, maxLength: 2000 }
+            subject: { type: string, minLength: 1, maxLength: 500 }
+    Invitation:
+      type: object
+      additionalProperties: false
+      required: [id, relation, expiresAt, maxUses, usedCount, restricted]
+      properties:
+        id: { type: string }
+        relation: { type: string }
+        expiresAt: { $ref: '#/components/schemas/Timestamp' }
+        maxUses: { type: integer }
+        usedCount: { type: integer }
+        restricted: { type: boolean, description: Only one named user may accept it. }
     InvitationResult:
       type: object
       additionalProperties: false

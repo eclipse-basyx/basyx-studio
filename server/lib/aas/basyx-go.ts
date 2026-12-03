@@ -1,4 +1,4 @@
-import type { AccessGrant, ChangeEvent, ConceptDescriptionSummary, EffectiveRights, LangString, OperationArgument, RightAction } from '#shared/contract'
+import type { AccessGrant, AccessRight, ChangeEvent, ConceptDescriptionSummary, EffectiveRights, InheritanceLink, Invitation, LangString, OperationArgument, RightAction } from '#shared/contract'
 import type { JsonObject } from './outline'
 import type { ConceptInfo } from '@basyx/studio-sdk/protocol'
 import { changeActions, changeEntities, rightActions } from '#shared/contract'
@@ -152,6 +152,40 @@ export function toEffectiveRights (document: JsonObject): EffectiveRights {
     .filter(right => right.source !== 'none' && typeof right.action === 'string')
     .map(right => right.action as RightAction))
   return Object.fromEntries(rightActions.map(action => [action, granted.has(action)])) as EffectiveRights
+}
+
+/** The granted rights of `$access/effective`, with where each comes from. */
+export function toAccessRights (document: JsonObject): AccessRight[] {
+  return objects(document.rights)
+    .filter(right => right.source !== 'none' && typeof right.source === 'string' && (rightActions as readonly unknown[]).includes(right.action))
+    .map(right => ({ action: right.action as RightAction, source: right.source as string }))
+}
+
+/** The shells a submodel's access document links, from `inheritance`. */
+export function toInheritanceLinks (document: JsonObject): InheritanceLink[] {
+  return objects(document.inheritance)
+    .filter(link => typeof link.aasId === 'string')
+    .map(link => ({ aasId: link.aasId as string, approvedAt: typeof link.approvedAt === 'string' ? link.approvedAt : '' }))
+}
+
+/** The resource an access document follows (`derivedFrom`), if any. */
+export function toDerivedFrom (document: JsonObject): { type: string, id: string } | null {
+  const source = document.derivedFrom as JsonObject | undefined
+  return source && typeof source.type === 'string' && typeof source.id === 'string' ? { type: source.type, id: source.id } : null
+}
+
+/** Open invitations of `$access/invitations`, without their tokens. */
+export function toInvitations (document: JsonObject): Invitation[] {
+  return objects(document.invitations)
+    .filter(invitation => ['id', 'relation', 'expiresAt'].every(field => typeof invitation[field] === 'string'))
+    .map(invitation => ({
+      id: invitation.id as string,
+      relation: invitation.relation as string,
+      expiresAt: invitation.expiresAt as string,
+      maxUses: typeof invitation.maxUses === 'number' ? invitation.maxUses : 1,
+      usedCount: typeof invitation.usedCount === 'number' ? invitation.usedCount : 0,
+      restricted: invitation.restricted === true,
+    }))
 }
 
 export const allRights: EffectiveRights = Object.fromEntries(rightActions.map(action => [action, true])) as EffectiveRights
