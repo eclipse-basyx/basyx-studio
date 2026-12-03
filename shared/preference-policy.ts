@@ -1,6 +1,6 @@
 // How a deployment's branding shapes users' preferences (ADR 0055): defaults
 // for users who keep them, and locked values. The server applies it to
-// stored preferences, the browser to those of anonymous visitors (ADR 0036).
+// stored preferences, the browser to those of anonymous visitors (ADR 0058).
 
 import type { BrandingSettings, LockableSetting } from './branding'
 import type { Preferences } from './contract'

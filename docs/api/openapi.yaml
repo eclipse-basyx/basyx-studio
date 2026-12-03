@@ -322,7 +322,10 @@ paths:
       tags: [Preferences]
       operationId: getPreferences
       summary: Get the signed-in user's preferences
-      description: Stored by Studio per user. Recently opened shells are kept per target, so a target never shows another target's shells.
+      description: >-
+        Stored by Studio per user. Recently opened shells are kept per target, so a target never shows another target's shells.
+        Without login (`STUDIO_AUTH_MODE=none`) all visitors are one user and keep their preferences in the browser (ADR 0058):
+        this returns only the deployment's defaults.
       x-requirements: [PROD-001, DATA-020]
       responses:
         '200':
@@ -335,7 +338,9 @@ paths:
       tags: [Preferences]
       operationId: replacePreferences
       summary: Replace the signed-in user's preferences
-      description: Invalid preferences are refused with `invalid_request` and `violations`. Older clients may send recently opened shells as bare keys; they are stored with a `null` title.
+      description: >-
+        Invalid preferences are refused with `invalid_request` and `violations`. Older clients may send recently opened shells as bare keys; they are stored with a `null` title.
+        Without login (`STUDIO_AUTH_MODE=none`) the request is refused with `forbidden`, even with a valid session and CSRF token (ADR 0058).
       x-requirements: [PROD-001, DATA-020]
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
@@ -4194,7 +4199,7 @@ components:
             - { $ref: '#/components/schemas/TargetWorkspaceState' }
             - { type: 'null' }
         registrySync:
-          description: The infrastructure's sync default and whether users may choose their own (preference `syncOverrides`); `null` where the server keeps registries and discovery in step itself, or has none.
+          description: The infrastructure's sync default and whether the caller may choose their own (preference `syncOverrides`; always `false` without login, ADR 0058); `null` where the server keeps registries and discovery in step itself, or has none.
           oneOf:
             - type: object
               additionalProperties: false

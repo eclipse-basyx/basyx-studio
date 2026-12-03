@@ -44,7 +44,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0033](0033-desktop-container-capability.md) | Proposed | Native desktop feature for BaSyx Go stacks from a fixed catalogue on Docker or Podman |
 | [0034](0034-bom-viewer-graph-library.md) | Accepted | Vue Flow for the graph of the bundled BOM viewer app |
 | [0035](0035-container-image-and-base-path.md) | Accepted | One multi-arch container image, configured by environment, served under a runtime base path |
-| [0036](0036-anonymous-mode.md) | Accepted | Hosted Studio without login: per-browser sessions as the shared `anonymous` user |
+| [0036](0036-anonymous-mode.md) | Accepted, amended by 0058 | Hosted Studio without login: per-browser sessions as the shared `anonymous` user |
 | [0037](0037-declared-infrastructures-export-and-import.md) | Accepted | Infrastructures declared in a YAML file, applied at startup and read-only; export and import in the same format |
 | [0038](0038-webassembly-workers-and-file-reads-for-apps.md) | Proposed, amended by 0045 | `studio.ui.readFile`, and WebAssembly and `blob:` workers for app frames that declare them |
 | [0039](0039-3d-viewer-libraries.md) | Proposed | three.js, web-ifc and OpenCascade (occt-import-js) for the 3D view of File elements |
@@ -66,6 +66,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0055](0055-corporate-design.md) | Proposed | Corporate design from variables, a branding file and administrators; locked appearance settings enforced by the server; public legal pages and About; Powered by Eclipse BaSyx in every deployment |
 | [0056](0056-asset-interfaces-configurator.md) | Accepted | A bundled configurator app for AID 1.2 and AIMC 2.0, no runtime and no connections to assets; no-code blocks compile to portable Lua, tested with wasmoon in the app frame; Thing Description and Node-RED exports |
 | [0057](0057-list-toggle-for-app-modules.md) | Accepted | Modules that declare a list get its toggle in Studio's app bar and `context.listOpen`; apps keep their own toggle where Studio shows none; the browser's list toggle shows the desktop's sidebar icons |
+| [0058](0058-browser-local-preferences-without-login.md) | Proposed | Without login, each visitor's preferences stay in their browser under the deployment's defaults and locks; the server returns defaults, refuses to save and offers no sync choice |
 
 ## Template
 

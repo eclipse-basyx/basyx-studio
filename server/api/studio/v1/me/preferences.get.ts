@@ -11,6 +11,6 @@ export default defineStudioHandler(async (event): Promise<Preferences> => {
   const actor = await requireActor(event)
   const studio = await useStudio()
   const policy = preferencePolicy((await resolveBranding(studio)).settings)
-  // Without login every visitor is the same user; their preferences stay in the browser (ADR 0036).
+  // Without login every visitor is the same user; their preferences stay in the browser (ADR 0058).
   return studio.config.anonymous ? effectivePreferences({}, policy) : getPreferences(studio, actor.subject, policy)
 })

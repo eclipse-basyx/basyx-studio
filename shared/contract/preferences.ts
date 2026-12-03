@@ -5,10 +5,12 @@ import { overviewsSchema } from '../overview'
 import { syncModes } from './infrastructure'
 
 const shellKey = z.string().regex(/^[\w-]{1,4000}$/)
+/** Longest title kept of a recently opened shell. */
+export const recentTitleLength = 500
 
 /** A recently opened shell with the title it had; older entries are a bare key. */
 const recentShell = z.union([
-  z.object({ key: shellKey, title: z.string().max(500).nullable() }),
+  z.object({ key: shellKey, title: z.string().max(recentTitleLength).nullable() }),
   shellKey.transform(key => ({ key, title: null })),
 ])
 export type RecentShell = z.infer<typeof recentShell>

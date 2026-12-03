@@ -17,7 +17,7 @@ export default defineStudioHandler(async (event): Promise<Preferences> => {
   await requireCsrf(event)
   const studio = await useStudio()
   if (studio.config.anonymous) {
-    // One visitor's choices would change every visitor's Studio (ADR 0036).
+    // One visitor's choices would change every visitor's Studio (ADR 0058).
     throw new StudioProblem('forbidden', 'Without login, preferences are kept in the browser.')
   }
   const body = await readBody(event).catch(() => {
