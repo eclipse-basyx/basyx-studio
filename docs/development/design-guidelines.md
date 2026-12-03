@@ -115,6 +115,10 @@ writes.
   a template sets no density, padding, icon size or divider margin. Keep
   menus short: a divider only between groups of actions, a subheader only
   where a group needs a name.
+- A menu item that opens a page or a panel ends in a chevron
+  (`append-icon="mdi-chevron-right"`); one that opens a new tab ends in
+  `mdi-open-in-new`. Items that act in place (copy, delete, sign out) have no
+  append icon.
 - Use skeletons for predictable loading layouts and explicit empty/error states.
 
 ## Viewer (MVP-4)

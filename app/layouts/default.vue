@@ -187,7 +187,8 @@
             </v-btn>
           </template>
 
-          <v-card>
+          <!-- Wide enough for the longest translations of its entries. -->
+          <v-card min-width="200">
             <v-list>
               <v-list-item
                 prepend-icon="mdi-account-circle"
@@ -202,6 +203,7 @@
                   v-for="item in adminItems"
                   :key="item.key"
                   :active="item.active"
+                  append-icon="mdi-chevron-right"
                   :prepend-icon="item.icon"
                   :title="item.title"
                   @click="togglePanel(item.key)"
@@ -210,6 +212,7 @@
 
               <v-list-item
                 :active="panel.current.value === 'settings'"
+                append-icon="mdi-chevron-right"
                 prepend-icon="mdi-cog-outline"
                 :title="t('settings.title')"
                 @click="togglePanel('settings')"
@@ -218,6 +221,7 @@
               <!-- The deployment's help and support, About and the legal pages (ADR 0055). -->
               <v-list-item
                 v-if="branding.helpUrl.value"
+                append-icon="mdi-open-in-new"
                 :href="branding.helpUrl.value"
                 prepend-icon="mdi-help-circle-outline"
                 rel="noopener noreferrer"
@@ -227,6 +231,7 @@
 
               <v-list-item
                 v-if="branding.supportUrl.value"
+                append-icon="mdi-open-in-new"
                 :href="branding.supportUrl.value"
                 prepend-icon="mdi-lifebuoy"
                 rel="noopener noreferrer"
@@ -237,6 +242,7 @@
               <v-list-item
                 v-for="link in branding.legalLinks.value"
                 :key="link.page"
+                :append-icon="link.href ? 'mdi-open-in-new' : 'mdi-chevron-right'"
                 :href="link.href"
                 :prepend-icon="link.icon"
                 :rel="link.href ? 'noopener noreferrer' : undefined"
@@ -245,7 +251,12 @@
                 :to="link.to"
               />
 
-              <v-list-item prepend-icon="mdi-information-outline" :title="t('about.link')" to="/about" />
+              <v-list-item
+                append-icon="mdi-chevron-right"
+                prepend-icon="mdi-information-outline"
+                :title="t('about.link')"
+                to="/about"
+              />
 
               <v-list-item
                 v-if="session.context?.loginRequired"
