@@ -37,7 +37,10 @@
   or dividers (`density`, `slim`, `prepend-gap`, `bg-color`, `border`,
   `rounded`, `elevation`, `min-height`, `nav`, padding or margin classes);
   the menu defaults make every menu dense: 32 px rows, 8 px padding,
-  small icons, 4 px around dividers. Change the look there, not in a menu.
+  small icons, 4 px around dividers, 24 px subheaders in label text.
+  Change the look there, not in a menu. A divider separates each group:
+  the item's actions, a section under a subheader, and the destructive
+  actions, which come last.
 - Full-screen dialogs, and app views that fill the window, run edge to
   edge: their surface is `<v-card-fullscreen>`, never a `<v-card>`, so it
   has no border and no radius.

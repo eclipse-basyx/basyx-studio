@@ -26,7 +26,7 @@
     <slot />
 
     <template v-if="danger.length > 0">
-      <v-divider v-if="regular.length > 0 || divided" class="my-1" />
+      <v-divider v-if="regular.length > 0 || divided" />
 
       <v-list-item
         v-for="action in danger"

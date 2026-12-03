@@ -222,6 +222,8 @@
           <v-list-item prepend-icon="mdi-code-json" :title="t('copies.fromText')" @click="jsonTarget = menuItem" />
         </template>
 
+        <v-divider v-if="menuItem.modelType === 'Submodel' && menuEditable" />
+
         <v-list-item
           v-if="menuItem.modelType === 'Submodel'"
           prepend-icon="mdi-content-duplicate"

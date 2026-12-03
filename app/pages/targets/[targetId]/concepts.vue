@@ -104,6 +104,8 @@
 
                 <v-list-item prepend-icon="mdi-content-duplicate" :title="t('copies.copyConcept')" @click="copies.copyConceptDescription(targetId, item.key, item.name)" />
 
+                <v-divider v-if="canWrite" />
+
                 <v-list-item
                   v-if="canWrite"
                   base-color="error"

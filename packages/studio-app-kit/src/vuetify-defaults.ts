@@ -67,7 +67,8 @@ export const menuDefaults = {
       border: true,
       rounded: 'lg',
       elevation: 1,
-      VListSubheader: { class: 'px-2' },
+      // A section title is a label above its items, smaller than they are.
+      VListSubheader: { class: 'px-2 text-label-medium' },
       VDivider: { class: 'my-1' },
     },
     VListItem: { minHeight: 32, rounded: true, class: 'px-2', VIcon: { size: 'small' } },

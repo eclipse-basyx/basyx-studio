@@ -113,6 +113,8 @@
                   :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
                 />
 
+                <v-divider v-if="canEditShell" />
+
                 <v-list-item
                   v-if="canEditShell"
                   base-color="error"
