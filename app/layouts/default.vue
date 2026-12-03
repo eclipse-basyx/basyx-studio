@@ -60,7 +60,6 @@
 
           <span v-if="lgAndUp" class="text-title-medium font-weight-bold me-2">{{ branding.name.value }}</span>
 
-          <!-- After the logo and name, the same plain button as in the desktop window. -->
           <v-btn-history
             v-if="listToggleShown"
             :aria-label="listToggleLabel"
