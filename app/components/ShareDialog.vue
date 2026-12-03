@@ -194,7 +194,7 @@
                           @click="changeRole(item, role.value)"
                         />
 
-                        <v-divider class="my-1" />
+                        <v-divider />
                         <v-list-item base-color="error" prepend-icon="mdi-account-remove-outline" :title="t('share.remove')" @click="confirmRemoval(item)" />
                       </v-list>
                     </v-card>

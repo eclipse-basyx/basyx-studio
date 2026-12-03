@@ -110,6 +110,7 @@
                 v-if="seen.has(entry.widget.id)"
                 :ref="frame => setFrame(entry.widget.id, frame)"
                 :contribution="entry.widget.view.contribution"
+                :editable="!at && canUpdate(entry.widget.view.submodel.key)"
                 fit
                 fullscreen-control
                 :shell-id="shellId"
@@ -207,6 +208,8 @@
     refreshSeconds: number | null
     at: string | null
     unitOf: (semanticId: string | null | undefined) => string | null
+    /** Whether the user may change a submodel (its update right); views of the past change nothing. */
+    canUpdate: (submodelKey: string) => boolean
   }>()
   const emit = defineEmits<{
     select: [id: string]

@@ -21,6 +21,10 @@
   $list-item-title-line-height: 1.25rem,
   $list-item-title-letter-spacing: 0.0178571429em,
   $list-item-subtitle-font-size: 0.75rem,
+  // Subheaders shrink twice as much with density as Vuetify's: 24 px in
+  // compact lists such as menus (not 32), so a section title does not read
+  // as a row; 32 px in comfortable ones.
+  $list-subheader-min-height-multiplier: 2,
   // Card titles at title-medium (16 px) instead of title-large (22 px): close
   // to their 14 px subtitles, so the two read as one block, as in shadcn.
   $card-title-font-size: 1rem,

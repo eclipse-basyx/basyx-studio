@@ -14,8 +14,6 @@
     "toggleShellList": "Show or hide the shell list",
     "target": "Target",
     "targetNamed": "Target: {name}",
-    "view": "View",
-    "edit": "Edit",
     "account": "Account",
     "arcadeOn": "Arcade mode: +30 lives",
     "arcadeOff": "Arcade mode off. Back to work.",
@@ -29,6 +27,7 @@
   "qr": {
     "title": "QR code of the asset",
     "show": "Show the QR code of the global asset ID",
+    "showShort": "Show QR code",
     "alt": "QR code of {id}",
     "download": "Download SVG",
     "copyId": "Copy ID"
@@ -337,7 +336,7 @@
     "app_sandbox_not_granted": "The publisher may not publish apps that run code from outside their package.",
     "app_outdated": "The app was updated. Reload it to use the new version.",
     "preview_changed": "The preview was built again in the meantime. Check what it asks for now before you allow it.",
-    "app_edit_mode_required": "Switch to edit mode to let the app change content.",
+    "app_edit_mode_required": "The app can't change content here.",
     "agent_unavailable": "The coding agent is not available",
     "agent_busy": "The conversation is busy"
   },
@@ -797,7 +796,6 @@
       "theme": "Switch between light and dark theme",
       "targets": "Go to AAS targets",
       "settings": "Open settings",
-      "mode": "Switch between view and edit mode",
       "refresh": "Turn auto-refresh on or off",
       "dashboard": "Go to the target's home page",
       "concepts": "Go to concept descriptions",
@@ -936,6 +934,9 @@
     "chooseFile": "File",
     "replaced": "The file of {name} was replaced.",
     "copyPath": "Copy path",
+    "edit": "Edit",
+    "view": "View",
+    "viewOrEdit": "View or edit",
     "path": "Path",
     "metadata": "Attributes",
     "description": "Description",
@@ -1335,7 +1336,6 @@
     "removeSubmodelTitle": "Remove {name}?",
     "removeSubmodelText": "The submodel is removed from this shell. Other shells that reference it keep it.",
     "alsoDelete": "Also delete the submodel itself",
-    "editSubmodel": "Edit submodel",
     "openInSubmodels": "Open in submodel view"
   },
   "instance": {
@@ -1583,12 +1583,6 @@
       "shell": "Shell",
       "submodel": "Submodel",
       "conceptDescription": "Concept description"
-    },
-    "copyFirst": {
-      "shell": "Paste: copy a shell first (⌘C)",
-      "submodel": "Paste: copy a submodel first (⌘C)",
-      "conceptDescription": "Paste: copy a concept description first (⌘C)",
-      "element": "Paste: copy an element first (⌘C)"
     },
     "fromText": "From JSON or XML…",
     "importFile": "Import AASX, JSON or XML…",

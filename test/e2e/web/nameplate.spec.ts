@@ -1,6 +1,6 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenTarget, setMode, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, signIn, waitUntilSettled } from './support'
 
 // The bundled Digital Nameplate and Contacts apps on `NameplateDemo` and its
 // 2.0 and 1.0 siblings (test-setup/fixtures/open/studio-nameplate.aasx):
@@ -172,21 +172,23 @@ test('closes a contact\'s dialog whose contact cannot be read', async ({ page })
   await expect(page.locator('.v-dialog')).toBeHidden()
 })
 
-test('changes a contact\'s value in place in edit mode', async ({ page, request }) => {
+test('changes a contact\'s value in place', async ({ page, request }) => {
   const frame = await openSubmodel(page, 'Contacts', shell, contacts, '[data-test="contact"]')
-  await expect(frame.getByRole('button', { name: 'Edit Department' })).toHaveCount(0)
-  await setMode(page, 'Edit')
 
-  // In the details, every element is a row to change.
+  // The details stay as they are; the pencil beside the name changes the name, role, company and department in one form.
   await clickInFrame(contactsFrame(page), frame.locator('[data-test="contact-name"]').first())
-  const dialog = (await dialogFrame(page, 'Contacts')).locator('[data-test="contact-dialog"]')
+  const details = await dialogFrame(page, 'Contacts')
+  const dialog = details.locator('[data-test="contact-dialog"]')
+  await expect(dialog.locator('[data-test="save-vcard"]')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Edit Ms Dr. Jane Q. Doe' }).click({ timeout: 30_000 })
+  const menu = details.locator('[data-test="edit-menu"]')
   try {
-    await dialog.getByRole('button', { name: 'Edit Department' }).click({ timeout: 30_000 })
-    await expect(dialog.locator('[data-test="edit-field"]')).toContainText('Language: en')
-    await dialog.getByRole('textbox', { name: 'Department' }).fill('Drive engineering')
-    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(menu.getByRole('textbox', { name: 'Company' })).toHaveValue('Example Drives GmbH')
+    await expect(menu.locator('[data-test="edit-field"]').filter({ has: details.getByRole('textbox', { name: 'Department' }) })).toContainText('Language: en')
+    await menu.getByRole('textbox', { name: 'Department' }).fill('Drive engineering')
+    await menu.locator('[data-test="edit-save"]').click()
+    await expect(menu).toBeHidden()
     await expect(dialog.locator('[data-test="notice"]')).toContainText('Department saved.')
-    await expect(dialog.locator('[data-field="ContactInformation__00__.Department"]')).toContainText('Drive engineering')
     await expect(page.getByText('Contacts: Department saved.')).toBeVisible()
     // Closing the details reads the view again.
     await dialog.locator('[data-test="contact-dialog-close"]').click()

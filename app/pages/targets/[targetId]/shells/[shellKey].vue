@@ -18,32 +18,50 @@
       <template v-else>
         <!-- Shell header: title, meta line, actions and identifiers, with the
              global asset ID as a QR code (package editing plan, H1). -->
-        <ResourceHeader :actions="headerActions" :identifiers="identifiers" :meta="headerMeta" :title="shellLabel">
-          <template #avatar="{ large }">
-            <ShellAvatar
-              class="me-1"
-              :icon-size="large ? 28 : 24"
-              :shell="{ key: shellKey, idShort: shellJson.idShort ?? null, assetKind, thumbnail: hasThumbnail, thumbnailUrl }"
-              :size="large ? 48 : 40"
-              :target-id="targetId"
-              :thumbnails="capabilities.files"
-            />
-          </template>
+        <ShellActions
+          v-slot="{ actions, open }"
+          :asset-kind="assetKind"
+          :edit="editShell"
+          :global-asset-id="globalAssetId"
+          :id-short="shellJson.idShort ?? null"
+          :label="shellLabel"
+          :past="Boolean(asOfIso)"
+          :shell-key="shellKey"
+          :target-id="targetId"
+          @deleted="router.push(`/targets/${targetId}/shells`)"
+        >
+          <ResourceHeader
+            :actions="actions"
+            :identifiers="identifiers"
+            :meta="headerMeta"
+            :title="shellLabel"
+          >
+            <template #avatar="{ large }">
+              <ShellAvatar
+                class="me-1"
+                :icon-size="large ? 28 : 24"
+                :shell="{ key: shellKey, idShort: shellJson.idShort ?? null, assetKind, thumbnail: hasThumbnail, thumbnailUrl }"
+                :size="large ? 48 : 40"
+                :target-id="targetId"
+                :thumbnails="capabilities.files"
+              />
+            </template>
 
-          <template v-if="globalAssetId" #identifiers-append>
-            <v-btn
-              v-tooltip="t('qr.show')"
-              :aria-label="t('qr.show')"
-              class="pa-1 flex-shrink-0"
-              height="72"
-              min-width="0"
-              width="72"
-              @click="qrOpen = true"
-            >
-              <v-img :alt="t('qr.alt', { id: globalAssetId })" :src="qrPreview" width="64" />
-            </v-btn>
-          </template>
-        </ResourceHeader>
+            <template v-if="globalAssetId" #identifiers-append>
+              <v-btn
+                v-tooltip="t('qr.show')"
+                :aria-label="t('qr.show')"
+                class="pa-1 flex-shrink-0"
+                height="72"
+                min-width="0"
+                width="72"
+                @click="open('qr')"
+              >
+                <v-img :alt="t('qr.alt', { id: globalAssetId })" :src="qrPreview" width="64" />
+              </v-btn>
+            </template>
+          </ResourceHeader>
+        </ShellActions>
 
         <ProblemAlert v-if="actionError" class="mb-4" :error="actionError" />
 
@@ -78,7 +96,6 @@
                   v-if="canEditShell"
                   compact
                   importable
-                  kind="submodel"
                   :label="t('copies.add.submodel')"
                   :new-items="[{ title: t('wizard.addSubmodel'), icon: 'mdi-plus', onClick: () => (addSubmodelOpen = true) }]"
                   :paste-label="pastedSubmodel?.label ?? null"
@@ -96,6 +113,8 @@
                   :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
                 />
 
+                <v-divider v-if="canEditShell" />
+
                 <v-list-item
                   v-if="canEditShell"
                   base-color="error"
@@ -111,6 +130,7 @@
             <ShellOverview
               v-if="tab === 'overview'"
               :at="asOfIso"
+              :can-update="key => tree.canIn(key, 'update')"
               :overview-key="shellKey"
               :refresh-seconds="refreshSeconds"
               :refs="submodelRefs"
@@ -149,16 +169,6 @@
           :title="t('copies.text.title.submodel')"
         />
 
-        <AssetQrDialog v-if="globalAssetId" v-model="qrOpen" :content="globalAssetId" :file-name="shellJson.idShort ?? 'asset'" />
-
-        <ShareDialog
-          v-if="canShare"
-          v-model="shareOpen"
-          :label="shellLabel"
-          :path="`shells/${shellKey}`"
-          :target-id="targetId"
-        />
-
         <v-dialog max-width="480" :model-value="removeSubmodelTarget !== null" @update:model-value="open => { if (!open) removeSubmodelTarget = null }">
           <DialogCard :title="t('edit.removeSubmodelTitle', { name: removeSubmodelTarget?.title ?? '' })">
             {{ t('edit.removeSubmodelText') }}
@@ -178,60 +188,6 @@
         </v-dialog>
 
         <SubmodelAddDialog v-model="addSubmodelOpen" :shell-key="shellKey" :target-id="targetId" @added="afterShellChange" />
-
-        <InstanceDialog
-          v-model="instanceOpen"
-          :name="shellLabel"
-          :shell-key="shellKey"
-          :target-id="targetId"
-          @created="onInstanceCreated"
-        />
-
-        <v-dialog v-model="confirmDelete" max-width="420">
-          <DialogCard :title="t('shell.deleteTitle')">
-            <p class="text-body-medium mb-2">{{ t('shell.deleteText', { name: shellLabel }) }}</p>
-
-            <template v-if="deletableRefs.length > 0">
-              <v-checkbox v-model="alsoDeleteSubmodels" :label="t('shell.alsoDeleteSubmodels', deletableRefs.length)" />
-
-              <v-expand-transition>
-                <v-sheet
-                  v-if="alsoDeleteSubmodels"
-                  border
-                  class="overflow-y-auto"
-                  color="transparent"
-                  max-height="200"
-                  rounded="lg"
-                >
-                  <v-list>
-                    <v-list-subheader>{{ t('shell.affectedSubmodels') }}</v-list-subheader>
-
-                    <v-list-item
-                      v-for="submodelRef in deletableRefs"
-                      :key="submodelRef.key"
-                      prepend-icon="mdi-file-tree-outline"
-                      :subtitle="submodelRef.submodelId"
-                      :title="submodelRef.idShort ?? submodelRef.submodelId"
-                    />
-                  </v-list>
-                </v-sheet>
-              </v-expand-transition>
-
-              <v-alert
-                v-if="alsoDeleteSubmodels"
-                class="mt-3"
-                density="compact"
-                :text="t('shell.sharedWarning')"
-                type="warning"
-              />
-            </template>
-
-            <template #actions>
-              <v-btn :text="t('common.cancel')" @click="confirmDelete = false" />
-              <v-btn-primary color="error" :loading="deleting" :text="t('shell.delete')" @click="remove" />
-            </template>
-          </DialogCard>
-        </v-dialog>
       </template>
     </v-container>
 
@@ -265,9 +221,8 @@
 </template>
 
 <script lang="ts" setup>
-  import type { DeleteResult, EffectiveRights, ShellCreateResult, ShellDetail, SubmodelRef, TargetCapabilities } from '#shared/contract'
+  import type { EffectiveRights, ShellDetail, SubmodelRef, TargetCapabilities } from '#shared/contract'
   import type { ShellTreeItem } from '~/composables/useShellTrees'
-  import type { HeaderAction } from '~/utils/resource-header'
   import { useQuery, useQueryCache } from '@pinia/colada'
   import { noCapabilities } from '#shared/contract'
   import { provideElementTree, useElementTree } from '~/composables/useElementTree'
@@ -279,12 +234,10 @@
   const route = useRoute()
   const router = useRouter()
   const api = useStudioApi()
-  const studioUrl = useStudioUrl()
   const invalidate = useInvalidate()
   const queryCache = useQueryCache()
   const ui = useUiStore()
   const preferences = usePreferences()
-  const notifications = useNotificationsStore()
 
   const targetId = computed(() => String(route.params.targetId))
   const shellKey = computed(() => String(route.params.shellKey))
@@ -371,14 +324,6 @@
   // In view mode nothing can be changed (plan D8); with sharing, the user's rights decide (D15).
   // Structure actions need the target to accept structural writes (MVP-5 plan, P1).
   const canEditShell = tree.canCreate
-  const canDelete = computed(() => ui.editing && capabilities.value.deleteShells && can('delete'))
-  const canShare = computed(() => capabilities.value.sharing && can('read'))
-
-  const exportFormats = computed(() => [
-    { value: 'aasx', title: t('shell.formats.aasx'), subtitle: '.aasx', icon: 'mdi-package-variant-closed' },
-    { value: 'json', title: t('shell.formats.json'), subtitle: '.json', icon: 'mdi-code-json' },
-    { value: 'xml', title: t('shell.formats.xml'), subtitle: '.xml', icon: 'mdi-xml' },
-  ])
 
   const tab = computed({
     get: () => {
@@ -398,7 +343,6 @@
   }, { immediate: true })
 
   const addSubmodelOpen = ref(false)
-  const instanceOpen = ref(false)
   const removeSubmodelTarget = ref<ShellTreeItem | null>(null)
   const alsoDelete = ref(false)
   // A choice for one submodel never carries over to the next.
@@ -414,6 +358,13 @@
     editingShell.value = true
     ui.detailsDrawer = true
   }
+  // Edit in the shell list's row menu opens the page first (ADR 0059).
+  watch([() => ui.pageRequest, () => shell.data.value?.key], ([request, key]) => {
+    if (request?.action === 'edit' && request.targetId === targetId.value && request.key === key) {
+      ui.pageRequest = null
+      editShell()
+    }
+  }, { immediate: true })
 
   /** Something about the shell changed: its header, references and tree are read again. */
   async function afterShellChange () {
@@ -430,12 +381,6 @@
   }
   // Undo and redo are the package bar's (package editing plan, H5).
   onWorkspaceRestored(() => targetId.value, onRestored)
-
-  async function onInstanceCreated (result: ShellCreateResult) {
-    await queryCache.invalidateQueries({ key: ['targets', targetId.value] })
-    notifications.notify({ text: t('instance.created', { name: result.shell.idShort ?? result.shell.id }), color: 'success' })
-    await router.push(`/targets/${targetId.value}/shells/${result.shell.key}`)
-  }
 
   async function removeSubmodel () {
     const item = removeSubmodelTarget.value
@@ -458,32 +403,9 @@
     alsoDelete.value = false
   }
 
-  const shareOpen = ref(false)
-  const qrOpen = ref(false)
   const globalAssetId = computed(() => typeof shellJson.value.assetInformation?.globalAssetId === 'string' ? shellJson.value.assetInformation.globalAssetId as string : null)
   const qrPreview = computed(() => globalAssetId.value ? svgDataUrl(identificationLinkSvg(globalAssetId.value)) : '')
-  const confirmDelete = ref(false)
 
-  // The header's actions, by how long they stay inline (H3): Edit first in
-  // edit mode, Export as the one action of view mode.
-  const headerActions = computed<HeaderAction[]>(() => [
-    ...(canEditShell.value ? [{ id: 'edit', title: t('shell.edit'), icon: 'mdi-pencil-outline', rank: 1, onClick: editShell }] : []),
-    ...(canEditShell.value && assetKind.value === 'Type' ? [{ id: 'instance', title: t('instance.create'), icon: 'mdi-content-copy', rank: 3, onClick: () => (instanceOpen.value = true) }] : []),
-    ...(canShare.value ? [{ id: 'share', title: t('share.share'), icon: 'mdi-account-multiple-plus-outline', rank: 4, onClick: () => (shareOpen.value = true) }] : []),
-    ...(capabilities.value.export
-      ? [{
-        id: 'export',
-        title: t('shell.export'),
-        icon: 'mdi-download',
-        rank: 2,
-        primary: true,
-        items: exportFormats.value.map(format => ({ ...format, href: studioUrl.api(`/targets/${targetId.value}/shells/${shellKey.value}/export?format=${format.value}`) })),
-      }]
-      : []),
-    { id: 'copy', title: t('copies.copyShell'), icon: 'mdi-content-copy', rank: 5, menuOnly: true, onClick: copyShell },
-    ...(globalAssetId.value ? [{ id: 'qr', title: t('qr.show'), icon: 'mdi-qrcode', rank: 5, narrowOnly: true, onClick: () => (qrOpen.value = true) }] : []),
-    ...(canDelete.value ? [{ id: 'delete', title: t('shell.delete'), icon: 'mdi-delete-outline', rank: 6, danger: true, onClick: () => (confirmDelete.value = true) }] : []),
-  ])
   // Copy and paste (package editing plan, K1, K2, K10): the shell, and a
   // copied submodel into it.
   const copies = useCopyActions()
@@ -502,30 +424,6 @@
       return shell ? { title: t('copies.pasteInto', { name: shell.label }), run: () => copies.paste(targetId.value) } : null
     },
   })
-  const alsoDeleteSubmodels = ref(false)
-  // Only submodels the user may delete go with the shell; the server keeps the others too.
-  const deletableRefs = computed(() => submodelRefs.value.filter(ref => tree.canIn(ref.key, 'delete')))
-  const deleting = ref(false)
-
-  async function remove () {
-    deleting.value = true
-    actionError.value = null
-    try {
-      const result = await api<DeleteResult>(`/targets/${targetId.value}/shells/${shellKey.value}`, { method: 'DELETE', query: { deleteSubmodels: String(alsoDeleteSubmodels.value) } })
-      confirmDelete.value = false
-      const failed = result.sync.filter(step => step.outcome === 'failed').length
-      notifications.notify(failed > 0
-        ? { text: t('shell.deletedSyncFailed', { name: shellLabel.value, count: failed }), color: 'warning' }
-        : { text: t('shell.deleted', { name: shellLabel.value }), color: 'success' })
-      await invalidate(['targets', targetId.value, 'shells'], ['targets', targetId.value])
-      await router.push(`/targets/${targetId.value}/shells`)
-    } catch (error) {
-      confirmDelete.value = false
-      actionError.value = error
-    } finally {
-      deleting.value = false
-    }
-  }
 
   const authRequired = computed(() => [shell.error.value, refs.error.value]
     .some(error => error instanceof StudioApiError && error.code === 'target_auth_required'))

@@ -4,12 +4,11 @@ import { useQueryCache } from '@pinia/colada'
 /**
  * Studio's full-screen file viewer for a File or Blob element an app names
  * (`studio.ui.previewFile`, ADR 0052). Studio reads the element as the user,
- * and the viewer follows Studio's own rules: texts are editable in edit mode
- * where the target lets the user change the content.
+ * and the viewer follows Studio's own rules: texts are editable where the
+ * target lets the user change the content.
  */
 export function useFilePreview (targetId: () => string | null) {
   const api = useStudioApi()
-  const ui = useUiStore()
   const session = useSessionStore()
   const dialog = useFileViewerDialogStore()
   const queryCache = useQueryCache()
@@ -34,7 +33,7 @@ export function useFilePreview (targetId: () => string | null) {
     detail: () => shown.value?.detail ?? null,
     editable: () => {
       const capabilities = target.data.value?.capabilities
-      if (!ui.editing || !capabilities?.write || shown.value?.readOnly) {
+      if (!capabilities?.write || shown.value?.readOnly) {
         return false
       }
       return (shown.value?.detail.value as Record<string, unknown> | undefined)?.modelType === 'Blob'

@@ -46,12 +46,11 @@
         <ConceptDescriptionSearchBar :state="cds" :target-id="targetId">
           <template #append>
 
-            <!-- Adding in edit mode (UX-006), as everywhere: new, pasted, from text or a file (A1). -->
+            <!-- Adding where the target and the user allow it (UX-006), as everywhere: new, pasted, from text or a file (A1). -->
             <AddMenu
               v-if="canWrite"
               compact
               :importable="target.canImport.value"
-              kind="conceptDescription"
               :label="t('copies.add.conceptDescription')"
               :new-items="[{ title: t('cd.new'), icon: 'mdi-plus', onClick: () => (adding = true) }]"
               :paste-label="copies.pasteable('conceptDescription')?.label ?? null"
@@ -104,6 +103,8 @@
                 <v-list-item prepend-icon="mdi-content-copy" :title="t('concepts.copyId')" @click="copy(item.id, t('concepts.id'))" />
 
                 <v-list-item prepend-icon="mdi-content-duplicate" :title="t('copies.copyConcept')" @click="copies.copyConceptDescription(targetId, item.key, item.name)" />
+
+                <v-divider v-if="canWrite" />
 
                 <v-list-item
                   v-if="canWrite"
@@ -211,7 +212,7 @@
   const copies = useCopyActions()
   const capabilities = computed<TargetCapabilities>(() => target.data.value?.capabilities ?? noCapabilities)
   // Concept descriptions change like submodels: edit mode and a target that takes structural writes (MVP-6 plan, W4).
-  const canWrite = computed(() => ui.editing && capabilities.value.conceptDescriptions && capabilities.value.writeStructure && capabilities.value.createResources)
+  const canWrite = computed(() => capabilities.value.conceptDescriptions && capabilities.value.writeStructure && capabilities.value.createResources)
   const actionError = ref<unknown>(null)
 
   // The search, kept per target while the user visits other pages (usePageState), one page at a time (S1).

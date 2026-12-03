@@ -53,7 +53,7 @@
     "deleted": "Gelöscht: {count}",
     "tooLarge": "{name} ist größer als 8 MiB, die größte Datei, die eine App hochladen kann.",
     "conflict": "Jemand anderes hat die Dateien inzwischen geändert. Die Ansicht zeigt den aktuellen Stand; versuchen Sie es erneut.",
-    "editMode": "Wechseln Sie in den Bearbeitungsmodus, um Dateien zu ändern.",
+    "editMode": "Dateien können hier nicht geändert werden.",
     "forbidden": "Sie dürfen diese Dateien nicht ändern, oder diese Studio-Installation erlaubt keine Uploads.",
     "loadFailed": "Die Dateien konnten nicht gelesen werden.",
     "expand": "{name} aufklappen",

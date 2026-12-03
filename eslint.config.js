@@ -58,6 +58,11 @@ const styledMenus = Object.entries(menuLists).flatMap(([element, path]) => menuS
   selector: `${path} > VStartTag > VAttribute[${attribute}='${prop}']`,
   message: `\`${prop}\` on <${element}> in a <v-menu>: menus get their look from @basyx/studio-app-kit/vuetify-defaults; remove it (see AGENTS.md).`,
 }))))
+// Items, dividers and subheaders in a menu take their spacing from the defaults too.
+const spacedMenuParts = ['v-list-item', 'v-divider', 'v-list-subheader'].flatMap(element => ['key.name', 'key.argument.name'].map(attribute => ({
+  selector: `VElement[rawName='v-menu'] VElement[rawName='v-list'] VElement[rawName='${element}'] > VStartTag > VAttribute[${attribute}='class']`,
+  message: `\`class\` on <${element}> in a <v-menu>: menus get their spacing from @basyx/studio-app-kit/vuetify-defaults; remove it (see AGENTS.md).`,
+})))
 
 /**
  * A full-screen dialog runs edge to edge: its card is <v-card-fullscreen>,
@@ -104,7 +109,7 @@ export default withNuxt(
   // other example apps bring their own defaults (examples/apps/shared/vuetify.ts).
   files: ['app/**/*.vue', ...kitApps],
   rules: {
-    'vue/no-restricted-syntax': ['error', ...iconButtonsInToggles, ...styledMenus, ...cardsInFullscreenDialogs],
+    'vue/no-restricted-syntax': ['error', ...iconButtonsInToggles, ...styledMenus, ...spacedMenuParts, ...cardsInFullscreenDialogs],
   },
 }).append({
   // Apps (apps/, examples/apps/) create their own Vuetify instance, so only

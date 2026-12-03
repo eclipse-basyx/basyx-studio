@@ -14,8 +14,6 @@
     "toggleShellList": "Liste der Verwaltungsschalen ein- oder ausblenden",
     "target": "Ziel",
     "targetNamed": "Ziel: {name}",
-    "view": "Ansehen",
-    "edit": "Bearbeiten",
     "account": "Konto",
     "arcadeOn": "Arcade-Modus: +30 Leben",
     "arcadeOff": "Arcade-Modus aus. Zurück an die Arbeit.",
@@ -29,6 +27,7 @@
   "qr": {
     "title": "QR-Code des Assets",
     "show": "QR-Code der globalen Asset-ID anzeigen",
+    "showShort": "QR-Code anzeigen",
     "alt": "QR-Code von {id}",
     "download": "SVG herunterladen",
     "copyId": "ID kopieren"
@@ -337,7 +336,7 @@
     "app_sandbox_not_granted": "Der Herausgeber darf keine Apps veröffentlichen, die Code von außerhalb ihres Pakets ausführen.",
     "app_outdated": "Die App wurde aktualisiert. Laden Sie sie neu, um die neue Version zu verwenden.",
     "preview_changed": "Die Vorschau wurde inzwischen neu gebaut. Prüfen Sie, was sie jetzt anfordert, bevor Sie sie zulassen.",
-    "app_edit_mode_required": "Wechseln Sie in den Bearbeitungsmodus, damit die App Inhalte ändern kann.",
+    "app_edit_mode_required": "Die App kann hier keine Inhalte ändern.",
     "agent_unavailable": "Der Coding-Agent ist nicht verfügbar",
     "agent_busy": "Die Unterhaltung ist beschäftigt"
   },
@@ -797,7 +796,6 @@
       "theme": "Zwischen hellem und dunklem Design wechseln",
       "targets": "Zu den AAS-Zielen",
       "settings": "Einstellungen öffnen",
-      "mode": "Zwischen Ansichts- und Bearbeitungsmodus wechseln",
       "refresh": "Automatische Aktualisierung ein- oder ausschalten",
       "dashboard": "Zur Startseite des Ziels",
       "concepts": "Zu den Konzeptbeschreibungen",
@@ -936,6 +934,9 @@
     "chooseFile": "Datei",
     "replaced": "Die Datei von {name} wurde ersetzt.",
     "copyPath": "Pfad kopieren",
+    "edit": "Bearbeiten",
+    "view": "Ansehen",
+    "viewOrEdit": "Ansehen oder bearbeiten",
     "path": "Pfad",
     "metadata": "Attribute",
     "description": "Beschreibung",
@@ -1335,7 +1336,6 @@
     "removeSubmodelTitle": "{name} entfernen?",
     "removeSubmodelText": "Das Submodell wird aus dieser Shell entfernt. Andere Shells, die es referenzieren, behalten es.",
     "alsoDelete": "Das Submodell auch selbst löschen",
-    "editSubmodel": "Submodell bearbeiten",
     "openInSubmodels": "In der Teilmodell-Ansicht öffnen"
   },
   "instance": {
@@ -1583,12 +1583,6 @@
       "shell": "Verwaltungsschale",
       "submodel": "Teilmodell",
       "conceptDescription": "Konzeptbeschreibung"
-    },
-    "copyFirst": {
-      "shell": "Einfügen: zuerst eine Verwaltungsschale kopieren (⌘C)",
-      "submodel": "Einfügen: zuerst ein Teilmodell kopieren (⌘C)",
-      "conceptDescription": "Einfügen: zuerst eine Konzeptbeschreibung kopieren (⌘C)",
-      "element": "Einfügen: zuerst ein Element kopieren (⌘C)"
     },
     "fromText": "Aus JSON oder XML…",
     "importFile": "AASX, JSON oder XML importieren…",

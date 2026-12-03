@@ -27,13 +27,12 @@
 
         <div v-if="localOnly && search" class="text-body-small text-medium-emphasis mt-1">{{ t('shells.localOnly') }}</div>
 
-        <!-- Adding in edit mode (UX-006), as everywhere: new, pasted, from text or a file (A1). -->
+        <!-- Adding where the target and the user allow it (UX-006), as everywhere: new, pasted, from text or a file (A1). -->
         <AddMenu
           v-if="canCreate"
           block
           class="mt-2"
           :importable="canImport"
-          kind="shell"
           :label="t('copies.add.shell')"
           :new-items="[{ title: t('wizard.newShell'), icon: 'mdi-plus', onClick: () => (wizardOpen = true) }]"
           :paste-label="copies.pasteable('shell')?.label ?? null"
@@ -60,6 +59,7 @@
         kind="shells"
         :kind-filter="filter"
         :search-state="searchState"
+        @menu="(item, id, event) => openMenu(item as ShellSummary, event, id)"
       />
 
       <template v-else>
@@ -98,10 +98,11 @@
               <v-list-item
                 v-intersect.once="(visible: boolean) => visible && onRowSeen(shell.key, index)"
                 :active="shell.key === activeKey"
-                :class="index === 0 ? 'mt-2' : undefined"
+                :class="[index === 0 ? 'mt-2' : undefined, menuOpen && menu?.shell.key === shell.key ? 'bg-surface-light' : undefined]"
                 :title="shellTitle(shell)"
                 :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: searchState }"
                 @click="onOpen"
+                @contextmenu="openMenu(shell, $event)"
               >
                 <template #prepend>
                   <ShellAvatar :shell="shell" size="36" :target-id="targetId" :thumbnails="thumbnails" />
@@ -193,6 +194,25 @@
 
     <AasTextDialog v-model="textOpen" kind="shell" :target-id="targetId" :title="t('copies.text.title.shell')" />
   </template>
+
+  <!-- A right-click on a row: the shell's actions at the pointer, without
+       opening it; the row stays highlighted while the menu is open. -->
+  <ShellActions
+    v-if="menu"
+    v-slot="{ actions }"
+    :asset-kind="menu.shell.assetKind"
+    :edit="editFromMenu"
+    :global-asset-id="menu.shell.globalAssetId"
+    :id-short="menu.shell.idShort"
+    :label="shellTitle(menu.shell)"
+    :shell-key="menu.shell.key"
+    :target-id="menu.targetId"
+    @deleted="onDeleted"
+  >
+    <v-menu v-model="menuOpen" :target="menu.at">
+      <ResourceActionList :actions="splitActions(actions, 'narrow').menu" />
+    </v-menu>
+  </ShellActions>
 </template>
 
 <script lang="ts" setup>
@@ -202,6 +222,7 @@
   import { useDisplay } from 'vuetify'
   import { parseSearch } from '#shared/search/expression'
   import { langText, targetIcon } from '~/utils/aas'
+  import { splitActions } from '~/utils/resource-header'
 
   const props = defineProps<{ targetId: string, activeKey: string | null }>()
 
@@ -217,7 +238,7 @@
   const canScan = computed(() => Boolean(target.value?.capabilities.discovery || target.value?.capabilities.queryTarget === 'repository'))
   const scanOpen = ref(false)
   // The creation wizard (MVP-5 plan, T3), in edit mode only.
-  const canCreate = computed(() => ui.editing && Boolean(target.value?.capabilities.createResources))
+  const canCreate = computed(() => Boolean(target.value?.capabilities.createResources))
   const wizardOpen = ref(false)
   const textOpen = ref(false)
   const canImport = targetQuery.canImport
@@ -411,6 +432,29 @@
   function onOpen () {
     if (mobile.value) {
       ui.listDrawer = false
+    }
+  }
+
+  // A right-click opens the shell's actions at the pointer; the shell stays closed.
+  // With several packages open, a row may belong to another package than the page's.
+  const menu = ref<{ shell: ShellSummary, targetId: string, at: [number, number] } | null>(null)
+  const menuOpen = ref(false)
+  function openMenu (shell: ShellSummary, event: MouseEvent, targetId = props.targetId) {
+    event.preventDefault()
+    menu.value = { shell, targetId, at: [event.clientX, event.clientY] }
+    menuOpen.value = true
+  }
+  /** Edit opens the shell, whose page then opens its form. */
+  function editFromMenu () {
+    const entry = menu.value
+    if (entry) {
+      ui.pageRequest = { targetId: entry.targetId, key: entry.shell.key, action: 'edit' }
+      void router.push({ path: `/targets/${entry.targetId}/shells/${entry.shell.key}`, query: searchState.value })
+    }
+  }
+  function onDeleted () {
+    if (menu.value?.targetId === props.targetId && menu.value.shell.key === props.activeKey) {
+      void router.push({ path: `/targets/${props.targetId}/shells`, query: searchState.value })
     }
   }
 

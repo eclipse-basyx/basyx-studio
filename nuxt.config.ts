@@ -45,7 +45,10 @@ const legacyDatabasePackages = Object.values(legacyEnginePackages)
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-12-21',
-  devtools: { enabled: true },
+  // Off: since Nuxt 4.7, DevTools is not installed with Nuxt, and `nuxt dev`
+  // shows a button to install it instead, whose glow reaches below the window
+  // and lets the page scroll past the panel. Add @nuxt/devtools to use it.
+  devtools: { enabled: false },
 
   modules: [
     '@nuxt/fonts',

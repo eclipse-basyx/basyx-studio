@@ -171,9 +171,9 @@ export function registerOpenEnvironment (page: Page, name: string): Promise<stri
   return registerTarget(page, name, openTargetUrl, { mode: 'unsecured' }, true)
 }
 
-/** Switches the shell browser between view and edit mode. */
-export async function setMode (page: Page, mode: 'View' | 'Edit'): Promise<void> {
-  await page.getByRole('banner').getByRole('button', { name: mode, exact: true }).click()
+/** Opens the form of the selection in the details drawer (ADR 0059). */
+export async function editDetails (page: Page): Promise<void> {
+  await page.locator('[data-test="details-edit"]').click()
 }
 
 /**

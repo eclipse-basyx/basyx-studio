@@ -35,13 +35,13 @@
           @click="item.onClick"
         />
 
-        <v-divider class="my-1" />
+        <v-divider />
 
         <!-- One line each, as every menu: what is pasted, or how to copy something first. -->
         <v-list-item
           :disabled="!pasteLabel"
           prepend-icon="mdi-content-paste"
-          :title="pasteLabel ? t('copies.pasteInto', { name: pasteLabel }) : t(`copies.copyFirst.${kind}`)"
+          :title="pasteLabel ? t('copies.pasteInto', { name: pasteLabel }) : t('copies.paste')"
           @click="emit('paste')"
         />
 
@@ -59,14 +59,11 @@
 </template>
 
 <script lang="ts" setup>
-  import type { CopyResourceType } from '#shared/contract'
-
   defineOptions({ inheritAttrs: false })
 
   defineProps<{
     /** What is added, as the button says it: "Shell", "Submodel". */
     label: string
-    kind: CopyResourceType
     /** The ways to make a new one (the form, a template). */
     newItems: Array<{ title: string, icon: string, onClick: () => void }>
     /** What Studio's clipboard holds of this kind, or `null`. */

@@ -22,8 +22,8 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
 - **In a shell's submodels**, an AID or AIMC shows as an overview: the
   interfaces with their properties and addresses, or the mappings with their
   sources, targets and transformation. A button with a count lists what the
-  checks found; choose a finding to see where it is. In edit mode, *Edit*
-  opens the editor in full screen.
+  checks found; choose a finding to see where it is. Where the infrastructure
+  allows changes, *Edit* opens the editor in full screen.
 - **As a page of the shell**: *Asset Interfaces* in the navigation while a
   shell is open, with the tabs *Interfaces* and *Mappings*. The button beside
   the tabs switches between the shell's descriptions or configurations and

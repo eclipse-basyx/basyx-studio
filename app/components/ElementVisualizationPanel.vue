@@ -29,6 +29,7 @@
       <AppFrame
         :key="`${target.id}:${submodel.id}:${viewIdOf(active)}`"
         :contribution="active"
+        :editable="editable"
         :shell-id="shellId"
         :submodel="submodel"
         :target="target"
@@ -57,6 +58,8 @@
     builtIns: BuiltInView[]
     /** The File or Blob element the file view shows. */
     file: FileViewerState | null
+    /** Whether the user may change the submodel here (its update right, and now). */
+    editable: boolean
   }>()
   const view = defineModel<string | null>('view', { required: true })
 

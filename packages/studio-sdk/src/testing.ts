@@ -173,7 +173,7 @@ const problemTitles: Record<string, { status: number, title: string }> = {
   not_found: { status: 404, title: 'Not found' },
   unsupported_operation: { status: 422, title: 'This operation is not supported here' },
   app_permission_not_declared: { status: 403, title: 'The app did not declare the permission for this call' },
-  app_edit_mode_required: { status: 403, title: 'Switch to edit mode to change content from an app' },
+  app_edit_mode_required: { status: 403, title: 'The app cannot change content here' },
   connection_not_bound: { status: 403, title: 'The app\'s connection is not bound to a connection of this infrastructure' },
   connection_operation_not_declared: { status: 403, title: 'The app did not declare this connection or operation' },
   internal_error: { status: 500, title: 'Internal error' },
@@ -370,9 +370,9 @@ export function createTestStudio (options: TestStudioOptions = {}): TestStudio {
     if (permissions && permission && !permissions.includes(permission)) {
       throw studioError('app_permission_not_declared', `${method} needs the permission ${permission}, which ${context.appId} did not declare.`)
     }
-    // Studio's server refuses these outside edit mode, whatever the app shows.
+    // Studio's server refuses these where `context.mode` is not `edit`, whatever the app shows.
     if (editModeMethods.includes(name) && context.mode !== 'edit') {
-      throw studioError('app_edit_mode_required', `${method} needs Studio's edit mode.`)
+      throw studioError('app_edit_mode_required', `${method} cannot change content here: the target or your rights do not allow it, or the view is read-only.`)
     }
     if (manifest && name === 'studio.connections.call') {
       checkConnectionCall(manifest, params as ConnectionCallParams)

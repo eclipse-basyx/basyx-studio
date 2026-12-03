@@ -41,11 +41,8 @@ async function editSerialNumber (value: string, select = true) {
       await expect(item).toHaveAttribute('aria-selected', 'true', { timeout: 2000 })
     }).toPass()
   }
-  // Values are edited in Studio's edit mode only; the app bar switches it.
-  const edit = window.getByRole('banner').getByRole('button', { name: 'Edit', exact: true })
-  if (await edit.getAttribute('aria-pressed') !== 'true') {
-    await edit.click()
-  }
+  // The details drawer shows the form with its toggle on Edit; choosing it again keeps it.
+  await window.locator('[data-test="details-edit"]').click()
   const field = window.getByRole('textbox', { name: 'Value', exact: true })
   await field.fill(value)
   await window.getByRole('button', { name: 'Apply' }).click()
@@ -107,4 +104,27 @@ test('asks before closing a package or the window with unsaved changes', async (
   // "Cancel" keeps the window open with the unsaved change.
   await expect(window.getByText('Unsaved changes', { exact: true })).toBeVisible()
   expect(await contentXml(path)).not.toContain('SN-E2E-UNSAVED')
+})
+
+test('opens a row\'s actions by right-click with two packages open', async () => {
+  const first = join(directory, 'motor.aasx')
+  const second = join(directory, 'drive.aasx')
+  await copyFile(fixture, first)
+  await copyFile(fixture, second)
+  await chooseFiles(first)
+  await openPackage(first)
+  const firstTarget = /\/targets\/(ws-[^/]+)/.exec(window.url())![1]!
+  await window.getByRole('link', { name: 'Studio home' }).click()
+  await chooseFiles(second)
+  await openPackage(second)
+
+  // Two packages: the shell list shows a group for each. A row of the other
+  // package opens that package's actions at the pointer (ADR 0059).
+  await window.getByRole('navigation').getByText('motor.aasx', { exact: true }).click()
+  const row = window.locator(`a[href*="/targets/${firstTarget}/shells/"]`).first()
+  await row.click({ button: 'right' })
+  await expect(window.getByRole('listitem').filter({ hasText: 'Copy shell' })).toBeVisible()
+  await window.getByRole('listitem').filter({ hasText: /^Edit$/ }).click()
+  await expect(window).toHaveURL(new RegExp(`/targets/${firstTarget}/shells/`))
+  await expect(window.getByText('Edit shell')).toBeVisible()
 })

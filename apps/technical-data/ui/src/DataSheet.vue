@@ -111,9 +111,7 @@
             <td v-if="definitionColumn" class="align-top py-2 text-body-small text-medium-emphasis" data-test="sheet-definition">{{ row.definition }}</td>
 
             <td class="align-top py-2 text-break">
-              <FieldEditForm v-if="editing(row)" />
-
-              <div v-else class="d-flex align-start ga-1">
+              <div class="d-flex align-start ga-1">
                 <!-- The value and its unit are read together. -->
                 <div class="flex-grow-1 font-weight-medium" data-test="sheet-value">
                   <v-btn-link
@@ -129,17 +127,7 @@
                   <span v-else class="text-medium-emphasis">—</span>
                 </div>
 
-                <v-btn
-                  v-if="canEdit && row.field"
-                  :aria-label="t('edit.edit', { label: row.label })"
-                  data-test="edit"
-                  icon
-                  size="x-small"
-                  @click="editor.start(row.field, row.label)"
-                >
-                  <v-icon icon="mdi-pencil-outline" size="14" />
-                  <v-tooltip activator="parent" location="bottom" :text="t('edit.edit', { label: row.label })" />
-                </v-btn>
+                <EditMenu v-if="canEdit && row.field" :fields="[{ field: row.field, label: row.label }]" :label="row.label" small />
               </div>
             </td>
           </template>
@@ -154,7 +142,7 @@
   import { useRowActions } from '@basyx/studio-app-kit/editing'
   import { computed, ref } from 'vue'
   import { useDisplay } from 'vuetify'
-  import FieldEditForm from './FieldEditForm.vue'
+  import EditMenu from './EditMenu.vue'
   import { useI18n } from './i18n'
   import { areaAnchor, valueWithUnit, visibleRows } from './presentation'
 
@@ -183,7 +171,7 @@
   }>()
 
   const { t } = useI18n()
-  const { canEdit, editor, preview } = useRowActions()
+  const { canEdit, preview } = useRowActions()
   const { mdAndUp: wide } = useDisplay()
 
   const collapsed = ref(new Set<string>())
@@ -217,7 +205,4 @@
     return [row.description, row.definition].filter(Boolean).join(' — ')
   }
 
-  function editing (row: SheetRow): boolean {
-    return editor.draft.value !== null && editor.draft.value.field.path === row.field?.path
-  }
 </script>

@@ -21,6 +21,7 @@
     v-if="shown"
     :key="`${opened.view.installationId}:${opened.view.id}:${opened.submodel.id}`"
     :contribution="contribution"
+    :editable="editable"
     fullscreen
     :shell-id="opened.shellId"
     :submodel="{ id: opened.submodel.id, semanticId: opened.submodel.semanticId }"
@@ -39,13 +40,15 @@
   // the frame loads it (ADR 0044). Until they arrive, and should the app be
   // gone, it is the view Studio's server picked. A view embedded in an app's
   // page opens itself here with the state it passed (ADR 0051).
-  const props = defineProps<{
+  const props = withDefaults(defineProps<{
     opened: OpenedView
     /** Whether the dialog has scaled in: the frame is created only then (AppFrame.vue). */
     shown: boolean
     target: Target | null
     viewState?: string
-  }>()
+    /** Whether the user may change content here, as in the frame that opened the view. */
+    editable?: boolean
+  }>(), { editable: true })
   const emit = defineEmits<{ close: [] }>()
 
   const { t } = useI18n()

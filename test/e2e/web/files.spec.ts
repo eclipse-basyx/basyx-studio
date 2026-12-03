@@ -1,9 +1,9 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenTarget, setMode, signIn, studioApi, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, signIn, studioApi, waitUntilSettled } from './support'
 
 // The bundled Files app (external apps plan X3) on a shell's Overview: a
-// FileSystem submodel as folders and files with previews, and in edit mode
+// FileSystem submodel as folders and files with previews, and its
 // uploads, folders, renames, moves and deletes through the structural app
 // methods (ADR 0049). Run `pnpm build` first.
 
@@ -83,17 +83,14 @@ test.afterAll(async ({ browser }) => {
   await page.close()
 })
 
-test('manages files and folders as the Web UI does, in edit mode, and previews them', async ({ page }) => {
+test('manages files and folders as the Web UI does and previews them', async ({ page }) => {
   test.setTimeout(120_000)
   await signIn(page, 'studio-admin')
   await page.goto(`/targets/${targetId}/shells/${key(shellId)}?tab=overview`)
   const frame = filesFrame(page)
   await expect(frame.locator('[data-test="empty"]')).toContainText('No files or folders', { timeout: 30_000 })
-  // View mode offers no changes.
-  await expect(frame.locator('[data-test="new"]')).toHaveCount(0)
 
   // New → Upload files, as in the Web UI.
-  await setMode(page, 'Edit')
   await click(page, '[data-test="new"]')
   await click(page, '[data-test="upload"]')
   await frame.locator('[data-test="file-input"] input[type="file"]').setInputFiles([

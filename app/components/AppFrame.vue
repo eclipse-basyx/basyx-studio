@@ -69,6 +69,7 @@
         <app-frame
           v-if="fullscreenShown"
           :contribution="contribution"
+          :editable="editable"
           fullscreen
           :nested="fullscreen"
           :shell-id="shellId"
@@ -95,6 +96,7 @@
     >
       <v-card-fullscreen v-if="openedView" class="d-flex flex-column" data-test="app-view-dialog" height="100%">
         <AppOpenedView
+          :editable="editable"
           :opened="openedView"
           :shown="viewShown"
           :target="target"
@@ -119,7 +121,7 @@
   // (ADR 0045), which it then keeps, so pages it embeds keep theirs. Key it by
   // target (and submodel), so a new target always gets a new frame and never
   // sees the previous target's data.
-  const props = defineProps<{
+  const props = withDefaults(defineProps<{
     contribution: AppContributionInfo
     target: Target | null
     shellId?: string | null
@@ -139,7 +141,14 @@
     overlayActive?: boolean
     /** Whether the module's list is open, where Studio's bar shows its toggle (`context.listOpen`, app API 0.1.17). */
     listOpen?: boolean
-  }>()
+    /**
+     * Whether the user may change this content here: not in a view of the
+     * past, nor without the update right. Without it the app is in `view`
+     * mode on a target that takes writes, too. Leaving it out allows changes
+     * (a default, since Vue reads a missing boolean prop as false).
+     */
+    editable?: boolean
+  }>(), { editable: true })
   const emit = defineEmits<{
     'navigate': [subPath: string, history: 'push' | 'replace']
     /** The app's content height (`studio.ui.setHeight`), for a container that sizes itself to it. */
@@ -153,7 +162,6 @@
   const theme = useTheme()
   const preferences = usePreferences()
   const session = useSessionStore()
-  const ui = useUiStore()
   const label = useLocalizedLabel()
   const frame = useTemplateRef<HTMLIFrameElement>('frame')
 
@@ -186,7 +194,8 @@
     shell: props.shellId ? { id: props.shellId } : null,
     submodel: props.submodel ? { ...props.submodel } : null,
     subPath: props.subPath ?? '',
-    mode: ui.mode,
+    // Studio has no view mode of its own (ADR 0059): apps edit where the target and the user allow it, now.
+    mode: props.target?.capabilities.write && props.editable ? 'edit' : 'view',
     fullscreen: props.fullscreen ?? false,
     ...(props.listOpen === undefined ? {} : { listOpen: props.listOpen }),
     fills: !props.fit,

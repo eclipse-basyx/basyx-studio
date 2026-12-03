@@ -4,7 +4,7 @@ import { fieldText } from '@basyx/studio-app-kit/aas'
 import { addressText } from '@basyx/studio-app-kit/contacts'
 import { describe, expect, it } from 'vitest'
 import { isExpired, parseNameplate, templateVersion } from '../../apps/nameplate/ui/src/nameplate'
-import { countryText, dateText, headline, manufacturerRows, markingExpired, markingName, markingRows, markingSubtitle, productRows, propertyGroups, templateLabel, versionChips } from '../../apps/nameplate/ui/src/presentation'
+import { countryText, dateText, editableContactRows, headline, manufacturerRows, markingExpired, markingName, markingRows, markingSubtitle, productRows, propertyGroups, templateLabel, versionChips } from '../../apps/nameplate/ui/src/presentation'
 
 // The Digital Nameplate app's reading of IDTA 02006 3.0 and 2.0 and the ZVEI
 // nameplate 1.0, on the nameplate demo of the open infrastructure
@@ -167,18 +167,10 @@ describe('presentation', () => {
     expect(countryText('Germany', 'en')).toBe('Germany')
   })
 
-  it('in edit mode, has a row for every field, each with its field', () => {
-    const rows = productRows(t, v3, 'en', true)
-    expect(rows.map(row => row.key)).toContain('serialNumber')
-    expect(rows.map(row => row.key)).toContain('manufacturerProductDesignation')
-    expect(rows.every(row => row.field)).toBe(true)
-  })
-
   it('shows the manufacturer\'s address and channels without repeating its name, and the facility', () => {
     const rows = manufacturerRows(t, v3, 'en', false)
     expect(rows.map(row => row.key.split(':', 1)[0])).toEqual(['department', 'address', 'phone', 'fax', 'email', 'link', 'uniqueFacilityIdentifier'])
     expect(rows.find(row => row.key.startsWith('phone'))).toMatchObject({ url: 'tel:+49631123456-0', note: 'Mon–Fri 8:00–17:00 CET', type: 'Office' })
-    expect(manufacturerRows(t, v3, 'en', true).filter(row => row.key.startsWith('field')).length).toBeGreaterThan(10)
   })
 
   it('says on a marking\'s card its certificate, else its first note', () => {
@@ -188,7 +180,23 @@ describe('presentation', () => {
   it('shows a marking\'s certificate, dates and note', () => {
     expect(markingRows(t, v3.markings[0]!, 'en', false).map(row => row.key)).toEqual(['designation', 'issued', 'expires', 'text:0'])
     expect(markingRows(t, v3.markings[1]!, 'en', false).map(row => row.key)).toEqual(['designation', 'issued'])
-    expect(markingRows(t, v3.markings[1]!, 'en', true).map(row => row.key)).toEqual(['name', 'designation', 'issued'])
+  })
+
+  it('keeps empty fields where they can be changed, so that their pencil can fill them', () => {
+    const cleared = { ...v3, fields: { ...v3.fields, serialNumber: { ...v3.fields.serialNumber!, values: [] } } }
+    expect(productRows(t, cleared, 'en', false).map(row => row.key)).not.toContain('serialNumber')
+    expect(productRows(t, cleared, 'en', true).find(row => row.key === 'serialNumber')).toMatchObject({ value: '', field: { path: v3.fields.serialNumber!.path } })
+  })
+
+  it('edits a contact channel with its type and hours', () => {
+    const phone = editableContactRows(v3.contact!, 'en', true).find(row => row.key.startsWith('phone'))!
+    expect(phone.fields!.length).toBe(3)
+    expect(phone.fields!.map(entry => entry.field.path)).toContain(v3.contact!.channels.find(channel => channel.kind === 'phone')!.availableTime!.path)
+  })
+
+  it('offers the guideline of a group for editing in its title', () => {
+    const groups = propertyGroups(t, v3.assetSpecificProperties, 'en', true)
+    expect(groups.filter(group => group.titleField).map(group => group.titleField!.label)).toEqual(['Guideline for conformity declaration', 'Guideline for conformity declaration'])
   })
 
   it('groups the asset specific properties by guideline', () => {
@@ -197,8 +205,6 @@ describe('presentation', () => {
     expect(groups[0]!.rows).toMatchObject([{ label: 'Rating plate', value: 'rating-plate.png', file: { path: 'AssetSpecificProperties.RatingPlate' } }])
     expect(groups[1]!.rows.map(row => [row.label, row.value])).toEqual([['Max ambient temperature', '40'], ['Installation note', 'Mit dem Klemmenkasten nach oben einbauen.']])
     expect(groups.flatMap(group => group.rows).filter(row => row.url)).toEqual([])
-    // In edit mode, the guideline is a row too.
-    expect(propertyGroups(t, v3.assetSpecificProperties, 'en', true)[1]!.rows[0]!.label).toBe('Guideline for conformity declaration')
     expect(propertyGroups(t, v2.assetSpecificProperties, 'en', false).map(group => group.title)).toEqual(['assetSpecific.guideline{"value":"2006/42/EC"}'])
   })
 })

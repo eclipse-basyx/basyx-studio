@@ -1,12 +1,12 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenEnvironment, setMode, signIn } from './support'
+import { clickInFrame, key, registerOpenEnvironment, signIn } from './support'
 
 // The bundled Asset Interfaces app on the power meter demo of the test
 // environment (test-setup/fixtures/open/studio-asset-interfaces.json): the AID
-// and AIMC views, the Node-RED export, and the shell's Asset Interfaces page
-// in edit mode, where the OPC UA form edits a node ID and a transformation's
+// and AIMC views, the Node-RED export, and the shell's Asset Interfaces page,
+// where the OPC UA form edits a node ID and a transformation's
 // blocks run in Lua (wasmoon, in a worker of the app's sandboxed frame).
 // Nothing is saved: the editor's draft is discarded. Run `pnpm build` first.
 
@@ -55,7 +55,6 @@ test('shows the power meter\'s interfaces and mappings and exports them as a Nod
 
 test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'s page', async ({ page }) => {
   await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
-  await setMode(page, 'Edit')
   await page.getByRole('link', { name: 'Asset Interfaces', exact: true }).click()
   const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
   const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()

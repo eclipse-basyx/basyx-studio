@@ -129,7 +129,9 @@
             <v-card min-width="240">
               <v-list :selected="[activeTargetId]">
                 <!-- Open packages first, each with its unsaved changes (package editing plan, M4). -->
-                <template v-for="group in targetGroups" :key="group.title">
+                <template v-for="(group, index) in targetGroups" :key="group.title">
+                  <v-divider v-if="index > 0" />
+
                   <v-list-subheader>{{ group.title }}</v-list-subheader>
 
                   <v-list-item
@@ -153,30 +155,11 @@
 
           <!-- Applied-but-unfinished work of this target stays visible (MVP-5 plan, W7). -->
           <v-chip
-            v-if="ui.editing && draftCount > 0"
+            v-if="draftCount > 0"
             class="me-2"
             color="warning"
             prepend-icon="mdi-circle-medium"
             :text="t('app.drafts', draftCount)"
-          />
-
-          <v-btn-toggle
-            v-if="smAndUp && canEdit"
-            v-model="ui.mode"
-            class="me-2"
-            mandatory
-          >
-            <v-btn-toggle-icon v-tooltip="t('app.view')" :aria-label="t('app.view')" icon="mdi-eye-outline" value="view" />
-            <v-btn-toggle-icon v-tooltip="t('app.edit')" :aria-label="t('app.edit')" icon="mdi-pencil-outline" value="edit" />
-          </v-btn-toggle>
-
-          <v-btn
-            v-else-if="canEdit"
-            :aria-label="ui.editing ? t('app.view') : t('app.edit')"
-            :color="ui.editing ? 'primary' : undefined"
-            :icon="ui.editing ? 'mdi-pencil' : 'mdi-eye-outline'"
-            :variant="ui.editing ? 'tonal' : 'text'"
-            @click="ui.toggleMode()"
           />
         </template>
 
@@ -206,21 +189,24 @@
             </v-btn>
           </template>
 
-          <v-card min-width="240">
+          <!-- Wide enough for the longest translations of its entries. -->
+          <v-card min-width="200">
             <v-list>
-              <v-list-item
-                prepend-icon="mdi-account-circle"
-                :subtitle="session.isAdmin ? t('app.administrator') : undefined"
-                :title="displayName"
-              />
+              <!-- The user, with a larger icon than the entries below. -->
+              <v-list-item :subtitle="session.isAdmin ? t('app.administrator') : undefined" :title="displayName">
+                <template #prepend>
+                  <v-icon icon="mdi-account-circle" size="large" />
+                </template>
+              </v-list-item>
 
-              <v-divider class="my-1" />
+              <v-divider />
               <!-- Without the rail (phones), the administration panels are reached from here. -->
               <template v-if="!mdAndUp">
                 <v-list-item
                   v-for="item in adminItems"
                   :key="item.key"
                   :active="item.active"
+                  append-icon="mdi-chevron-right"
                   :prepend-icon="item.icon"
                   :title="item.title"
                   @click="togglePanel(item.key)"
@@ -229,16 +215,16 @@
 
               <v-list-item
                 :active="panel.current.value === 'settings'"
+                append-icon="mdi-chevron-right"
                 prepend-icon="mdi-cog-outline"
                 :title="t('settings.title')"
                 @click="togglePanel('settings')"
               />
 
               <!-- The deployment's help and support, About and the legal pages (ADR 0055). -->
-              <v-divider class="my-1" />
-
               <v-list-item
                 v-if="branding.helpUrl.value"
+                append-icon="mdi-open-in-new"
                 :href="branding.helpUrl.value"
                 prepend-icon="mdi-help-circle-outline"
                 rel="noopener noreferrer"
@@ -248,6 +234,7 @@
 
               <v-list-item
                 v-if="branding.supportUrl.value"
+                append-icon="mdi-open-in-new"
                 :href="branding.supportUrl.value"
                 prepend-icon="mdi-lifebuoy"
                 rel="noopener noreferrer"
@@ -258,6 +245,7 @@
               <v-list-item
                 v-for="link in branding.legalLinks.value"
                 :key="link.page"
+                :append-icon="link.href ? 'mdi-open-in-new' : 'mdi-chevron-right'"
                 :href="link.href"
                 :prepend-icon="link.icon"
                 :rel="link.href ? 'noopener noreferrer' : undefined"
@@ -266,7 +254,12 @@
                 :to="link.to"
               />
 
-              <v-list-item prepend-icon="mdi-information-outline" :title="t('about.link')" to="/about" />
+              <v-list-item
+                append-icon="mdi-chevron-right"
+                prepend-icon="mdi-information-outline"
+                :title="t('about.link')"
+                to="/about"
+              />
 
               <v-list-item
                 v-if="session.context?.loginRequired"
@@ -716,16 +709,6 @@
   const activeTargetId = computed(() => targetId.value ?? target.value?.id ?? null)
   const fileDrafts = useFileDraftStore()
   const draftCount = computed(() => activeTargetId.value ? drafts.countFor(activeTargetId.value) + fileDrafts.countFor(activeTargetId.value) : 0)
-  /** Edit mode only where the target allows some change (not in a read-only deployment). */
-  const canEdit = computed(() => {
-    const capabilities = target.value?.capabilities
-    return !capabilities || capabilities.write || capabilities.writeStructure || capabilities.createResources || capabilities.deleteShells
-  })
-  watch(canEdit, allowed => {
-    if (!allowed) {
-      ui.mode = 'view'
-    }
-  }, { immediate: true })
   const targetItems = computed(() => (targets.data.value?.items ?? []).map(target => ({
     title: target.name,
     value: target.id,
@@ -1169,11 +1152,6 @@
   useHotkey(searchShortcut, () => {
     ui.commandOpen = true
   }, { inputs: true })
-  useHotkey('cmd+e', () => {
-    if (activeTargetId.value && canEdit.value) {
-      ui.toggleMode()
-    }
-  })
   // Easter egg: the Konami code toggles the arcade theme (vuetify.config.ts).
   useKeySequence(['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'], () => {
     ui.arcade = !ui.arcade

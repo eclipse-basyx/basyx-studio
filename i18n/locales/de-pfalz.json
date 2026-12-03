@@ -12,8 +12,6 @@
     "toggleShellList": "Die Lischt mit de Verwaltungsschale uff- odder zumache",
     "target": "Ziel",
     "targetNamed": "Ziel: {name}",
-    "view": "Gucke",
-    "edit": "Dro rumschaffe",
     "account": "Moi Konto",
     "arcadeOn": "Alla hopp, 30 Lewe!",
     "arcadeOff": "Arcade-Modus aus. Jetzt werd widder gschafft."
@@ -21,6 +19,7 @@
   "qr": {
     "title": "QR-Code vum Asset",
     "show": "De QR-Code vun de globale Asset-ID zeiche",
+    "showShort": "QR-Code zeiche",
     "alt": "QR-Code vun {id}",
     "download": "SVG runnerlade",
     "copyId": "ID abschreiwe"
@@ -438,7 +437,6 @@
       "theme": "Zwische hell unn dunkel wechsle",
       "targets": "Zu de AAS-Ziele",
       "settings": "Oistellunge uffmache",
-      "mode": "Zwische Gucke unn Rumschaffe wechsle",
       "refresh": "Vun selwer nei lade oo- odder ausmache",
       "dashboard": "Hääm zum Ziel",
       "concepts": "Zu de Konzeptbeschreiwunge",
@@ -555,6 +553,9 @@
     "chooseFile": "Datei",
     "replaced": "Die Datei vun {name} is ausgetauscht.",
     "copyPath": "Pfad abschreiwe",
+    "edit": "Dro rumschaffe",
+    "view": "Gucke",
+    "viewOrEdit": "Gucke oder Dro rumschaffe",
     "path": "Pfad",
     "metadata": "Metadate",
     "description": "Beschreiwung",

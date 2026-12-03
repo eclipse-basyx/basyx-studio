@@ -124,7 +124,7 @@
         <v-card-title class="text-title-large text-wrap text-break">{{ title }}</v-card-title>
         <v-card-subtitle>{{ item.variableGroup ? t('details.variableGroup') : item.modelType }}</v-card-subtitle>
 
-        <template v-if="path || pinnable" #append>
+        <template v-if="path || pinnable || editable" #append>
           <!-- Pins the value to the shell's Overview (ADR 0032). -->
           <v-btn
             v-if="pinnable"
@@ -146,6 +146,19 @@
             size="small"
             @click="copy(path, t('details.path'))"
           />
+
+          <!-- The readable view, or the form (ADR 0059). -->
+          <v-btn-toggle v-if="editable" v-model="editing" :aria-label="t('details.viewOrEdit')" mandatory>
+            <v-btn-toggle-icon v-tooltip="t('details.view')" :aria-label="t('details.view')" icon="mdi-eye-outline" :value="false" />
+
+            <v-btn-toggle-icon
+              v-tooltip="t('details.edit')"
+              :aria-label="t('details.edit')"
+              data-test="details-edit"
+              icon="mdi-pencil-outline"
+              :value="true"
+            />
+          </v-btn-toggle>
         </template>
       </v-card-item>
 
@@ -225,7 +238,7 @@
           />
         </div>
 
-        <!-- The element's attributes to read and copy, and its path; in edit mode the form has them. -->
+        <!-- The element's attributes to read and copy, and its path; the form has them while it is open. -->
         <v-list v-if="metadata.length > 0" class="px-2" lines="two">
           <v-list-subheader :title="t('details.metadata')" />
 
@@ -243,7 +256,7 @@
           </v-list-item>
         </v-list>
 
-        <!-- In edit mode the form has these (and the concept description in its
+        <!-- The open form has these (and the concept description in its
              Semantics section): nothing below the metadata, so no divider
              above the footer's own line. -->
         <template v-if="!form">
@@ -280,6 +293,7 @@
         <ElementVisualizationPanel
           v-model:view="view"
           :built-ins="builtInViews"
+          :editable="canWrite && !at"
           :file="fileView ? elementFile.state : null"
           :shell-id="shellId"
           :submodel="{ id: submodelRef.submodelId, semanticId: submodelRef.semanticId }"
@@ -347,7 +361,7 @@
     submodelRef: SubmodelRef | null
     item: ShellTreeItem | null
     capabilities: TargetCapabilities
-    /** The user may change values and files (edit mode, rights, not a past state). */
+    /** The user may change values and files (rights, not a past state). */
     canWrite: boolean
     canInvoke: boolean
     /** Point in time of a historic view, or `null` for now. */
@@ -529,10 +543,34 @@
     }
   })
 
-  // The edit form: in edit mode, for elements and submodels the target lets the user change.
-  const form = computed(() => props.canWrite && props.capabilities.writeStructure && !props.at
+  // The edit form, for elements and submodels the target lets the user change:
+  // opened with the header's toggle, and again for an element with unapplied
+  // changes, so the draft stays in view.
+  const drafts = useDraftStore()
+  const editing = ref(false)
+  watch(() => props.item?.id, () => {
+    const item = props.item
+    editing.value = item !== null && drafts.has(targetId.value, item.submodelKey, item.elementKey ?? 'submodel')
+  }, { immediate: true })
+  // After the watcher above: a row menu's *Edit* opens the form of its row.
+  watch([() => ui.editRequest, () => props.item?.id], ([request, id]) => {
+    if (request !== null && request === id) {
+      editing.value = true
+      // Also when the form was already open on another tab.
+      mode.value = 'details'
+      ui.editRequest = null
+    }
+  }, { immediate: true })
+  const editable = computed(() => props.canWrite && props.capabilities.writeStructure && !props.at
     && detail.value?.revision !== null && detail.value?.revision !== undefined
     && (props.item?.elementKey ? isElementModelType(value.value.modelType) : true))
+  const form = computed(() => editing.value && editable.value)
+  // The form is on the Details tab: opening it from another tab shows it.
+  watch(editing, open => {
+    if (open) {
+      mode.value = 'details'
+    }
+  })
   const keepsView = computed(() => ['File', 'Blob', 'Operation'].includes(String(value.value.modelType)))
 
   // The concept description behind the semantic ID, where the target has a repository for them.
@@ -545,7 +583,7 @@
     .map(qualifier => `${qualifier.type ?? '?'}: ${qualifier.value ?? ''}`))
 
   // The Web UI's header fields (D6), where the element has them, and its
-  // path: attributes to read and copy in view mode.
+  // path: attributes to read and copy while no form is open.
   const metadata = computed(() => {
     const element = value.value
     const semanticId = (element.semanticId?.keys?.[0]?.value as string | undefined) ?? props.item?.semanticId ?? null
@@ -581,7 +619,7 @@
     if (path.value) {
       rows.push({ label: t('details.idShortPath'), value: path.value, icon: 'mdi-map-marker-path', copy: true })
     }
-    // In edit mode the form has the attributes; the path alone is no section.
+    // The open form has the attributes; the path alone is no section.
     return form.value ? [] : rows
   })
 

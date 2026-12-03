@@ -1,6 +1,7 @@
 import type { JsonObject } from '@basyx/studio-sdk'
+import type { TestHandler } from '@basyx/studio-sdk/testing'
 import { rangeFieldOf, textFieldOf } from '@basyx/studio-app-kit/aas'
-import { draftRange, draftValue, editLanguage, useFieldEditor } from '@basyx/studio-app-kit/editing'
+import { draftRange, draftValue, editLanguage, useFieldEditor, useFieldsEditor } from '@basyx/studio-app-kit/editing'
 import { createTestStudio, memoryAas } from '@basyx/studio-sdk/testing'
 import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
@@ -50,7 +51,8 @@ describe('changing values in place', () => {
 
 describe('the field editor', () => {
   const submodelId = 'urn:example:sm:technical-data'
-  function setup () {
+  /** `slow` holds the first call of a method until its promise settles, as a slow network would. */
+  function setup (slow?: { method: 'studio.aas.getElement' | 'studio.aas.setElementValue', until: Promise<void> }) {
     const aas = memoryAas({
       submodels: [{
         modelType: 'Submodel',
@@ -62,11 +64,23 @@ describe('the field editor', () => {
         ],
       }],
     })
-    const studio = createTestStudio({ handlers: aas.handlers, context: { mode: 'edit' } })
+    const handlers = { ...aas.handlers }
+    if (slow) {
+      const handler = aas.handlers[slow.method] as TestHandler<typeof slow.method>
+      let first = true
+      handlers[slow.method] = (async (params: never, studio: never) => {
+        if (first) {
+          first = false
+          await slow.until
+        }
+        return handler(params, studio)
+      }) as never
+    }
+    const studio = createTestStudio({ handlers, context: { mode: 'edit' } })
     const saved: string[] = []
-    const editor = useFieldEditor({ client: studio.client, t: key => key, locale: () => 'en', submodelId: () => submodelId, onSaved: async label => void saved.push(label) })
+    const options = { client: studio.client, t: (key: string) => key, locale: () => 'en', submodelId: () => submodelId, onSaved: async (label: string) => void saved.push(label) }
     const element = (idShort: string) => (aas.submodels[0]!.submodelElements as JsonObject[]).find(entry => entry.idShort === idShort)!
-    return { aas, editor, saved, element }
+    return { aas, editor: useFieldEditor(options), fields: useFieldsEditor(options), saved, element }
   }
 
   it('saves a Property with its revision', async () => {
@@ -98,5 +112,69 @@ describe('the field editor', () => {
     await editor.save()
     expect(editor.draft.value?.error).toBe('edit.conflict')
     expect(element('RatedPower').value).toBe('2.9')
+  })
+
+  it('saves several fields in one form, only those that changed', async () => {
+    const { fields, saved, element } = setup()
+    await fields.start([
+      { field: textFieldOf({ path: 'RatedPower', element: element('RatedPower') })!, label: 'Rated power' },
+      { field: rangeFieldOf({ path: 'AmbientTemperature', element: element('AmbientTemperature') })!, label: 'Ambient temperature' },
+    ])
+    expect(fields.drafts.value?.map(draft => [draft.value, draft.max])).toEqual([['3.0', ''], ['-20', '40']])
+    fields.drafts.value![1]!.max = '45'
+    await fields.save()
+    expect(element('RatedPower').value).toBe('3.0')
+    expect(element('AmbientTemperature').max).toBe('45')
+    expect(saved).toEqual(['Ambient temperature'])
+    expect(fields.drafts.value).toBeNull()
+  })
+
+  it('keeps the form at a conflict, with what was saved before it', async () => {
+    const { fields, element } = setup()
+    await fields.start([
+      { field: textFieldOf({ path: 'RatedPower', element: element('RatedPower') })!, label: 'Rated power' },
+      { field: rangeFieldOf({ path: 'AmbientTemperature', element: element('AmbientTemperature') })!, label: 'Ambient temperature' },
+    ])
+    element('AmbientTemperature').min = '-30'
+    fields.drafts.value![0]!.value = '3.2'
+    fields.drafts.value![1]!.max = '45'
+    await fields.save()
+    expect(element('RatedPower').value).toBe('3.2')
+    expect(fields.drafts.value?.map(draft => draft.error)).toEqual([null, 'edit.conflict'])
+    expect(element('AmbientTemperature').max).toBe('40')
+
+    // Saving again writes the first field on top of its own save, not as a conflict with it.
+    fields.drafts.value![0]!.value = '3.3'
+    await fields.save()
+    expect(element('RatedPower').value).toBe('3.3')
+    expect(fields.drafts.value?.map(draft => draft.error)).toEqual([null, 'edit.conflict'])
+  })
+
+  it('leaves a newer form alone when a save finishes after it was opened', async () => {
+    let release!: () => void
+    const { fields, element } = setup({ method: 'studio.aas.setElementValue', until: new Promise(resolve => (release = resolve)) })
+    await fields.start([{ field: textFieldOf({ path: 'RatedPower', element: element('RatedPower') })!, label: 'Rated power' }])
+    fields.drafts.value![0]!.value = '3.2'
+    const saving = fields.save()
+    // The first menu is dismissed while it saves, and another pencil opened.
+    fields.cancel()
+    await fields.start([{ field: rangeFieldOf({ path: 'AmbientTemperature', element: element('AmbientTemperature') })!, label: 'Ambient temperature' }])
+    fields.drafts.value![0]!.max = '45'
+    expect(fields.saving.value).toBe(false)
+    release()
+    await saving
+    expect(element('RatedPower').value).toBe('3.2')
+    expect(fields.drafts.value?.map(draft => [draft.label, draft.max])).toEqual([['Ambient temperature', '45']])
+  })
+
+  it('does not replace a newer form with a read that finishes late', async () => {
+    let release!: () => void
+    const { fields, element } = setup({ method: 'studio.aas.getElement', until: new Promise(resolve => (release = resolve)) })
+    const first = fields.start([{ field: textFieldOf({ path: 'RatedPower', element: element('RatedPower') })!, label: 'Rated power' }])
+    fields.cancel()
+    await fields.start([{ field: rangeFieldOf({ path: 'AmbientTemperature', element: element('AmbientTemperature') })!, label: 'Ambient temperature' }])
+    release()
+    await first
+    expect(fields.drafts.value?.map(draft => draft.label)).toEqual(['Ambient temperature'])
   })
 })

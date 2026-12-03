@@ -53,7 +53,7 @@
     "deleted": "Eliminados: {count}",
     "tooLarge": "{name} ocupa más de 8 MiB, el archivo más grande que una app puede subir.",
     "conflict": "Otra persona ha cambiado los archivos entretanto. La vista muestra el estado actual; vuelva a intentarlo.",
-    "editMode": "Cambie al modo de edición para modificar archivos.",
+    "editMode": "Los archivos no se pueden modificar aquí.",
     "forbidden": "No tiene permiso para modificar estos archivos, o esta instalación de Studio no permite subir archivos.",
     "loadFailed": "No se han podido leer los archivos.",
     "expand": "Expandir {name}",

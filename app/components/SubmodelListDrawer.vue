@@ -22,7 +22,6 @@
         block
         class="mt-2"
         :importable="targetQuery.canImport.value"
-        kind="submodel"
         :label="t('copies.add.submodel')"
         :new-items="[
           { title: t('wizard.empty'), icon: 'mdi-file-outline', onClick: () => (emptyOpen = true) },
@@ -61,6 +60,7 @@
       kind="submodels"
       :kind-filter="filter"
       :search-state="searchState"
+      @menu="(item, id, event) => openMenu(item as SubmodelSummary, event, id)"
     />
 
     <template v-else>
@@ -98,10 +98,11 @@
             <v-list-item
               v-intersect.once="(visible: boolean) => visible && onRowSeen(submodel.key, index)"
               :active="submodel.key === activeKey"
-              :class="index === 0 ? 'mt-2' : undefined"
+              :class="[index === 0 ? 'mt-2' : undefined, menuOpen && menu?.submodel.key === submodel.key ? 'bg-surface-light' : undefined]"
               :title="submodelTitle(submodel)"
               :to="rowLink(submodel.key)"
               @click="onOpen"
+              @contextmenu="openMenu(submodel, $event)"
             >
               <template #prepend>
                 <v-avatar :color="submodel.kind === 'Template' ? 'warning' : 'primary'" size="36" variant="tonal">
@@ -195,6 +196,25 @@
 
     <AasTextDialog v-model="jsonOpen" kind="submodel" :target-id="targetId" :title="t('copies.text.title.submodel')" />
   </template>
+
+  <!-- A right-click on a row: the submodel's actions at the pointer, without
+       opening it; the row stays highlighted while the menu is open. -->
+  <SubmodelActions
+    v-if="menu"
+    v-slot="{ actions }"
+    :convert="() => openWith('convert')"
+    :edit="() => openWith('edit')"
+    :kind="menuKind"
+    :label="submodelTitle(menu.submodel)"
+    :submodel-id="menu.submodel.id"
+    :submodel-key="menu.submodel.key"
+    :target-id="menu.targetId"
+    @deleted="onDeleted"
+  >
+    <v-menu v-model="menuOpen" :target="menu.at">
+      <ResourceActionList :actions="splitActions(actions, 'narrow').menu" />
+    </v-menu>
+  </SubmodelActions>
 </template>
 
 <script lang="ts" setup>
@@ -204,6 +224,7 @@
   import { useDisplay } from 'vuetify'
   import { parseSearch, submodelSearchFields } from '#shared/search/expression'
   import { langText, modelTypeIcon, targetIcon } from '~/utils/aas'
+  import { splitActions } from '~/utils/resource-header'
 
   // The submodels of a target on their own (the submodel view), as the shell
   // list does it for shells: a search, the kind, cursor pages and the open
@@ -221,7 +242,7 @@
   const { grouped } = useOpenPackages(() => props.targetId)
   const target = targetQuery.data
   // Creating needs edit mode (MVP-5 plan, T3).
-  const canCreate = computed(() => ui.editing && Boolean(target.value?.capabilities.createResources))
+  const canCreate = computed(() => Boolean(target.value?.capabilities.createResources))
   const emptyOpen = ref(false)
   const templateOpen = ref(false)
   const jsonOpen = ref(false)
@@ -422,6 +443,40 @@
   function onOpen () {
     if (mobile.value) {
       ui.listDrawer = false
+    }
+  }
+
+  // A right-click opens the submodel's actions at the pointer; the submodel stays closed.
+  // With several packages open, a row may belong to another package than the page's.
+  const menu = ref<{ submodel: SubmodelSummary, targetId: string, at: [number, number] } | null>(null)
+  const menuOpen = ref(false)
+  function openMenu (submodel: SubmodelSummary, event: MouseEvent, targetId = props.targetId) {
+    event.preventDefault()
+    menu.value = { submodel, targetId, at: [event.clientX, event.clientY] }
+    menuOpen.value = true
+  }
+  // Registry descriptors carry no kind, templates included: the submodel's
+  // metadata (the query of its page) tells whether Convert applies.
+  const menuDetail = useQuery({
+    key: () => ['targets', menu.value?.targetId ?? '', 'submodels', menu.value?.submodel.key ?? ''],
+    query: ({ signal }) => api<SubmodelDetail>(`/targets/${menu.value!.targetId}/submodels/${menu.value!.submodel.key}`, { signal }),
+    enabled: () => menu.value !== null && menu.value.submodel.kind === null,
+  })
+  const menuKind = computed(() => {
+    const kind = menu.value?.submodel.kind ?? (menuDetail.data.value?.submodel as { kind?: unknown } | undefined)?.kind
+    return typeof kind === 'string' ? kind : null
+  })
+  /** Edit and Convert open the submodel, whose page then carries them out. */
+  function openWith (action: 'edit' | 'convert') {
+    const entry = menu.value
+    if (entry) {
+      ui.pageRequest = { targetId: entry.targetId, key: entry.submodel.key, action }
+      void router.push({ path: `/targets/${entry.targetId}/submodels`, query: { ...searchState.value, submodel: entry.submodel.key } })
+    }
+  }
+  function onDeleted () {
+    if (menu.value?.targetId === props.targetId && menu.value.submodel.key === props.activeKey) {
+      void router.push({ path: `/targets/${props.targetId}/submodels`, query: searchState.value })
     }
   }
 

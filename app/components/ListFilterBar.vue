@@ -48,7 +48,7 @@
       <v-card min-width="280">
         <v-list v-model:selected="selected" max-height="420" select-strategy="leaf" selectable>
           <template v-for="(group, index) in groups" :key="group.title">
-            <v-divider v-if="index > 0" class="my-1" />
+            <v-divider v-if="index > 0" />
 
             <v-list-subheader :title="group.title" />
 

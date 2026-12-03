@@ -176,8 +176,13 @@ outside its own package and the origins it declares; with a shared apps
 origin, it has no cookies or storage either. Without forms, handle buttons
 with click handlers instead of `submit` events.
 
-`studio.context.mode` is Studio's mode, `view` or `edit`. Show edit controls
-only in `edit`, as Studio does; `onContext` reports when the user switches.
+`studio.context.mode` is `edit` where the app may offer edits: the target
+allows writes and the view is not embedded. Elsewhere, and in a read-only
+deployment, it is `view`, and Studio's server refuses the app's writes
+whatever it shows. Show edit controls only in `edit`. How the app offers them
+is its own choice: the Digital Nameplate keeps its view with a pencil
+beside each value it can change, a file browser shows its actions
+directly.
 Views on the overview are sized to their content (`fitHeight`), so edit in
 place rather than in dialogs. Measure the content itself: a root that is at
 least as tall as the frame (Vuetify's `v-app`, `min-height: 100vh`) lets the
@@ -333,8 +338,10 @@ With `studio.aas.write`, an app changes the structure of the active target
 the way Studio's editor does (Studio app API 0.1.5, so declare
 `"studioApi": "^0.1.5"`). Studio carries these out only in edit mode: its
 server refuses them with `app_edit_mode_required` while `context.mode` is
-`view`, whatever the app shows. A backend's calls count in the mode of the
-frame call that started it.
+`view`, whatever the app shows. Studio has no view mode of its own: it sets
+`context.mode` to `edit` wherever the target allows writes, except in
+embedded views. A backend's calls count in the mode of the frame call that
+started it.
 
 | Method | Based on |
 | --- | --- |

@@ -267,14 +267,11 @@
   const openError = ref<unknown>(null)
 
   /** A new, empty package (MVP-5 plan, P4); *Save as* gives it a file. */
-  const ui = useUiStore()
-
   async function newPackage () {
     opening.value = true
     openError.value = null
     try {
       const target = await api<Target>('/workspaces', { method: 'POST', body: { empty: true } })
-      ui.mode = 'edit'
       await navigateTo(`/targets/${target.id}/shells`)
     } catch (error) {
       openError.value = error

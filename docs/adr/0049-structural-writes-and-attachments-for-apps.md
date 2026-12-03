@@ -9,6 +9,7 @@
 - Implements: A1 and A2 of the [MVP-7 plan](../development/mvp-7-plan.md),
   phase E of the [external apps plan](../development/external-apps-plan.md)
 - Requirements: APP-017, APP-020, DATA-007, DATA-009, DATA-020, UX-006
+- Amended by: [ADR 0059](0059-no-view-or-edit-mode.md)
 
 ## Context
 

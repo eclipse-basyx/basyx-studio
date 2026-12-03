@@ -79,7 +79,7 @@ Priority terms follow this meaning:
 | APP-018 | Should | Apps shall be able to search with the AAS Query Language, look up shells by asset ID, read the current user's rights on a shell, and open Studio's sharing dialog, without handling tokens or access-rule APIs themselves. |
 | APP-019 | Must | An app manifest shall be able to request images or media from declared third-party origins, embed pages from them, and read keyless public APIs at them, in addition to the WebAssembly and worker extensions of ADR 0038. Each extension shall be off by default and shown on installation and on updates that change it; third-party origins shall carry a data-egress note. Embedded pages shall run in their own origin, not in the app frame's. |
 | APP-020 | Should | `@basyx/studio-sdk` shall separate the client API from its transport. It shall ship an in-memory test transport so apps can be developed and unit-tested without Studio. The HTTP binding of the capability protocol shall be documented as the normative wire format. |
-| APP-021 | Should | An app with write permission shall be able to ask for edit mode. Studio shall confirm with the user in its own dialog before switching, and leaving edit mode shall remain the user's choice. |
+| APP-021 | Should | Superseded by ADR 0059: Studio has no view mode for apps to leave. |
 | APP-022 | Must | Installed apps shall be updatable in place. An update shall keep the installation's identity, so links and audit records stay valid, and shall need the same publisher's signature or the deployment's configuration. Changed permissions shall be confirmed before the update. |
 | APP-023 | Must | The SDK and the helpers for building, packaging, and signing apps shall be published as versioned packages, so apps can be built outside Studio's repository. |
 | APP-024 | Should | A module shall be able to fill the page without Studio's page header, breadcrumbs and card, beside Studio's navigation and below its app bar. The default shall remain Studio's standard page. |
@@ -176,7 +176,7 @@ Priority terms follow this meaning:
 | UX-003 | Must | Destructive operations shall require clear context and confirmation where recovery is not immediate. |
 | UX-004 | Should | Remote infrastructure and local workspace pickers shall share a consistent select-review-open/connect interaction model. |
 | UX-005 | Should | Studio shall distinguish saved server/package state from unsaved editor drafts. |
-| UX-006 | Must | Changing AAS data shall need an explicit edit mode; view mode shall offer no edit controls, in Studio and in apps. |
+| UX-006 | Must | Studio shall offer edit controls only where the target and the user's rights allow the change, in Studio and in apps, and keep them out of the way of reading: values and attributes are read until the user opens their form, and structure actions sit in row menus. A read-only deployment or target shall offer no edit controls. |
 
 ## Corporate design
 

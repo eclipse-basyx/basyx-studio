@@ -14,8 +14,6 @@
     "toggleShellList": "Lijst met AAS'en tonen of verbergen",
     "target": "Doel",
     "targetNamed": "Doel: {name}",
-    "view": "Bekijken",
-    "edit": "Bewerken",
     "account": "Account",
     "arcadeOn": "Arcademodus: +30 levens",
     "arcadeOff": "Arcademodus uit. Weer aan het werk.",
@@ -28,6 +26,7 @@
   "qr": {
     "title": "QR-code van het asset",
     "show": "QR-code van de globale asset-ID tonen",
+    "showShort": "QR-code tonen",
     "alt": "QR-code van {id}",
     "download": "SVG downloaden",
     "copyId": "ID kopiëren"
@@ -258,7 +257,7 @@
     "app_sandbox_not_granted": "De uitgever mag geen apps publiceren die code van buiten hun pakket uitvoeren.",
     "app_outdated": "De app is bijgewerkt. Laad hem opnieuw om de nieuwe versie te gebruiken.",
     "preview_changed": "De preview is intussen opnieuw gebouwd. Controleer wat hij nu vraagt voordat u hem toestaat.",
-    "app_edit_mode_required": "Schakel over naar de bewerkmodus zodat de app inhoud kan wijzigen.",
+    "app_edit_mode_required": "De app kan hier geen inhoud wijzigen.",
     "agent_unavailable": "De codeeragent is niet beschikbaar",
     "agent_busy": "Het gesprek is bezig"
   },
@@ -707,7 +706,6 @@
       "theme": "Wisselen tussen licht en donker thema",
       "targets": "Naar AAS-doelen",
       "settings": "Instellingen openen",
-      "mode": "Wisselen tussen weergave- en bewerkingsmodus",
       "refresh": "Automatisch vernieuwen aan- of uitzetten",
       "dashboard": "Naar de startpagina van het doel",
       "concepts": "Naar conceptbeschrijvingen",
@@ -838,6 +836,9 @@
     "chooseFile": "Bestand",
     "replaced": "Het bestand van {name} is vervangen.",
     "copyPath": "Pad kopiëren",
+    "edit": "Bewerken",
+    "view": "Bekijken",
+    "viewOrEdit": "Bekijken of bewerken",
     "path": "Pad",
     "metadata": "Attributen",
     "description": "Beschrijving",
@@ -1303,12 +1304,6 @@
       "shell": "Shell",
       "submodel": "Submodel",
       "conceptDescription": "Conceptbeschrijving"
-    },
-    "copyFirst": {
-      "shell": "Plakken: kopieer eerst een shell (⌘C)",
-      "submodel": "Plakken: kopieer eerst een submodel (⌘C)",
-      "conceptDescription": "Plakken: kopieer eerst een conceptbeschrijving (⌘C)",
-      "element": "Plakken: kopieer eerst een element (⌘C)"
     },
     "fromText": "Uit JSON of XML…",
     "importFile": "AASX, JSON of XML importeren…",

@@ -66,19 +66,18 @@ test('runs installed apps on a local package', async () => {
   await openPackage(window)
 
   // The bundled submodel view, served under studio-app:, edits the package in
-  // memory in Studio's edit mode.
+  // memory.
   await window.getByRole('tab', { name: 'Overview' }).click()
   await window.locator('[data-test="overview-widget-view"]').filter({ hasText: 'Digital Nameplate' }).scrollIntoViewIfNeeded()
   const nameplate = window.frameLocator('iframe[title="App: Digital Nameplate"]')
   await expect(nameplate.getByText('Industrial Servo Motor DM-3000')).toBeVisible()
   expect(window.frames().some(frame => frame.url().startsWith('studio-app://app-'))).toBe(true)
-  await window.getByRole('banner').getByRole('button', { name: 'Edit', exact: true }).click()
-  // Edit mode adds the app's edit buttons, so its frame grows and the
-  // Overview places it anew: clickInFrame waits until it stays put.
+  // The package can be changed, so the app shows its edit buttons; the
+  // Overview may still place its frame anew: clickInFrame waits until it stays put.
   const frame = window.locator('iframe[title="App: Digital Nameplate"]')
   await clickInFrame(frame, nameplate.getByRole('button', { name: 'Edit Serial number' }))
   await nameplate.getByRole('textbox', { name: 'Serial number' }).fill('SN-DESKTOP-APP')
-  await clickInFrame(frame, nameplate.getByRole('button', { name: 'Save' }))
+  await clickInFrame(frame, nameplate.getByRole('button', { name: 'Save', exact: true }))
   await expect(nameplate.locator('[data-test="notice"]')).toContainText('Serial number saved.')
   await expect(window.getByText('Unsaved changes', { exact: true })).toBeVisible()
 

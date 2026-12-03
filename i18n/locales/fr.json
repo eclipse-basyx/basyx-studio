@@ -14,8 +14,6 @@
     "toggleShellList": "Afficher ou masquer la liste des AAS",
     "target": "Cible",
     "targetNamed": "Cible : {name}",
-    "view": "Consulter",
-    "edit": "Modifier",
     "account": "Compte",
     "arcadeOn": "Mode arcade : +30 vies",
     "arcadeOff": "Mode arcade désactivé. Au travail !",
@@ -28,6 +26,7 @@
   "qr": {
     "title": "Code QR de l'actif",
     "show": "Afficher le code QR de l'ID global de l'actif",
+    "showShort": "Afficher le code QR",
     "alt": "Code QR de {id}",
     "download": "Télécharger le SVG",
     "copyId": "Copier l'ID"
@@ -258,7 +257,7 @@
     "app_sandbox_not_granted": "L’éditeur ne peut pas publier d’apps qui exécutent du code venant d’ailleurs que leur paquet.",
     "app_outdated": "L’app a été mise à jour. Rechargez-la pour utiliser la nouvelle version.",
     "preview_changed": "L’aperçu a été reconstruit entre-temps. Vérifiez ce qu’il demande maintenant avant de l’autoriser.",
-    "app_edit_mode_required": "Passez en mode édition pour que l’app puisse modifier le contenu.",
+    "app_edit_mode_required": "L’app ne peut pas modifier le contenu ici.",
     "agent_unavailable": "L'agent de programmation n'est pas disponible",
     "agent_busy": "La conversation est occupée"
   },
@@ -707,7 +706,6 @@
       "theme": "Basculer entre le thème clair et le thème sombre",
       "targets": "Aller aux cibles AAS",
       "settings": "Ouvrir les paramètres",
-      "mode": "Basculer entre le mode consultation et le mode modification",
       "refresh": "Activer ou désactiver l'actualisation automatique",
       "dashboard": "Aller à la page d'accueil de la cible",
       "concepts": "Aller aux descriptions de concepts",
@@ -838,6 +836,9 @@
     "chooseFile": "Fichier",
     "replaced": "Le fichier de {name} a été remplacé.",
     "copyPath": "Copier le chemin",
+    "edit": "Modifier",
+    "view": "Consulter",
+    "viewOrEdit": "Consulter ou modifier",
     "path": "Chemin",
     "metadata": "Attributs",
     "description": "Description",
@@ -1303,12 +1304,6 @@
       "shell": "Shell",
       "submodel": "Sous-modèle",
       "conceptDescription": "Description de concept"
-    },
-    "copyFirst": {
-      "shell": "Coller : copiez d’abord un shell (⌘C)",
-      "submodel": "Coller : copiez d’abord un sous-modèle (⌘C)",
-      "conceptDescription": "Coller : copiez d’abord une description de concept (⌘C)",
-      "element": "Coller : copiez d’abord un élément (⌘C)"
     },
     "fromText": "Depuis JSON ou XML…",
     "importFile": "Importer AASX, JSON ou XML…",

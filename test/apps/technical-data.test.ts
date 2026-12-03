@@ -128,8 +128,8 @@ describe('the data sheets', () => {
     // German names and numbers from the same concepts.
     expect(sheetRows(t, v2.areas[0]!, concepts, 'de', false).slice(0, 3).map(row => [row.label, row.value])).toEqual([['Bemessungsleistung', '3,0'], ['Bemessungsspannung', '400'], ['Bemessungsstrom', '7,25']])
     // Without concept descriptions: idShorts and no units.
-    expect(sheetRows(t, v2.areas[0]!, new Map(), 'en', false)[0]).toMatchObject({ label: 'Rated power', unit: '' })
-    expect(sheetRows(t, v2.areas[1]!, new Map(), 'en', false)[0]).toMatchObject({ label: 'Weight', value: '4.85', unit: '' })
+    expect(sheetRows(t, v2.areas[0]!, new Map(), 'en')[0]).toMatchObject({ label: 'Rated power', unit: '' })
+    expect(sheetRows(t, v2.areas[1]!, new Map(), 'en')[0]).toMatchObject({ label: 'Weight', value: '4.85', unit: '' })
   })
 
   it('names areas by their display name and specific descriptions by a supplemental semantic ID\'s concept', async () => {
@@ -164,7 +164,7 @@ describe('the data sheets', () => {
   })
 
   it('finds rows by every word, in their label, value, unit, description, definition or section, keeping the sections above them', async () => {
-    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en', false)
+    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en')
     expect(filterRows(rows, '')).toBe(rows)
     expect(filterRows(rows, 'kA').map(row => row.label)).toEqual(['Power supply', 'Protection', 'Short-circuit current rating'])
     // Descriptions and definitions too: Rated voltage is the "supply voltage between phases".
@@ -180,7 +180,7 @@ describe('the data sheets', () => {
   })
 
   it('hides the rows below a collapsed section, and all of a collapsed area', async () => {
-    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en', false)
+    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en')
     const supply = rows.find(row => row.label === 'Power supply')!
     const labels = (shown: typeof rows) => shown.map(row => row.label)
     expect(visibleRows(rows, new Set())).toBe(rows)
@@ -209,12 +209,15 @@ describe('the data sheets', () => {
     expect(csvFileName(t, '')).toBe('csv.fileName{"name":"technicalData.untitled"}')
   })
 
-  it('lists every value in edit mode, empty ones too, and hides sections without values', async () => {
+  it('hides empty values, except where they can be changed, so that their pencil can fill them', async () => {
     const [weight] = v2.areas[1]!.children
     const area = { ...v2.areas[1]!, children: [...v2.areas[1]!.children, { ...weight!, path: 'X.Empty', idShort: 'Empty', conceptIds: [], field: { path: 'X.Empty', modelType: 'Property' as const, values: [], valueId: '' } }] }
     const concepts = await conceptsOf(v2)
     expect(sheetRows(t, area, concepts, 'en', false).map(row => row.label)).not.toContain('Empty')
-    expect(sheetRows(t, area, concepts, 'en', true).map(row => row.label)).toContain('Empty')
+    expect(sheetRows(t, area, concepts, 'en', true).find(row => row.label === 'Empty')).toMatchObject({ value: '', field: { path: 'X.Empty' } })
+    const cleared = { ...v2, general: { ...v2.general, orderCode: { ...v2.general.orderCode!, values: [] } } }
+    expect(generalRows(t, cleared, 'en', false).map(row => row.key)).not.toContain('orderCode')
+    expect(generalRows(t, cleared, 'en', true).find(row => row.key === 'orderCode')).toMatchObject({ value: '', field: { path: v2.general.orderCode!.path } })
   })
 })
 

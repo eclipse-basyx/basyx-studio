@@ -7,9 +7,10 @@ import { fieldText, humanize, langText } from '@basyx/studio-app-kit/aas'
 // What the view shows of the technical data: the product at a glance, label
 // and value rows for the general and further information, and the data
 // sheets of the property areas as rows of a table, with units, readable
-// names and definitions from the target's concept descriptions. In edit
-// mode, every element with a value is a row, empty ones too, so that each
-// can be changed.
+// names and definitions from the target's concept descriptions. Rows
+// carry the field their pencil changes. Where values can be changed
+// (`edit`), elements without a value keep their row, so that their pencil
+// can fill them.
 
 export interface DetailRow {
   key: string
@@ -20,7 +21,7 @@ export interface DetailRow {
   url?: string
   /** The text a copy button copies. */
   copy?: string
-  /** The field the row changes in edit mode. */
+  /** The field the row's pencil changes. */
   field?: EditableField
 }
 
@@ -202,8 +203,8 @@ function valueOf (t: Translate, node: Extract<SheetNode, { kind: 'value' }>, loc
 /**
  * An area's data sheet as table rows, depth first: a row per section, above
  * its elements, and a row per value with its unit, description and the
- * concept's definition. Without values, a
- * section has no row, except in edit mode, where every value is a row.
+ * concept's definition. Without values, a section has no row, except where
+ * values can be changed (`edit`): there every value is a row.
  */
 export function sheetRows (t: Translate, area: SheetArea, concepts: Concepts, locale: string, edit: boolean): SheetRow[] {
   const rows: SheetRow[] = []
@@ -338,7 +339,7 @@ export function headline (t: Translate, data: TechnicalData, locale: string) {
   }
 }
 
-/** The general information as rows; in view mode only what has a value. */
+/** The general information as rows; only what has a value, unless values can be changed. */
 export function generalRows (t: Translate, data: TechnicalData, locale: string, edit: boolean): DetailRow[] {
   return (['manufacturerName', 'productDesignation', 'articleNumber', 'orderCode'] as const)
     .map((key): DetailRow | null => {
@@ -385,7 +386,7 @@ export function furtherRows (t: Translate, data: TechnicalData, locale: string, 
   return rows.filter(row => edit || row.value !== '')
 }
 
-/** A classification's fields as rows, to change them in edit mode. */
+/** A classification's fields as rows, for the classifications' pencil. */
 export function classificationRows (t: Translate, classification: Classification, locale: string): DetailRow[] {
   const fields = [
     ['system', classification.system],

@@ -12,7 +12,7 @@
     />
 
     <!-- Undo and redo of applied changes until Save or Close (W8) -->
-    <v-btn-toggle v-if="target.capabilities.undo && ui.editing && smAndUp" class="flex-grow-0">
+    <v-btn-toggle v-if="target.capabilities.undo && smAndUp" class="flex-grow-0">
       <v-btn-toggle-icon
         v-tooltip="t('workspace.undo')"
         :aria-label="t('workspace.undo')"
@@ -63,7 +63,7 @@
         <v-list>
           <v-list-subheader :title="target.workspace?.fileName ?? target.name" />
 
-          <template v-if="target.capabilities.undo && ui.editing && !smAndUp">
+          <template v-if="target.capabilities.undo && !smAndUp">
             <v-list-item
               :disabled="!target.workspace?.canUndo || actions.busy.value !== null"
               prepend-icon="mdi-undo"
@@ -78,7 +78,7 @@
               @click="actions.restore('redos')"
             />
 
-            <v-divider class="my-1" />
+            <v-divider />
           </template>
 
           <v-list-item
@@ -90,7 +90,7 @@
           />
 
           <!-- The package as it is now, unsaved changes included (package editing plan, E3). -->
-          <v-divider class="my-1" />
+          <v-divider />
           <v-list-subheader :title="t('workspace.exportAs')" />
 
           <v-list-item
@@ -101,7 +101,7 @@
             :title="format.title"
           />
 
-          <v-divider class="my-1" />
+          <v-divider />
 
           <v-list-item
             :disabled="actions.busy.value !== null"
@@ -133,7 +133,6 @@
   const props = defineProps<{ target: Target }>()
 
   const { t } = useI18n()
-  const ui = useUiStore()
   const { smAndUp, mdAndUp, lgAndUp } = useDisplay()
   const actions = useWorkspaceActions(() => props.target)
   const studioUrl = useStudioUrl()

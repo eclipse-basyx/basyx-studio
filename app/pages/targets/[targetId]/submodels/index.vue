@@ -54,62 +54,80 @@
       <template v-else>
         <!-- Submodel header: title, meta line, actions and identifiers, then
              the shells that reference it (package editing plan, H1). -->
-        <ResourceHeader :actions="headerActions" :identifiers="identifiers" :meta="headerMeta" :title="submodelLabel">
-          <template #avatar="{ large }">
-            <v-avatar
-              class="me-1"
-              :color="isTemplate ? 'warning' : 'primary'"
-              :size="large ? 48 : 40"
-              variant="tonal"
-            >
-              <v-icon :icon="modelTypeIcon('Submodel')" :size="large ? 28 : 24" />
-            </v-avatar>
-          </template>
+        <SubmodelActions
+          v-slot="{ actions, open }"
+          :convert="convertSubmodel"
+          :edit="editSubmodel"
+          :kind="isTemplate ? 'Template' : 'Instance'"
+          :label="submodelLabel"
+          :past="Boolean(asOfIso)"
+          :submodel-id="submodelId"
+          :submodel-key="submodelKey"
+          :target-id="targetId"
+          @deleted="onDeleted"
+        >
+          <ResourceHeader
+            :actions="actions"
+            :identifiers="identifiers"
+            :meta="headerMeta"
+            :title="submodelLabel"
+          >
+            <template #avatar="{ large }">
+              <v-avatar
+                class="me-1"
+                :color="isTemplate ? 'warning' : 'primary'"
+                :size="large ? 48 : 40"
+                variant="tonal"
+              >
+                <v-icon :icon="modelTypeIcon('Submodel')" :size="large ? 28 : 24" />
+              </v-avatar>
+            </template>
 
-          <!-- The shells that reference the submodel, each a link to it on the shell page. -->
-          <v-divider />
+            <!-- The shells that reference the submodel, each a link to it on the shell page. -->
+            <v-divider />
 
-          <div class="d-flex flex-wrap align-center ga-2 px-3 py-2 text-body-small">
-            <span class="d-inline-flex align-center ga-2 text-medium-emphasis text-no-wrap me-1">
-              <v-icon icon="$aas" size="16" />
-              {{ t('submodels.referencedBy') }}
-            </span>
-
-            <v-progress-circular v-if="owners.isLoading.value" size="16" width="2" />
-
-            <span v-else-if="owners.error.value" class="text-medium-emphasis">{{ t('submodels.ownersFailed') }}</span>
-
-            <template v-else-if="owners.data.value">
-              <v-chip
-                v-for="shell in owningShells"
-                :key="shell.key"
-                prepend-icon="$aas"
-                :text="langText(shell.displayName) ?? shell.idShort ?? shell.id"
-                :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: { submodel: submodelKey, element: route.query.element } }"
-              />
-
-              <v-chip
-                v-if="owningShells.length === 0"
-                color="warning"
-                prepend-icon="mdi-link-variant-off"
-                :text="owners.data.value.complete ? t('submodels.orphan') : t('submodels.noOwnerFound')"
-              />
-
-              <!-- How the shells were found, where Studio read them one by one. -->
-              <span v-if="owners.data.value.method === 'scan' && !target.data.value.workspace" class="text-medium-emphasis">
-                {{ owners.data.value.complete ? t('submodels.scannedAll', { count: owners.data.value.scanned ?? 0 }) : t('submodels.scannedFirst', { count: owners.data.value.scanned ?? 0 }) }}
+            <div class="d-flex flex-wrap align-center ga-2 px-3 py-2 text-body-small">
+              <span class="d-inline-flex align-center ga-2 text-medium-emphasis text-no-wrap me-1">
+                <v-icon icon="$aas" size="16" />
+                {{ t('submodels.referencedBy') }}
               </span>
 
-              <v-btn
-                v-if="canCreate"
-                prepend-icon="mdi-plus"
-                size="small"
-                :text="t('submodels.addToShell')"
-                @click="pickShellOpen = true"
-              />
-            </template>
-          </div>
-        </ResourceHeader>
+              <v-progress-circular v-if="owners.isLoading.value" size="16" width="2" />
+
+              <span v-else-if="owners.error.value" class="text-medium-emphasis">{{ t('submodels.ownersFailed') }}</span>
+
+              <template v-else-if="owners.data.value">
+                <v-chip
+                  v-for="shell in owningShells"
+                  :key="shell.key"
+                  prepend-icon="$aas"
+                  :text="langText(shell.displayName) ?? shell.idShort ?? shell.id"
+                  :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: { submodel: submodelKey, element: route.query.element } }"
+                />
+
+                <v-chip
+                  v-if="owningShells.length === 0"
+                  color="warning"
+                  prepend-icon="mdi-link-variant-off"
+                  :text="owners.data.value.complete ? t('submodels.orphan') : t('submodels.noOwnerFound')"
+                />
+
+                <!-- How the shells were found, where Studio read them one by one. -->
+                <span v-if="owners.data.value.method === 'scan' && !target.data.value.workspace" class="text-medium-emphasis">
+                  {{ owners.data.value.complete ? t('submodels.scannedAll', { count: owners.data.value.scanned ?? 0 }) : t('submodels.scannedFirst', { count: owners.data.value.scanned ?? 0 }) }}
+                </span>
+
+                <v-btn
+                  v-if="canCreate"
+                  prepend-icon="mdi-plus"
+                  size="small"
+                  :text="t('submodels.addToShell')"
+                  @click="open('add-to-shell')"
+                />
+              </template>
+            </div>
+          </ResourceHeader>
+        </SubmodelActions>
 
         <ProblemAlert v-if="actionError" class="mb-4" :error="actionError" />
 
@@ -136,6 +154,7 @@
             <ShellOverview
               v-if="tab === 'overview'"
               :at="asOfIso"
+              :can-update="key => tree.canIn(key, 'update')"
               :overview-key="submodelOverviewKey(submodelKey)"
               :refresh-seconds="refreshSeconds"
               :refs="refs"
@@ -168,69 +187,6 @@
           </v-tabs-window-item>
         </v-tabs-window>
 
-        <ShellPickerDialog
-          v-if="canCreate"
-          v-model="pickShellOpen"
-          :exclude="owningShells.map(shell => shell.id)"
-          :target-id="targetId"
-          :title="t('submodels.addToShellTitle', { name: submodelLabel })"
-          @pick="addToShell"
-        />
-
-        <ShareDialog
-          v-if="canShare && submodelKey"
-          v-model="shareOpen"
-          :label="submodelLabel"
-          :path="`submodels/${submodelKey}`"
-          :target-id="targetId"
-        />
-
-        <v-dialog v-model="confirmDelete" max-width="480">
-          <DialogCard :title="t('submodels.deleteTitle', { name: submodelLabel })">
-            <p class="text-body-medium mb-2">{{ t('submodels.deleteText') }}</p>
-
-            <v-progress-linear v-if="owners.isLoading.value" class="my-2" />
-
-            <template v-else-if="owningShells.length > 0">
-              <v-alert class="mb-2" density="compact" :text="t('submodels.referencedWarning', owningShells.length)" type="warning" />
-
-              <v-sheet
-                border
-                class="overflow-y-auto"
-                color="transparent"
-                max-height="200"
-                rounded="lg"
-              >
-                <v-list>
-                  <v-list-subheader>{{ t('submodels.referencingShells') }}</v-list-subheader>
-
-                  <v-list-item
-                    v-for="shell in owningShells"
-                    :key="shell.key"
-                    prepend-icon="$aas"
-                    :subtitle="shell.id"
-                    :title="langText(shell.displayName) ?? shell.idShort ?? shell.id"
-                  />
-                </v-list>
-              </v-sheet>
-
-              <v-checkbox v-model="removeReferences" class="mt-2" :label="t('submodels.removeReferences', owningShells.length)" />
-            </template>
-
-            <v-alert
-              v-if="owners.data.value && !owners.data.value.complete"
-              class="mt-2"
-              density="compact"
-              :text="t('submodels.ownersIncomplete', { count: owners.data.value.scanned ?? 0 })"
-              type="info"
-            />
-
-            <template #actions>
-              <v-btn :text="t('common.cancel')" @click="confirmDelete = false" />
-              <v-btn-primary color="error" :loading="deleting" :text="t('submodels.delete')" @click="remove" />
-            </template>
-          </DialogCard>
-        </v-dialog>
       </template>
     </v-container>
 
@@ -260,8 +216,7 @@
 </template>
 
 <script lang="ts" setup>
-  import type { DeleteResult, EffectiveRights, ElementDetail, ShellSummary, SubmodelDetail, SubmodelOwners, SubmodelRef, TargetCapabilities } from '#shared/contract'
-  import type { HeaderAction } from '~/utils/resource-header'
+  import type { EffectiveRights, ElementDetail, ShellSummary, SubmodelDetail, SubmodelOwners, SubmodelRef, TargetCapabilities } from '#shared/contract'
   import { useQuery } from '@pinia/colada'
   import { useDisplay } from 'vuetify'
   import { semanticLabel } from '#shared/aas/semantic-label'
@@ -279,11 +234,9 @@
   const route = useRoute()
   const router = useRouter()
   const api = useStudioApi()
-  const studioUrl = useStudioUrl()
   const invalidate = useInvalidate()
   const ui = useUiStore()
   const preferences = usePreferences()
-  const notifications = useNotificationsStore()
   const { mdAndUp } = useDisplay()
 
   const targetId = computed(() => String(route.params.targetId))
@@ -309,8 +262,6 @@
     enabled: () => ready() && capabilities.value.sharing,
   })
   const can = (action: keyof EffectiveRights) => !capabilities.value.sharing || (rights.data.value?.[action] ?? false)
-  const canShare = computed(() => capabilities.value.sharing && can('read'))
-  const shareOpen = ref(false)
   const owningShells = computed<ShellSummary[]>(() => owners.data.value?.items[0]?.shells ?? [])
 
   const submodelJson = computed(() => (metadata.data.value?.submodel ?? {}) as Record<string, any>)
@@ -355,12 +306,6 @@
     ...(administration.value.templateId ? [{ label: t('submodels.templateId'), value: administration.value.templateId, icon: 'mdi-file-certificate-outline' }] : []),
   ])
 
-  const exportFormats = computed(() => [
-    { value: 'aasx', title: t('shell.formats.aasx'), subtitle: '.aasx', icon: 'mdi-package-variant-closed', href: studioUrl.api(`/targets/${targetId.value}/submodels/${submodelKey.value}?content=full&format=aasx`) },
-    { value: 'json', title: t('shell.formats.json'), subtitle: '.json', icon: 'mdi-code-json', href: studioUrl.api(`/targets/${targetId.value}/submodels/${submodelKey.value}?content=full&download=true`) },
-    { value: 'xml', title: t('shell.formats.xml'), subtitle: '.xml', icon: 'mdi-xml', href: studioUrl.api(`/targets/${targetId.value}/submodels/${submodelKey.value}?content=full&format=xml`) },
-  ])
-
   // The tree, the selection and structure editing, shared with the shell
   // page, with the user's rights on the submodel (D15).
   const tree = useElementTree({
@@ -375,7 +320,6 @@
   const {
     canWrite,
     canCreate,
-    canEditStructure,
     canInvoke,
     asOfIso,
     refreshSeconds,
@@ -391,9 +335,27 @@
     actionError,
     convertTarget,
   } = tree
-  const canEdit = computed(() => canWrite.value || canEditStructure.value)
+  // The drawer shows the readable view; Edit opens the form (ADR 0059).
+  function editSubmodel () {
+    ui.editRequest = submodelKey.value
+    tree.select(submodelKey.value)
+  }
   /** The submodel's row of the tree, for the conversion dialog. */
   const submodelItem = computed(() => submodelKey.value ? tree.trees.lookup(submodelKey.value) : null)
+  const convertSubmodel = () => (convertTarget.value = submodelItem.value)
+  // Edit and Convert in the submodel list's row menu open the page first (ADR 0059).
+  watch([() => ui.pageRequest, () => metadata.data.value?.key, submodelItem], ([request, key, item]) => {
+    if (!request || request.targetId !== targetId.value || request.key !== key) {
+      return
+    }
+    if (request.action === 'edit') {
+      ui.pageRequest = null
+      editSubmodel()
+    } else if (item) {
+      ui.pageRequest = null
+      convertTarget.value = item
+    }
+  }, { immediate: true })
 
   // Copy (package editing plan, K1, K10); the list pastes submodels.
   const copies = useCopyActions()
@@ -406,17 +368,6 @@
       return submodel ? { title: t('copies.pasteInto', { name: submodel.label }), run: () => copies.paste(targetId.value) } : null
     },
   })
-
-  // The header's actions, by how long they stay inline (H3).
-  const headerActions = computed<HeaderAction[]>(() => [
-    ...(canEdit.value ? [{ id: 'edit', title: t('submodels.edit'), icon: 'mdi-pencil-outline', rank: 1, onClick: () => tree.select(submodelKey.value) }] : []),
-    ...(canCreate.value && isTemplate.value ? [{ id: 'convert', title: t('edit.convert'), icon: 'mdi-file-replace-outline', rank: 3, onClick: () => (convertTarget.value = submodelItem.value) }] : []),
-    ...(canShare.value ? [{ id: 'share', title: t('share.share'), icon: 'mdi-account-multiple-plus-outline', rank: 4, onClick: () => (shareOpen.value = true) }] : []),
-    { id: 'export', title: t('shell.export'), icon: 'mdi-download', rank: 2, primary: true, items: exportFormats.value },
-    { id: 'copy', title: t('copies.copySubmodel'), icon: 'mdi-content-copy', rank: 4, menuOnly: true, onClick: copySubmodel },
-    ...(canCreate.value ? [{ id: 'add-to-shell', title: t('submodels.addToShell'), icon: 'mdi-link-variant-plus', rank: 4, menuOnly: true, onClick: () => (pickShellOpen.value = true) }] : []),
-    ...(canCreate.value && can('delete') ? [{ id: 'delete', title: t('submodels.delete'), icon: 'mdi-delete-outline', rank: 5, danger: true, onClick: openDelete }] : []),
-  ])
 
   const tab = computed({
     get: () => {
@@ -457,48 +408,10 @@
     }
   }
 
-  const pickShellOpen = ref(false)
-  async function addToShell (shell: ShellSummary) {
-    await tree.guard(async () => {
-      await api(`/targets/${targetId.value}/shells/${shell.key}/submodel-refs`, { method: 'POST', body: { submodel: { source: 'existing', id: submodelId.value } } })
-      notifications.notify({ text: t('submodels.addedToShell', { name: langText(shell.displayName) ?? shell.idShort ?? shell.id }), color: 'success' })
-      await invalidate(['targets', targetId.value])
-    })
-  }
-
-  const confirmDelete = ref(false)
-  const removeReferences = ref(true)
-  const deleting = ref(false)
-
-  function openDelete () {
-    removeReferences.value = true
-    confirmDelete.value = true
-    void owners.refetch()
-  }
-
-  async function remove () {
-    deleting.value = true
-    actionError.value = null
-    try {
-      const result = await api<DeleteResult>(`/targets/${targetId.value}/submodels/${submodelKey.value}`, {
-        method: 'DELETE',
-        // The server finds the references itself, also when the preview is loading or failed.
-        query: { removeReferences: String(removeReferences.value) },
-      })
-      confirmDelete.value = false
-      const failed = result.sync.filter(step => step.outcome === 'failed').length
-      notifications.notify(failed > 0
-        ? { text: t('shell.deletedSyncFailed', { name: submodelLabel.value, count: failed }), color: 'warning' }
-        : { text: t('submodels.deleted', { name: submodelLabel.value }), color: 'success' })
-      ui.detailsDrawer = false
-      await router.replace({ query: { ...route.query, submodel: undefined, element: undefined, mode: undefined, view: undefined, tab: undefined } })
-      await invalidate(['targets', targetId.value])
-    } catch (error) {
-      confirmDelete.value = false
-      actionError.value = error
-    } finally {
-      deleting.value = false
-    }
+  /** The submodel was deleted: the view shows the list again. */
+  async function onDeleted () {
+    ui.detailsDrawer = false
+    await router.replace({ query: { ...route.query, submodel: undefined, element: undefined, mode: undefined, view: undefined, tab: undefined } })
   }
 
   const authRequired = computed(() => [metadata.error.value, owners.error.value]

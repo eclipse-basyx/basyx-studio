@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { key, registerOpenEnvironment, setMode, signIn, waitForHydration } from './support'
+import { key, registerOpenEnvironment, signIn, waitForHydration } from './support'
 
 // The server-rendered page reserves the app bar, the rail and the shell list,
 // so it does not move when it hydrates (patches/README.md). Requested without
@@ -108,7 +108,6 @@ test('lays out the shell header by the width the content area has (H2 to H4)', a
   const header = page.getByRole('main').locator('.v-card').first()
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto(`/targets/${targetId}/shells/${key(motorShell)}`)
-  await setMode(page, 'Edit')
 
   // Wide: the actions beside the title.
   await expect(header.getByRole('button', { name: 'Export' })).toBeVisible()

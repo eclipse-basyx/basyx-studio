@@ -8,9 +8,7 @@
         </td>
 
         <td class="text-break align-top py-2 w-100">
-          <FieldEditForm v-if="editing(row)" />
-
-          <div v-else class="d-flex align-start ga-1">
+          <div class="d-flex align-start ga-1">
             <div class="flex-grow-1">
               <!-- The frame cannot open links itself: Studio opens them in the browser. -->
               <v-btn-link
@@ -29,7 +27,7 @@
             </div>
 
             <v-btn
-              v-if="row.copy && !canEdit"
+              v-if="row.copy"
               :aria-label="t('copy.copy', { label: row.label })"
               data-test="detail-copy"
               icon
@@ -40,17 +38,7 @@
               <v-tooltip activator="parent" location="bottom" :text="t('copy.copy', { label: row.label })" />
             </v-btn>
 
-            <v-btn
-              v-if="canEdit && row.field"
-              :aria-label="t('edit.edit', { label: row.label })"
-              data-test="edit"
-              icon
-              size="small"
-              @click="editor.start(row.field, row.label)"
-            >
-              <v-icon icon="mdi-pencil-outline" size="16" />
-              <v-tooltip activator="parent" location="bottom" :text="t('edit.edit', { label: row.label })" />
-            </v-btn>
+            <EditMenu v-if="canEdit && row.field" :fields="[{ field: row.field, label: row.label }]" :label="row.label" />
           </div>
         </td>
       </tr>
@@ -61,18 +49,15 @@
 <script lang="ts" setup>
   import type { DetailRow } from './presentation'
   import { useRowActions } from '@basyx/studio-app-kit/editing'
-  import FieldEditForm from './FieldEditForm.vue'
+  import EditMenu from './EditMenu.vue'
   import { useI18n } from './i18n'
 
   // Label and value rows of the general and further information: links open
-  // through Studio, values copy to the clipboard, and in edit mode each
-  // value changes in place.
+  // through Studio, values copy to the clipboard, and each value has a
+  // pencil that changes it.
   defineProps<{ rows: DetailRow[] }>()
 
   const { t } = useI18n()
-  const { canEdit, editor, open, copy } = useRowActions()
+  const { canEdit, open, copy } = useRowActions()
 
-  function editing (row: DetailRow): boolean {
-    return editor.draft.value !== null && editor.draft.value.field.path === row.field?.path
-  }
 </script>

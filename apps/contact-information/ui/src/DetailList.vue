@@ -8,35 +8,7 @@
         </td>
 
         <td class="text-break align-top py-2 w-100">
-          <!-- Edited in place: a dialog would not fit a frame sized to its content.
-               No form: app frames may not submit forms (sandbox without allow-forms). -->
-          <div v-if="draft && draft.field.path === row.field?.path" data-test="edit-field">
-            <v-text-field
-              v-model="draft.value"
-              autofocus
-              :hint="draft.language ? t('edit.language', { language: draft.language }) : undefined"
-              :label="row.label"
-              :persistent-hint="Boolean(draft.language)"
-              @keydown.enter="editor.save"
-              @keydown.esc="editor.cancel"
-            />
-
-            <v-alert
-              v-if="draft.error"
-              class="mt-2"
-              data-test="edit-error"
-              density="compact"
-              :text="draft.error"
-              type="warning"
-            />
-
-            <div class="d-flex justify-end ga-2 mt-2">
-              <v-btn :text="t('edit.cancel')" @click="editor.cancel" />
-              <v-btn-primary :loading="editor.saving.value" :text="t('edit.save')" @click="editor.save" />
-            </div>
-          </div>
-
-          <div v-else class="d-flex align-start ga-1">
+          <div class="d-flex align-start ga-1">
             <div class="flex-grow-1">
               <div class="d-flex flex-wrap align-center ga-2">
                 <!-- The frame cannot open links itself: Studio opens them in the browser, mail or phone app. -->
@@ -62,7 +34,7 @@
 
             <!-- An address opens in Google Maps, in a new browser tab. -->
             <v-btn
-              v-if="row.map && !canEdit"
+              v-if="row.map"
               :aria-label="t('contact.showOnMap')"
               data-test="show-on-map"
               icon
@@ -74,7 +46,7 @@
             </v-btn>
 
             <v-btn
-              v-if="row.copy && !canEdit"
+              v-if="row.copy"
               :aria-label="t('contact.copy', { label: row.label })"
               data-test="detail-copy"
               icon
@@ -85,16 +57,7 @@
               <v-tooltip activator="parent" location="bottom" :text="t('contact.copy', { label: row.label })" />
             </v-btn>
 
-            <v-btn
-              v-if="canEdit && row.field"
-              :aria-label="t('edit.edit', { label: row.label })"
-              icon
-              size="small"
-              @click="editor.start(row.field, row.label)"
-            >
-              <v-icon icon="mdi-pencil-outline" size="16" />
-              <v-tooltip activator="parent" location="bottom" :text="t('edit.edit', { label: row.label })" />
-            </v-btn>
+            <EditMenu v-if="canEdit && (row.field || row.fields)" :fields="row.field ? [{ field: row.field, label: row.label }] : row.fields!" :label="row.label" />
           </div>
         </td>
       </tr>
@@ -103,18 +66,19 @@
 </template>
 
 <script lang="ts" setup>
-  import type { ContactRow } from '@basyx/studio-app-kit/contacts'
+  import type { DetailRow } from './presentation'
   import { useRowActions } from '@basyx/studio-app-kit/editing'
+  import EditMenu from './EditMenu.vue'
   import { useI18n } from './i18n'
 
   // A contact's label and value rows, as the Documents app's definition
   // list: links open through Studio, addresses in Google Maps, values copy
-  // to the clipboard, and in edit mode each value changes in place.
-  defineProps<{ rows: ContactRow[] }>()
+  // to the clipboard. Where the target allows it, a value has a pencil
+  // that changes it, and a value made of several elements one for them.
+  defineProps<{ rows: DetailRow[] }>()
 
   const { t } = useI18n()
-  const { canEdit, editor, open, copy } = useRowActions()
-  const draft = editor.draft
+  const { canEdit, open, copy } = useRowActions()
 
   function linkIcon (url: string): string {
     if (url.startsWith('mailto:')) {
