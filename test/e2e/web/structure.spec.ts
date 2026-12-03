@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { headerAction, key, openTargetUrl, registerOpenTarget, setMode, signIn } from './support'
+import { editDetails, headerAction, key, openTargetUrl, registerOpenTarget, signIn } from './support'
 
 // MVP-5 definition of done in the hosted build: the creation wizard, adding,
 // renaming and deleting elements, metadata forms, and JSON insert, against the
@@ -47,7 +47,6 @@ test.afterEach(async () => {
 
 test('creates a shell with an empty submodel through the wizard', async ({ page }) => {
   await page.goto(`/targets/${targetId}/shells`)
-  await setMode(page, 'Edit')
   // New, pasted, from text or a file: the list's add menu (A1).
   await page.getByRole('button', { name: 'Shell', exact: true }).click()
   await page.getByRole('listitem').filter({ hasText: /^New shell$/ }).click()
@@ -96,12 +95,6 @@ test('adds, renames and deletes an element, and edits the shell', async ({ page 
   })
 
   await page.goto(`/targets/${targetId}/shells/${key(shellId)}`)
-  // View mode keeps the row menu (touch has no right-click), but without structure actions.
-  await rowMenu(page, 'E2EWorkbench')
-  await expect(page.getByRole('listitem').filter({ hasText: 'Copy submodel' })).toBeVisible()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Add element' })).toHaveCount(0)
-  await page.keyboard.press('Escape')
-  await setMode(page, 'Edit')
 
   // Add a Property: the new row is a draft until it is created.
   await rowMenu(page, 'E2EWorkbench')
@@ -155,9 +148,8 @@ test('edits the metadata of a submodel', async ({ page }) => {
     }),
   })
   await page.goto(`/targets/${targetId}/shells/${key(shellId)}`)
-  await setMode(page, 'Edit')
-  await rowMenu(page, 'E2EWorkbench')
-  await page.getByRole('listitem').filter({ hasText: 'Edit submodel' }).click()
+  await page.locator('.v-treeview-item', { hasText: 'E2EWorkbench' }).first().getByText('E2EWorkbench', { exact: true }).click()
+  await editDetails(page)
 
   await page.getByRole('textbox', { name: 'idShort', exact: true }).fill('E2EBench')
   await page.getByText('Names and description', { exact: true }).click()
@@ -182,7 +174,6 @@ test('deletes a shell together with the submodels it lists', async ({ page }) =>
     }),
   })
   await page.goto(`/targets/${targetId}/shells/${key(shellId)}`)
-  await setMode(page, 'Edit')
   await page.getByRole('main').getByRole('button', { name: 'More actions' }).click()
   await page.getByText('Delete shell', { exact: true }).click()
 
@@ -210,7 +201,6 @@ test('inserts an element from JSON and refuses invalid JSON with findings', asyn
     }),
   })
   await page.goto(`/targets/${targetId}/shells/${key(shellId)}`)
-  await setMode(page, 'Edit')
   await rowMenu(page, 'E2EWorkbench')
   await page.getByRole('listitem').filter({ hasText: 'From JSON or XML' }).click()
 

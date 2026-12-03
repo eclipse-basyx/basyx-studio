@@ -14,8 +14,6 @@
     "toggleShellList": "Mostrar u ocultar la lista de AAS",
     "target": "Destino",
     "targetNamed": "Destino: {name}",
-    "view": "Ver",
-    "edit": "Editar",
     "account": "Cuenta",
     "arcadeOn": "Modo arcade: +30 vidas",
     "arcadeOff": "Modo arcade desactivado. A trabajar.",
@@ -258,7 +256,7 @@
     "app_sandbox_not_granted": "El editor no puede publicar apps que ejecutan código de fuera de su paquete.",
     "app_outdated": "La app se ha actualizado. Recárguela para usar la nueva versión.",
     "preview_changed": "La vista previa se ha vuelto a compilar mientras tanto. Compruebe lo que solicita ahora antes de permitirla.",
-    "app_edit_mode_required": "Cambie al modo de edición para que la app pueda modificar contenido.",
+    "app_edit_mode_required": "La app no puede modificar contenido aquí.",
     "agent_unavailable": "El agente de programación no está disponible",
     "agent_busy": "La conversación está ocupada"
   },
@@ -707,7 +705,6 @@
       "theme": "Cambiar entre el tema claro y el oscuro",
       "targets": "Ir a los destinos AAS",
       "settings": "Abrir la configuración",
-      "mode": "Cambiar entre el modo de visualización y el de edición",
       "refresh": "Activar o desactivar la actualización automática",
       "dashboard": "Ir a la página de inicio del destino",
       "concepts": "Ir a las descripciones de conceptos",
@@ -838,6 +835,9 @@
     "chooseFile": "Archivo",
     "replaced": "Se reemplazó el archivo de {name}.",
     "copyPath": "Copiar ruta",
+    "edit": "Editar",
+    "view": "Ver",
+    "viewOrEdit": "Ver o editar",
     "path": "Ruta",
     "metadata": "Atributos",
     "description": "Descripción",
@@ -1303,12 +1303,6 @@
       "shell": "AAS",
       "submodel": "Submodelo",
       "conceptDescription": "Descripción de concepto"
-    },
-    "copyFirst": {
-      "shell": "Pegar: copie primero una AAS (⌘C)",
-      "submodel": "Pegar: copie primero un submodelo (⌘C)",
-      "conceptDescription": "Pegar: copie primero una descripción de concepto (⌘C)",
-      "element": "Pegar: copie primero un elemento (⌘C)"
     },
     "fromText": "Desde JSON o XML…",
     "importFile": "Importar AASX, JSON o XML…",

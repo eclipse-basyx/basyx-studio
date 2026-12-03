@@ -231,7 +231,11 @@ export interface AppContext {
   submodel: { id: string, semanticId: string | null } | null
   /** The module's sub-path below its route (nested routes), without leading slash. */
   subPath: string
-  /** Studio's mode: apps show edit controls only in `edit` (MVP-4). */
+  /**
+   * Apps show edit controls only in `edit` (MVP-4). Studio sends `edit`
+   * wherever the target allows writes; it has no view mode of its own
+   * (ADR 0059).
+   */
   mode: 'view' | 'edit'
   /**
    * True while a full-screen dialog this frame opened is open: its own view
@@ -909,8 +913,8 @@ export const methodPermissions: Record<MethodName, Permission | null> = {
 }
 
 /**
- * Methods that Studio carries out only while it is in edit mode
- * (`context.mode === 'edit'`); otherwise they fail with
+ * Methods that Studio carries out only in edit mode (`context.mode ===
+ * 'edit'`, wherever the target allows writes); otherwise they fail with
  * `app_edit_mode_required`. Studio checks this on its server (MVP-7 A1).
  */
 export const editModeMethods: readonly MethodName[] = [

@@ -8,8 +8,7 @@ test('widens search on the start page and keeps it usable beside package control
   try {
     const bar = window.getByRole('banner')
     const search = bar.getByRole('button', { name: /^Search / })
-    const view = bar.getByRole('button', { name: 'View', exact: true })
-    const edit = bar.getByRole('button', { name: 'Edit', exact: true })
+    const packageActions = bar.getByRole('button', { name: 'Package actions' })
 
     async function expectSearchOpened () {
       const dialog = window.getByRole('dialog')
@@ -34,8 +33,8 @@ test('widens search on the start page and keeps it usable beside package control
     await copyFile(fixture, path)
     await chooseFiles(app, path)
     await openPackage(window)
-    await edit.click()
     await window.getByRole('treeitem', { name: /^SerialNumber / }).getByText('SerialNumber', { exact: true }).click()
+    await window.locator('[data-test="details-edit"]').click()
     await window.getByRole('textbox', { name: 'Value', exact: true }).fill('Unsaved serial number')
     await expect(bar.getByText('1 draft', { exact: true })).toBeVisible()
 
@@ -48,17 +47,16 @@ test('widens search on the start page and keeps it usable beside package control
     }
 
     await resize(1544)
-    await view.focus()
-    await window.keyboard.press('Tab')
-    await expect(edit).toBeFocused()
+    await packageActions.focus()
+    await expect(packageActions).toBeFocused()
     const narrowSearchWidth = (await search.boundingBox())!.width
 
     await resize(1545)
     expect.soft((await search.boundingBox())!.width).toBeGreaterThanOrEqual(narrowSearchWidth)
-    await expect.soft(edit).toBeFocused({ timeout: 1000 })
+    await expect.soft(packageActions).toBeFocused({ timeout: 1000 })
 
     await resize(1544)
-    await expect.soft(edit).toBeFocused({ timeout: 1000 })
+    await expect.soft(packageActions).toBeFocused({ timeout: 1000 })
     expect((await search.boundingBox())!.width).toBe(narrowSearchWidth)
 
     const listToggle = bar.getByRole('button', { name: 'Show or hide the shell list' })

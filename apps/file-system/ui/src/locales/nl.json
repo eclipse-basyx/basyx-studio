@@ -53,7 +53,7 @@
     "deleted": "Verwijderd: {count}",
     "tooLarge": "{name} is groter dan 8 MiB, het grootste bestand dat een app kan uploaden.",
     "conflict": "Iemand anders heeft de bestanden intussen gewijzigd. De weergave toont de huidige stand; probeer het opnieuw.",
-    "editMode": "Schakel over naar de bewerkmodus om bestanden te wijzigen.",
+    "editMode": "Bestanden kunnen hier niet worden gewijzigd.",
     "forbidden": "U mag deze bestanden niet wijzigen, of deze Studio-installatie staat geen uploads toe.",
     "loadFailed": "De bestanden konden niet worden gelezen.",
     "expand": "{name} uitklappen",

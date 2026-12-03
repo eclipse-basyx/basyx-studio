@@ -66,7 +66,7 @@ test('runs installed apps on a local package', async () => {
   await openPackage(window)
 
   // The bundled submodel view, served under studio-app:, edits the package in
-  // memory in Studio's edit mode.
+  // memory.
   await window.getByRole('tab', { name: 'Overview' }).click()
   await window.locator('[data-test="overview-widget-view"]').filter({ hasText: 'Digital Nameplate' }).scrollIntoViewIfNeeded()
   const nameplate = window.frameLocator('iframe[title="App: Digital Nameplate"]')

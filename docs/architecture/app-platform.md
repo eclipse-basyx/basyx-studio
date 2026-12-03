@@ -85,7 +85,7 @@ with no reserved permissions and no remote code.
 
 Apps use `@basyx/studio-sdk` capabilities rather than host implementation objects. Initial capability families are:
 
-- `studio.aas`: query, mutate, invoke operations, observe active target; structural writes and attachment uploads run the editor's code paths and only in Studio's edit mode, which Studio's server checks ([ADR 0049](../adr/0049-structural-writes-and-attachments-for-apps.md))
+- `studio.aas`: query, mutate, invoke operations, observe active target; structural writes and attachment uploads run the editor's code paths and only in edit mode (`context.mode`, which Studio sets wherever the target allows writes, [ADR 0059](../adr/0059-no-view-or-edit-mode.md)), which Studio's server checks ([ADR 0049](../adr/0049-structural-writes-and-attachments-for-apps.md))
 - `studio.files`: pick, open, save, and bounded streams
 - `studio.connections`: calls of declared OpenAPI operations through HTTP connections an administrator bound to the app; the URL and the credentials stay with Studio ([ADR 0047](../adr/0047-http-connections-for-apps.md)). It replaces the planned `studio.http` with free requests to declared origins
 - `studio.ui`: notifications, commands, panels, and context; other apps' submodel views in Studio's dialog (`openView`) or, read-only, in the app's page where each installation has its own origin (`embedView`); they keep their own frame, permissions and origin, and connect to Studio's page directly ([ADR 0051](../adr/0051-views-of-other-apps.md))

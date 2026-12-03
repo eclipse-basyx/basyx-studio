@@ -53,7 +53,7 @@
     "deleted": "Supprimés : {count}",
     "tooLarge": "{name} dépasse 8 Mio, la taille maximale qu’une app peut téléverser.",
     "conflict": "Quelqu’un d’autre a modifié les fichiers entre-temps. La vue affiche l’état actuel ; réessayez.",
-    "editMode": "Passez en mode édition pour modifier les fichiers.",
+    "editMode": "Les fichiers ne peuvent pas être modifiés ici.",
     "forbidden": "Vous n’êtes pas autorisé à modifier ces fichiers, ou cette installation de Studio n’autorise pas les téléversements.",
     "loadFailed": "Les fichiers n’ont pas pu être lus.",
     "expand": "Déplier {name}",

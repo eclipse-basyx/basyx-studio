@@ -136,8 +136,10 @@ writes.
 - The details drawer shows the selection in modes: *Details*, *Visualization*
   (app views), *JSON*, *XML* and *UML*. The mode and the selection are in the
   URL, so links reproduce what the user saw.
-- Edit controls appear only in edit mode, in Studio and in apps; view mode
-  never offers a change.
+- Edit controls appear where the target and the user's rights allow the
+  change, in Studio and in apps; there is no view or edit mode (ADR 0059).
+  They stay quiet: the details drawer shows the readable view until its
+  View/Edit toggle opens the form, and a read-only target offers no change.
 - Long lists stay responsive: the shell list is virtual, tree levels show 200
   children and a *Show more* row, and closed tree groups are not rendered.
 - Search uses the BaSyx Web UI's syntax, shows its filters as chips and says
@@ -180,7 +182,7 @@ target service boundaries.
 - On workspaces, ⌘Z and ⇧⌘Z undo and redo applied changes until Save or Close;
   live targets offer no undo after apply.
 - Structure actions (add, copy, paste, duplicate, move, delete) sit in the tree
-  row's menu in edit mode, and appear nowhere in view mode.
+  row's menu, where the target and the user allow them.
 - A new element's form takes the drawer and is written on *Create*;
   *Cancel* leaves nothing behind. Applying is per element; a failed apply keeps
   the draft, names the findings of AAS Core and says what conflicted.

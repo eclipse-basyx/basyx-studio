@@ -27,13 +27,12 @@
 
         <div v-if="localOnly && search" class="text-body-small text-medium-emphasis mt-1">{{ t('shells.localOnly') }}</div>
 
-        <!-- Adding in edit mode (UX-006), as everywhere: new, pasted, from text or a file (A1). -->
+        <!-- Adding where the target and the user allow it (UX-006), as everywhere: new, pasted, from text or a file (A1). -->
         <AddMenu
           v-if="canCreate"
           block
           class="mt-2"
           :importable="canImport"
-          kind="shell"
           :label="t('copies.add.shell')"
           :new-items="[{ title: t('wizard.newShell'), icon: 'mdi-plus', onClick: () => (wizardOpen = true) }]"
           :paste-label="copies.pasteable('shell')?.label ?? null"
@@ -102,6 +101,7 @@
                 :title="shellTitle(shell)"
                 :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: searchState }"
                 @click="onOpen"
+                @contextmenu="openMenu(shell.key, $event)"
               >
                 <template #prepend>
                   <ShellAvatar :shell="shell" size="36" :target-id="targetId" :thumbnails="thumbnails" />
@@ -217,7 +217,7 @@
   const canScan = computed(() => Boolean(target.value?.capabilities.discovery || target.value?.capabilities.queryTarget === 'repository'))
   const scanOpen = ref(false)
   // The creation wizard (MVP-5 plan, T3), in edit mode only.
-  const canCreate = computed(() => ui.editing && Boolean(target.value?.capabilities.createResources))
+  const canCreate = computed(() => Boolean(target.value?.capabilities.createResources))
   const wizardOpen = ref(false)
   const textOpen = ref(false)
   const canImport = targetQuery.canImport
@@ -413,6 +413,24 @@
       ui.listDrawer = false
     }
   }
+
+  // Right-click selects the shell, as a file manager does, and its page's
+  // header opens all of the shell's actions at the pointer.
+  function openMenu (key: string, event: MouseEvent) {
+    event.preventDefault()
+    ui.resourceMenu = { key, at: [event.clientX, event.clientY] }
+    if (key !== props.activeKey) {
+      // The row is in sight under the pointer: the list must not scroll away from the menu.
+      scrolledTo = key
+      void router.push({ path: `/targets/${props.targetId}/shells/${key}`, query: searchState.value })
+    }
+  }
+  // A request for a shell that was not opened (it failed, or the user went elsewhere) lapses.
+  watch(() => props.activeKey, key => {
+    if (ui.resourceMenu && ui.resourceMenu.key !== key) {
+      ui.resourceMenu = null
+    }
+  })
 
   function reset () {
     clearSearch()

@@ -333,8 +333,10 @@ With `studio.aas.write`, an app changes the structure of the active target
 the way Studio's editor does (Studio app API 0.1.5, so declare
 `"studioApi": "^0.1.5"`). Studio carries these out only in edit mode: its
 server refuses them with `app_edit_mode_required` while `context.mode` is
-`view`, whatever the app shows. A backend's calls count in the mode of the
-frame call that started it.
+`view`, whatever the app shows. Studio has no view mode of its own: it sets
+`context.mode` to `edit` wherever the target allows writes, except in
+embedded views. A backend's calls count in the mode of the frame call that
+started it.
 
 | Method | Based on |
 | --- | --- |

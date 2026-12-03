@@ -1,6 +1,6 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenTarget, setMode, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, registerOpenTarget, signIn, waitUntilSettled } from './support'
 
 // The bundled Digital Nameplate and Contacts apps on `NameplateDemo` and its
 // 2.0 and 1.0 siblings (test-setup/fixtures/open/studio-nameplate.aasx):
@@ -172,10 +172,8 @@ test('closes a contact\'s dialog whose contact cannot be read', async ({ page })
   await expect(page.locator('.v-dialog')).toBeHidden()
 })
 
-test('changes a contact\'s value in place in edit mode', async ({ page, request }) => {
+test('changes a contact\'s value in place', async ({ page, request }) => {
   const frame = await openSubmodel(page, 'Contacts', shell, contacts, '[data-test="contact"]')
-  await expect(frame.getByRole('button', { name: 'Edit Department' })).toHaveCount(0)
-  await setMode(page, 'Edit')
 
   // In the details, every element is a row to change.
   await clickInFrame(contactsFrame(page), frame.locator('[data-test="contact-name"]').first())

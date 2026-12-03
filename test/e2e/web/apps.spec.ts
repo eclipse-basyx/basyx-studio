@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { strToU8, zipSync } from 'fflate'
 import pg from 'pg'
 import { fixturesDirectory, zipDirectory } from '../../apps/support'
-import { clickInFrame, installApp, key, registerOpenTarget, registerSecuredServiceTarget, registerSecuredUserTarget, setAtSource, setMode, signIn, studioApi, uninstallAllApps, waitUntilSettled } from './support'
+import { clickInFrame, installApp, key, registerOpenTarget, registerSecuredServiceTarget, registerSecuredUserTarget, setAtSource, signIn, studioApi, uninstallAllApps, waitUntilSettled } from './support'
 
 // MVP-3 definition of done in the hosted build: runtime install, submodel
 // views, modules, writes through apps, refused permissions, isolation,
@@ -41,11 +41,10 @@ function appFrame (page: Page, title?: string): FrameLocator {
   return page.frameLocator(title ? `iframe[title="App: ${title}"]` : 'iframe[sandbox^="allow-scripts"]')
 }
 
-/** The bundled nameplate app's view on the shell overview, in edit mode: it edits only there. */
+/** The bundled nameplate app's view on the shell overview. */
 async function openNameplateView (page: Page, targetId: string, shell = motorShell) {
   await page.goto(overviewUrl(targetId, shell))
   await expect(page.locator('iframe[title="App: Digital Nameplate"]')).toBeVisible()
-  await setMode(page, 'Edit')
 }
 
 /**
@@ -148,10 +147,6 @@ test('offers app views only for matching submodels and says which (DoD 2)', asyn
 })
 
 test('writes through the app with the core UI\'s conflict handling (DoD 4)', async ({ page, request }) => {
-  // The bundled app edits only in Studio's edit mode.
-  await page.goto(overviewUrl(openTargetId, motorShell))
-  await expect(appFrame(page, 'Digital Nameplate').locator('[data-field="SerialNumber"]')).toBeVisible()
-  await expect(appFrame(page, 'Digital Nameplate').getByRole('button', { name: 'Edit Serial number' })).toHaveCount(0)
   await openNameplateView(page, openTargetId)
 
   await editInNameplate(page, 'Serial number', 'SN-E2E-APP-0001')
@@ -398,7 +393,7 @@ test('contains a hostile app and refuses what it did not declare (DoD 5, 6)', as
   }
 })
 
-test('changes structure and uploads files through the bridge, only in edit mode (ADR 0049)', async ({ page }) => {
+test('changes structure and uploads files through the bridge (ADR 0049)', async ({ page }) => {
   const installationId = await installApp(page, await zipDirectory(join(fixturesDirectory, 'writer')))
   await page.goto(`/targets/${openTargetId}/apps/${installationId}/writer`)
   const frame = appFrame(page, 'Structure writer')
@@ -409,14 +404,9 @@ test('changes structure and uploads files through the bridge, only in edit mode 
     await clickInFrame(page.locator('iframe[title="App: Structure writer"]'), frame.getByRole('button', { name: 'Run' }))
   }
 
-  // Studio's server refuses structural writes in view mode, whatever the app does.
+  // The open target allows writes, so Studio passes `mode: 'edit'` (ADR 0059).
   await run()
   await expect(frame.locator('body[data-runs="1"]')).toBeAttached({ timeout: 30_000 })
-  expect(await results()).toEqual({ error: 'app_edit_mode_required' })
-
-  await setMode(page, 'Edit')
-  await run()
-  await expect(frame.locator('body[data-runs="2"]')).toBeAttached({ timeout: 30_000 })
   const outcome = await results()
   expect(outcome).toMatchObject({
     created: expect.arrayContaining(['submodel:written', 'shell:written']),
@@ -429,7 +419,7 @@ test('changes structure and uploads files through the bridge, only in edit mode 
     deleted: expect.arrayContaining(['shell:removed', 'submodel:removed']),
   })
 
-  // Writes and the refusal are audited with the app's identity, without content.
+  // Writes are audited with the app's identity, without content.
   const client = new pg.Client({ connectionString: 'postgres://studio:studio@localhost:15432/studio' })
   await client.connect()
   try {
@@ -443,7 +433,6 @@ test('changes structure and uploads files through the bridge, only in edit mode 
     // Identifiers Studio generated, and an element's path after a rename.
     expect(rows.find(row => row.details.method === 'studio.aas.createShell' && row.outcome === 'success')?.details).toMatchObject({ shellId: outcome.shellId, createdSubmodelIds: [outcome.submodelId] })
     expect(rows.find(row => row.details.method === 'studio.aas.putElement' && row.outcome === 'success')?.details).toMatchObject({ path: 'FOLDER_1', resultPath: 'FOLDER_2' })
-    expect(rows.some(row => row.action === 'app.call' && row.details.code === 'app_edit_mode_required')).toBe(true)
   } finally {
     await client.end()
   }

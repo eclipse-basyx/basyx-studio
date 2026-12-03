@@ -153,7 +153,6 @@
   const theme = useTheme()
   const preferences = usePreferences()
   const session = useSessionStore()
-  const ui = useUiStore()
   const label = useLocalizedLabel()
   const frame = useTemplateRef<HTMLIFrameElement>('frame')
 
@@ -186,7 +185,8 @@
     shell: props.shellId ? { id: props.shellId } : null,
     submodel: props.submodel ? { ...props.submodel } : null,
     subPath: props.subPath ?? '',
-    mode: ui.mode,
+    // Studio has no view mode of its own (ADR 0059): apps edit where the target allows it.
+    mode: props.target?.capabilities.write ? 'edit' : 'view',
     fullscreen: props.fullscreen ?? false,
     ...(props.listOpen === undefined ? {} : { listOpen: props.listOpen }),
     fills: !props.fit,

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { edgeCasesShell, key, registerOpenEnvironment, setMode, signIn, studioApi } from './support'
+import { edgeCasesShell, key, registerOpenEnvironment, signIn, studioApi } from './support'
 
 // The AAS viewer port (docs/development/mvp-4-plan.md) in the
 // hosted build, against the open test environment registered as an AAS
@@ -74,7 +74,6 @@ test('searches elements across shells with the command palette', async ({ page }
 
 test('shows a read-only past state', async ({ page }) => {
   await page.goto(`/targets/${targetId}/shells/${key(edgeCasesShell)}`)
-  await setMode(page, 'Edit')
   await page.getByRole('button', { name: 'Now' }).click()
   // Today: the newest state, shown read-only.
   await page.locator('button[aria-current="date"]').click()
@@ -95,9 +94,7 @@ test('exports a shell and imports the export again', async ({ page }) => {
   expect(file.suggestedFilename()).toBe('EdgeCasesShell.json')
   const content = await readFile((await file.path())!)
 
-  // Importing changes the target, so it needs edit mode (UX-006).
   await page.goto(`/targets/${targetId}`)
-  await setMode(page, 'Edit')
   await page.getByRole('button', { name: 'Import' }).click()
   await page.locator('input[type="file"]').setInputFiles({ name: 'edge-cases.json', mimeType: 'application/json', buffer: content })
   await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click()
@@ -106,15 +103,18 @@ test('exports a shell and imports the export again', async ({ page }) => {
   await expect(page.getByText(/^Imported /)).toBeVisible()
 })
 
-test('deletes a shell only in edit mode and after confirmation', async ({ page }) => {
+test('opens a shell\'s actions by right-click on its list row', async ({ page }) => {
+  await page.goto(`/targets/${targetId}/shells/${key(edgeCasesShell)}`)
+  // Right-click selects the shell and opens all of its header's actions at the pointer (ADR 0059).
+  await page.getByRole('link').filter({ hasText: motorShell }).click({ button: 'right' })
+  await expect(page).toHaveURL(new RegExp(`/shells/${key(motorShell)}`))
+  await expect(page.getByRole('listitem').filter({ hasText: 'Copy shell' })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Delete shell' })).toBeVisible()
+})
+
+test('deletes a shell only after confirmation', async ({ page }) => {
   const fixture = await readFile(new URL('../../../test-setup/fixtures/open/IESEDriveMotorDM3000.aasx', import.meta.url))
   await page.goto(`/targets/${targetId}/shells/${key(motorShell)}`)
-  // View mode offers copying, never deleting.
-  await page.getByRole('button', { name: 'More actions' }).click()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Copy shell' })).toBeVisible()
-  await expect(page.getByText('Delete shell')).toHaveCount(0)
-  await page.keyboard.press('Escape')
-  await setMode(page, 'Edit')
   await page.getByRole('button', { name: 'More actions' }).click()
   await page.getByText('Delete shell').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete shell' }).click()

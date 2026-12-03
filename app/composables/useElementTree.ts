@@ -70,8 +70,8 @@ export function useElementTree (options: ElementTreeOptions) {
   // In view mode nothing can be changed (plan D8); with sharing, the user's rights decide (D15).
   const asOf = ref<Date | null>(null)
   // Structure actions need the target to accept structural writes (MVP-5 plan, P1).
-  const canCreate = computed(() => ui.editing && capabilities.value.createResources && options.can('update') && !asOf.value)
-  const canEditStructure = computed(() => ui.editing && capabilities.value.writeStructure && options.can('update') && !asOf.value)
+  const canCreate = computed(() => capabilities.value.createResources && options.can('update') && !asOf.value)
+  const canEditStructure = computed(() => capabilities.value.writeStructure && options.can('update') && !asOf.value)
 
   // ReBAC grants a submodel apart from its shell (only an inheritance link
   // passes the shell's grants on), so each submodel's elements offer what the
@@ -89,7 +89,7 @@ export function useElementTree (options: ElementTreeOptions) {
     return submodelCan(sharing.value, submodelRights.data.value, submodelKey, action)
   }
   /** Structure actions are offered at all: edit mode, now, and a target that takes them; the rights decide per row. */
-  const structureMode = computed(() => ui.editing && capabilities.value.writeStructure && !asOf.value)
+  const structureMode = computed(() => capabilities.value.writeStructure && !asOf.value)
 
   // Elements are shared on their own too (utils/rights).
   /** The rights on a row: its element's, or its submodel's; the page's without a row. */
@@ -236,7 +236,7 @@ export function useElementTree (options: ElementTreeOptions) {
   const selectedHistory = computed(() => selectedItem.value ? (trees.history.value.get(selectedItem.value.id) ?? []) : [])
   /** The rights that apply to the selection: its submodel's, or the page's without one. */
   const canSelected = useItemRights(() => selectedItem.value)
-  const canWrite = computed(() => ui.editing && capabilities.value.write && canSelected('update') && !asOf.value)
+  const canWrite = computed(() => capabilities.value.write && canSelected('update') && !asOf.value)
   const canInvoke = computed(() => capabilities.value.operations && canSelected('execute') && !asOf.value)
 
   // The drawer's mode and app view (R3); a `view` alone (MVP-3 links) opens the visualization.
@@ -380,7 +380,7 @@ export function useElementTree (options: ElementTreeOptions) {
   }
 
   const rowMenuOpen = ref(false)
-  const rowMenuActivator = ref<HTMLElement | null>(null)
+  const rowMenuTarget = ref<HTMLElement | [number, number] | null>(null)
   // A snapshot of the row: refreshes of the tree do not rebuild the open menu.
   const menuItem = ref<ShellTreeItem | null>(null)
   const canMenu = useItemRights(() => menuItem.value)
@@ -392,10 +392,10 @@ export function useElementTree (options: ElementTreeOptions) {
     }
   }
 
-  /** Opens the row menu at a row: from its menu button in edit mode, or by right-click in any mode. */
-  function openRowMenu (activator: HTMLElement, item: ShellTreeItem) {
+  /** Opens the row menu at its menu button, or at the pointer for a right-click. */
+  function openRowMenu (target: HTMLElement | [number, number], item: ShellTreeItem) {
     menuItem.value = item
-    rowMenuActivator.value = activator
+    rowMenuTarget.value = target
     rowMenuOpen.value = true
   }
   const jsonTarget = ref<ShellTreeItem | null>(null)
@@ -471,7 +471,7 @@ export function useElementTree (options: ElementTreeOptions) {
   // targets have no undo, and text fields keep their own.
   const workspaceId = computed(() => options.target()?.workspace ? targetId.value : null)
   function onKeydown (event: KeyboardEvent) {
-    if (!ui.editing || !workspaceId.value || !capabilities.value.undo || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') {
+    if (!workspaceId.value || !capabilities.value.undo || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') {
       return
     }
     const active = event.target as HTMLElement | null
@@ -674,7 +674,7 @@ export function useElementTree (options: ElementTreeOptions) {
   /**
    * ⌘C and ⌘V and their palette entries (package editing plan, K10): the
    * selected element first, else what the page copies or pastes (its shell
-   * or submodel, a copied resource). Pasting an element needs edit mode (UX-006).
+   * or submodel, a copied resource). Pasting an element needs the right to change it (UX-006).
    */
   function bindClipboardKeys (page: { copy?: () => ClipboardCommand | null, paste?: () => ClipboardCommand | null }) {
     clipboardActions.value = useClipboardCommands(
@@ -771,7 +771,7 @@ export function useElementTree (options: ElementTreeOptions) {
     actionError,
     guard,
     rowMenuOpen,
-    rowMenuActivator,
+    rowMenuTarget,
     menuItem,
     openRowMenu,
     closeRowMenu,

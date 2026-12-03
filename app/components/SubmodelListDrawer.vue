@@ -22,7 +22,6 @@
         block
         class="mt-2"
         :importable="targetQuery.canImport.value"
-        kind="submodel"
         :label="t('copies.add.submodel')"
         :new-items="[
           { title: t('wizard.empty'), icon: 'mdi-file-outline', onClick: () => (emptyOpen = true) },
@@ -102,6 +101,7 @@
               :title="submodelTitle(submodel)"
               :to="rowLink(submodel.key)"
               @click="onOpen"
+              @contextmenu="openMenu(submodel.key, $event)"
             >
               <template #prepend>
                 <v-avatar :color="submodel.kind === 'Template' ? 'warning' : 'primary'" size="36" variant="tonal">
@@ -221,7 +221,7 @@
   const { grouped } = useOpenPackages(() => props.targetId)
   const target = targetQuery.data
   // Creating needs edit mode (MVP-5 plan, T3).
-  const canCreate = computed(() => ui.editing && Boolean(target.value?.capabilities.createResources))
+  const canCreate = computed(() => Boolean(target.value?.capabilities.createResources))
   const emptyOpen = ref(false)
   const templateOpen = ref(false)
   const jsonOpen = ref(false)
@@ -424,6 +424,24 @@
       ui.listDrawer = false
     }
   }
+
+  // Right-click selects the submodel, as a file manager does, and its page's
+  // header opens all of the submodel's actions at the pointer.
+  function openMenu (key: string, event: MouseEvent) {
+    event.preventDefault()
+    ui.resourceMenu = { key, at: [event.clientX, event.clientY] }
+    if (key !== props.activeKey) {
+      // The row is in sight under the pointer: the list must not scroll away from the menu.
+      scrolledTo = key
+      void router.push(rowLink(key))
+    }
+  }
+  // A request for a submodel that was not opened (it failed, or the user went elsewhere) lapses.
+  watch(() => props.activeKey, key => {
+    if (ui.resourceMenu && ui.resourceMenu.key !== key) {
+      ui.resourceMenu = null
+    }
+  })
 
   function reset () {
     clearSearch()

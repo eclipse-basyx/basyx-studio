@@ -1,6 +1,6 @@
 import type { FrameLocator, Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, openTargetUrl, registerOpenEnvironment, setAtSource, setMode, signIn, waitUntilSettled } from './support'
+import { clickInFrame, key, openTargetUrl, registerOpenEnvironment, setAtSource, signIn, waitUntilSettled } from './support'
 
 // The bundled Technical Data app on `TechnicalDataDemo` (IDTA 02003 2.0) and
 // `TechnicalDataDemo12` (ZVEI 1.2) of test-setup/fixtures/open/studio-technical-data.aasx:
@@ -196,10 +196,8 @@ test('reads ZVEI Technical Data 1.2 with main and sub sections', async ({ page }
   await expect(sheetRow(frame.locator('[data-test="property-sheet"]'), 'Colour of housing').locator('[data-test="sheet-value"]')).toHaveText('Anthracite')
 })
 
-test('changes a Property and a Range in place in edit mode', async ({ page, request }) => {
+test('changes a Property and a Range in place', async ({ page, request }) => {
   const frame = await openSubmodel(page, shell, submodel)
-  await expect(frame.getByRole('button', { name: 'Edit Rated power' })).toHaveCount(0)
-  await setMode(page, 'Edit')
   const electrical = frame.locator('[data-test="property-sheet"]')
   try {
     await clickIn(page, electrical.getByRole('button', { name: 'Edit Rated power' }))

@@ -12,7 +12,7 @@
     />
 
     <!-- Undo and redo of applied changes until Save or Close (W8) -->
-    <v-btn-toggle v-if="target.capabilities.undo && ui.editing && smAndUp" class="flex-grow-0">
+    <v-btn-toggle v-if="target.capabilities.undo && smAndUp" class="flex-grow-0">
       <v-btn-toggle-icon
         v-tooltip="t('workspace.undo')"
         :aria-label="t('workspace.undo')"
@@ -63,7 +63,7 @@
         <v-list>
           <v-list-subheader :title="target.workspace?.fileName ?? target.name" />
 
-          <template v-if="target.capabilities.undo && ui.editing && !smAndUp">
+          <template v-if="target.capabilities.undo && !smAndUp">
             <v-list-item
               :disabled="!target.workspace?.canUndo || actions.busy.value !== null"
               prepend-icon="mdi-undo"
@@ -133,7 +133,6 @@
   const props = defineProps<{ target: Target }>()
 
   const { t } = useI18n()
-  const ui = useUiStore()
   const { smAndUp, mdAndUp, lgAndUp } = useDisplay()
   const actions = useWorkspaceActions(() => props.target)
   const studioUrl = useStudioUrl()

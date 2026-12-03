@@ -65,6 +65,19 @@
             size="small"
             @click="copy(id, t('concepts.id'))"
           />
+
+          <!-- The readable view, or the form (ADR 0059). -->
+          <v-btn-toggle v-if="canWrite" v-model="editing" :aria-label="t('details.viewOrEdit')" mandatory>
+            <v-btn-toggle-icon v-tooltip="t('details.view')" :aria-label="t('details.view')" icon="mdi-eye-outline" :value="false" />
+
+            <v-btn-toggle-icon
+              v-tooltip="t('details.edit')"
+              :aria-label="t('details.edit')"
+              data-test="cd-edit"
+              icon="mdi-pencil-outline"
+              :value="true"
+            />
+          </v-btn-toggle>
         </template>
       </v-card-item>
 
@@ -93,7 +106,7 @@
 
       <div v-else-if="mode === 'details'" class="flex-grow-1 overflow-y-auto">
         <ConceptDescriptionForm
-          v-if="canWrite"
+          v-if="canWrite && editing"
           :detail="detail.data.value"
           :explicit-save="capabilities.persistence === 'explicit_save'"
           :target-id="targetId"
@@ -193,6 +206,7 @@
   import { useDisplay } from 'vuetify'
   import { isIec61360 } from '#shared/aas/iec61360'
   import { frameInset } from '#shared/window-panel'
+  import { conceptDescriptionDraftSlot } from '~/stores/drafts'
   import { decodeResourceKey, langText } from '~/utils/aas'
   import { formActionsFooterKey } from '~/utils/editor'
 
@@ -201,12 +215,12 @@
 
   // The details drawer of the Concepts page (MVP-6 plan, L1, L2): the
   // selected concept description in *Details*, *JSON* and *XML*, with its
-  // form in edit mode, beside the table as the element drawer beside the tree.
+  // form behind the header's toggle, beside the table as the element drawer beside the tree.
   const props = defineProps<{
     targetId: string
     cdKey: string | null
     capabilities: TargetCapabilities
-    /** Edit mode on a target that accepts concept description writes. */
+    /** A target that accepts concept description writes. */
     canWrite: boolean
   }>()
   const emit = defineEmits<{
@@ -245,6 +259,13 @@
   const drawerWidth = computed(() => (wide.value && lgAndUp.value ? Math.max(440, width.value - 56 - (framed.value ? frameInset : 0)) : (smAndUp.value ? 440 : 360)))
   // Widened, it meets the rail's frame too; else its start borders the page.
   const panel = computed(() => look({ start: wide.value && lgAndUp.value, end: true }, { start: true }))
+
+  // The form opens with the header's toggle, and again for one with unapplied changes.
+  const drafts = useDraftStore()
+  const editing = ref(false)
+  watch(() => props.cdKey, key => {
+    editing.value = key !== null && drafts.has(props.targetId, conceptDescriptionDraftSlot(key), 'concept-description')
+  }, { immediate: true })
 
   const detailKey = () => ['targets', props.targetId, 'concept-descriptions', props.cdKey ?? '']
   const detail = useQuery({

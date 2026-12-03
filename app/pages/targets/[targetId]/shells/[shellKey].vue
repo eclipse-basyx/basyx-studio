@@ -18,7 +18,13 @@
       <template v-else>
         <!-- Shell header: title, meta line, actions and identifiers, with the
              global asset ID as a QR code (package editing plan, H1). -->
-        <ResourceHeader :actions="headerActions" :identifiers="identifiers" :meta="headerMeta" :title="shellLabel">
+        <ResourceHeader
+          :actions="headerActions"
+          :identifiers="identifiers"
+          :menu-key="shellKey"
+          :meta="headerMeta"
+          :title="shellLabel"
+        >
           <template #avatar="{ large }">
             <ShellAvatar
               class="me-1"
@@ -78,7 +84,6 @@
                   v-if="canEditShell"
                   compact
                   importable
-                  kind="submodel"
                   :label="t('copies.add.submodel')"
                   :new-items="[{ title: t('wizard.addSubmodel'), icon: 'mdi-plus', onClick: () => (addSubmodelOpen = true) }]"
                   :paste-label="pastedSubmodel?.label ?? null"
@@ -371,7 +376,7 @@
   // In view mode nothing can be changed (plan D8); with sharing, the user's rights decide (D15).
   // Structure actions need the target to accept structural writes (MVP-5 plan, P1).
   const canEditShell = tree.canCreate
-  const canDelete = computed(() => ui.editing && capabilities.value.deleteShells && can('delete'))
+  const canDelete = computed(() => capabilities.value.deleteShells && can('delete'))
   const canShare = computed(() => capabilities.value.sharing && can('read'))
 
   const exportFormats = computed(() => [

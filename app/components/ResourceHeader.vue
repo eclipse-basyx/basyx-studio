@@ -30,45 +30,14 @@
             </template>
 
             <v-card>
-              <v-list>
-                <template v-for="action in regularMenu" :key="action.id">
-                  <template v-if="action.items">
-                    <v-list-subheader :title="action.title" />
-
-                    <v-list-item
-                      v-for="item in action.items"
-                      :key="item.href"
-                      :href="item.href"
-                      :prepend-icon="item.icon"
-                      :title="item.title"
-                    />
-
-                    <v-divider class="my-1" />
-                  </template>
-
-                  <v-list-item v-else :prepend-icon="action.icon" :title="action.title" @click="action.onClick?.()" />
-                </template>
-
+              <ResourceActionList :actions="split.menu" :divided="layout === 'narrow'">
                 <v-list-item
                   v-if="layout === 'narrow' && identifiers.length > 0"
                   :prepend-icon="showIdentifiers ? 'mdi-information-off-outline' : 'mdi-information-outline'"
                   :title="showIdentifiers ? t('shell.hideIdentifiers') : t('shell.showIdentifiers')"
                   @click="showIdentifiers = !showIdentifiers"
                 />
-
-                <template v-if="dangerMenu.length > 0">
-                  <v-divider v-if="regularMenu.length > 0 || layout === 'narrow'" class="my-1" />
-
-                  <v-list-item
-                    v-for="action in dangerMenu"
-                    :key="action.id"
-                    base-color="error"
-                    :prepend-icon="action.icon"
-                    :title="action.title"
-                    @click="action.onClick?.()"
-                  />
-                </template>
-              </v-list>
+              </ResourceActionList>
             </v-card>
           </v-menu>
         </div>
@@ -113,6 +82,13 @@
       </div>
     </template>
 
+    <!-- All actions at the pointer, for a right-click on the resource's row in its list. -->
+    <v-menu v-model="contextOpen" :target="contextAt ?? undefined">
+      <v-card>
+        <ResourceActionList :actions="contextActions" />
+      </v-card>
+    </v-menu>
+
     <slot />
   </v-card>
 </template>
@@ -127,6 +103,8 @@
     meta: HeaderMeta[]
     identifiers: HeaderIdentifier[]
     actions: HeaderAction[]
+    /** The resource's key: a right-click on its list row opens its actions here (`ui.resourceMenu`). */
+    menuKey?: string
   }>()
   defineSlots<{
     'avatar': (props: { large: boolean }) => unknown
@@ -143,10 +121,22 @@
   // drawers that take room beside it (H2).
   const layout = computed(() => headerLayout(width.value - mainRect.value.left - mainRect.value.right))
   const split = computed(() => splitActions(props.actions, layout.value))
-  const regularMenu = computed(() => split.value.menu.filter(action => !action.danger))
-  const dangerMenu = computed(() => split.value.menu.filter(action => action.danger))
   const menuShown = computed(() => split.value.menu.length > 0 || (layout.value === 'narrow' && props.identifiers.length > 0))
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
 
   const showIdentifiers = ref(false)
+
+  // A right-click on the resource's row in its list asks for the menu; the
+  // page may still be loading then, so the request waits here for its key.
+  const ui = useUiStore()
+  const contextOpen = ref(false)
+  const contextAt = ref<[number, number] | null>(null)
+  const contextActions = computed(() => splitActions(props.actions, 'narrow').menu)
+  watch([() => ui.resourceMenu, () => props.menuKey], ([request, key]) => {
+    if (request && request.key === key) {
+      contextAt.value = request.at
+      contextOpen.value = contextActions.value.length > 0
+      ui.resourceMenu = null
+    }
+  }, { immediate: true })
 </script>

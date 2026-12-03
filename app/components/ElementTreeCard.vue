@@ -169,9 +169,9 @@
           icon="mdi-circle-medium"
         />
 
-        <!-- The row's actions, also by right-click. In view mode it offers copying and
-             Share, so touch devices, which have no right-click, reach them too; changes
-             stay behind edit mode (UX-006). One menu for the page (below), so a refresh
+        <!-- The row's actions, also by right-click, so touch devices, which have no
+             right-click, reach them too: copying and Share, and changes where the target
+             and the user allow them (UX-006). One menu for the page (below), so a refresh
              of the rows never closes it. -->
         <v-btn
           v-if="tree.hasActions(item)"
@@ -186,16 +186,9 @@
     </v-treeview>
   </v-card>
 
-  <v-menu v-model="rowMenuOpen" :activator="rowMenuActivator ?? undefined" :close-on-content-click="false" :open-on-click="false">
+  <v-menu v-model="rowMenuOpen" :close-on-content-click="false" :open-on-click="false" :target="rowMenuTarget ?? undefined">
     <v-card v-if="menuItem" @click="tree.closeRowMenu">
       <v-list>
-        <v-list-item
-          v-if="menuItem.modelType === 'Submodel' && menuEditable"
-          prepend-icon="mdi-pencil-outline"
-          :title="t('edit.editSubmodel')"
-          @click="tree.select(menuItem.id)"
-        />
-
         <v-list-group v-if="menuEditable && tree.isContainerItem(menuItem) && menuItem.modelType !== 'SubmodelElementList'">
           <template #activator="{ props: group }">
             <v-list-item v-bind="group" prepend-icon="mdi-plus" :title="t('edit.addElement')" />
@@ -222,7 +215,7 @@
           <v-list-item
             :disabled="!tree.clipboard.copied"
             prepend-icon="mdi-content-paste"
-            :title="tree.clipboard.copied ? t('copies.pasteInto', { name: tree.clipboard.copied.label }) : t('copies.copyFirst.element')"
+            :title="tree.clipboard.copied ? t('copies.pasteInto', { name: tree.clipboard.copied.label }) : t('copies.paste')"
             @click="tree.pasteInto(menuItem)"
           />
 
@@ -356,7 +349,7 @@
     activated,
     expanding,
     rowMenuOpen,
-    rowMenuActivator,
+    rowMenuTarget,
     menuItem,
     jsonTarget,
     convertTarget,
@@ -371,7 +364,7 @@
   // Submodels and elements are shared on their own (ReBAC); readers see their access, managers change it.
   const canShare = computed(() => capabilities.value.sharing && menuItem.value !== null && tree.canMenu('read'))
   const shareTarget = ref<ShellTreeItem | null>(null)
-  /** Right-click on a row opens its menu in any mode, in place of the browser's. */
+  /** Right-click on a row opens its menu at the pointer, in place of the browser's. */
   function openContextMenu (event: MouseEvent) {
     const row = (event.target as HTMLElement).closest<HTMLElement>('.v-treeview-item')
     const id = row?.querySelector<HTMLElement>('[data-row]')?.dataset.row
@@ -380,7 +373,8 @@
       return
     }
     event.preventDefault()
-    tree.openRowMenu(row, item)
+    // At the point, not the row: a menu is at least as wide as what it is placed at.
+    tree.openRowMenu([event.clientX, event.clientY], item)
   }
 
   function sharePath (item: ShellTreeItem): string {

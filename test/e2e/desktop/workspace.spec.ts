@@ -41,11 +41,8 @@ async function editSerialNumber (value: string, select = true) {
       await expect(item).toHaveAttribute('aria-selected', 'true', { timeout: 2000 })
     }).toPass()
   }
-  // Values are edited in Studio's edit mode only; the app bar switches it.
-  const edit = window.getByRole('banner').getByRole('button', { name: 'Edit', exact: true })
-  if (await edit.getAttribute('aria-pressed') !== 'true') {
-    await edit.click()
-  }
+  // The details drawer shows the form with its toggle on Edit; choosing it again keeps it.
+  await window.locator('[data-test="details-edit"]').click()
   const field = window.getByRole('textbox', { name: 'Value', exact: true })
   await field.fill(value)
   await window.getByRole('button', { name: 'Apply' }).click()

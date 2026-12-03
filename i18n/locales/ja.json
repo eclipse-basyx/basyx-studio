@@ -14,8 +14,6 @@
     "toggleShellList": "管理シェルの一覧を表示/非表示",
     "target": "ターゲット",
     "targetNamed": "ターゲット: {name}",
-    "view": "表示",
-    "edit": "編集",
     "account": "アカウント",
     "arcadeOn": "アーケードモード：残機 +30",
     "arcadeOff": "アーケードモードを終了しました。仕事に戻りましょう。",
@@ -258,7 +256,7 @@
     "app_sandbox_not_granted": "このパブリッシャーは、パッケージ外のコードを実行するアプリを公開できません。",
     "app_outdated": "アプリが更新されました。新しいバージョンを使うには再読み込みしてください。",
     "preview_changed": "その間にプレビューが再ビルドされました。許可する前に、現在の要求内容を確認してください。",
-    "app_edit_mode_required": "アプリが内容を変更するには、編集モードに切り替えてください。",
+    "app_edit_mode_required": "ここではアプリは内容を変更できません。",
     "agent_unavailable": "コーディングエージェントを利用できません",
     "agent_busy": "会話は処理中です"
   },
@@ -707,7 +705,6 @@
       "theme": "ライトテーマとダークテーマを切り替え",
       "targets": "AAS ターゲットへ移動",
       "settings": "設定を開く",
-      "mode": "表示モードと編集モードを切り替え",
       "refresh": "自動更新のオン/オフを切り替え",
       "dashboard": "ターゲットのホームページへ移動",
       "concepts": "コンセプト記述へ移動",
@@ -838,6 +835,9 @@
     "chooseFile": "ファイル",
     "replaced": "{name} のファイルを置換しました。",
     "copyPath": "パスをコピー",
+    "edit": "編集",
+    "view": "表示",
+    "viewOrEdit": "表示または編集",
     "path": "パス",
     "metadata": "属性",
     "description": "説明",
@@ -1303,12 +1303,6 @@
       "shell": "シェル",
       "submodel": "サブモデル",
       "conceptDescription": "コンセプト記述"
-    },
-    "copyFirst": {
-      "shell": "貼り付け: 先にシェルをコピー (⌘C)",
-      "submodel": "貼り付け: 先にサブモデルをコピー (⌘C)",
-      "conceptDescription": "貼り付け: 先にコンセプト記述をコピー (⌘C)",
-      "element": "貼り付け: 先に要素をコピー (⌘C)"
     },
     "fromText": "JSON または XML から…",
     "importFile": "AASX、JSON または XML をインポート…",

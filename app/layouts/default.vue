@@ -153,30 +153,11 @@
 
           <!-- Applied-but-unfinished work of this target stays visible (MVP-5 plan, W7). -->
           <v-chip
-            v-if="ui.editing && draftCount > 0"
+            v-if="draftCount > 0"
             class="me-2"
             color="warning"
             prepend-icon="mdi-circle-medium"
             :text="t('app.drafts', draftCount)"
-          />
-
-          <v-btn-toggle
-            v-if="smAndUp && canEdit"
-            v-model="ui.mode"
-            class="me-2"
-            mandatory
-          >
-            <v-btn-toggle-icon v-tooltip="t('app.view')" :aria-label="t('app.view')" icon="mdi-eye-outline" value="view" />
-            <v-btn-toggle-icon v-tooltip="t('app.edit')" :aria-label="t('app.edit')" icon="mdi-pencil-outline" value="edit" />
-          </v-btn-toggle>
-
-          <v-btn
-            v-else-if="canEdit"
-            :aria-label="ui.editing ? t('app.view') : t('app.edit')"
-            :color="ui.editing ? 'primary' : undefined"
-            :icon="ui.editing ? 'mdi-pencil' : 'mdi-eye-outline'"
-            :variant="ui.editing ? 'tonal' : 'text'"
-            @click="ui.toggleMode()"
           />
         </template>
 
@@ -716,16 +697,6 @@
   const activeTargetId = computed(() => targetId.value ?? target.value?.id ?? null)
   const fileDrafts = useFileDraftStore()
   const draftCount = computed(() => activeTargetId.value ? drafts.countFor(activeTargetId.value) + fileDrafts.countFor(activeTargetId.value) : 0)
-  /** Edit mode only where the target allows some change (not in a read-only deployment). */
-  const canEdit = computed(() => {
-    const capabilities = target.value?.capabilities
-    return !capabilities || capabilities.write || capabilities.writeStructure || capabilities.createResources || capabilities.deleteShells
-  })
-  watch(canEdit, allowed => {
-    if (!allowed) {
-      ui.mode = 'view'
-    }
-  }, { immediate: true })
   const targetItems = computed(() => (targets.data.value?.items ?? []).map(target => ({
     title: target.name,
     value: target.id,
@@ -1169,11 +1140,6 @@
   useHotkey(searchShortcut, () => {
     ui.commandOpen = true
   }, { inputs: true })
-  useHotkey('cmd+e', () => {
-    if (activeTargetId.value && canEdit.value) {
-      ui.toggleMode()
-    }
-  })
   // Easter egg: the Konami code toggles the arcade theme (vuetify.config.ts).
   useKeySequence(['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'], () => {
     ui.arcade = !ui.arcade

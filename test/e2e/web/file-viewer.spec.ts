@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
-import { key, openTargetUrl, registerOpenTarget, setMode, signIn, studioApi, waitUntilSettled } from './support'
+import { key, openTargetUrl, registerOpenTarget, signIn, studioApi, waitUntilSettled } from './support'
 
 // The file viewer (ADR 0052) on `FilePreviewsDemo`
 // (test-setup/fixtures/open/studio-file-previews.aasx): Studio's file view in
@@ -126,9 +126,8 @@ test('corrects misleading content types and shows Blobs as files', async ({ page
   await expect(viewer(page).getByText(/\d+ triangles/)).toBeVisible({ timeout: 30_000 })
 })
 
-test('edits a text in edit mode, saves it with its revision and detects a conflict', async ({ page, request }) => {
+test('edits a text, saves it with its revision and detects a conflict', async ({ page, request }) => {
   await page.goto(`/targets/${targetId}/shells/${key(writesShell)}?submodel=${key(writesSubmodel)}&element=${key('Notes')}&mode=visualization`)
-  await setMode(page, 'Edit')
   const editor = viewer(page).locator('[data-test="file-viewer-text"] .monaco-editor')
   await expect(editor).toContainText('First line', { timeout: 30_000 })
   await editor.locator('.view-lines').click()
@@ -151,7 +150,6 @@ test('edits a text in edit mode, saves it with its revision and detects a confli
   expect(changed.ok()).toBe(true)
   await viewer(page).locator('[data-test="file-viewer-save"]').click()
   await expect(page.locator('[data-test="file-viewer-alerts"]')).toContainText(/older version|changed by someone else/, { timeout: 30_000 })
-  await setMode(page, 'View')
 })
 
 test('opens a handover document from the app in Studio\'s viewer', async ({ page }) => {

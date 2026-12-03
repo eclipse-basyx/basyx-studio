@@ -54,7 +54,13 @@
       <template v-else>
         <!-- Submodel header: title, meta line, actions and identifiers, then
              the shells that reference it (package editing plan, H1). -->
-        <ResourceHeader :actions="headerActions" :identifiers="identifiers" :meta="headerMeta" :title="submodelLabel">
+        <ResourceHeader
+          :actions="headerActions"
+          :identifiers="identifiers"
+          :menu-key="submodelKey ?? undefined"
+          :meta="headerMeta"
+          :title="submodelLabel"
+        >
           <template #avatar="{ large }">
             <v-avatar
               class="me-1"
@@ -392,6 +398,11 @@
     convertTarget,
   } = tree
   const canEdit = computed(() => canWrite.value || canEditStructure.value)
+  // The drawer shows the readable view; Edit opens the form (ADR 0059).
+  function editSubmodel () {
+    ui.editRequest = submodelKey.value
+    tree.select(submodelKey.value)
+  }
   /** The submodel's row of the tree, for the conversion dialog. */
   const submodelItem = computed(() => submodelKey.value ? tree.trees.lookup(submodelKey.value) : null)
 
@@ -409,7 +420,7 @@
 
   // The header's actions, by how long they stay inline (H3).
   const headerActions = computed<HeaderAction[]>(() => [
-    ...(canEdit.value ? [{ id: 'edit', title: t('submodels.edit'), icon: 'mdi-pencil-outline', rank: 1, onClick: () => tree.select(submodelKey.value) }] : []),
+    ...(canEdit.value ? [{ id: 'edit', title: t('submodels.edit'), icon: 'mdi-pencil-outline', rank: 1, onClick: editSubmodel }] : []),
     ...(canCreate.value && isTemplate.value ? [{ id: 'convert', title: t('edit.convert'), icon: 'mdi-file-replace-outline', rank: 3, onClick: () => (convertTarget.value = submodelItem.value) }] : []),
     ...(canShare.value ? [{ id: 'share', title: t('share.share'), icon: 'mdi-account-multiple-plus-outline', rank: 4, onClick: () => (shareOpen.value = true) }] : []),
     { id: 'export', title: t('shell.export'), icon: 'mdi-download', rank: 2, primary: true, items: exportFormats.value },
