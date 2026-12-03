@@ -61,6 +61,8 @@ export const menuDefaults = {
       // 16 px plus this indent, 34 px in all (8 px padding, 18 px icon, 8 px gap).
       indent: 18,
       bgColor: 'surface',
+      // Short menus (a row's actions) are as wide as a short title needs, not narrower.
+      minWidth: 200,
       class: 'pa-1 text-body-medium',
       border: true,
       rounded: 'lg',

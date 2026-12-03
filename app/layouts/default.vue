@@ -129,7 +129,9 @@
             <v-card min-width="240">
               <v-list :selected="[activeTargetId]">
                 <!-- Open packages first, each with its unsaved changes (package editing plan, M4). -->
-                <template v-for="group in targetGroups" :key="group.title">
+                <template v-for="(group, index) in targetGroups" :key="group.title">
+                  <v-divider v-if="index > 0" />
+
                   <v-list-subheader>{{ group.title }}</v-list-subheader>
 
                   <v-list-item

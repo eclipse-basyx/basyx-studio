@@ -2,8 +2,11 @@
   <!-- A shell's or submodel's actions as a menu's list: link sections such as
        the export formats, then the other actions, then the destructive ones. -->
   <v-list>
-    <template v-for="action in regular" :key="action.id">
+    <template v-for="(action, index) in regular" :key="action.id">
       <template v-if="action.items">
+        <!-- A section ends with a divider, so only actions above it need one. -->
+        <v-divider v-if="index > 0 && !regular[index - 1]!.items" />
+
         <v-list-subheader :title="action.title" />
 
         <v-list-item
