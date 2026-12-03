@@ -42,7 +42,7 @@
     "build:electron:dir": "pnpm build:electron:app && electron-builder --dir --publish never"
   },
   "dependencies": {
-    "@aas-core-works/aas-core3.1-typescript": "^1.0.1",
+    "@aas-core-works/aas-core3.1-typescript": "^1.1.0",
     "@agentclientprotocol/claude-agent-acp": "0.113.0",
     "@agentclientprotocol/codex-acp": "2.12.1",
     "@agentclientprotocol/sdk": "2.12.0",
