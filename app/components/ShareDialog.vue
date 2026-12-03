@@ -129,6 +129,7 @@
               <v-data-table
                 v-model:items-per-page="grantsPerPage"
                 :headers="grantHeaders"
+                :hide-default-footer="document.grants.length <= 5"
                 :item-value="grantKey"
                 :items="sortedGrants(document.grants)"
                 :items-per-page-options="[5, 10, 25]"
