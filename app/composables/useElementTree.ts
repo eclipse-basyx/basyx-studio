@@ -165,7 +165,25 @@ export function useElementTree (options: ElementTreeOptions) {
   const structure = useStructureEdits(() => targetId.value)
   const creating = ref<CreatingElement | null>(null)
 
-  const treeItems = computed(() => {
+  const treeItems = computed(() => withMenuRow(itemsWithDraft()))
+
+  /**
+   * The row whose menu is open keeps a highlight while the pointer is in the
+   * menu, as Vuetify gives a list item whose menu is open. A variant, not a
+   * class: the tree replaces the class of rows with children.
+   */
+  function withMenuRow (items: ShellTreeItem[]): ShellTreeItem[] {
+    const id = rowMenuOpen.value ? menuItem.value?.id : undefined
+    if (!id) {
+      return items
+    }
+    const mark = (list: ShellTreeItem[]): ShellTreeItem[] => list.map(item => item.id === id
+      ? { ...item, variant: 'tonal' as const }
+      : (item.children ? { ...item, children: mark(item.children) } : item))
+    return mark(items)
+  }
+
+  function itemsWithDraft () {
     const items = trees.items.value.map(item => item.unavailable ? { ...item, disabled: true } : item)
     const draft = creating.value
     if (!draft) {
@@ -191,7 +209,7 @@ export function useElementTree (options: ElementTreeOptions) {
       ? { ...item, children: [...(item.children ?? []), row] }
       : (item.children ? { ...item, children: insert(item.children) } : item))
     return insert(items)
-  })
+  }
 
   async function loadChildren (raw: unknown) {
     await trees.loadChildren(raw as ShellTreeItem)
