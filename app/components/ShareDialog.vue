@@ -174,6 +174,7 @@
                         v-bind="activator"
                         append-icon="mdi-chevron-down"
                         :aria-label="t('share.roleOf', { subject: item.subject })"
+                        class="px-3"
                         density="comfortable"
                         :disabled="saving"
                         :text="t(`share.relations.${knownRole(item.relation)}`, { relation: item.relation })"
