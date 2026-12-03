@@ -158,6 +158,7 @@ export class TargetHttp {
         return new StudioProblem('target_resource_not_found', detail)
       }
       case 400:
+      case 409:
       case 422: {
         return new StudioProblem('target_request_rejected', detail)
       }

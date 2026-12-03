@@ -6,10 +6,14 @@ import {
   invocationOutputs,
   subjectFilter,
   toAccessGrants,
+  toAccessRights,
   toChangeEvent,
   toConceptDescriptionSummary,
   toConceptInfo,
+  toDerivedFrom,
   toEffectiveRights,
+  toInheritanceLinks,
+  toInvitations,
   typedValue,
 } from '~~/server/lib/aas/basyx-go'
 import { decodeKey } from '~~/server/lib/aas/keys'
@@ -97,6 +101,23 @@ describe('BaSyx Go mappings', () => {
     ] })).toEqual([{ relation: 'viewer', subjectType: 'user', issuer: 'https://idp', subject: 'alice' }])
     expect(toEffectiveRights({ rights: [{ action: 'read', source: 'rebac' }, { action: 'update', source: 'none' }, { action: 'execute', source: 'abac' }] }))
       .toEqual({ read: true, update: false, delete: false, execute: true, manage: false })
+  })
+
+  it('reads where rights come from, shell links, the source resource and open invitations', () => {
+    expect(toAccessRights({ rights: [{ action: 'read', source: 'abac' }, { action: 'update', source: 'none' }, { action: 'fly', source: 'rebac' }] }))
+      .toEqual([{ action: 'read', source: 'abac' }])
+    expect(toInheritanceLinks({ inheritance: [{ aasId: 'urn:aas', approvedAt: '2030-01-01T00:00:00Z' }, { approvedAt: 'x' }] }))
+      .toEqual([{ aasId: 'urn:aas', approvedAt: '2030-01-01T00:00:00Z' }])
+    expect(toDerivedFrom({ derivedFrom: { type: 'aas', id: 'urn:aas' } })).toEqual({ type: 'aas', id: 'urn:aas' })
+    expect(toDerivedFrom({})).toBeNull()
+    expect(toInvitations({ invitations: [
+      { id: 'i1', relation: 'viewer', expiresAt: '2030-01-01T00:00:00Z', maxUses: 2, usedCount: 1, restricted: true, token: 'secret' },
+      { id: 'i2', relation: 'editor', expiresAt: '2030-01-01T00:00:00Z' },
+      { relation: 'viewer' },
+    ] })).toEqual([
+      { id: 'i1', relation: 'viewer', expiresAt: '2030-01-01T00:00:00Z', maxUses: 2, usedCount: 1, restricted: true },
+      { id: 'i2', relation: 'editor', expiresAt: '2030-01-01T00:00:00Z', maxUses: 1, usedCount: 0, restricted: false },
+    ])
   })
 
   it('encodes discovery asset IDs as base64url JSON', () => {

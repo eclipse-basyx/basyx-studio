@@ -674,7 +674,8 @@
     "value": "Valor",
     "clipboardUnavailable": "El portapapeles no está disponible",
     "cancel": "Cancelar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "done": "Listo"
   },
   "time": {
     "now": "ahora mismo",
@@ -899,21 +900,12 @@
     "share": "Compartir",
     "title": "Compartir {name}",
     "subtitle": "Control de acceso basado en relaciones · experimental",
-    "subject": "Usuario o grupo",
-    "subjectPlaceholder": "p. ej. equipo-mantenimiento",
-    "user": "Usuario",
     "group": "Grupo",
     "role": "Rol",
-    "add": "Añadir",
     "withAccess": "Personas y grupos con acceso",
     "nobody": "Nadie más tiene acceso todavía.",
     "remove": "Quitar acceso",
-    "inheritance": "Los permisos se aplican a esta AAS. Los submodelos solo los heredan mediante un vínculo de herencia aprobado.",
-    "invite": "Copiar enlace de invitación",
     "invitationLink": "Enlace de invitación",
-    "done": "Listo",
-    "saved": "Acceso guardado",
-    "conflict": "El acceso cambió mientras tanto. Revísalo y vuelve a guardarlo.",
     "relations": {
       "viewer": "Lector",
       "viewerHint": "Leer",

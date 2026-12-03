@@ -592,24 +592,69 @@ export type AccessGrant = z.infer<typeof accessGrantSchema>
 
 export const accessGrantsInputSchema = z.object({ grants: z.array(accessGrantSchema).max(500) })
 
+/** A user as sharing identifies them: the user ID others share with. */
+export interface AccessPrincipal {
+  issuer: string
+  subject: string
+}
+
+/** A shell that passes on its access to a submodel. */
+export interface InheritanceLink {
+  aasId: string
+  approvedAt: string
+}
+
 export interface AccessDocument {
+  /** False when the signed-in user may not manage the access: `grants` is empty then. */
+  manageable: boolean
   grants: AccessGrant[]
-  /** Opaque revision; send it back as `If-Match` when replacing the grants. */
+  /** Opaque revision; send it back as `If-Match` when replacing the grants or shell links. */
   revision: string | null
-  /** Issuer of the signed-in user, for new grants. */
+  /** The signed-in user, for new grants and to mark their own. */
+  principal: AccessPrincipal | null
+  /** @deprecated Use `principal.issuer`. The signed-in user's issuer, kept for v1 clients. */
   issuer: string | null
+  /** The signed-in user's rights and where each comes from. */
+  rights: AccessRight[]
+  /** Shells whose access this submodel follows; `null` where links do not apply (all but whole submodels). */
+  inheritance: InheritanceLink[] | null
+  /** The resource this one was created from and whose access it follows. */
+  derivedFrom: { type: string, id: string } | null
 }
 
 export const rightActions = ['read', 'update', 'delete', 'execute', 'manage'] as const
 export type RightAction = (typeof rightActions)[number]
 /** The signed-in user's rights on a shared resource; every action is `true` without sharing. */
 export type EffectiveRights = Record<RightAction, boolean>
+/** Where a right comes from: the access policy (`abac`, `abac-conditional`), a grant (`rebac`) or `administrator`. */
+export interface AccessRight {
+  action: RightAction
+  source: string
+}
+
+export const accessInheritanceInputSchema = z.object({ aasIds: z.array(z.string().min(1).max(2000)).max(200) })
 
 export const invitationInputSchema = z.object({
   relation: relationSchema,
-  expiresInDays: z.number().int().min(1).max(90).default(7),
+  /** Hours until the link expires; 168 (a week) if neither this nor `expiresInDays` is given. */
+  expiresInHours: z.number().int().min(1).max(2160).optional(),
+  /** @deprecated Use `expiresInHours`. Days until the link expires, used only without `expiresInHours`. */
+  expiresInDays: z.number().int().min(1).max(90).optional(),
   maxUses: z.number().int().min(1).max(100).default(1),
+  /** Only this user may accept the invitation. */
+  expectedPrincipal: z.object({ issuer: z.string().min(1).max(2000), subject: z.string().min(1).max(500) }).optional(),
 })
+export type InvitationInput = z.input<typeof invitationInputSchema>
+
+/** An open invitation; its token is only shown when it is created. */
+export interface Invitation {
+  id: string
+  relation: string
+  expiresAt: string
+  maxUses: number
+  usedCount: number
+  restricted: boolean
+}
 
 export interface InvitationResult {
   token: string

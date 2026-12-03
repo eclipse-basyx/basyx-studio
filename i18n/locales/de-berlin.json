@@ -406,7 +406,8 @@
     "value": "Wert",
     "clipboardUnavailable": "Die Zwischenablage jeht nich",
     "cancel": "Lass ma",
-    "close": "Zumachen"
+    "close": "Zumachen",
+    "done": "Fertich"
   },
   "time": {
     "now": "jrade eben",
@@ -616,21 +617,12 @@
     "share": "Mit andre teilen",
     "title": "{name} teilen",
     "subtitle": "Beziehungsbasierte Zugriffskontrolle · noch zum Ausprobieren",
-    "subject": "Leute oder Jruppe",
-    "subjectPlaceholder": "zum Beispiel wartungsteam",
-    "user": "Mensch",
     "group": "Jruppe",
     "role": "Rolle",
-    "add": "Dazu machen",
     "withAccess": "Leute und Jruppen, die rin dürfen",
     "nobody": "Bis jetze darf sonst keener rin.",
     "remove": "Nich mehr rinlassen",
-    "inheritance": "Die Freijaben jelten für die Verwaltungsschale. Teilmodelle kriejen se nur über 'ne Vererbungsverknüpfung, die jenehmicht is.",
-    "invite": "Einladungslink abschreiben",
     "invitationLink": "Einladungslink",
-    "done": "Fertich",
-    "saved": "Wer rin darf, is jespeichert",
-    "conflict": "Wer rin darf, hat sich zwischendurch jeändert. Kiek dir't nochma an und speicher nochma.",
     "relations": {
       "viewer": "Kieker",
       "viewerHint": "Lesen",

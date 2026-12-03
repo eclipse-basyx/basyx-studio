@@ -259,7 +259,7 @@
     query: ({ signal }) => api<EffectiveRights>(`/targets/${props.targetId}/concept-descriptions/${props.cdKey}/rights`, { signal }),
     enabled: () => props.cdKey !== null && props.capabilities.sharing,
   })
-  const canShare = computed(() => props.capabilities.sharing && (rights.data.value?.manage ?? false))
+  const canShare = computed(() => props.capabilities.sharing && (rights.data.value?.read ?? false))
   const shareOpen = ref(false)
 
   const xml = useQuery({

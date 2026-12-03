@@ -15,17 +15,25 @@ interface FakeEvent {
   res: { headers: Headers }
 }
 
+function document (revision: string) {
+  return { manageable: true, grants: [], revision, principal: null, issuer: null, rights: [], inheritance: null, derivedFrom: null }
+}
+
 const target = {
   capabilities: { sharing: true },
-  access: vi.fn(async () => ({ grants: [], revision: '"2"', issuer: 'https://idp' })),
-  setAccess: vi.fn(async () => ({ grants: [], revision: '"3"', issuer: 'https://idp' })),
+  access: vi.fn(async () => document('"2"')),
+  setAccess: vi.fn(async () => document('"3"')),
+  setInheritance: vi.fn(async () => document('"4"')),
   invite: vi.fn(async () => ({ token: 'token-1', expiresAt: '2030-01-01T00:00:00Z' })),
+  invitations: vi.fn(async () => []),
+  revokeInvitation: vi.fn(async () => {}),
   effectiveRights: vi.fn(async () => ({ read: true, update: false, delete: false, execute: false, manage: false })),
 }
 const opened = { target, auditWrite: vi.fn(async () => {}) }
 
 vi.mock('nuxt/server', () => ({
   getRequestHeader: (event: FakeEvent, name: string) => event.headers[name],
+  setResponseStatus: () => {},
 }))
 vi.mock('~~/server/utils/handler', () => ({
   defineStudioHandler: (handler: (event: FakeEvent) => Promise<unknown>) => handler,
@@ -49,7 +57,15 @@ vi.mock('~~/server/utils/target', () => ({
   requireCapability: async () => {},
 }))
 
-const { defineAccessGetHandler, defineAccessPutHandler, defineInvitationHandler, defineRightsHandler } = await import('~~/server/utils/access')
+const {
+  defineAccessGetHandler,
+  defineAccessPutHandler,
+  defineInheritanceHandler,
+  defineInvitationHandler,
+  defineInvitationsHandler,
+  defineRevokeInvitationHandler,
+  defineRightsHandler,
+} = await import('~~/server/utils/access')
 
 function event (params: Record<string, string>, extra: Partial<FakeEvent> = {}): FakeEvent {
   return { params, headers: {}, csrf: true, res: { headers: new Headers() }, ...extra }
@@ -125,8 +141,70 @@ describe('the sharing route handlers', () => {
       id: 'urn:cd',
       relation: 'editor',
       maxUses: expect.any(Number),
+      restricted: false,
       code: 'target_resource_not_found',
     })
+  })
+
+  it('audit removing your own last right as a success, with the access you have left', async () => {
+    const left = { ...document('"3"'), manageable: false, revision: null }
+    target.setAccess.mockResolvedValueOnce(left as never)
+    await expect(run(defineAccessPutHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { headers: { 'if-match': '"2"' }, body: { grants: [] } })))
+      .resolves
+      .toEqual(left)
+    expect(opened.auditWrite).toHaveBeenLastCalledWith('success', { operation: 'setAccess', resource: 'shells', id: 'urn:aas', grants: 0 })
+  })
+
+  it('still read the deprecated lifetime in days, without hours', async () => {
+    const before = Date.now()
+    await run(defineInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { body: { relation: 'viewer', expiresInDays: 1 } }))
+    await run(defineInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { body: { relation: 'viewer' } }))
+    const lifetimes = target.invite.mock.calls.map(call => Date.parse((call as unknown as [unknown, { expiresAt: string }])[1].expiresAt) - before)
+    expect(lifetimes[0]).toBeGreaterThanOrEqual(86_400_000 - 1000)
+    expect(lifetimes[0]).toBeLessThanOrEqual(86_400_000 + 1000)
+    expect(lifetimes[1]).toBeGreaterThanOrEqual(7 * 86_400_000 - 1000)
+    expect(lifetimes[1]).toBeLessThanOrEqual(7 * 86_400_000 + 1000)
+  })
+
+  it('create invitations that expire after the chosen hours, for one user if named', async () => {
+    const before = Date.now()
+    const expectedPrincipal = { issuer: 'https://idp', subject: 'bob' }
+    await run(defineInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas') }, { body: { relation: 'viewer', expiresInHours: 1, maxUses: 3, expectedPrincipal } }))
+    const [object, invitation] = target.invite.mock.calls[0] as unknown as [unknown, { expiresAt: string, maxUses: number, expectedPrincipal: unknown }]
+    expect(object).toEqual({ resource: 'shells', id: 'urn:aas' })
+    expect(invitation).toMatchObject({ relation: 'viewer', maxUses: 3, expectedPrincipal })
+    const lifetime = Date.parse(invitation.expiresAt) - before
+    expect(lifetime).toBeGreaterThanOrEqual(3_600_000 - 1000)
+    expect(lifetime).toBeLessThanOrEqual(3_600_000 + 1000)
+    expect(opened.auditWrite).toHaveBeenLastCalledWith('success', expect.objectContaining({ operation: 'invite', restricted: true }))
+  })
+
+  it('list and revoke the invitations of a resource', async () => {
+    await run(defineInvitationsHandler('elements'), event({ submodelKey, elementKey: encodeKey('Name') }))
+    expect(target.invitations).toHaveBeenCalledWith({ resource: 'submodels', id: 'urn:sm', path: 'Name' })
+
+    await expect(run(defineRevokeInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas'), invitationId: 'inv-1' }, { csrf: false })))
+      .rejects
+      .toMatchObject({ code: 'csrf_rejected' })
+    for (const invitationId of ['../grants', 'a b', 'x'.repeat(201)]) {
+      await expect(run(defineRevokeInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas'), invitationId })))
+        .rejects
+        .toMatchObject({ code: 'invalid_request' })
+    }
+    expect(target.revokeInvitation).not.toHaveBeenCalled()
+    await run(defineRevokeInvitationHandler('shells'), event({ shellKey: encodeKey('urn:aas'), invitationId: 'inv-1' }))
+    expect(target.revokeInvitation).toHaveBeenCalledWith({ resource: 'shells', id: 'urn:aas' }, 'inv-1')
+    expect(opened.auditWrite).toHaveBeenLastCalledWith('success', { operation: 'revokeInvitation', resource: 'shells', id: 'urn:aas', invitationId: 'inv-1' })
+  })
+
+  it('replace the shell links of a submodel with If-Match', async () => {
+    const aasIds = ['urn:aas']
+    await expect(run(defineInheritanceHandler(), event({ submodelKey }, { body: { aasIds } })))
+      .rejects
+      .toMatchObject({ code: 'precondition_required' })
+    await run(defineInheritanceHandler(), event({ submodelKey }, { headers: { 'if-match': '"3"' }, body: { aasIds } }))
+    expect(target.setInheritance).toHaveBeenCalledWith({ resource: 'submodels', id: 'urn:sm' }, aasIds, '"3"')
+    expect(opened.auditWrite).toHaveBeenLastCalledWith('success', { operation: 'setInheritance', resource: 'submodels', id: 'urn:sm', shells: 1 })
   })
 
   it('offer every right without sharing, and ask the target with it', async () => {

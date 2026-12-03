@@ -74,8 +74,10 @@ selects the BaSyx TypeScript SDK client or the Workspace Worker server-side.
 | `GET /targets/{targetId}/shells/{shellKey}/thumbnail` | Streams the shell's thumbnail; `204` if it has none. |
 | `GET /targets/{targetId}/shells/{shellKey}/export` | Downloads the shell with its submodels and concept descriptions as AASX, JSON or XML. |
 | `GET /targets/{targetId}/shells/{shellKey}/rights` | The signed-in user's effective rights on the shell, so that the UI hides disallowed actions. |
-| `GET/PUT /targets/{targetId}/shells/{shellKey}/access` | Reads a shell's ReBAC shares or replaces them with `If-Match`. |
-| `POST /targets/{targetId}/shells/{shellKey}/access/invitations` | Creates an invitation that grants a relation on the shell. |
+| `GET/PUT /targets/{targetId}/shells/{shellKey}/access` | Reads a shell's ReBAC shares or replaces them with `If-Match`. The `access` routes below exist for submodels, their elements and concept descriptions too. |
+| `GET/POST /targets/{targetId}/shells/{shellKey}/access/invitations` | Lists the shell's open invitations (without tokens) or creates one that grants a relation on the shell, for anyone or one user (`expectedPrincipal`). |
+| `DELETE /targets/{targetId}/shells/{shellKey}/access/invitations/{invitationId}` | Revokes an open invitation; `204`. |
+| `PUT /targets/{targetId}/submodels/{submodelKey}/access/inheritance` | Replaces the shells whose access a submodel follows, with `If-Match`. |
 | `POST /targets/{targetId}/invitations` | Accepts an invitation for the signed-in user. |
 | `GET/POST /targets/{targetId}/submodels` | Lists submodels on their own from `submodelListSource`, cursor-paged, or creates one without a shell (empty, from a template or from JSON). |
 | `POST /targets/{targetId}/submodel-owners` | The shells that reference up to 100 submodels, found by AAS query or by reading the shells (`method`, `complete`, `scanned`). |

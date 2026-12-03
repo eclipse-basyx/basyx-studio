@@ -368,8 +368,8 @@
   // the shell); changing the submodel needs the right on that submodel.
   // The menu also opens by right-click in view mode, for copying and sharing; changes need edit mode.
   const menuEditable = computed(() => structureMode.value && menuItem.value !== null && tree.canMenu('update'))
-  // Submodels and elements are shared on their own (ReBAC), by users who may manage them.
-  const canShare = computed(() => capabilities.value.sharing && menuItem.value !== null && tree.canMenu('manage'))
+  // Submodels and elements are shared on their own (ReBAC); readers see their access, managers change it.
+  const canShare = computed(() => capabilities.value.sharing && menuItem.value !== null && tree.canMenu('read'))
   const shareTarget = ref<ShellTreeItem | null>(null)
   /** Right-click on a row opens its menu in any mode, in place of the browser's. */
   function openContextMenu (event: MouseEvent) {

@@ -11,6 +11,7 @@ import type {
 
   ElementValueInput,
   ExportFormat,
+  Invitation,
   InvitationResult,
   Invocation,
   Page,
@@ -25,7 +26,7 @@ import type { ConceptDescriptionSource } from '#shared/search/expression'
 import type { JsonObject } from '../aas/outline'
 import type { SyncPlan, SyncStep } from '../aas/sync'
 import type { FailureRecorder } from '../network/guarded-fetch'
-import type { AasTarget, BinaryContent, ChangesQuery, ElementSnapshot, StructureResult, SubmodelOwnership } from './aas-target'
+import type { AasTarget, BinaryContent, ChangesQuery, ElementSnapshot, InvitationRequest, StructureResult, SubmodelOwnership } from './aas-target'
 import type { CapabilityRestrictions } from './capabilities'
 import type { TargetBase, TargetHttpOptions } from './http'
 import type { types } from '@aas-core-works/aas-core3.1-typescript'
@@ -39,9 +40,13 @@ import {
   invocationOutputs,
   subjectFilter,
   toAccessGrants,
+  toAccessRights,
   toChangeEvent,
   toConceptDescriptionSummary,
+  toDerivedFrom,
   toEffectiveRights,
+  toInheritanceLinks,
+  toInvitations,
 } from '../aas/basyx-go'
 import { withBlobValuesFrom, withoutBlobValues } from '../aas/blobs'
 import { containerChildren, countSemanticUses, insertChild, moveChild, removeChild, replaceChild, semanticKey, shellMetadata, submodelReference, verifyConceptDescription, verifyShell, verifySubmodelMetadata, withChildren } from '../aas/edits'
@@ -129,6 +134,14 @@ function unaddressableFile (idShortPath: string): void {
   if (idShortPath.includes('@')) {
     throw new StudioProblem('unsupported_operation', 'Files in operation variables cannot be read or written through the AAS API.')
   }
+}
+
+/** `null` for a resource the user may not read that way (404); every other failure stands. */
+function notFoundAsNull (error: unknown): null {
+  if (error instanceof StudioProblem && error.code === 'target_resource_not_found') {
+    return null
+  }
+  throw error
 }
 
 export class LiveAasTarget implements AasTarget {
@@ -995,15 +1008,36 @@ export class LiveAasTarget implements AasTarget {
     return { items, lastEventId: collected.at(-1)?.id ?? query.after ?? null }
   }
 
+  /**
+   * Who has access, and the user's own rights. Without the right to manage
+   * it, the target answers 404 for the grants while the rights still load:
+   * the document is then not manageable. Without either the resource is
+   * missing or hidden from the user.
+   */
   async access (object: AccessObject): Promise<AccessDocument> {
     const { base, path } = await this.#accessPath(object)
-    const response = await this.#http.request(base, path)
-    const document = await response.json() as JsonObject
-    const principal = await this.#http.json<JsonObject>(base, '/security/rebac/principal').catch(() => ({} as JsonObject))
+    const [grants, effective, principal] = await Promise.all([
+      this.#http.request(base, path).then(
+        async response => ({ document: await response.json() as JsonObject, revision: response.headers.get('etag') }),
+        notFoundAsNull,
+      ),
+      this.#http.json<JsonObject>(base, `${path}/effective`).catch(notFoundAsNull),
+      this.#http.json<JsonObject>(base, '/security/rebac/principal').catch(() => ({} as JsonObject)),
+    ])
+    if (!grants && !effective) {
+      throw new StudioProblem('target_resource_not_found', 'The resource does not exist, or you have no access to it.')
+    }
+    const wholeSubmodel = object.resource === 'submodels' && !object.path
+    const issuer = typeof principal.issuer === 'string' ? principal.issuer : null
     return {
-      grants: toAccessGrants(document),
-      revision: response.headers.get('etag'),
-      issuer: typeof principal.issuer === 'string' ? principal.issuer : null,
+      manageable: grants !== null,
+      grants: grants ? toAccessGrants(grants.document) : [],
+      revision: grants?.revision ?? null,
+      principal: issuer && typeof principal.subject === 'string' ? { issuer, subject: principal.subject } : null,
+      issuer,
+      rights: effective ? toAccessRights(effective) : [],
+      inheritance: grants && wholeSubmodel ? toInheritanceLinks(grants.document) : null,
+      derivedFrom: grants ? toDerivedFrom(grants.document) : null,
     }
   }
 
@@ -1015,7 +1049,21 @@ export class LiveAasTarget implements AasTarget {
       headers: { 'If-Match': revision },
     })
     await response.body?.cancel()
-    return this.access(object)
+    return this.#readBack(object)
+  }
+
+  async setInheritance (object: AccessObject, aasIds: string[], revision: string): Promise<AccessDocument> {
+    if (object.resource !== 'submodels' || object.path) {
+      throw new StudioProblem('invalid_request', 'Only whole submodels follow the access of shells.')
+    }
+    const { base, path } = await this.#accessPath(object)
+    const response = await this.#http.request(base, `${path}/inheritance`, {
+      method: 'PUT',
+      body: { aasIds },
+      headers: { 'If-Match': revision },
+    })
+    await response.body?.cancel()
+    return this.#readBack(object)
   }
 
   async effectiveRights (object: AccessObject): Promise<EffectiveRights> {
@@ -1023,21 +1071,44 @@ export class LiveAasTarget implements AasTarget {
     return toEffectiveRights(await this.#http.json<JsonObject>(base, `${path}/effective`))
   }
 
-  async invite (object: AccessObject, relation: string, expiresAt: string, maxUses: number): Promise<InvitationResult> {
+  async invite (object: AccessObject, invitation: InvitationRequest): Promise<InvitationResult> {
     const { base, path } = await this.#accessPath(object)
-    const result = await this.#http.json<JsonObject>(base, `${path}/invitations`, {
-      method: 'POST',
-      body: { relation, expiresAt, maxUses },
-    })
+    const result = await this.#http.json<JsonObject>(base, `${path}/invitations`, { method: 'POST', body: invitation })
     if (typeof result.token !== 'string') {
       throw new StudioProblem('target_invalid_response', 'The target did not return an invitation token.')
     }
-    return { token: result.token, expiresAt: typeof result.expiresAt === 'string' ? result.expiresAt : expiresAt }
+    return { token: result.token, expiresAt: typeof result.expiresAt === 'string' ? result.expiresAt : invitation.expiresAt }
+  }
+
+  async invitations (object: AccessObject): Promise<Invitation[]> {
+    const { base, path } = await this.#accessPath(object)
+    return toInvitations(await this.#http.json<JsonObject>(base, `${path}/invitations`))
+  }
+
+  async revokeInvitation (object: AccessObject, invitationId: string): Promise<void> {
+    const { base, path } = await this.#accessPath(object)
+    const response = await this.#http.request(base, `${path}/invitations/${encodeURIComponent(invitationId)}`, { method: 'DELETE' })
+    await response.body?.cancel()
   }
 
   async acceptInvitation (token: string): Promise<void> {
     const response = await this.#http.request('aasRepository', '/security/rebac/invitations/accept', { method: 'POST', body: { token } })
     await response.body?.cancel()
+  }
+
+  /**
+   * The access after a change the target accepted. Users who removed their
+   * own last right can no longer read it (404): the change still stands.
+   */
+  async #readBack (object: AccessObject): Promise<AccessDocument> {
+    try {
+      return await this.access(object)
+    } catch (error) {
+      if (error instanceof StudioProblem && error.code === 'target_resource_not_found') {
+        return { manageable: false, grants: [], revision: null, principal: null, issuer: null, rights: [], inheritance: null, derivedFrom: null }
+      }
+      throw error
+    }
   }
 
   /** The first shell that references each submodel, if the AAS repository can query (element hits). */

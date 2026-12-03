@@ -309,7 +309,7 @@
     enabled: () => ready() && capabilities.value.sharing,
   })
   const can = (action: keyof EffectiveRights) => !capabilities.value.sharing || (rights.data.value?.[action] ?? false)
-  const canShare = computed(() => capabilities.value.sharing && can('manage'))
+  const canShare = computed(() => capabilities.value.sharing && can('read'))
   const shareOpen = ref(false)
   const owningShells = computed<ShellSummary[]>(() => owners.data.value?.items[0]?.shells ?? [])
 

@@ -175,12 +175,14 @@ export default defineVuetifyConfiguration({
     // Overlays keep a shadow so they stand out from the page.
     // Dialogs use compact fields: forms in dialogs stay short.
     VDialog: {
-      VCard: { flat: false },
+      // The dialog's own card has a shadow; cards inside it (sections, lists) are bordered only.
+      VCard: { flat: false, VCard: { flat: true } },
       VTextField: { density: 'compact' },
       VSelect: { density: 'compact' },
       VAutocomplete: { density: 'compact' },
       VFileInput: { density: 'compact' },
       VTextarea: { density: 'compact' },
+      VNumberInput: { density: 'compact' },
     },
     // Menus as in the apps (@basyx/studio-app-kit/vuetify-defaults).
     ...menuDefaults,

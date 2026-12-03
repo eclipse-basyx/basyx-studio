@@ -154,6 +154,12 @@ export default withNuxt(
     }],
   },
 }).append({
+  // Utility modules are kebab-case, as `app-settings.ts` and `resource-header.ts`.
+  files: ['app/utils/**'],
+  rules: {
+    'unicorn/filename-case': ['error', { case: 'kebabCase' }],
+  },
+}).append({
   // The local test environment is plain HTTP on loopback by design; the
   // autofix of this rule would silently break its URLs.
   files: ['test/**', 'test-setup/**'],

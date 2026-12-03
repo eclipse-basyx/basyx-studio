@@ -2,6 +2,7 @@ import type {
   AccessDocument,
   AccessGrant,
   AccessObject,
+  AccessPrincipal,
   ChangePage,
   ConceptDescriptionSummary,
   ConceptDescriptionUsages,
@@ -10,6 +11,7 @@ import type {
   ElementHit,
   ElementValueInput,
   ExportFormat,
+  Invitation,
   InvitationResult,
   Invocation,
   Page,
@@ -64,6 +66,14 @@ export interface SubmodelOwnership {
   method: 'query' | 'scan'
   complete: boolean
   scanned: number | null
+}
+
+/** A new invitation as the target takes it. */
+export interface InvitationRequest {
+  relation: string
+  expiresAt: string
+  maxUses: number
+  expectedPrincipal?: AccessPrincipal
 }
 
 /**
@@ -193,7 +203,11 @@ export interface AasTarget {
   access: (object: AccessObject) => Promise<AccessDocument>
   setAccess: (object: AccessObject, grants: AccessGrant[], revision: string) => Promise<AccessDocument>
   effectiveRights: (object: AccessObject) => Promise<EffectiveRights>
-  invite: (object: AccessObject, relation: string, expiresAt: string, maxUses: number) => Promise<InvitationResult>
+  /** Replaces the shells whose access a submodel follows. */
+  setInheritance: (object: AccessObject, aasIds: string[], revision: string) => Promise<AccessDocument>
+  invite: (object: AccessObject, invitation: InvitationRequest) => Promise<InvitationResult>
+  invitations: (object: AccessObject) => Promise<Invitation[]>
+  revokeInvitation: (object: AccessObject, invitationId: string) => Promise<void>
   /** Accepts an invitation as the signed-in user. */
   acceptInvitation: (token: string) => Promise<void>
 }

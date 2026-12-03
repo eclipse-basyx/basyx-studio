@@ -674,7 +674,8 @@
     "value": "Valeur",
     "clipboardUnavailable": "Le presse-papiers n'est pas disponible",
     "cancel": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "done": "Terminé"
   },
   "time": {
     "now": "à l'instant",
@@ -899,21 +900,12 @@
     "share": "Partager",
     "title": "Partager {name}",
     "subtitle": "Contrôle d'accès basé sur les relations · expérimental",
-    "subject": "Utilisateur ou groupe",
-    "subjectPlaceholder": "par ex. equipe-maintenance",
-    "user": "Utilisateur",
     "group": "Groupe",
     "role": "Rôle",
-    "add": "Ajouter",
     "withAccess": "Personnes et groupes ayant accès",
     "nobody": "Personne d'autre n'a encore accès.",
     "remove": "Retirer l'accès",
-    "inheritance": "Les accès s'appliquent à cette AAS. Les sous-modèles n'en héritent que via un lien d'héritage approuvé.",
-    "invite": "Copier le lien d'invitation",
     "invitationLink": "Lien d'invitation",
-    "done": "Terminé",
-    "saved": "Accès enregistré",
-    "conflict": "L'accès a été modifié entre-temps. Vérifiez et enregistrez à nouveau.",
     "relations": {
       "viewer": "Lecteur",
       "viewerHint": "Lire",
