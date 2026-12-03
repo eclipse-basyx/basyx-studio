@@ -187,7 +187,7 @@
             </v-btn>
           </template>
 
-          <v-card min-width="240">
+          <v-card>
             <v-list>
               <v-list-item
                 prepend-icon="mdi-account-circle"
@@ -216,8 +216,6 @@
               />
 
               <!-- The deployment's help and support, About and the legal pages (ADR 0055). -->
-              <v-divider />
-
               <v-list-item
                 v-if="branding.helpUrl.value"
                 :href="branding.helpUrl.value"

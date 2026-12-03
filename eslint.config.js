@@ -58,8 +58,8 @@ const styledMenus = Object.entries(menuLists).flatMap(([element, path]) => menuS
   selector: `${path} > VStartTag > VAttribute[${attribute}='${prop}']`,
   message: `\`${prop}\` on <${element}> in a <v-menu>: menus get their look from @basyx/studio-app-kit/vuetify-defaults; remove it (see AGENTS.md).`,
 }))))
-// Dividers and subheaders in a menu take their spacing from the defaults too.
-const spacedMenuParts = ['v-divider', 'v-list-subheader'].flatMap(element => ['key.name', 'key.argument.name'].map(attribute => ({
+// Items, dividers and subheaders in a menu take their spacing from the defaults too.
+const spacedMenuParts = ['v-list-item', 'v-divider', 'v-list-subheader'].flatMap(element => ['key.name', 'key.argument.name'].map(attribute => ({
   selector: `VElement[rawName='v-menu'] VElement[rawName='v-list'] VElement[rawName='${element}'] > VStartTag > VAttribute[${attribute}='class']`,
   message: `\`class\` on <${element}> in a <v-menu>: menus get their spacing from @basyx/studio-app-kit/vuetify-defaults; remove it (see AGENTS.md).`,
 })))

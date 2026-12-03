@@ -57,6 +57,9 @@ export const menuDefaults = {
       density: 'compact',
       slim: true,
       prependGap: 8,
+      // A group's items start under its header's title: Vuetify pads them
+      // 16 px plus this indent, 34 px in all (8 px padding, 18 px icon, 8 px gap).
+      indent: 18,
       bgColor: 'surface',
       class: 'pa-1 text-body-medium',
       border: true,
@@ -66,13 +69,18 @@ export const menuDefaults = {
       VDivider: { class: 'my-1' },
     },
     VListItem: { minHeight: 32, rounded: true, class: 'px-2', VIcon: { size: 'small' } },
+    // A group's items keep Vuetify's indented start padding; its header is padded as the other items.
+    VListGroup: {
+      VListItem: { class: 'pe-2' },
+      VListGroupActivator: { VListItem: { class: 'px-2' } },
+    },
     // A menu's search is its header: lower than a dialog's or the command palette's.
     VTextField: { density: 'compact' },
   },
 } as const
 
 /** Props that style a menu's list or items; the menu defaults above set them, never a template. */
-export const menuStyleProps = ['density', 'slim', 'prepend-gap', 'bg-color', 'border', 'rounded', 'elevation', 'min-height', 'nav'] as const
+export const menuStyleProps = ['density', 'slim', 'prepend-gap', 'indent', 'bg-color', 'border', 'rounded', 'elevation', 'min-height', 'nav'] as const
 
 /*
  * The layout of a page: a flat app bar and drawers divided from the content
