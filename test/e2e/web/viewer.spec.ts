@@ -106,7 +106,7 @@ test('runs app views of a past state read-only', async ({ page }) => {
   await expect(page.getByText(/Read-only view of the state on/)).toBeVisible()
   await page.getByRole('tab', { name: 'Overview' }).click()
   await widget.scrollIntoViewIfNeeded()
-  await expect(nameplate.getByText('SN-2024-DM3000-0042')).toBeVisible()
+  await expect(nameplate.locator('[data-field="SerialNumber"]')).toContainText('SN-2024-DM3000-0042')
   await expect(nameplate.getByRole('button', { name: 'Edit Serial number' })).toHaveCount(0)
 })
 
