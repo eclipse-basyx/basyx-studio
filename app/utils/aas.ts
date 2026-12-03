@@ -2,7 +2,7 @@ import type { EditableModelType, LangString, SubmodelSource, Target, TargetCapab
 import { editableModelTypes } from '#shared/contract'
 
 const modelTypeIcons: Record<string, string> = {
-  Submodel: 'mdi-file-tree-outline',
+  Submodel: '$sm',
   SubmodelElementCollection: 'mdi-folder-outline',
   SubmodelElementList: 'mdi-format-list-numbered',
   Property: 'mdi-tag-outline',

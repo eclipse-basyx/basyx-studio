@@ -48,7 +48,7 @@
               <v-list-item
                 v-for="submodelRef in deletableRefs"
                 :key="submodelRef.key"
-                prepend-icon="mdi-file-tree-outline"
+                prepend-icon="$sm"
                 :subtitle="submodelRef.submodelId"
                 :title="submodelRef.idShort ?? submodelRef.submodelId"
               />

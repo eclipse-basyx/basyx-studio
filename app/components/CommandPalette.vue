@@ -160,10 +160,10 @@
         items.push({ key: 'import', group: '', title: t('palette.actions.import'), icon: 'mdi-tray-arrow-up', run: () => ui.openUpload() })
       }
       if (target.data.value?.capabilities.submodelListSource) {
-        items.push({ key: 'submodels', group: '', title: t('palette.actions.submodels'), icon: 'mdi-file-tree-outline', run: () => router.push(`${base}/submodels`) })
+        items.push({ key: 'submodels', group: '', title: t('palette.actions.submodels'), icon: '$sm', run: () => router.push(`${base}/submodels`) })
       }
       if (target.data.value?.capabilities.conceptDescriptions) {
-        items.push({ key: 'concepts', group: '', title: t('palette.actions.concepts'), icon: 'mdi-book-open-page-variant-outline', run: () => router.push(`${base}/concepts`) })
+        items.push({ key: 'concepts', group: '', title: t('palette.actions.concepts'), icon: '$cd', run: () => router.push(`${base}/concepts`) })
       }
     }
     // The page's copy and paste (K10) and the selected node's structure actions.

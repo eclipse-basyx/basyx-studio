@@ -192,7 +192,7 @@
   const facts = computed(() => plan.value
     ? [{ role: 'source' as const, facts: plan.value.source }, { role: 'destination' as const, facts: plan.value.destination }]
     : [])
-  const typeIcons: Record<CopyResourceType, string> = { shell: '$aas', submodel: 'mdi-file-tree-outline', conceptDescription: 'mdi-book-open-page-variant-outline' }
+  const typeIcons: Record<CopyResourceType, string> = { shell: '$aasSmall', submodel: '$smSmall', conceptDescription: '$cdSmall' }
   const statusIcons: Record<CopyResourceOutcome['status'], string> = { created: 'mdi-plus-circle-outline', replaced: 'mdi-swap-horizontal', skipped: 'mdi-minus-circle-outline', failed: 'mdi-alert-circle-outline' }
   const statusColors: Record<CopyResourceOutcome['status'], string> = { created: 'success', replaced: 'info', skipped: 'secondary', failed: 'error' }
   const reportType = computed(() => {
