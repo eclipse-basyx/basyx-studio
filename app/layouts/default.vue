@@ -190,11 +190,12 @@
           <!-- Wide enough for the longest translations of its entries. -->
           <v-card min-width="200">
             <v-list>
-              <v-list-item
-                prepend-icon="mdi-account-circle"
-                :subtitle="session.isAdmin ? t('app.administrator') : undefined"
-                :title="displayName"
-              />
+              <!-- The user, with a larger icon than the entries below. -->
+              <v-list-item :subtitle="session.isAdmin ? t('app.administrator') : undefined" :title="displayName">
+                <template #prepend>
+                  <v-icon icon="mdi-account-circle" size="large" />
+                </template>
+              </v-list-item>
 
               <v-divider />
               <!-- Without the rail (phones), the administration panels are reached from here. -->
