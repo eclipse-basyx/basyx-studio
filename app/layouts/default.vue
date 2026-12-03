@@ -16,16 +16,6 @@
            app the traffic lights come first. Between the controls of the
            bar, 8 px each (`me-2`). -->
       <div class="title-bar-start d-flex align-center flex-1-1-0 ps-1">
-        <!-- The list toggle shows the desktop window's sidebar icons here too. -->
-        <v-app-bar-nav-icon
-          v-if="listToggleShown && !inDesktopWindow"
-          :aria-label="listToggleLabel"
-          class="me-2"
-          data-test="list-toggle"
-          :icon="listDrawerOpen ? '$sidebarOpen' : '$sidebar'"
-          @click="ui.listDrawer = !(ui.listDrawer ?? mdAndUp)"
-        />
-
         <!-- The browser has its own; the desktop window has these, a pair
              with no gap between them, then the list toggle. -->
         <template v-if="inDesktopWindow && !session.needsLogin">
@@ -69,6 +59,16 @@
           </v-btn>
 
           <span v-if="lgAndUp" class="text-title-medium font-weight-bold me-2">{{ branding.name.value }}</span>
+
+          <!-- After the logo and name, the same plain button as in the desktop window. -->
+          <v-btn-history
+            v-if="listToggleShown"
+            :aria-label="listToggleLabel"
+            class="me-2"
+            data-test="list-toggle"
+            :icon="listDrawerOpen ? '$sidebarOpen' : '$sidebar'"
+            @click="ui.listDrawer = !(ui.listDrawer ?? mdAndUp)"
+          />
         </template>
       </div>
 
