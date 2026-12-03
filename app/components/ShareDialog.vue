@@ -170,11 +170,10 @@
                 <template #[`item.relation`]="{ item }">
                   <v-menu>
                     <template #activator="{ props: activator }">
-                      <v-btn
+                      <v-btn-secondary
                         v-bind="activator"
                         append-icon="mdi-chevron-down"
                         :aria-label="t('share.roleOf', { subject: item.subject })"
-                        class="ms-n4"
                         :disabled="saving"
                         :text="t(`share.relations.${knownRole(item.relation)}`, { relation: item.relation })"
                       />
