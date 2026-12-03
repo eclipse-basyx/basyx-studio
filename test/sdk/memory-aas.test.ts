@@ -115,6 +115,7 @@ describe('memoryAas', () => {
     const second = await client.aas.findSubmodels({ semanticId: 'urn:example:files', cursor: '1' })
     expect(second.items.map(item => [item.id, item.shellIds])).toEqual([['urn:example:sm:3', []]])
     expect(second.page.hasMore).toBe(false)
+    await expect(client.aas.findSubmodels({ semanticId: 'urn:example:files', cursor: 'not-a-cursor' })).rejects.toMatchObject({ code: 'invalid_request' })
   })
 
   it('creates and deletes shells and submodels', async () => {

@@ -274,7 +274,11 @@ export function memoryAas (options: MemoryAasOptions = {}): MemoryAas {
       }),
     }),
     'studio.aas.findSubmodels': ({ semanticId, limit = 50, cursor }) => {
-      const start = cursor ? Number(cursor) : 0
+      const start = cursor === undefined ? 0 : Number(cursor)
+      // As Studio, which refuses a cursor it did not return instead of starting over.
+      if (!Number.isInteger(start) || start < 0) {
+        throw refuse('invalid_request', 'The cursor is not one findSubmodels returned.')
+      }
       const matching = submodels.filter(submodel => semanticIdOf(submodel) === semanticId)
       const items = matching.slice(start, start + limit).map(submodel => ({
         id: String(submodel.id),
