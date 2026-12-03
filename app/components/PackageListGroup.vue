@@ -74,6 +74,7 @@
       :title="row.title"
       :to="row.to"
       @click="onOpen"
+      @contextmenu="emit('menu', row.item, $event)"
     >
       <template #prepend>
         <ShellAvatar
@@ -140,6 +141,8 @@
     kindFilter: string
     searchState: LocationQueryRaw
   }>()
+  /** A right-click on a row, for the list's menu of its actions. */
+  const emit = defineEmits<{ menu: [item: ShellSummary | SubmodelSummary, event: MouseEvent] }>()
 
   const { t } = useI18n()
   const api = useStudioApi()
@@ -169,6 +172,7 @@
     shell: ShellSummary | null
     marker: string | null
     to: RouteLocationRaw
+    item: Summary
   }
   const list = useInfiniteQuery({
     key: () => expression.value
@@ -197,6 +201,7 @@
         title,
         shell,
         marker: shell.assetKind === 'Type' ? t('shells.type') : null,
+        item,
         to: { path: `/targets/${props.target.id}/shells/${shell.key}`, query: props.searchState },
       }]
     }
@@ -210,6 +215,7 @@
       title,
       shell: null,
       marker: submodel.kind === 'Template' ? t('submodels.template') : null,
+      item,
       to: { path: `/targets/${props.target.id}/submodels`, query: { ...props.searchState, submodel: submodel.key } },
     }]
   }))

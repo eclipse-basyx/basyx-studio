@@ -266,6 +266,12 @@
   watch(() => props.cdKey, key => {
     editing.value = key !== null && drafts.has(props.targetId, conceptDescriptionDraftSlot(key), 'concept-description')
   }, { immediate: true })
+  // The form is on the Details tab: opening it from another tab shows it.
+  watch(editing, open => {
+    if (open) {
+      mode.value = 'details'
+    }
+  })
 
   const detailKey = () => ['targets', props.targetId, 'concept-descriptions', props.cdKey ?? '']
   const detail = useQuery({

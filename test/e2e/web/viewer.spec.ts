@@ -78,6 +78,11 @@ test('shows a read-only past state', async ({ page }) => {
   // Today: the newest state, shown read-only.
   await page.locator('button[aria-current="date"]').click()
   await expect(page.getByText(/Read-only view of the state on/)).toBeVisible()
+  // A past state offers no change to the live shell, deleting it included.
+  await page.getByRole('main').getByRole('button', { name: 'More actions' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Copy shell' })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Delete shell' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Expand all' }).click()
   await treeItem(page, 'SimpleString').click()
   await expect(page.getByRole('button', { name: 'Apply' })).toHaveCount(0)

@@ -59,6 +59,7 @@
         kind="shells"
         :kind-filter="filter"
         :search-state="searchState"
+        @menu="(item, id, event) => openMenu(item as ShellSummary, event, id)"
       />
 
       <template v-else>
@@ -205,7 +206,7 @@
     :id-short="menu.shell.idShort"
     :label="shellTitle(menu.shell)"
     :shell-key="menu.shell.key"
-    :target-id="targetId"
+    :target-id="menu.targetId"
     @deleted="onDeleted"
   >
     <v-menu v-model="menuOpen" :target="menu.at">
@@ -435,23 +436,24 @@
   }
 
   // A right-click opens the shell's actions at the pointer; the shell stays closed.
-  const menu = ref<{ shell: ShellSummary, at: [number, number] } | null>(null)
+  // With several packages open, a row may belong to another package than the page's.
+  const menu = ref<{ shell: ShellSummary, targetId: string, at: [number, number] } | null>(null)
   const menuOpen = ref(false)
-  function openMenu (shell: ShellSummary, event: MouseEvent) {
+  function openMenu (shell: ShellSummary, event: MouseEvent, targetId = props.targetId) {
     event.preventDefault()
-    menu.value = { shell, at: [event.clientX, event.clientY] }
+    menu.value = { shell, targetId, at: [event.clientX, event.clientY] }
     menuOpen.value = true
   }
   /** Edit opens the shell, whose page then opens its form. */
   function editFromMenu () {
-    const key = menu.value?.shell.key
-    if (key) {
-      ui.pageRequest = { key, action: 'edit' }
-      void router.push({ path: `/targets/${props.targetId}/shells/${key}`, query: searchState.value })
+    const entry = menu.value
+    if (entry) {
+      ui.pageRequest = { key: entry.shell.key, action: 'edit' }
+      void router.push({ path: `/targets/${entry.targetId}/shells/${entry.shell.key}`, query: searchState.value })
     }
   }
   function onDeleted () {
-    if (menu.value?.shell.key === props.activeKey) {
+    if (menu.value?.targetId === props.targetId && menu.value.shell.key === props.activeKey) {
       void router.push({ path: `/targets/${props.targetId}/shells`, query: searchState.value })
     }
   }

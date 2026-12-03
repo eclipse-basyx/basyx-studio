@@ -13,11 +13,13 @@
       :kind-filter="kindFilter"
       :search-state="searchState"
       :target="target"
+      @menu="(item, event) => emit('menu', item, target.id, event)"
     />
   </v-list>
 </template>
 
 <script lang="ts" setup>
+  import type { ShellSummary, SubmodelSummary } from '#shared/contract'
   import type { LocationQueryRaw } from 'vue-router'
 
   const props = defineProps<{
@@ -31,6 +33,9 @@
     /** The search in the URL, kept on the rows' links. */
     searchState: LocationQueryRaw
   }>()
+
+  /** A right-click on a row, with the package it belongs to. */
+  const emit = defineEmits<{ menu: [item: ShellSummary | SubmodelSummary, targetId: string, event: MouseEvent] }>()
 
   const { packages } = useOpenPackages(() => props.currentTargetId)
 </script>

@@ -117,10 +117,11 @@
 
 <script lang="ts" setup>
   import type { ContactInformation } from '@basyx/studio-app-kit/contacts'
+  import type { FieldEditorOptions } from '@basyx/studio-app-kit/editing'
   import type { AppContext, StudioClient } from '@basyx/studio-sdk'
   import { loadSubmodel } from '@basyx/studio-app-kit'
   import { contactMatches, contactVCard, parseContactInformations, vCardFileName } from '@basyx/studio-app-kit/contacts'
-  import { provideRowActions, useFieldsEditor } from '@basyx/studio-app-kit/editing'
+  import { provideFieldsForm, provideRowActions, useFieldEditor, useFieldsEditor } from '@basyx/studio-app-kit/editing'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref, shallowRef, watch } from 'vue'
   import ContactCard from './ContactCard.vue'
@@ -169,7 +170,7 @@
     }
   }
 
-  const fields = useFieldsEditor({
+  const editorOptions: FieldEditorOptions = {
     client: props.client,
     t,
     locale: () => formatLocale.value,
@@ -179,7 +180,8 @@
       await props.client.ui.notify(t('edit.saved', { label }), 'success')
       await load()
     },
-  })
+  }
+  const fields = useFieldsEditor(editorOptions)
   watch(fields.error, value => {
     if (value) {
       notice.value = { type: 'error', text: value }
@@ -191,9 +193,11 @@
     }
   })
 
+  // Every pencil changes its fields in one form; the single-field editor is there for the kit's rows.
+  provideFieldsForm(fields)
   provideRowActions({
     canEdit,
-    fields,
+    editor: useFieldEditor(editorOptions),
     // The frame opens no windows: Studio opens https in the browser, mailto: and tel: in the mail or phone app.
     open: url => void props.client.ui.openExternal(url).catch(fail),
     copy: text => void props.client.ui.copyText(text).then(() => props.client.ui.notify(t('contact.copied'), 'success')).catch(fail),

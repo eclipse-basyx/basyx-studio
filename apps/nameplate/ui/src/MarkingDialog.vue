@@ -94,5 +94,5 @@
 
   const name = computed(() => markingName(t, props.marking, props.index, formatLocale.value))
   const expired = computed(() => markingExpired(props.marking, formatLocale.value))
-  const rows = computed(() => markingRows(t, props.marking, formatLocale.value))
+  const rows = computed(() => markingRows(t, props.marking, formatLocale.value, canEdit.value))
 </script>

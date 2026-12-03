@@ -70,7 +70,7 @@ export function authorizeAppCall (installation: AppInstallationRecord, method: A
   }
   // The app's own controls follow `context.mode`; Studio does not rely on them.
   if (requiresEditMode(method) && mode !== 'edit') {
-    throw new StudioProblem('app_edit_mode_required', `${method} needs Studio's edit mode.`)
+    throw new StudioProblem('app_edit_mode_required', `${method} cannot change content here: the target or your rights do not allow it, or the view is read-only.`)
   }
 }
 

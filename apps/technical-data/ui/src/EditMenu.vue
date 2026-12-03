@@ -71,7 +71,7 @@
 
 <script lang="ts" setup>
   import type { EditableField } from '@basyx/studio-app-kit/aas'
-  import { useRowActions } from '@basyx/studio-app-kit/editing'
+  import { useFieldsForm } from '@basyx/studio-app-kit/editing'
   import { computed, ref, watch } from 'vue'
   import { useI18n } from './i18n'
 
@@ -81,7 +81,7 @@
   const props = defineProps<{ label: string, fields: Array<{ field: EditableField, label: string }>, small?: boolean }>()
 
   const { t } = useI18n()
-  const editor = useRowActions().fields!
+  const editor = useFieldsForm()
   const open = ref(false)
   /** The form's drafts, while this pencil's fields are the ones being changed. */
   const drafts = computed(() => {

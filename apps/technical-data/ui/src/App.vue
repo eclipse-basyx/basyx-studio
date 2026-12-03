@@ -131,10 +131,11 @@
   import type { Concepts } from './presentation'
   import type { TechnicalData } from './technicalData'
   import type { FileRef } from '@basyx/studio-app-kit/aas'
+  import type { FieldEditorOptions } from '@basyx/studio-app-kit/editing'
   import type { AppContext, ConceptInfo, StudioClient } from '@basyx/studio-sdk'
   import { provideFileViewer } from '@basyx/file-viewer/vue'
   import { loadSubmodel } from '@basyx/studio-app-kit'
-  import { provideRowActions, useFieldsEditor } from '@basyx/studio-app-kit/editing'
+  import { provideFieldsForm, provideRowActions, useFieldEditor, useFieldsEditor } from '@basyx/studio-app-kit/editing'
   import { describeConceptsMaxIds, StudioError } from '@basyx/studio-sdk'
   import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
   import ClassificationTable from './ClassificationTable.vue'
@@ -172,8 +173,8 @@
   const asked = new Set<string>()
   const query = ref('')
 
-  const general = computed(() => (data.value ? generalRows(t, data.value, formatLocale.value) : []))
-  const further = computed(() => (data.value ? furtherRows(t, data.value, formatLocale.value) : []))
+  const general = computed(() => (data.value ? generalRows(t, data.value, formatLocale.value, canEdit.value) : []))
+  const further = computed(() => (data.value ? furtherRows(t, data.value, formatLocale.value, canEdit.value) : []))
 
   /** Every data sheet: the areas of technical properties, then the specific descriptions. */
   const allSheets = computed(() => {
@@ -187,7 +188,7 @@
         path: area.path,
         specific,
         title: titles[index]!,
-        rows: sheetRows(t, area, concepts.value, formatLocale.value),
+        rows: sheetRows(t, area, concepts.value, formatLocale.value, canEdit.value),
       }))
     }
     return [
@@ -250,7 +251,7 @@
     }
   }
 
-  const fields = useFieldsEditor({
+  const editorOptions: FieldEditorOptions = {
     client: props.client,
     t,
     locale: () => formatLocale.value,
@@ -260,7 +261,8 @@
       await props.client.ui.notify(t('edit.saved', { label }), 'success')
       await load()
     },
-  })
+  }
+  const fields = useFieldsEditor(editorOptions)
   watch(fields.error, value => {
     if (value) {
       notice.value = { type: 'error', text: value }
@@ -272,9 +274,11 @@
     }
   })
 
+  // Every pencil changes its fields in one form; the single-field editor is there for the kit's rows.
+  provideFieldsForm(fields)
   provideRowActions({
     canEdit,
-    fields,
+    editor: useFieldEditor(editorOptions),
     // The frame opens no windows: Studio opens https in the browser.
     open: url => void props.client.ui.openExternal(url).catch(fail),
     copy: text => void props.client.ui.copyText(text).then(() => props.client.ui.notify(t('copy.copied'), 'success')).catch(fail),

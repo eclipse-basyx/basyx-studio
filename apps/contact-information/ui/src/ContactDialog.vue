@@ -82,7 +82,10 @@
   const entered = ref(false)
 
   const heading = computed(() => contactHeading(t, props.contact, props.index, formatLocale.value))
-  /** Without what the heading shows. */
-  const rows = computed(() => editableContactRows(props.contact, formatLocale.value)
-    .filter(row => !['role', 'company', 'department'].includes(row.key)))
+  /** Without what the heading shows, whose pencil changes it. */
+  const rows = computed(() => {
+    const heading = new Set(headingFields(props.contact, formatLocale.value).map(entry => entry.field))
+    return editableContactRows(props.contact, formatLocale.value, canEdit.value)
+      .filter(row => !['role', 'company', 'department'].includes(row.key) && !(row.field && heading.has(row.field)))
+  })
 </script>

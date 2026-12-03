@@ -293,6 +293,7 @@
         <ElementVisualizationPanel
           v-model:view="view"
           :built-ins="builtInViews"
+          :editable="canWrite && !at"
           :file="fileView ? elementFile.state : null"
           :shell-id="shellId"
           :submodel="{ id: submodelRef.submodelId, semanticId: submodelRef.semanticId }"
@@ -555,6 +556,8 @@
   watch([() => ui.editRequest, () => props.item?.id], ([request, id]) => {
     if (request !== null && request === id) {
       editing.value = true
+      // Also when the form was already open on another tab.
+      mode.value = 'details'
       ui.editRequest = null
     }
   }, { immediate: true })
@@ -562,6 +565,12 @@
     && detail.value?.revision !== null && detail.value?.revision !== undefined
     && (props.item?.elementKey ? isElementModelType(value.value.modelType) : true))
   const form = computed(() => editing.value && editable.value)
+  // The form is on the Details tab: opening it from another tab shows it.
+  watch(editing, open => {
+    if (open) {
+      mode.value = 'details'
+    }
+  })
   const keepsView = computed(() => ['File', 'Blob', 'Operation'].includes(String(value.value.modelType)))
 
   // The concept description behind the semantic ID, where the target has a repository for them.

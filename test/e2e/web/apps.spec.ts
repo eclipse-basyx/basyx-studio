@@ -52,7 +52,7 @@ async function openNameplateView (page: Page, targetId: string, shell = motorShe
  * moving: a click into a frame the Overview is still placing can be lost.
  */
 async function clickInNameplate (page: Page, name: string) {
-  await clickInFrame(page.locator('iframe[title="App: Digital Nameplate"]'), appFrame(page, 'Digital Nameplate').getByRole('button', { name }))
+  await clickInFrame(page.locator('iframe[title="App: Digital Nameplate"]'), appFrame(page, 'Digital Nameplate').getByRole('button', { name, exact: true }))
 }
 
 async function editInNameplate (page: Page, label: string, value: string) {

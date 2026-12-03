@@ -1,5 +1,5 @@
 import type { TextField } from '@basyx/studio-app-kit/aas'
-import type { ContactFieldKey, ContactInformation, ContactRow } from '@basyx/studio-app-kit/contacts'
+import type { ContactChannel, ContactFieldKey, ContactInformation, ContactLink, ContactRow } from '@basyx/studio-app-kit/contacts'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { fieldText } from '@basyx/studio-app-kit/aas'
 import { contactName, contactRows, roleText } from '@basyx/studio-app-kit/contacts'
@@ -46,37 +46,71 @@ const singleFields: Partial<Record<string, ContactFieldKey>> = {
 
 /**
  * The app kit's rows of a contact as the view shows them, each with what
- * its pencil changes: its element, or the elements of the address and of
- * the languages, empty ones too. Rows of one kind (phones, links) are in
- * the order of their elements, as the kit leaves out empty ones.
+ * its pencil changes: its element, or the elements of a value made of
+ * several (a phone number with its type and hours, an address, the
+ * languages), empty ones too. Rows of one kind (phones, links) are in the
+ * order of their elements, as the kit leaves out those without a value.
+ * Where values can be changed (`edit`), elements without a value keep a
+ * row too, so that their pencil can fill them.
  */
-export function editableContactRows (contact: ContactInformation, locale: string): ContactDetailRow[] {
-  const present = (field: TextField | undefined): field is TextField => field !== undefined && fieldText(field, locale).trim() !== ''
-  const channels = (kind: string) => contact.channels.filter(channel => channel.kind === kind).map(channel => channel.value).filter(field => present(field))
-  const queues: Record<string, TextField[]> = {
-    phone: channels('phone'),
-    fax: channels('fax'),
-    email: channels('email'),
-    publicKey: contact.channels.filter(channel => channel.kind === 'email').map(channel => channel.publicKey).filter(field => present(field)),
-    link: [contact.fields.addressOfAdditionalLink, ...contact.links.map(link => link.address)].filter(field => present(field)),
-  }
+export function editableContactRows (contact: ContactInformation, locale: string, edit: boolean): ContactDetailRow[] {
+  const present = (field: TextField | undefined) => fieldText(field, locale).trim() !== ''
   const elements = contactRows(contact, locale, { edit: true })
-  const rowsOf = (fields: Array<TextField | undefined>) => elements
+  const fieldsOf = (fields: Array<TextField | undefined>) => elements
     .filter(row => fields.includes(row.field))
     .map(row => ({ field: row.field!, label: row.label }))
-  return contactRows(contact, locale).map((row): ContactDetailRow => {
+  const channelFields = (channel: ContactChannel) => fieldsOf([channel.value, channel.type, channel.availableTime])
+  const linkFields = (link: ContactLink) => fieldsOf([link.address, link.type, link.availableTime])
+  const channelsOf = (kind: string) => contact.channels.filter(channel => channel.kind === kind && present(channel.value)).map(channel => channelFields(channel))
+  const queues: Record<string, Array<Array<{ field: TextField, label: string }>>> = {
+    phone: channelsOf('phone'),
+    fax: channelsOf('fax'),
+    email: channelsOf('email'),
+    publicKey: contact.channels.filter(channel => channel.kind === 'email' && present(channel.publicKey)).map(channel => fieldsOf([channel.publicKey, channel.typeOfPublicKey])),
+    link: [
+      ...(present(contact.fields.addressOfAdditionalLink) ? [fieldsOf([contact.fields.addressOfAdditionalLink])] : []),
+      ...contact.links.filter(link => present(link.address)).map(link => linkFields(link)),
+    ],
+  }
+  const withFields = <T extends ContactDetailRow>(row: T, fields: Array<{ field: TextField, label: string }>): T => (fields.length === 1 ? { ...row, field: fields[0]!.field } : { ...row, fields })
+  const rows = contactRows(contact, locale).map((row): ContactDetailRow => {
     const single = singleFields[row.key]
     if (single) {
       return { ...row, field: contact.fields[single] }
     }
-    if (queues[row.key]) {
-      return { ...row, field: queues[row.key]!.shift() }
+    const queue = queues[row.key]
+    if (queue) {
+      return withFields(row, queue.shift() ?? [])
     }
     if (row.key === 'address') {
-      return { ...row, fields: rowsOf(addressKeys.map(key => contact.fields[key])) }
+      return { ...row, fields: fieldsOf(addressKeys.map(key => contact.fields[key])) }
     }
-    return row.key === 'languages' ? { ...row, fields: rowsOf(contact.languages) } : row
+    return row.key === 'languages' ? { ...row, fields: fieldsOf(contact.languages) } : row
   })
+  if (!edit) {
+    return rows
+  }
+  const shown = new Set(rows.flatMap(row => [row.field, ...(row.fields ?? []).map(entry => entry.field)]))
+  const emptyRow = (fields: Array<{ field: TextField, label: string }>): ContactDetailRow[] => {
+    const element = elements.find(row => row.field === fields[0]?.field)
+    return element && fields.every(entry => !shown.has(entry.field))
+      ? [withFields({ key: element.key, label: element.label, value: '', icon: element.icon }, fields)]
+      : []
+  }
+  const empty = [
+    ...contact.channels.filter(channel => !present(channel.value)).flatMap(channel => emptyRow(channelFields(channel))),
+    ...contact.links.filter(link => !present(link.address)).flatMap(link => emptyRow(linkFields(link))),
+  ]
+  for (const row of empty) {
+    for (const field of [row.field, ...(row.fields ?? []).map(entry => entry.field)]) {
+      shown.add(field)
+    }
+  }
+  // The other elements without a value, e.g. a department, one by one.
+  const singles = elements
+    .filter(row => !shown.has(row.field) && row.value === '')
+    .map((row): ContactDetailRow => ({ key: row.key, label: row.label, value: '', icon: row.icon, field: row.field }))
+  return [...rows, ...empty, ...singles]
 }
 
 /** The elements of a contact's heading, for the pencil beside it: name, role, company and department. */

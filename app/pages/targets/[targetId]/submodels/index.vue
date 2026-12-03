@@ -154,6 +154,7 @@
             <ShellOverview
               v-if="tab === 'overview'"
               :at="asOfIso"
+              :can-update="key => tree.canIn(key, 'update')"
               :overview-key="submodelOverviewKey(submodelKey)"
               :refresh-seconds="refreshSeconds"
               :refs="refs"

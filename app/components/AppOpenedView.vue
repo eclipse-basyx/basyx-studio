@@ -21,6 +21,7 @@
     v-if="shown"
     :key="`${opened.view.installationId}:${opened.view.id}:${opened.submodel.id}`"
     :contribution="contribution"
+    :editable="editable"
     fullscreen
     :shell-id="opened.shellId"
     :submodel="{ id: opened.submodel.id, semanticId: opened.submodel.semanticId }"
@@ -45,6 +46,8 @@
     shown: boolean
     target: Target | null
     viewState?: string
+    /** Whether the user may change content here, as in the frame that opened the view. */
+    editable?: boolean
   }>()
   const emit = defineEmits<{ close: [] }>()
 

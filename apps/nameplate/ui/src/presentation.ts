@@ -1,6 +1,6 @@
 import type { Marking, Nameplate, NameplateFieldKey, PropertyNode } from './nameplate'
 import type { FileRef, TextField } from '@basyx/studio-app-kit/aas'
-import type { ContactFieldKey, ContactInformation } from '@basyx/studio-app-kit/contacts'
+import type { ContactChannel, ContactFieldKey, ContactInformation, ContactLink } from '@basyx/studio-app-kit/contacts'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { fieldText, humanize, langText } from '@basyx/studio-app-kit/aas'
 import { contactRows, countryName, linkUrl } from '@basyx/studio-app-kit/contacts'
@@ -8,7 +8,8 @@ import { isExpired } from './nameplate'
 
 // What the view shows of a nameplate, as label and value rows, like the
 // Documents app's presentation of IDTA 02004. Rows carry the field their
-// pencil changes.
+// pencil changes. Where values can be changed (`edit`), elements without a
+// value keep their row, so that their pencil can fill them.
 
 export interface DetailRow {
   key: string
@@ -40,6 +41,8 @@ export interface DetailGroup {
   title: string
   icon: string
   rows: DetailRow[]
+  /** The element the title shows, e.g. a guideline for the declaration of conformity, for its pencil. */
+  titleField?: { field: TextField, label: string }
 }
 
 const icons: Partial<Record<NameplateFieldKey, string>> = {
@@ -145,28 +148,28 @@ function fieldRow (t: Translate, nameplate: Nameplate, key: NameplateFieldKey, l
 }
 
 /** The product's rows, without its designation and manufacturer, which head the view, and with the versions as chips in one row. */
-export function productRows (t: Translate, nameplate: Nameplate, locale: string): DetailRow[] {
+export function productRows (t: Translate, nameplate: Nameplate, locale: string, edit: boolean): DetailRow[] {
   const rows = (['manufacturerProductRoot', 'manufacturerProductFamily', 'manufacturerProductType', 'orderCodeOfManufacturer', 'productArticleNumberOfManufacturer', 'serialNumber', 'batchNumber', 'yearOfConstruction', 'dateOfManufacture', 'countryOfOrigin', 'uriOfTheProduct'] as const)
     .map(key => fieldRow(t, nameplate, key, locale))
-    .filter((row): row is DetailRow => row !== null && row.value !== '')
+    .filter((row): row is DetailRow => row !== null && (edit || row.value !== ''))
   // The versions as chips in one row, where the template has them: after the date of manufacture.
   const chips = versionChips(t, nameplate, locale)
-  if (chips.length > 0) {
+  const fields = versionKeys.map(key => fieldRow(t, nameplate, key, locale)).filter(row => row !== null).map(row => ({ field: row.field!, label: row.label }))
+  if (chips.length > 0 || (edit && fields.length > 0)) {
     const at = rows.findIndex(row => row.key === 'countryOfOrigin' || row.key === 'uriOfTheProduct')
-    const fields = versionKeys.map(key => fieldRow(t, nameplate, key, locale)).filter(row => row !== null).map(row => ({ field: row.field!, label: row.label }))
     rows.splice(at === -1 ? rows.length : at, 0, { key: 'versions', label: t('product.versions'), value: '', icon: 'mdi-source-branch', chips, fields })
   }
   return rows
 }
 
 /** The manufacturer's address and contact channels (the kit's rows), and the facility. */
-export function manufacturerRows (t: Translate, nameplate: Nameplate, locale: string): DetailRow[] {
+export function manufacturerRows (t: Translate, nameplate: Nameplate, locale: string, edit: boolean): DetailRow[] {
   const manufacturer = text(nameplate, 'manufacturerName', locale)
-  const contact = (nameplate.contact ? editableContactRows(nameplate.contact, locale) : [])
+  const contact = (nameplate.contact ? editableContactRows(nameplate.contact, locale, edit) : [])
     .filter(row => row.key !== 'company' || row.value !== manufacturer)
     .map((row, index): DetailRow => ({ ...row, key: `${row.key}:${index}` }))
   const facility = fieldRow(t, nameplate, 'uniqueFacilityIdentifier', locale)
-  return [...contact, ...(facility?.value ? [facility] : [])]
+  return [...contact, ...(facility && (edit || facility.value) ? [facility] : [])]
 }
 
 /** A marking's name: `MarkingName`, else the suffix of 1.0's `Marking_CE`. */
@@ -180,14 +183,14 @@ export function markingSubtitle (t: Translate, marking: Marking, locale: string)
 }
 
 /** A marking's certificate and dates, as rows. */
-export function markingRows (t: Translate, marking: Marking, locale: string): DetailRow[] {
+export function markingRows (t: Translate, marking: Marking, locale: string, edit: boolean): DetailRow[] {
   const rows: Array<DetailRow | null> = [
     marking.designation ? { key: 'designation', label: t('marking.designation'), value: fieldText(marking.designation, locale), icon: 'mdi-certificate-outline', field: marking.designation } : null,
     marking.issueDate ? { key: 'issued', label: t('marking.issued'), value: dateText(fieldText(marking.issueDate, locale), locale), icon: 'mdi-calendar-check-outline', field: marking.issueDate } : null,
     marking.expiryDate ? { key: 'expires', label: t('marking.expires'), value: dateText(fieldText(marking.expiryDate, locale), locale), icon: 'mdi-calendar-remove-outline', field: marking.expiryDate } : null,
     ...marking.additionalTexts.map((field, index): DetailRow => ({ key: `text:${index}`, label: t('marking.additionalText'), value: fieldText(field, locale), icon: 'mdi-text', field })),
   ]
-  return rows.filter((row): row is DetailRow => row !== null && row.value !== '')
+  return rows.filter((row): row is DetailRow => row !== null && (edit || row.value !== ''))
 }
 
 /** Whether a marking's expiry date has passed. */
@@ -202,19 +205,19 @@ function propertyLabel (node: PropertyNode, locale: string): string {
 const isGuideline = (node: PropertyNode) => /^GuidelineForConformityDeclaration$/i.test(node.idShort)
 
 /** The rows of a node's leaves; deeper ones labelled with their path ("Limits / Max"). */
-function leafRows (node: PropertyNode, locale: string, prefix = ''): DetailRow[] {
+function leafRows (node: PropertyNode, locale: string, edit: boolean, prefix = ''): DetailRow[] {
   return node.children.flatMap((child): DetailRow[] => {
     const label = prefix ? `${prefix} / ${propertyLabel(child, locale)}` : propertyLabel(child, locale)
     if (child.children.length > 0) {
-      return leafRows(child, locale, label)
+      return leafRows(child, locale, edit, label)
     }
     if (isGuideline(child) && !prefix) {
-      // The group's title.
+      // The group's title, with its pencil.
       return []
     }
     const value = child.field ? fieldText(child.field, locale) : (child.file?.name ?? child.text)
     const url = child.field ? linkUrl(value) ?? undefined : undefined
-    return value === '' ? [] : [{ key: child.path, label, value, icon: child.file ? 'mdi-file-outline' : undefined, field: child.field, file: child.file ?? undefined, url: url?.startsWith('https:') ? url : undefined }]
+    return value === '' && !(edit && child.field) ? [] : [{ key: child.path, label, value, icon: child.file ? 'mdi-file-outline' : undefined, field: child.field, file: child.file ?? undefined, url: url?.startsWith('https:') ? url : undefined }]
   })
 }
 
@@ -223,11 +226,11 @@ function leafRows (node: PropertyNode, locale: string, prefix = ''): DetailRow[]
  * then one group per guideline (IDTA 02006's `GuidelineSpecificProperties`,
  * a list or numbered collections) or other collection.
  */
-export function propertyGroups (t: Translate, root: PropertyNode | null, locale: string): DetailGroup[] {
+export function propertyGroups (t: Translate, root: PropertyNode | null, locale: string, edit: boolean): DetailGroup[] {
   if (!root) {
     return []
   }
-  const groups: DetailGroup[] = [{ key: 'general', title: t('assetSpecific.general'), icon: 'mdi-format-list-bulleted', rows: leafRows({ ...root, children: root.children.filter(child => child.children.length === 0) }, locale) }]
+  const groups: DetailGroup[] = [{ key: 'general', title: t('assetSpecific.general'), icon: 'mdi-format-list-bulleted', rows: leafRows({ ...root, children: root.children.filter(child => child.children.length === 0) }, locale, edit) }]
   const containers = root.children.filter(child => child.children.length > 0)
   for (const container of containers) {
     const items = container.modelType === 'SubmodelElementList' || container.children.every(child => child.children.length > 0) ? container.children : [container]
@@ -240,11 +243,12 @@ export function propertyGroups (t: Translate, root: PropertyNode | null, locale:
           ? t('assetSpecific.guideline', { value: guidelineText })
           : (langText(item.displayName, locale) || (item.idShort ? humanize(item.idShort) : t('assetSpecific.entry', { name: propertyLabel(container, locale), number: index + 1 }))),
         icon: guidelineText ? 'mdi-scale-balance' : 'mdi-folder-outline',
-        rows: item.children.length > 0 ? leafRows(item, locale) : leafRows({ ...item, children: [item] }, locale),
+        rows: item.children.length > 0 ? leafRows(item, locale, edit) : leafRows({ ...item, children: [item] }, locale, edit),
+        ...(guideline?.field ? { titleField: { field: guideline.field, label: propertyLabel(guideline, locale) } } : {}),
       })
     }
   }
-  return groups.filter(group => group.rows.length > 0)
+  return groups.filter(group => group.rows.length > 0 || group.titleField)
 }
 
 type ContactDetailRow = DetailRow
@@ -262,35 +266,69 @@ const singleFields: Partial<Record<string, ContactFieldKey>> = {
 
 /**
  * The app kit's rows of a contact as the view shows them, each with what
- * its pencil changes: its element, or the elements of the address and of
- * the languages, empty ones too. Rows of one kind (phones, links) are in
- * the order of their elements, as the kit leaves out empty ones.
+ * its pencil changes: its element, or the elements of a value made of
+ * several (a phone number with its type and hours, an address, the
+ * languages), empty ones too. Rows of one kind (phones, links) are in the
+ * order of their elements, as the kit leaves out those without a value.
+ * Where values can be changed (`edit`), elements without a value keep a
+ * row too, so that their pencil can fill them.
  */
-export function editableContactRows (contact: ContactInformation, locale: string): ContactDetailRow[] {
-  const present = (field: TextField | undefined): field is TextField => field !== undefined && fieldText(field, locale).trim() !== ''
-  const channels = (kind: string) => contact.channels.filter(channel => channel.kind === kind).map(channel => channel.value).filter(field => present(field))
-  const queues: Record<string, TextField[]> = {
-    phone: channels('phone'),
-    fax: channels('fax'),
-    email: channels('email'),
-    publicKey: contact.channels.filter(channel => channel.kind === 'email').map(channel => channel.publicKey).filter(field => present(field)),
-    link: [contact.fields.addressOfAdditionalLink, ...contact.links.map(link => link.address)].filter(field => present(field)),
-  }
+export function editableContactRows (contact: ContactInformation, locale: string, edit: boolean): ContactDetailRow[] {
+  const present = (field: TextField | undefined) => fieldText(field, locale).trim() !== ''
   const elements = contactRows(contact, locale, { edit: true })
-  const rowsOf = (fields: Array<TextField | undefined>) => elements
+  const fieldsOf = (fields: Array<TextField | undefined>) => elements
     .filter(row => fields.includes(row.field))
     .map(row => ({ field: row.field!, label: row.label }))
-  return contactRows(contact, locale).map((row): ContactDetailRow => {
+  const channelFields = (channel: ContactChannel) => fieldsOf([channel.value, channel.type, channel.availableTime])
+  const linkFields = (link: ContactLink) => fieldsOf([link.address, link.type, link.availableTime])
+  const channelsOf = (kind: string) => contact.channels.filter(channel => channel.kind === kind && present(channel.value)).map(channel => channelFields(channel))
+  const queues: Record<string, Array<Array<{ field: TextField, label: string }>>> = {
+    phone: channelsOf('phone'),
+    fax: channelsOf('fax'),
+    email: channelsOf('email'),
+    publicKey: contact.channels.filter(channel => channel.kind === 'email' && present(channel.publicKey)).map(channel => fieldsOf([channel.publicKey, channel.typeOfPublicKey])),
+    link: [
+      ...(present(contact.fields.addressOfAdditionalLink) ? [fieldsOf([contact.fields.addressOfAdditionalLink])] : []),
+      ...contact.links.filter(link => present(link.address)).map(link => linkFields(link)),
+    ],
+  }
+  const withFields = <T extends ContactDetailRow>(row: T, fields: Array<{ field: TextField, label: string }>): T => (fields.length === 1 ? { ...row, field: fields[0]!.field } : { ...row, fields })
+  const rows = contactRows(contact, locale).map((row): ContactDetailRow => {
     const single = singleFields[row.key]
     if (single) {
       return { ...row, field: contact.fields[single] }
     }
-    if (queues[row.key]) {
-      return { ...row, field: queues[row.key]!.shift() }
+    const queue = queues[row.key]
+    if (queue) {
+      return withFields(row, queue.shift() ?? [])
     }
     if (row.key === 'address') {
-      return { ...row, fields: rowsOf(addressKeys.map(key => contact.fields[key])) }
+      return { ...row, fields: fieldsOf(addressKeys.map(key => contact.fields[key])) }
     }
-    return row.key === 'languages' ? { ...row, fields: rowsOf(contact.languages) } : row
+    return row.key === 'languages' ? { ...row, fields: fieldsOf(contact.languages) } : row
   })
+  if (!edit) {
+    return rows
+  }
+  const shown = new Set(rows.flatMap(row => [row.field, ...(row.fields ?? []).map(entry => entry.field)]))
+  const emptyRow = (fields: Array<{ field: TextField, label: string }>): ContactDetailRow[] => {
+    const element = elements.find(row => row.field === fields[0]?.field)
+    return element && fields.every(entry => !shown.has(entry.field))
+      ? [withFields({ key: element.key, label: element.label, value: '', icon: element.icon }, fields)]
+      : []
+  }
+  const empty = [
+    ...contact.channels.filter(channel => !present(channel.value)).flatMap(channel => emptyRow(channelFields(channel))),
+    ...contact.links.filter(link => !present(link.address)).flatMap(link => emptyRow(linkFields(link))),
+  ]
+  for (const row of empty) {
+    for (const field of [row.field, ...(row.fields ?? []).map(entry => entry.field)]) {
+      shown.add(field)
+    }
+  }
+  // The other elements without a value, e.g. a department, one by one.
+  const singles = elements
+    .filter(row => !shown.has(row.field) && row.value === '')
+    .map((row): ContactDetailRow => ({ key: row.key, label: row.label, value: '', icon: row.icon, field: row.field }))
+  return [...rows, ...empty, ...singles]
 }

@@ -3,7 +3,7 @@ import type { Translate } from './i18n.ts'
 import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
 import type { InjectionKey, Ref } from 'vue'
 import { StudioError } from '@basyx/studio-sdk'
-import { inject, provide, ref, toRaw } from 'vue'
+import { computed, inject, provide, reactive, ref, shallowRef, toRaw } from 'vue'
 
 // Changing values in place where `context.mode` is `edit`, as the Digital Nameplate,
 // Contacts and Technical Data apps do (app API 0.1.15): the element is read
@@ -123,12 +123,13 @@ async function readDraft (options: FieldEditorOptions, field: EditableField, lab
   }
 }
 
-/** Writes a draft based on the revision it was read with. */
-async function writeDraft (options: FieldEditorOptions, draft: Draft): Promise<void> {
+/** Writes a draft based on the revision it was read with; returns the element's revision after the write. */
+async function writeDraft (options: FieldEditorOptions, draft: Draft): Promise<string> {
   const target = { submodelId: options.submodelId(), idShortPath: draft.field.path, revision: draft.revision }
-  await (draft.element
+  const written = await (draft.element
     ? options.client.aas.putElement({ ...target, element: draftRange({ ...draft, element: draft.element }) })
     : options.client.aas.setElementValue({ ...target, value: draftValue(draft) }))
+  return written.revision
 }
 
 /** Changing one field at a time: `start` reads it, `save` writes the draft, `cancel` drops it. */
@@ -174,48 +175,64 @@ export function useFieldEditor (options: FieldEditorOptions) {
 
 export type FieldEditor = ReturnType<typeof useFieldEditor>
 
+/** One opened form: its drafts, what each held when read or last saved, and whether it is being saved. */
+interface FieldsForm {
+  drafts: Draft[]
+  saved: Array<Pick<Draft, 'value' | 'max'>>
+  saving: boolean
+}
+
 /**
  * Changing several fields in one form, e.g. the parts of an address:
  * `start` reads them all, `save` writes those that changed, one after
  * another, each based on the revision it was read with. A write that fails
- * keeps its error and the form; those before it stay saved.
+ * keeps its error and the form; those before it stay saved, with their new
+ * revisions, so saving again does not conflict with them. A save or a read
+ * that finishes after another form was opened leaves that form alone.
  */
 export function useFieldsEditor (options: FieldEditorOptions) {
-  const drafts = ref<Draft[] | null>(null)
-  const saving = ref(false)
+  const form = shallowRef<FieldsForm | null>(null)
+  /** Counts the forms opened, so a read that finishes late does not replace a newer one. */
+  let opened = 0
   /** The fields that could not be read for editing. */
   const error = ref<string | null>(null)
-  /** What each draft held when read or last saved; only changes are written. */
-  let saved: Array<Pick<Draft, 'value' | 'max'>> = []
+  const drafts = computed(() => form.value?.drafts ?? null)
+  const saving = computed(() => form.value?.saving ?? false)
 
   async function start (fields: Array<{ field: EditableField, label: string }>) {
+    const opening = ++opened
+    form.value = null
     error.value = null
     try {
       const read = await Promise.all(fields.map(entry => readDraft(options, entry.field, entry.label)))
-      saved = read.map(draft => ({ value: draft.value, max: draft.max }))
-      drafts.value = read
+      if (opening === opened) {
+        form.value = reactive({ drafts: read, saved: read.map(draft => ({ value: draft.value, max: draft.max })), saving: false })
+      }
     } catch (error_) {
-      error.value = describeWriteError(options.t, error_)
+      if (opening === opened) {
+        error.value = describeWriteError(options.t, error_)
+      }
     }
   }
 
   async function save () {
-    const current = drafts.value
-    if (!current) {
+    const current = form.value
+    if (!current || current.saving) {
       return
     }
-    saving.value = true
+    current.saving = true
     const labels: string[] = []
     let failed = false
     try {
-      for (const [index, draft] of current.entries()) {
-        if (draft.value === saved[index]!.value && draft.max === saved[index]!.max) {
+      for (const [index, draft] of current.drafts.entries()) {
+        const saved = current.saved[index]!
+        if (draft.value === saved.value && draft.max === saved.max) {
           continue
         }
         draft.error = null
         try {
-          await writeDraft(options, draft)
-          saved[index] = { value: draft.value, max: draft.max }
+          draft.revision = await writeDraft(options, draft)
+          current.saved[index] = { value: draft.value, max: draft.max }
           labels.push(draft.label)
         } catch (error_) {
           draft.error = describeWriteError(options.t, error_)
@@ -223,19 +240,20 @@ export function useFieldsEditor (options: FieldEditorOptions) {
           break
         }
       }
-      if (!failed) {
-        drafts.value = null
+      if (!failed && form.value === current) {
+        form.value = null
       }
       if (labels.length > 0) {
         await options.onSaved(labels.join(', '))
       }
     } finally {
-      saving.value = false
+      current.saving = false
     }
   }
 
   function cancel () {
-    drafts.value = null
+    opened++
+    form.value = null
   }
 
   return { drafts, saving, error, start, save, cancel }
@@ -250,10 +268,7 @@ export type FieldsEditor = ReturnType<typeof useFieldsEditor>
  */
 export interface RowActions {
   canEdit: Readonly<Ref<boolean>>
-  /** Changes one field at a time; an app that changes values with `fields` only can leave it out. */
-  editor?: FieldEditor
-  /** Changes one or several fields in one form (`useFieldsEditor`). */
-  fields?: FieldsEditor
+  editor: FieldEditor
   open: (url: string) => void
   copy: (text: string) => void
   /** Shows a File element in Studio's viewer; absent in apps that show no files. */
@@ -272,4 +287,19 @@ export function useRowActions (): RowActions {
     throw new Error('useRowActions() needs provideRowActions() in the app.')
   }
   return actions
+}
+
+const fieldsFormKey: InjectionKey<FieldsEditor> = Symbol('fields-form')
+
+/** Provides the editor that changes one or several fields in one form (`useFieldsEditor`) to the rows' pencils. */
+export function provideFieldsForm (editor: FieldsEditor) {
+  provide(fieldsFormKey, editor)
+}
+
+export function useFieldsForm (): FieldsEditor {
+  const editor = inject(fieldsFormKey)
+  if (!editor) {
+    throw new Error('useFieldsForm() needs provideFieldsForm() in the app.')
+  }
+  return editor
 }

@@ -60,6 +60,7 @@
       kind="submodels"
       :kind-filter="filter"
       :search-state="searchState"
+      @menu="(item, id, event) => openMenu(item as SubmodelSummary, event, id)"
     />
 
     <template v-else>
@@ -203,11 +204,11 @@
     v-slot="{ actions }"
     :convert="() => openWith('convert')"
     :edit="() => openWith('edit')"
-    :kind="menu.submodel.kind"
+    :kind="menuKind"
     :label="submodelTitle(menu.submodel)"
     :submodel-id="menu.submodel.id"
     :submodel-key="menu.submodel.key"
-    :target-id="targetId"
+    :target-id="menu.targetId"
     @deleted="onDeleted"
   >
     <v-menu v-model="menuOpen" :target="menu.at">
@@ -446,23 +447,35 @@
   }
 
   // A right-click opens the submodel's actions at the pointer; the submodel stays closed.
-  const menu = ref<{ submodel: SubmodelSummary, at: [number, number] } | null>(null)
+  // With several packages open, a row may belong to another package than the page's.
+  const menu = ref<{ submodel: SubmodelSummary, targetId: string, at: [number, number] } | null>(null)
   const menuOpen = ref(false)
-  function openMenu (submodel: SubmodelSummary, event: MouseEvent) {
+  function openMenu (submodel: SubmodelSummary, event: MouseEvent, targetId = props.targetId) {
     event.preventDefault()
-    menu.value = { submodel, at: [event.clientX, event.clientY] }
+    menu.value = { submodel, targetId, at: [event.clientX, event.clientY] }
     menuOpen.value = true
   }
+  // Registry descriptors carry no kind, templates included: the submodel's
+  // metadata (the query of its page) tells whether Convert applies.
+  const menuDetail = useQuery({
+    key: () => ['targets', menu.value?.targetId ?? '', 'submodels', menu.value?.submodel.key ?? ''],
+    query: ({ signal }) => api<SubmodelDetail>(`/targets/${menu.value!.targetId}/submodels/${menu.value!.submodel.key}`, { signal }),
+    enabled: () => menu.value !== null && menu.value.submodel.kind === null,
+  })
+  const menuKind = computed(() => {
+    const kind = menu.value?.submodel.kind ?? (menuDetail.data.value?.submodel as { kind?: unknown } | undefined)?.kind
+    return typeof kind === 'string' ? kind : null
+  })
   /** Edit and Convert open the submodel, whose page then carries them out. */
   function openWith (action: 'edit' | 'convert') {
-    const key = menu.value?.submodel.key
-    if (key) {
-      ui.pageRequest = { key, action }
-      void router.push(rowLink(key))
+    const entry = menu.value
+    if (entry) {
+      ui.pageRequest = { key: entry.submodel.key, action }
+      void router.push({ path: `/targets/${entry.targetId}/submodels`, query: { ...searchState.value, submodel: entry.submodel.key } })
     }
   }
   function onDeleted () {
-    if (menu.value?.submodel.key === props.activeKey) {
+    if (menu.value?.targetId === props.targetId && menu.value.submodel.key === props.activeKey) {
       void router.push({ path: `/targets/${props.targetId}/submodels`, query: searchState.value })
     }
   }

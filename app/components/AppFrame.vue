@@ -69,6 +69,7 @@
         <app-frame
           v-if="fullscreenShown"
           :contribution="contribution"
+          :editable="editable"
           fullscreen
           :nested="fullscreen"
           :shell-id="shellId"
@@ -95,6 +96,7 @@
     >
       <v-card-fullscreen v-if="openedView" class="d-flex flex-column" data-test="app-view-dialog" height="100%">
         <AppOpenedView
+          :editable="editable"
           :opened="openedView"
           :shown="viewShown"
           :target="target"
@@ -139,6 +141,12 @@
     overlayActive?: boolean
     /** Whether the module's list is open, where Studio's bar shows its toggle (`context.listOpen`, app API 0.1.17). */
     listOpen?: boolean
+    /**
+     * Whether the user may change this content here: not in a view of the
+     * past, nor without the update right. Without it the app is in `view`
+     * mode on a target that takes writes, too. Leaving it out allows changes.
+     */
+    editable?: boolean
   }>()
   const emit = defineEmits<{
     'navigate': [subPath: string, history: 'push' | 'replace']
@@ -185,8 +193,8 @@
     shell: props.shellId ? { id: props.shellId } : null,
     submodel: props.submodel ? { ...props.submodel } : null,
     subPath: props.subPath ?? '',
-    // Studio has no view mode of its own (ADR 0059): apps edit where the target allows it.
-    mode: props.target?.capabilities.write ? 'edit' : 'view',
+    // Studio has no view mode of its own (ADR 0059): apps edit where the target and the user allow it, now.
+    mode: props.target?.capabilities.write && props.editable !== false ? 'edit' : 'view',
     fullscreen: props.fullscreen ?? false,
     ...(props.listOpen === undefined ? {} : { listOpen: props.listOpen }),
     fills: !props.fit,

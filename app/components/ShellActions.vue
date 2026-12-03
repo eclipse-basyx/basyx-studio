@@ -115,7 +115,7 @@
   })
   const can = (action: keyof EffectiveRights) => !capabilities.value.sharing || (rights.data.value?.[action] ?? false)
   const canEdit = computed(() => capabilities.value.createResources && can('update') && !props.past)
-  const canDelete = computed(() => capabilities.value.deleteShells && can('delete'))
+  const canDelete = computed(() => capabilities.value.deleteShells && can('delete') && !props.past)
   const canShare = computed(() => capabilities.value.sharing && can('read'))
 
   const qrOpen = ref(false)
