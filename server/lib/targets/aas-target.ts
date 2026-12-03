@@ -1,6 +1,7 @@
 import type {
   AccessDocument,
   AccessGrant,
+  AccessObject,
   ChangePage,
   ConceptDescriptionSummary,
   ConceptDescriptionUsages,
@@ -189,10 +190,10 @@ export interface AasTarget {
   /** The submodel as it was at `date` (ISO 8601). */
   submodelAt: (id: string, date: string) => Promise<JsonObject>
   changes: (query: ChangesQuery) => Promise<ChangePage>
-  access: (shellId: string) => Promise<AccessDocument>
-  setAccess: (shellId: string, grants: AccessGrant[], revision: string) => Promise<AccessDocument>
-  effectiveRights: (shellId: string) => Promise<EffectiveRights>
-  invite: (shellId: string, relation: string, expiresAt: string, maxUses: number) => Promise<InvitationResult>
+  access: (object: AccessObject) => Promise<AccessDocument>
+  setAccess: (object: AccessObject, grants: AccessGrant[], revision: string) => Promise<AccessDocument>
+  effectiveRights: (object: AccessObject) => Promise<EffectiveRights>
+  invite: (object: AccessObject, relation: string, expiresAt: string, maxUses: number) => Promise<InvitationResult>
   /** Accepts an invitation as the signed-in user. */
   acceptInvitation: (token: string) => Promise<void>
 }

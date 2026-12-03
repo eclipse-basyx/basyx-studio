@@ -249,14 +249,25 @@ export async function removeSubmodel (context: CreationContext, shellId: string,
 
 /**
  * Deletes a shell and, on request, the submodels it references (the Web UI's
- * delete dialog). Each submodel reports its own outcome; one that is gone
- * already counts as removed. Descriptors follow the sync plan.
+ * delete dialog). Each submodel reports its own outcome. Descriptors follow
+ * the sync plan.
+ *
+ * Without sharing, a submodel that is gone already counts as removed. With
+ * sharing, the target answers 404 both for a submodel that is gone and for
+ * one the user may not delete, so a submodel without a confirmed delete
+ * right is kept (`skipped`) with its descriptor, even if it is gone.
  */
 export async function deleteShellWithSubmodels (context: CreationContext, shellId: string, deleteSubmodels: boolean): Promise<SyncStep[]> {
   const { target, plan } = context
-  const submodelIds = deleteSubmodels ? await target.submodelIds(shellId) : []
+  const referenced = deleteSubmodels ? await target.submodelIds(shellId) : []
+  const deletable = await Promise.all(referenced.map(async id => !target.capabilities.sharing
+    || await target.effectiveRights({ resource: 'submodels', id }).then(rights => rights.delete, () => false)))
+  const submodelIds = referenced.filter((_, index) => deletable[index])
   await target.deleteShell(shellId)
-  const steps: SyncStep[] = [{ resource: 'shell', id: shellId, outcome: 'removed' }]
+  const steps: SyncStep[] = [
+    { resource: 'shell', id: shellId, outcome: 'removed' },
+    ...referenced.filter((_, index) => !deletable[index]).map(id => ({ resource: 'submodel' as const, id, outcome: 'skipped' as const, detail: 'No right to delete this submodel.' })),
+  ]
   const removed: string[] = []
   for (const id of submodelIds) {
     try {

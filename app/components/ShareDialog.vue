@@ -1,6 +1,6 @@
 <template>
   <v-dialog v-model="open" max-width="560" scrollable>
-    <DialogCard :title="t('share.title', { name: shellLabel })">
+    <DialogCard :title="t('share.title', { name: label })">
       <p class="text-body-medium text-medium-emphasis mt-0 mb-3">{{ t('share.subtitle') }}</p>
 
       <ProblemAlert v-if="error" class="mb-4" :error="error" />
@@ -82,7 +82,13 @@
           <v-list-item v-if="grants.length === 0" :title="t('share.nobody')" />
         </v-list>
 
-        <v-alert class="mt-2" density="compact" :text="t('share.inheritance')" type="info" />
+        <v-alert
+          v-if="path.startsWith('shells/')"
+          class="mt-2"
+          density="compact"
+          :text="t('share.inheritance')"
+          type="info"
+        />
       </template>
 
       <template #actions-start>
@@ -102,7 +108,8 @@
   import { accessRelations } from '#shared/contract'
   import { StudioApiError } from '~/composables/useStudioApi'
 
-  const props = defineProps<{ targetId: string, shellKey: string, shellLabel: string }>()
+  /** `path`: the shared resource below the target, e.g. `shells/{key}` or `submodels/{key}/elements/{key}`. */
+  const props = defineProps<{ targetId: string, path: string, label: string }>()
   const open = defineModel<boolean>({ required: true })
 
   const { t } = useI18n()
@@ -130,7 +137,7 @@
   }
 
   function accessUrl () {
-    return `/targets/${props.targetId}/shells/${props.shellKey}/access`
+    return `/targets/${props.targetId}/${props.path}/access`
   }
 
   function apply (document: AccessDocument) {
@@ -142,6 +149,10 @@
   async function load () {
     loading.value = true
     error.value = null
+    // One dialog serves several resources: never show another one's grants while this one loads or fails.
+    grants.value = []
+    revision.value = null
+    issuer.value = null
     try {
       apply(await api<AccessDocument>(accessUrl()))
     } catch (error_) {

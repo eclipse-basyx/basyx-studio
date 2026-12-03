@@ -569,6 +569,16 @@ export const changesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 })
 
+/** Resources that can be shared, by their path segment in the AAS APIs. */
+export const accessResources = ['shells', 'submodels', 'concept-descriptions'] as const
+export type AccessResource = (typeof accessResources)[number]
+/** A shared resource; `path` (an idShortPath) names an element of a submodel. */
+export interface AccessObject {
+  resource: AccessResource
+  id: string
+  path?: string
+}
+
 /** Relations the share dialog offers; the target defines which it accepts. */
 export const accessRelations = ['viewer', 'editor', 'executor', 'owner'] as const
 const relationSchema = z.string().regex(/^[a-z][\w-]{0,63}$/, 'invalid relation')
@@ -592,7 +602,7 @@ export interface AccessDocument {
 
 export const rightActions = ['read', 'update', 'delete', 'execute', 'manage'] as const
 export type RightAction = (typeof rightActions)[number]
-/** The signed-in user's rights on a shell; every action is `true` without sharing. */
+/** The signed-in user's rights on a shared resource; every action is `true` without sharing. */
 export type EffectiveRights = Record<RightAction, boolean>
 
 export const invitationInputSchema = z.object({

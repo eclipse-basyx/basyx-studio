@@ -1065,6 +1065,264 @@ paths:
               schema: { $ref: '#/components/schemas/InvitationResult' }
         default: { $ref: '#/components/responses/Problem' }
 
+  /targets/{targetId}/submodels/{submodelKey}/rights:
+    get:
+      tags: [AAS]
+      operationId: getSubmodelRights
+      summary: Get the signed-in user's rights on a submodel
+      description: Lets the UI hide actions that would be refused. Without the `sharing` capability the target decides per request and every right is `true`.
+      x-requirements: [PROD-001, SEC-005]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+      responses:
+        '200':
+          description: Effective rights
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EffectiveRights' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/access:
+    parameters:
+      - $ref: '#/components/parameters/TargetId'
+      - $ref: '#/components/parameters/SubmodelKey'
+    get:
+      tags: [AAS]
+      operationId: getSubmodelAccess
+      summary: Get who has access to a submodel (ReBAC grants)
+      description: Needs the `sharing` capability. The revision is also returned as `ETag`.
+      x-requirements: [SEC-005, DATA-018]
+      responses:
+        '200':
+          description: Grants with their revision
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [AAS]
+      operationId: replaceSubmodelAccess
+      summary: Replace the grants of a submodel as the signed-in user
+      description: Needs the `sharing` capability. Without `If-Match` the request fails with `precondition_required`.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessGrantsInput' }
+      responses:
+        '200':
+          description: Updated grants
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/access/invitations:
+    post:
+      tags: [AAS]
+      operationId: createSubmodelInvitation
+      summary: Create an invitation that grants a relation on the submodel to whoever accepts it
+      description: Needs the `sharing` capability.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationInput' }
+      responses:
+        '200':
+          description: Invitation token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/elements/{elementKey}/rights:
+    get:
+      tags: [AAS]
+      operationId: getElementRights
+      summary: Get the signed-in user's rights on a submodel element
+      description: Lets the UI hide actions that would be refused. Without the `sharing` capability the target decides per request and every right is `true`.
+      x-requirements: [PROD-001, SEC-005]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - $ref: '#/components/parameters/ElementKey'
+      responses:
+        '200':
+          description: Effective rights
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EffectiveRights' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/elements/{elementKey}/access:
+    parameters:
+      - $ref: '#/components/parameters/TargetId'
+      - $ref: '#/components/parameters/SubmodelKey'
+      - $ref: '#/components/parameters/ElementKey'
+    get:
+      tags: [AAS]
+      operationId: getElementAccess
+      summary: Get who has access to a submodel element (ReBAC grants); a grant covers the element and its descendants
+      description: Needs the `sharing` capability. The revision is also returned as `ETag`.
+      x-requirements: [SEC-005, DATA-018]
+      responses:
+        '200':
+          description: Grants with their revision
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [AAS]
+      operationId: replaceElementAccess
+      summary: Replace the grants of a submodel element as the signed-in user
+      description: Needs the `sharing` capability. Without `If-Match` the request fails with `precondition_required`.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessGrantsInput' }
+      responses:
+        '200':
+          description: Updated grants
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/submodels/{submodelKey}/elements/{elementKey}/access/invitations:
+    post:
+      tags: [AAS]
+      operationId: createElementInvitation
+      summary: Create an invitation that grants a relation on the submodel element to whoever accepts it
+      description: Needs the `sharing` capability.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/SubmodelKey'
+        - $ref: '#/components/parameters/ElementKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationInput' }
+      responses:
+        '200':
+          description: Invitation token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/concept-descriptions/{resourceKey}/rights:
+    get:
+      tags: [AAS]
+      operationId: getConceptDescriptionRights
+      summary: Get the signed-in user's rights on a concept description
+      description: Lets the UI hide actions that would be refused. Without the `sharing` capability the target decides per request and every right is `true`.
+      x-requirements: [PROD-001, SEC-005]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/ResourceKey'
+      responses:
+        '200':
+          description: Effective rights
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EffectiveRights' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/concept-descriptions/{resourceKey}/access:
+    parameters:
+      - $ref: '#/components/parameters/TargetId'
+      - $ref: '#/components/parameters/ResourceKey'
+    get:
+      tags: [AAS]
+      operationId: getConceptDescriptionAccess
+      summary: Get who has access to a concept description (ReBAC grants)
+      description: Needs the `sharing` capability. The revision is also returned as `ETag`.
+      x-requirements: [SEC-005, DATA-018]
+      responses:
+        '200':
+          description: Grants with their revision
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [AAS]
+      operationId: replaceConceptDescriptionAccess
+      summary: Replace the grants of a concept description as the signed-in user
+      description: Needs the `sharing` capability. Without `If-Match` the request fails with `precondition_required`.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessGrantsInput' }
+      responses:
+        '200':
+          description: Updated grants
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessDocument' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /targets/{targetId}/concept-descriptions/{resourceKey}/access/invitations:
+    post:
+      tags: [AAS]
+      operationId: createConceptDescriptionInvitation
+      summary: Create an invitation that grants a relation on the concept description to whoever accepts it
+      description: Needs the `sharing` capability.
+      x-requirements: [SEC-005, DATA-018]
+      parameters:
+        - $ref: '#/components/parameters/TargetId'
+        - $ref: '#/components/parameters/ResourceKey'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationInput' }
+      responses:
+        '200':
+          description: Invitation token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationResult' }
+        default: { $ref: '#/components/responses/Problem' }
+
   /targets/{targetId}/invitations:
     post:
       tags: [AAS]

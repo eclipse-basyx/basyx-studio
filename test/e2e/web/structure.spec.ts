@@ -96,8 +96,11 @@ test('adds, renames and deletes an element, and edits the shell', async ({ page 
   })
 
   await page.goto(`/targets/${targetId}/shells/${key(shellId)}`)
-  // View mode offers no structure actions.
-  await expect(page.getByRole('button', { name: 'Element actions' })).toHaveCount(0)
+  // View mode keeps the row menu (touch has no right-click), but without structure actions.
+  await rowMenu(page, 'E2EWorkbench')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Copy submodel' })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Add element' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
   await setMode(page, 'Edit')
 
   // Add a Property: the new row is a draft until it is created.

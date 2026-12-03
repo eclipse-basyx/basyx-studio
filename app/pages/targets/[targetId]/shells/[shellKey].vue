@@ -96,7 +96,13 @@
                   :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
                 />
 
-                <v-list-item base-color="error" prepend-icon="mdi-file-remove-outline" :title="t('edit.removeSubmodel')" @click="removeSubmodelTarget = item" />
+                <v-list-item
+                  v-if="canEditShell"
+                  base-color="error"
+                  prepend-icon="mdi-file-remove-outline"
+                  :title="t('edit.removeSubmodel')"
+                  @click="removeSubmodelTarget = item"
+                />
               </template>
             </ElementTreeCard>
           </v-tabs-window-item>
@@ -148,8 +154,8 @@
         <ShareDialog
           v-if="canShare"
           v-model="shareOpen"
-          :shell-key="shellKey"
-          :shell-label="shellLabel"
+          :label="shellLabel"
+          :path="`shells/${shellKey}`"
           :target-id="targetId"
         />
 
@@ -157,7 +163,12 @@
           <DialogCard :title="t('edit.removeSubmodelTitle', { name: removeSubmodelTarget?.title ?? '' })">
             {{ t('edit.removeSubmodelText') }}
 
-            <v-checkbox v-model="alsoDelete" class="mt-2" :label="t('edit.alsoDelete')" />
+            <v-checkbox
+              v-if="removeSubmodelTarget && tree.canIn(removeSubmodelTarget.submodelKey, 'delete')"
+              v-model="alsoDelete"
+              class="mt-2"
+              :label="t('edit.alsoDelete')"
+            />
 
             <template #actions>
               <v-btn :text="t('common.cancel')" @click="removeSubmodelTarget = null" />
@@ -180,8 +191,8 @@
           <DialogCard :title="t('shell.deleteTitle')">
             <p class="text-body-medium mb-2">{{ t('shell.deleteText', { name: shellLabel }) }}</p>
 
-            <template v-if="submodelRefs.length > 0">
-              <v-checkbox v-model="alsoDeleteSubmodels" :label="t('shell.alsoDeleteSubmodels', submodelRefs.length)" />
+            <template v-if="deletableRefs.length > 0">
+              <v-checkbox v-model="alsoDeleteSubmodels" :label="t('shell.alsoDeleteSubmodels', deletableRefs.length)" />
 
               <v-expand-transition>
                 <v-sheet
@@ -196,7 +207,7 @@
                     <v-list-subheader>{{ t('shell.affectedSubmodels') }}</v-list-subheader>
 
                     <v-list-item
-                      v-for="submodelRef in submodelRefs"
+                      v-for="submodelRef in deletableRefs"
                       :key="submodelRef.key"
                       prepend-icon="mdi-file-tree-outline"
                       :subtitle="submodelRef.submodelId"
@@ -390,6 +401,12 @@
   const instanceOpen = ref(false)
   const removeSubmodelTarget = ref<ShellTreeItem | null>(null)
   const alsoDelete = ref(false)
+  // A choice for one submodel never carries over to the next.
+  watch(removeSubmodelTarget, target => {
+    if (!target) {
+      alsoDelete.value = false
+    }
+  })
   const removingSubmodel = ref(false)
 
   function editShell () {
@@ -429,7 +446,7 @@
     await tree.guard(async () => {
       await api(`/targets/${targetId.value}/shells/${shellKey.value}/submodel-refs/${item.submodelKey}`, {
         method: 'DELETE',
-        query: { deleteSubmodel: String(alsoDelete.value) },
+        query: { deleteSubmodel: String(alsoDelete.value && tree.canIn(item.submodelKey, 'delete')) },
       })
       if (selectedItem.value?.submodelKey === item.submodelKey) {
         tree.select(null)
@@ -486,6 +503,8 @@
     },
   })
   const alsoDeleteSubmodels = ref(false)
+  // Only submodels the user may delete go with the shell; the server keeps the others too.
+  const deletableRefs = computed(() => submodelRefs.value.filter(ref => tree.canIn(ref.key, 'delete')))
   const deleting = ref(false)
 
   async function remove () {

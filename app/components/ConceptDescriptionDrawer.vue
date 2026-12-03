@@ -18,6 +18,15 @@
         <v-spacer />
 
         <v-btn
+          v-if="canShare"
+          v-tooltip="t('share.share')"
+          :aria-label="t('share.share')"
+          icon="mdi-account-multiple-plus-outline"
+          size="small"
+          @click="shareOpen = true"
+        />
+
+        <v-btn
           v-if="canWrite && detail.data.value"
           v-tooltip="t('cd.delete')"
           :aria-label="t('cd.delete')"
@@ -161,6 +170,14 @@
           :model-value="xml.data.value ?? ''"
         />
       </div>
+
+      <ShareDialog
+        v-if="canShare"
+        v-model="shareOpen"
+        :label="title"
+        :path="`concept-descriptions/${cdKey}`"
+        :target-id="targetId"
+      />
     </div>
 
     <!-- Apply and Discard of the form, always in view (FormActions). -->
@@ -171,7 +188,7 @@
 </template>
 
 <script lang="ts" setup>
-  import type { ConceptDescriptionDetail, TargetCapabilities } from '#shared/contract'
+  import type { ConceptDescriptionDetail, EffectiveRights, TargetCapabilities } from '#shared/contract'
   import { useQuery, useQueryCache } from '@pinia/colada'
   import { useDisplay } from 'vuetify'
   import { isIec61360 } from '#shared/aas/iec61360'
@@ -235,6 +252,15 @@
     query: ({ signal }) => api<ConceptDescriptionDetail>(`/targets/${props.targetId}/concept-descriptions/${props.cdKey}`, { signal }),
     enabled: () => props.cdKey !== null,
   })
+
+  // Sharing, as a shell (D15): only for users who may manage the concept description.
+  const rights = useQuery({
+    key: () => [...detailKey(), 'rights'],
+    query: ({ signal }) => api<EffectiveRights>(`/targets/${props.targetId}/concept-descriptions/${props.cdKey}/rights`, { signal }),
+    enabled: () => props.cdKey !== null && props.capabilities.sharing,
+  })
+  const canShare = computed(() => props.capabilities.sharing && (rights.data.value?.manage ?? false))
+  const shareOpen = ref(false)
 
   const xml = useQuery({
     key: () => [...detailKey(), 'xml', detail.data.value?.revision ?? ''],

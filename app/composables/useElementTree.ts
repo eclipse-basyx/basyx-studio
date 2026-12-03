@@ -7,13 +7,14 @@ import type { ShellTreeItem } from '~/composables/useShellTrees'
 import type { StructureAction } from '~/stores/structureActions'
 import type { DetailsMode } from '~/utils/aas'
 import type { CreatingElement } from '~/utils/editor'
-import { useQueryCache } from '@pinia/colada'
+import { useQuery, useQueryCache } from '@pinia/colada'
 import { childTypesFor, isContainerType, newElement, uniqueIdShort } from '#shared/aas/defaults'
 import { semanticLabel } from '#shared/aas/semantic-label'
 import { noCapabilities } from '#shared/contract'
 import { expandAllCap, itemId } from '~/composables/useShellTrees'
 import { StudioApiError } from '~/composables/useStudioApi'
 import { decodeResourceKey, detailsModes } from '~/utils/aas'
+import { hasOwnGrants, rowCan, submodelCan } from '~/utils/rights'
 
 /** Live value cards on the Overview, so a large submodel cannot fill it. */
 const liveSignalLimit = 8
@@ -24,7 +25,11 @@ export interface ElementTreeOptions {
   target: () => Target | undefined
   /** The submodels the tree shows: a shell's references, or the one submodel of the submodel view. */
   refs: () => SubmodelRef[]
-  /** The user's rights where the target shares access (D15); without sharing, everything is allowed. */
+  /**
+   * The user's rights on the page's resource where the target shares access
+   * (D15): the shell, or the submodel of the submodel view. Without sharing,
+   * everything is allowed. Elements follow the rights on their own submodel.
+   */
   can: (action: keyof EffectiveRights) => boolean
   /** Something beyond the tree changed (a conversion, undo or redo): the page reads its resources again. */
   onResourcesChanged: () => Promise<void>
@@ -64,11 +69,43 @@ export function useElementTree (options: ElementTreeOptions) {
 
   // In view mode nothing can be changed (plan D8); with sharing, the user's rights decide (D15).
   const asOf = ref<Date | null>(null)
-  const canWrite = computed(() => ui.editing && capabilities.value.write && options.can('update') && !asOf.value)
   // Structure actions need the target to accept structural writes (MVP-5 plan, P1).
   const canCreate = computed(() => ui.editing && capabilities.value.createResources && options.can('update') && !asOf.value)
   const canEditStructure = computed(() => ui.editing && capabilities.value.writeStructure && options.can('update') && !asOf.value)
-  const canInvoke = computed(() => capabilities.value.operations && options.can('execute') && !asOf.value)
+
+  // ReBAC grants a submodel apart from its shell (only an inheritance link
+  // passes the shell's grants on), so each submodel's elements offer what the
+  // user may do on that submodel.
+  const sharing = computed(() => capabilities.value.sharing)
+  const rightsKeys = computed(() => submodelRefs.value.filter(ref => ref.status === 'available').map(ref => ref.key))
+  const submodelRights = useQuery({
+    key: () => ['targets', targetId.value, 'submodel-rights', ...rightsKeys.value],
+    query: async ({ signal }) => Object.fromEntries(await Promise.all(rightsKeys.value.map(async key =>
+      [key, await api<EffectiveRights>(`/targets/${targetId.value}/submodels/${key}/rights`, { signal }).catch(() => null)] as const))),
+    enabled: () => sharing.value && rightsKeys.value.length > 0,
+  })
+  /** The user's right on a submodel and its elements; a submodel whose rights are unknown offers nothing. */
+  function canIn (submodelKey: string, action: keyof EffectiveRights): boolean {
+    return submodelCan(sharing.value, submodelRights.data.value, submodelKey, action)
+  }
+  /** Structure actions are offered at all: edit mode, now, and a target that takes them; the rights decide per row. */
+  const structureMode = computed(() => ui.editing && capabilities.value.writeStructure && !asOf.value)
+
+  // Elements are shared on their own too (utils/rights).
+  /** The rights on a row: its element's, or its submodel's; the page's without a row. */
+  function useItemRights (item: () => ShellTreeItem | null) {
+    const rights = useQuery({
+      key: () => ['targets', targetId.value, 'submodels', item()?.submodelKey ?? '', 'elements', item()?.elementKey ?? '', 'rights'],
+      query: ({ signal }) => api<EffectiveRights>(`/targets/${targetId.value}/submodels/${item()!.submodelKey}/elements/${item()!.elementKey}/rights`, { signal }),
+      enabled: () => sharing.value && hasOwnGrants(item()),
+    })
+    return (action: keyof EffectiveRights): boolean => rowCan(action, item(), {
+      sharing: sharing.value,
+      page: options.can,
+      submodel: canIn,
+      element: rights.data.value,
+    })
+  }
 
   // Point in time: the end of the chosen day, or now for today.
   const historyMenu = ref(false)
@@ -197,6 +234,10 @@ export function useElementTree (options: ElementTreeOptions) {
   const selectedSubmodelLabel = computed(() => trees.items.value.find(item => item.id === selectedItem.value?.submodelKey)?.title ?? null)
   const selectedRef = computed(() => submodelRefs.value.find(ref => ref.key === selectedItem.value?.submodelKey) ?? null)
   const selectedHistory = computed(() => selectedItem.value ? (trees.history.value.get(selectedItem.value.id) ?? []) : [])
+  /** The rights that apply to the selection: its submodel's, or the page's without one. */
+  const canSelected = useItemRights(() => selectedItem.value)
+  const canWrite = computed(() => ui.editing && capabilities.value.write && canSelected('update') && !asOf.value)
+  const canInvoke = computed(() => capabilities.value.operations && canSelected('execute') && !asOf.value)
 
   // The drawer's mode and app view (R3); a `view` alone (MVP-3 links) opens the visualization.
   const detailsMode = computed<DetailsMode>({
@@ -342,6 +383,7 @@ export function useElementTree (options: ElementTreeOptions) {
   const rowMenuActivator = ref<HTMLElement | null>(null)
   // A snapshot of the row: refreshes of the tree do not rebuild the open menu.
   const menuItem = ref<ShellTreeItem | null>(null)
+  const canMenu = useItemRights(() => menuItem.value)
 
   /** Choosing an action closes the menu; opening the type group does not. */
   function closeRowMenu (event: MouseEvent) {
@@ -350,9 +392,10 @@ export function useElementTree (options: ElementTreeOptions) {
     }
   }
 
-  function openRowMenu (event: MouseEvent, item: ShellTreeItem) {
+  /** Opens the row menu at a row: from its menu button in edit mode, or by right-click in any mode. */
+  function openRowMenu (activator: HTMLElement, item: ShellTreeItem) {
     menuItem.value = item
-    rowMenuActivator.value = event.currentTarget as HTMLElement
+    rowMenuActivator.value = activator
     rowMenuOpen.value = true
   }
   const jsonTarget = ref<ShellTreeItem | null>(null)
@@ -462,17 +505,18 @@ export function useElementTree (options: ElementTreeOptions) {
     const item = selectedItem.value
     // Copy and paste with their shortcuts, in view mode too where they copy.
     const actions: StructureAction[] = [...clipboardActions.value?.value ?? []]
-    if (!canEditStructure.value || !item || !hasActions(item)) {
+    if (!item || !hasActions(item) || !structureMode.value) {
       structureActions.set(actions)
       return
     }
-    if (isContainerItem(item)) {
+    // Adding changes the container; duplicating and deleting change its parent ('delete' on an element).
+    if (isContainerItem(item) && canSelected('update')) {
       actions.push(
         { key: 'add', title: t('palette.structure.add', { name: item.title }), icon: 'mdi-plus', run: () => void startCreate(item, item.modelType === 'SubmodelElementList' ? null : 'Property') },
         { key: 'json', title: t('palette.structure.json', { name: item.title }), icon: 'mdi-code-json', run: () => (jsonTarget.value = item) },
       )
     }
-    if (item.elementKey) {
+    if (item.elementKey && canSelected('delete')) {
       actions.push(
         { key: 'duplicate', title: t('palette.structure.duplicate', { name: item.title }), icon: 'mdi-content-duplicate', run: () => void duplicate(item) },
         { key: 'delete', title: t('palette.structure.delete', { name: item.title }), icon: 'mdi-delete-outline', run: () => (pendingDelete.value = item) },
@@ -647,7 +691,7 @@ export function useElementTree (options: ElementTreeOptions) {
       },
       () => {
         const item = selectedItem.value
-        if (canEditStructure.value && clipboardStore.copied && item && isContainerItem(item)) {
+        if (item && clipboardStore.copied && isContainerItem(item) && structureMode.value && canSelected('update')) {
           return { title: t('palette.structure.paste', { name: item.title }), run: () => pasteInto(item) }
         }
         return page.paste?.() ?? null
@@ -679,6 +723,10 @@ export function useElementTree (options: ElementTreeOptions) {
     canWrite,
     canCreate,
     canEditStructure,
+    canIn,
+    structureMode,
+    canSelected,
+    canMenu,
     canInvoke,
     // Point in time and refresh
     asOf,
