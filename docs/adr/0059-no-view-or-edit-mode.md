@@ -39,6 +39,10 @@ concept description with its form.
   submodel does the same.
 - Structure actions stay in the tree row's menu, and add and import buttons
   stay where they were.
+- A right-click on a shell or submodel in its list opens that item's actions
+  at the pointer, the same as its page header's, and highlights the row
+  while the menu is open. The open page stays; only *Edit* and *Convert*
+  open the item, whose page then carries them out.
 - Apps keep `context.mode`. Studio sets it to `edit` wherever the target
   allows writes (`target.write`), and to `view` elsewhere and in embedded
   views. Studio's server still refuses structural writes in `view`
