@@ -18,6 +18,10 @@ export const useStructureActionsStore = defineStore('structureActions', () => {
   const actions = ref<StructureAction[]>([])
 
   function set (next: StructureAction[]): void {
+    // Functions cannot go into the server-rendered payload, and only the browser's palette runs them.
+    if (import.meta.server) {
+      return
+    }
     actions.value = next
   }
 

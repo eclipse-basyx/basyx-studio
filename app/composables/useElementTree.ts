@@ -576,6 +576,8 @@ export function useElementTree (options: ElementTreeOptions) {
     creating.value = null
     if (submodelKey) {
       await afterStructureChange(submodelKey)
+      // The new element stays in its form, where the user just filled it in (ADR 0059).
+      ui.editRequest = itemId(submodelKey, detail.key)
       select(itemId(submodelKey, detail.key))
     }
   }
