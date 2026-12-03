@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.technical-data",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": {"name": "Eclipse BaSyx"},
   "title": {"en": "Technical Data", "de": "Technische Daten", "es": "Datos técnicos", "fr": "Données techniques", "ja": "技術データ", "nl": "Technische gegevens", "zh-Hans": "技术数据"},
   "description": {
