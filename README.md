@@ -10,6 +10,7 @@
     <a href="https://github.com/eclipse-basyx/basyx-studio/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://github.com/eclipse-basyx/basyx-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
     <a href="https://github.com/eclipse-basyx/basyx-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/eclipse-basyx/basyx-studio"></a>
     <a href="https://hub.docker.com/r/eclipsebasyx/basyx-studio"><img alt="Docker pulls" src="https://img.shields.io/docker/pulls/eclipsebasyx/basyx-studio"></a>
+    <a href="https://www.npmjs.com/package/@basyx/studio-sdk"><img alt="npm: @basyx/studio-sdk" src="https://img.shields.io/npm/v/@basyx/studio-sdk?label=npm%20%40basyx%2Fstudio-sdk"></a>
     <a href="LICENSE.md"><img alt="License: MIT" src="https://img.shields.io/github/license/eclipse-basyx/basyx-studio"></a>
   </p>
 
