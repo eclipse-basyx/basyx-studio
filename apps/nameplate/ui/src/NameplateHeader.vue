@@ -13,7 +13,11 @@
     />
 
     <div class="flex-grow-1">
-      <div class="text-title-medium text-break" data-test="product-title">{{ heading.title }}</div>
+      <div class="d-flex align-center ga-1">
+        <div class="text-title-medium text-break" data-test="product-title">{{ heading.title }}</div>
+
+        <slot name="edit" />
+      </div>
 
       <div v-if="heading.manufacturer" class="text-body-medium" data-test="manufacturer-name">{{ heading.manufacturer }}</div>
 
@@ -49,8 +53,8 @@
 
   // The product at a glance: the manufacturer's logo, the product's
   // designation, manufacturer, type and serial number, its markings and the
-  // template version, each marking opening its details; the default slot
-  // takes the full-screen button.
+  // template version, each marking opening its details; the edit slot takes
+  // the pencil beside the title, the default slot the full-screen button.
   const props = defineProps<{ client: StudioClient, submodelId: string, nameplate: Nameplate }>()
   const emit = defineEmits<{ open: [marking: Marking] }>()
 

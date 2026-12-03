@@ -158,7 +158,7 @@ describe('presentation', () => {
   })
 
   it('shows the product\'s other facts, the date and country in the user\'s language, the product page as link', () => {
-    const rows = productRows(t, v3, 'de', false)
+    const rows = productRows(t, v3, 'de')
     expect(rows.map(row => row.key)).toEqual(['manufacturerProductRoot', 'manufacturerProductFamily', 'manufacturerProductType', 'orderCodeOfManufacturer', 'productArticleNumberOfManufacturer', 'serialNumber', 'yearOfConstruction', 'dateOfManufacture', 'versions', 'countryOfOrigin', 'uriOfTheProduct'])
     expect(rows.find(row => row.key === 'versions')!.chips!.map(chip => chip.key)).toEqual(['hardwareVersion', 'firmwareVersion', 'softwareVersion'])
     expect(rows.find(row => row.key === 'dateOfManufacture')!.value).toBe(dateText('2025-03-12', 'de'))
@@ -167,18 +167,10 @@ describe('presentation', () => {
     expect(countryText('Germany', 'en')).toBe('Germany')
   })
 
-  it('in edit mode, has a row for every field, each with its field', () => {
-    const rows = productRows(t, v3, 'en', true)
-    expect(rows.map(row => row.key)).toContain('serialNumber')
-    expect(rows.map(row => row.key)).toContain('manufacturerProductDesignation')
-    expect(rows.every(row => row.field)).toBe(true)
-  })
-
   it('shows the manufacturer\'s address and channels without repeating its name, and the facility', () => {
-    const rows = manufacturerRows(t, v3, 'en', false)
+    const rows = manufacturerRows(t, v3, 'en')
     expect(rows.map(row => row.key.split(':', 1)[0])).toEqual(['department', 'address', 'phone', 'fax', 'email', 'link', 'uniqueFacilityIdentifier'])
     expect(rows.find(row => row.key.startsWith('phone'))).toMatchObject({ url: 'tel:+49631123456-0', note: 'Mon–Fri 8:00–17:00 CET', type: 'Office' })
-    expect(manufacturerRows(t, v3, 'en', true).filter(row => row.key.startsWith('field')).length).toBeGreaterThan(10)
   })
 
   it('says on a marking\'s card its certificate, else its first note', () => {
@@ -186,19 +178,16 @@ describe('presentation', () => {
   })
 
   it('shows a marking\'s certificate, dates and note', () => {
-    expect(markingRows(t, v3.markings[0]!, 'en', false).map(row => row.key)).toEqual(['designation', 'issued', 'expires', 'text:0'])
-    expect(markingRows(t, v3.markings[1]!, 'en', false).map(row => row.key)).toEqual(['designation', 'issued'])
-    expect(markingRows(t, v3.markings[1]!, 'en', true).map(row => row.key)).toEqual(['name', 'designation', 'issued'])
+    expect(markingRows(t, v3.markings[0]!, 'en').map(row => row.key)).toEqual(['designation', 'issued', 'expires', 'text:0'])
+    expect(markingRows(t, v3.markings[1]!, 'en').map(row => row.key)).toEqual(['designation', 'issued'])
   })
 
   it('groups the asset specific properties by guideline', () => {
-    const groups = propertyGroups(t, v3.assetSpecificProperties, 'de', false)
+    const groups = propertyGroups(t, v3.assetSpecificProperties, 'de')
     expect(groups.map(group => group.title)).toEqual(['assetSpecific.general', 'assetSpecific.guideline{"value":"2006/42/EC"}', 'assetSpecific.guideline{"value":"2014/35/EU"}'])
     expect(groups[0]!.rows).toMatchObject([{ label: 'Rating plate', value: 'rating-plate.png', file: { path: 'AssetSpecificProperties.RatingPlate' } }])
     expect(groups[1]!.rows.map(row => [row.label, row.value])).toEqual([['Max ambient temperature', '40'], ['Installation note', 'Mit dem Klemmenkasten nach oben einbauen.']])
     expect(groups.flatMap(group => group.rows).filter(row => row.url)).toEqual([])
-    // In edit mode, the guideline is a row too.
-    expect(propertyGroups(t, v3.assetSpecificProperties, 'en', true)[1]!.rows[0]!.label).toBe('Guideline for conformity declaration')
-    expect(propertyGroups(t, v2.assetSpecificProperties, 'en', false).map(group => group.title)).toEqual(['assetSpecific.guideline{"value":"2006/42/EC"}'])
+    expect(propertyGroups(t, v2.assetSpecificProperties, 'en').map(group => group.title)).toEqual(['assetSpecific.guideline{"value":"2006/42/EC"}'])
   })
 })

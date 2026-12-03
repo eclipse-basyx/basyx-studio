@@ -47,14 +47,7 @@
 
           <v-col v-if="data.classifications.length > 0" cols="12" :md="general.length > 0 ? 7 : 12">
             <SectionCard data-test="product-classifications" icon="mdi-shape-outline" :title="t('sections.classifications')">
-              <template v-if="canEdit">
-                <div v-for="(classification, index) in data.classifications" :key="classification.path">
-                  <v-divider v-if="index > 0" />
-                  <DetailList :rows="classificationRows(t, classification, formatLocale)" />
-                </div>
-              </template>
-
-              <ClassificationTable v-else :areas="areaLinks" :classifications="data.classifications" @area="showArea" />
+              <ClassificationTable :areas="areaLinks" :classifications="data.classifications" @area="showArea" />
             </SectionCard>
           </v-col>
         </v-row>
@@ -141,22 +134,22 @@
   import type { AppContext, ConceptInfo, StudioClient } from '@basyx/studio-sdk'
   import { provideFileViewer } from '@basyx/file-viewer/vue'
   import { loadSubmodel } from '@basyx/studio-app-kit'
-  import { provideRowActions, useFieldEditor } from '@basyx/studio-app-kit/editing'
+  import { provideRowActions, useFieldsEditor } from '@basyx/studio-app-kit/editing'
   import { describeConceptsMaxIds, StudioError } from '@basyx/studio-sdk'
   import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
   import ClassificationTable from './ClassificationTable.vue'
   import DataSheet from './DataSheet.vue'
   import DetailList from './DetailList.vue'
   import { provideI18n } from './i18n'
-  import { areaAnchor, areaTitles, classificationRows, conceptMap, conceptQuery, csvFileName, filterRows, furtherRows, generalRows, headline, sheetCsv, sheetRows } from './presentation'
+  import { areaAnchor, areaTitles, conceptMap, conceptQuery, csvFileName, filterRows, furtherRows, generalRows, headline, sheetCsv, sheetRows } from './presentation'
   import ProductImages from './ProductImages.vue'
   import SectionCard from './SectionCard.vue'
   import { parseTechnicalData, sheetConceptIds } from './technicalData'
   import TechnicalDataHeader from './TechnicalDataHeader.vue'
 
-  // The technical data of an asset (IDTA 02003 2.0, ZVEI 1.2 and 1.1). In
-  // Studio's edit mode, its values can be changed where the target and the
-  // user's rights allow it.
+  // The technical data of an asset (IDTA 02003 2.0, ZVEI 1.2 and 1.1).
+  // Where the target and the user's rights allow it, a pencil beside a value
+  // changes it in a menu; the view stays as it is (ADR 0059).
   const props = defineProps<{ client: StudioClient }>()
 
   const { t, locale, formatLocale } = provideI18n(props.client)
@@ -179,8 +172,8 @@
   const asked = new Set<string>()
   const query = ref('')
 
-  const general = computed(() => (data.value ? generalRows(t, data.value, formatLocale.value, canEdit.value) : []))
-  const further = computed(() => (data.value ? furtherRows(t, data.value, formatLocale.value, canEdit.value) : []))
+  const general = computed(() => (data.value ? generalRows(t, data.value, formatLocale.value) : []))
+  const further = computed(() => (data.value ? furtherRows(t, data.value, formatLocale.value) : []))
 
   /** Every data sheet: the areas of technical properties, then the specific descriptions. */
   const allSheets = computed(() => {
@@ -194,7 +187,7 @@
         path: area.path,
         specific,
         title: titles[index]!,
-        rows: sheetRows(t, area, concepts.value, formatLocale.value, canEdit.value),
+        rows: sheetRows(t, area, concepts.value, formatLocale.value),
       }))
     }
     return [
@@ -257,7 +250,7 @@
     }
   }
 
-  const editor = useFieldEditor({
+  const fields = useFieldsEditor({
     client: props.client,
     t,
     locale: () => formatLocale.value,
@@ -268,20 +261,20 @@
       await load()
     },
   })
-  watch(editor.error, value => {
+  watch(fields.error, value => {
     if (value) {
       notice.value = { type: 'error', text: value }
     }
   })
   watch(canEdit, value => {
     if (!value) {
-      editor.cancel()
+      fields.cancel()
     }
   })
 
   provideRowActions({
     canEdit,
-    editor,
+    fields,
     // The frame opens no windows: Studio opens https in the browser.
     open: url => void props.client.ui.openExternal(url).catch(fail),
     copy: text => void props.client.ui.copyText(text).then(() => props.client.ui.notify(t('copy.copied'), 'success')).catch(fail),

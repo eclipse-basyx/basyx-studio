@@ -9,6 +9,7 @@ import { VDialog } from 'vuetify/components/VDialog'
 import { VDivider } from 'vuetify/components/VDivider'
 import { VCol, VRow, VSpacer } from 'vuetify/components/VGrid'
 import { VIcon } from 'vuetify/components/VIcon'
+import { VMenu } from 'vuetify/components/VMenu'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { VTable } from 'vuetify/components/VTable'
 import { VTextField } from 'vuetify/components/VTextField'
@@ -31,6 +32,7 @@ await mountApp(App, {
   VDialog,
   VDivider,
   VIcon,
+  VMenu,
   VProgressLinear,
   VRow,
   VSpacer,

@@ -47,6 +47,18 @@ concept description with its form.
   allows writes (`target.write`), and to `view` elsewhere and in embedded
   views. Studio's server still refuses structural writes in `view`
   (`app_edit_mode_required`), so existing apps keep working unchanged.
+- `context.mode: edit` means that the app may offer edits; each app decides
+  how. The Digital Nameplate, Contacts and Technical Data apps keep their
+  view as it is. A pencil beside a value changes it in a small form at the
+  pencil; a value the view combines from several elements (an address, the
+  versions, a heading, a class) has one pencil, whose form has a field for
+  each and one Save (the app kit's `useFieldsEditor`). Apps
+  that act on the target (BOM, File System, Asset Interfaces) show their
+  actions where editing is allowed.
+- A read-only deployment (`STUDIO_READ_ONLY`) does not depend on the apps:
+  apps get `target.write: false` and `mode: view`, and Studio's server
+  refuses every write from an app, so an app that shows edit controls
+  anyway cannot change anything.
 
 ## Consequences
 
@@ -56,7 +68,8 @@ concept description with its form.
 - A user with write rights sees add, import and delete controls all the
   time. Read-only deployments and users without rights see none, as before.
 - Apps no longer start in a read-only state on writable targets. An app that
-  wants a read-only presentation decides that itself.
+  wants a read-only presentation decides that itself, as the bundled data
+  sheet apps do with their pencils. The app kit is unchanged.
 - `app_edit_mode_required` now means that the target does not allow writes
   or that the view is embedded; its texts say so.
 - UX-006 is reworded and APP-021 (apps asking for edit mode) is superseded.

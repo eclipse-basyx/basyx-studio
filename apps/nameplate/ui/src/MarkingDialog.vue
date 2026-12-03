@@ -14,7 +14,11 @@
   >
     <v-card data-test="marking-dialog">
       <v-card-header class="flex-shrink-0">
-        <v-card-title class="text-wrap text-break" data-test="marking-dialog-name">{{ name }}</v-card-title>
+        <div class="d-flex align-center ga-1">
+          <v-card-title class="text-wrap text-break" data-test="marking-dialog-name">{{ name }}</v-card-title>
+
+          <EditMenu v-if="canEdit && marking.name" :fields="[{ field: marking.name, label: t('marking.name') }]" :label="t('marking.name')" small />
+        </div>
       </v-card-header>
 
       <v-divider />
@@ -73,12 +77,13 @@
   import { useRowActions } from '@basyx/studio-app-kit/editing'
   import { computed, ref } from 'vue'
   import DetailList from './DetailList.vue'
+  import EditMenu from './EditMenu.vue'
   import { useI18n } from './i18n'
   import { markingExpired, markingName, markingRows } from './presentation'
   import PreviewImage from './PreviewImage.vue'
 
-  // A marking's image, certificate, dates and notes; in edit mode each value
-  // changes in place, as in the view.
+  // A marking's image, certificate, dates and notes; a pencil beside a value
+  // or the name changes it, as in the view.
   const props = defineProps<{ client: StudioClient, submodelId: string, marking: Marking, index: number, notice: { type: 'success' | 'error', text: string } | null }>()
   const emit = defineEmits<{ close: [], dismiss: [] }>()
 
@@ -89,5 +94,5 @@
 
   const name = computed(() => markingName(t, props.marking, props.index, formatLocale.value))
   const expired = computed(() => markingExpired(props.marking, formatLocale.value))
-  const rows = computed(() => markingRows(t, props.marking, formatLocale.value, canEdit.value))
+  const rows = computed(() => markingRows(t, props.marking, formatLocale.value))
 </script>

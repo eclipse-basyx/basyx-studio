@@ -14,15 +14,20 @@
   >
     <v-card data-test="contact-dialog">
       <v-card-header class="flex-shrink-0">
-        <v-card-title class="text-wrap text-break" data-test="contact-dialog-name">{{ heading.title }}</v-card-title>
+        <!-- The name, role, company and department the heading shows, beside it. -->
+        <div class="d-flex align-center ga-1">
+          <v-card-title class="text-wrap text-break" data-test="contact-dialog-name">{{ heading.title }}</v-card-title>
+
+          <EditMenu v-if="canEdit" :fields="headingFields(contact, formatLocale)" :label="heading.title" small />
+        </div>
       </v-card-header>
 
       <v-divider />
 
       <v-card-text class="pa-4 d-flex flex-column ga-3">
-        <div v-if="heading.subtitle || (heading.role && !canEdit)" class="d-flex flex-wrap align-center ga-2">
+        <div v-if="heading.subtitle || heading.role" class="d-flex flex-wrap align-center ga-2">
           <span v-if="heading.subtitle" class="text-body-medium text-medium-emphasis">{{ heading.subtitle }}</span>
-          <v-chip v-if="heading.role && !canEdit" prepend-icon="mdi-account-tie-outline" :text="heading.role" />
+          <v-chip v-if="heading.role" prepend-icon="mdi-account-tie-outline" :text="heading.role" />
         </div>
 
         <v-alert
@@ -42,7 +47,6 @@
 
       <v-card-actions>
         <v-btn-secondary
-          v-if="!canEdit"
           data-test="save-vcard"
           prepend-icon="mdi-card-account-details-outline"
           :text="t('contact.save')"
@@ -59,15 +63,16 @@
 
 <script lang="ts" setup>
   import type { ContactInformation } from '@basyx/studio-app-kit/contacts'
-  import { contactRows } from '@basyx/studio-app-kit/contacts'
   import { useRowActions } from '@basyx/studio-app-kit/editing'
   import { computed, ref } from 'vue'
   import DetailList from './DetailList.vue'
+  import EditMenu from './EditMenu.vue'
   import { useI18n } from './i18n'
-  import { contactHeading } from './presentation'
+  import { contactHeading, editableContactRows, headingFields } from './presentation'
 
   // A contact's details: address with map, every channel and link, languages
-  // and further details, and the vCard; in edit mode every element as a row.
+  // and further details, and the vCard; a pencil beside a value or the
+  // heading changes it.
   const props = defineProps<{ contact: ContactInformation, index: number, notice: { type: 'success' | 'error', text: string } | null }>()
   const emit = defineEmits<{ close: [], save: [], dismiss: [] }>()
 
@@ -77,7 +82,7 @@
   const entered = ref(false)
 
   const heading = computed(() => contactHeading(t, props.contact, props.index, formatLocale.value))
-  /** In view mode without what the heading shows. */
-  const rows = computed(() => contactRows(props.contact, formatLocale.value, { edit: canEdit.value })
-    .filter(row => canEdit.value || !['role', 'company', 'department'].includes(row.key)))
+  /** Without what the heading shows. */
+  const rows = computed(() => editableContactRows(props.contact, formatLocale.value)
+    .filter(row => !['role', 'company', 'department'].includes(row.key)))
 </script>

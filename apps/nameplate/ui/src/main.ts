@@ -9,6 +9,7 @@ import { VDivider } from 'vuetify/components/VDivider'
 import { VExpansionPanel, VExpansionPanels, VExpansionPanelText, VExpansionPanelTitle } from 'vuetify/components/VExpansionPanel'
 import { VCol, VRow, VSpacer } from 'vuetify/components/VGrid'
 import { VIcon } from 'vuetify/components/VIcon'
+import { VMenu } from 'vuetify/components/VMenu'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { VSheet } from 'vuetify/components/VSheet'
 import { VTable } from 'vuetify/components/VTable'
@@ -35,6 +36,7 @@ await mountApp(App, {
   VExpansionPanelText,
   VExpansionPanelTitle,
   VIcon,
+  VMenu,
   VProgressLinear,
   VRow,
   VSheet,

@@ -64,6 +64,11 @@
         />
 
         <NameplateHeader :client="client" :nameplate="nameplate" :submodel-id="submodelId" @open="openMarking">
+          <!-- The designation and manufacturer, beside the title. -->
+          <template v-if="canEdit" #edit>
+            <EditMenu :fields="header" :label="t('sections.product')" small />
+          </template>
+
           <!-- Where Studio shows no full-screen button of its own (details pane, another app's page). -->
           <v-btn
             v-if="ownFullscreen"
@@ -88,7 +93,7 @@
 
           <v-col v-if="manufacturer.length > 0" cols="12" md="6">
             <SectionCard data-test="manufacturer" icon="mdi-factory" :title="t('sections.manufacturer')">
-              <template v-if="nameplate.contact && !canEdit" #actions>
+              <template v-if="nameplate.contact" #actions>
                 <v-btn
                   data-test="save-vcard"
                   prepend-icon="mdi-card-account-details-outline"
@@ -123,23 +128,24 @@
   import { provideFileViewer } from '@basyx/file-viewer/vue'
   import { fieldText, loadSubmodel } from '@basyx/studio-app-kit'
   import { contactVCard, vCardFileName } from '@basyx/studio-app-kit/contacts'
-  import { provideRowActions, useFieldEditor } from '@basyx/studio-app-kit/editing'
+  import { provideRowActions, useFieldsEditor } from '@basyx/studio-app-kit/editing'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref, shallowRef, watch } from 'vue'
   import AssetProperties from './AssetProperties.vue'
   import DetailList from './DetailList.vue'
+  import EditMenu from './EditMenu.vue'
   import { provideI18n } from './i18n'
   import MarkingDialog from './MarkingDialog.vue'
   import MarkingList from './MarkingList.vue'
   import { parseNameplate } from './nameplate'
   import NameplateHeader from './NameplateHeader.vue'
-  import { manufacturerRows, productRows, propertyGroups } from './presentation'
+  import { headerFields, manufacturerRows, productRows, propertyGroups } from './presentation'
   import SectionCard from './SectionCard.vue'
   import SectionHeading from './SectionHeading.vue'
 
-  // The Digital Nameplate of an asset (IDTA 02006 3.0 and 2.0, ZVEI 1.0). In
-  // Studio's edit mode, its values can be changed where the target and the
-  // user's rights allow it.
+  // The Digital Nameplate of an asset (IDTA 02006 3.0 and 2.0, ZVEI 1.0).
+  // Where the target and the user's rights allow it, a pencil beside a value
+  // changes it in a menu; the view stays as it is (ADR 0059).
   const props = defineProps<{ client: StudioClient }>()
 
   const { t, locale, formatLocale } = provideI18n(props.client)
@@ -159,9 +165,10 @@
   const nameplate = shallowRef<Nameplate | null>(null)
   const propertiesOpen = ref(false)
 
-  const product = computed(() => (nameplate.value ? productRows(t, nameplate.value, formatLocale.value, canEdit.value) : []))
-  const manufacturer = computed(() => (nameplate.value ? manufacturerRows(t, nameplate.value, formatLocale.value, canEdit.value) : []))
-  const groups = computed(() => (nameplate.value ? propertyGroups(t, nameplate.value.assetSpecificProperties, formatLocale.value, canEdit.value) : []))
+  const header = computed(() => (nameplate.value ? headerFields(t, nameplate.value, formatLocale.value) : []))
+  const product = computed(() => (nameplate.value ? productRows(t, nameplate.value, formatLocale.value) : []))
+  const manufacturer = computed(() => (nameplate.value ? manufacturerRows(t, nameplate.value, formatLocale.value) : []))
+  const groups = computed(() => (nameplate.value ? propertyGroups(t, nameplate.value.assetSpecificProperties, formatLocale.value) : []))
 
   function fail (error_: unknown) {
     notice.value = { type: 'error', text: error_ instanceof StudioError ? error_.message : String(error_) }
@@ -178,7 +185,7 @@
     }
   }
 
-  const editor = useFieldEditor({
+  const fields = useFieldsEditor({
     client: props.client,
     t,
     locale: () => formatLocale.value,
@@ -189,20 +196,20 @@
       await load()
     },
   })
-  watch(editor.error, value => {
+  watch(fields.error, value => {
     if (value) {
       notice.value = { type: 'error', text: value }
     }
   })
   watch(canEdit, value => {
     if (!value) {
-      editor.cancel()
+      fields.cancel()
     }
   })
 
   provideRowActions({
     canEdit,
-    editor,
+    fields,
     // The frame opens no windows: Studio opens https in the browser, mailto: and tel: in the mail or phone app.
     open: url => void props.client.ui.openExternal(url).catch(fail),
     copy: text => void props.client.ui.copyText(text).then(() => props.client.ui.notify(t('contact.copied'), 'success')).catch(fail),

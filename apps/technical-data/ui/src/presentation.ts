@@ -7,9 +7,8 @@ import { fieldText, humanize, langText } from '@basyx/studio-app-kit/aas'
 // What the view shows of the technical data: the product at a glance, label
 // and value rows for the general and further information, and the data
 // sheets of the property areas as rows of a table, with units, readable
-// names and definitions from the target's concept descriptions. In edit
-// mode, every element with a value is a row, empty ones too, so that each
-// can be changed.
+// names and definitions from the target's concept descriptions. Rows
+// carry the field their pencil changes.
 
 export interface DetailRow {
   key: string
@@ -20,7 +19,7 @@ export interface DetailRow {
   url?: string
   /** The text a copy button copies. */
   copy?: string
-  /** The field the row changes in edit mode. */
+  /** The field the row's pencil changes. */
   field?: EditableField
 }
 
@@ -202,10 +201,9 @@ function valueOf (t: Translate, node: Extract<SheetNode, { kind: 'value' }>, loc
 /**
  * An area's data sheet as table rows, depth first: a row per section, above
  * its elements, and a row per value with its unit, description and the
- * concept's definition. Without values, a
- * section has no row, except in edit mode, where every value is a row.
+ * concept's definition. Without values, a section has no row.
  */
-export function sheetRows (t: Translate, area: SheetArea, concepts: Concepts, locale: string, edit: boolean): SheetRow[] {
+export function sheetRows (t: Translate, area: SheetArea, concepts: Concepts, locale: string): SheetRow[] {
   const rows: SheetRow[] = []
   const visit = (nodes: SheetNode[], depth: number, sections: Array<{ key: string, label: string }>) => {
     for (const [index, node] of nodes.entries()) {
@@ -232,7 +230,7 @@ export function sheetRows (t: Translate, area: SheetArea, concepts: Concepts, lo
         continue
       }
       const value = valueOf(t, node, locale)
-      if (!edit && value === '') {
+      if (value === '') {
         continue
       }
       const unit = value === '' ? '' : (conceptOf(node, concepts)?.unit ?? '')
@@ -339,7 +337,7 @@ export function headline (t: Translate, data: TechnicalData, locale: string) {
 }
 
 /** The general information as rows; in view mode only what has a value. */
-export function generalRows (t: Translate, data: TechnicalData, locale: string, edit: boolean): DetailRow[] {
+export function generalRows (t: Translate, data: TechnicalData, locale: string): DetailRow[] {
   return (['manufacturerName', 'productDesignation', 'articleNumber', 'orderCode'] as const)
     .map((key): DetailRow | null => {
       const field = data.general[key]
@@ -349,7 +347,7 @@ export function generalRows (t: Translate, data: TechnicalData, locale: string, 
       const value = fieldText(field, locale)
       return { key, label: t(`general.${key}`), value, icon: generalIcons[key], field, copy: key === 'articleNumber' || key === 'orderCode' ? value : undefined }
     })
-    .filter((row): row is DetailRow => row !== null && (edit || row.value !== ''))
+    .filter((row): row is DetailRow => row !== null && row.value !== '')
 }
 
 /** A classification's short name: "ECLASS 13.0 · 27-02-24-01". */
@@ -370,7 +368,7 @@ export function httpsUrl (value: string): string | null {
 }
 
 /** The further information as rows: the valid date first, then the statements. */
-export function furtherRows (t: Translate, data: TechnicalData, locale: string, edit: boolean): DetailRow[] {
+export function furtherRows (t: Translate, data: TechnicalData, locale: string): DetailRow[] {
   const further = data.further
   if (!further) {
     return []
@@ -382,10 +380,10 @@ export function furtherRows (t: Translate, data: TechnicalData, locale: string, 
   for (const [index, statement] of further.statements.entries()) {
     rows.push({ key: `statement:${index}`, label: t('further.statement'), value: fieldText(statement, locale), icon: 'mdi-text', field: statement })
   }
-  return rows.filter(row => edit || row.value !== '')
+  return rows.filter(row => row.value !== '')
 }
 
-/** A classification's fields as rows, to change them in edit mode. */
+/** A classification's fields as rows, for the classifications' pencil. */
 export function classificationRows (t: Translate, classification: Classification, locale: string): DetailRow[] {
   const fields = [
     ['system', classification.system],

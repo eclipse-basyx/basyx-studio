@@ -49,7 +49,7 @@ describe('reading technical data', () => {
     ])
     // 1.2: numbered ProductImage files.
     expect(v12.images.map(image => image.file.path)).toEqual(['GeneralInformation.ProductImage01', 'GeneralInformation.ProductImage02'])
-    expect(generalRows(t, v2, 'en', false).map(row => [row.key, row.value, row.copy])).toEqual([
+    expect(generalRows(t, v2, 'en').map(row => [row.key, row.value, row.copy])).toEqual([
       ['manufacturerName', 'Example Drives GmbH', undefined],
       ['productDesignation', 'Servo drive SD-200', undefined],
       ['articleNumber', 'SD-200-400-3', 'SD-200-400-3'],
@@ -77,7 +77,7 @@ describe('reading technical data', () => {
 
   it('reads ValidDate by its idShort although 1.2 gives it ManufacturerOrderCode\'s semantic ID', () => {
     expect(fieldText(v12.further?.validDate, 'en')).toBe('2023-06-01')
-    expect(furtherRows(t, v2, 'de', false).map(row => [row.label, row.value])).toEqual([
+    expect(furtherRows(t, v2, 'de').map(row => [row.label, row.value])).toEqual([
       ['further.validDate', '15.01.2026'],
       ['further.statement', 'Werte bei 40 °C Umgebungstemperatur und 8 kHz Schaltfrequenz.'],
       ['further.statement', 'Technische Änderungen vorbehalten.'],
@@ -99,7 +99,7 @@ describe('the data sheets', () => {
 
   it('shows an area as property, value and unit rows, sections above their elements, with names and units of the concepts', async () => {
     const concepts = await conceptsOf(v2)
-    const rows = sheetRows(t, v2.areas[0]!, concepts, 'en', false)
+    const rows = sheetRows(t, v2.areas[0]!, concepts, 'en')
     expect(rows.map(row => [row.kind, row.depth, row.label, row.value, row.unit])).toEqual([
       ['value', 0, 'Rated power', '3.0', 'kW'],
       ['value', 0, 'Rated voltage', '400', 'V'],
@@ -126,17 +126,17 @@ describe('the data sheets', () => {
     expect(rows.find(row => row.label === 'Dimension drawing')).toMatchObject({ file: { path: 'TechnicalPropertyAreas[0].DimensionDrawing' } })
     expect(rows.find(row => row.label === 'Supply frequency')!.field).toMatchObject({ modelType: 'Range', min: '50', max: '60' })
     // German names and numbers from the same concepts.
-    expect(sheetRows(t, v2.areas[0]!, concepts, 'de', false).slice(0, 3).map(row => [row.label, row.value])).toEqual([['Bemessungsleistung', '3,0'], ['Bemessungsspannung', '400'], ['Bemessungsstrom', '7,25']])
+    expect(sheetRows(t, v2.areas[0]!, concepts, 'de').slice(0, 3).map(row => [row.label, row.value])).toEqual([['Bemessungsleistung', '3,0'], ['Bemessungsspannung', '400'], ['Bemessungsstrom', '7,25']])
     // Without concept descriptions: idShorts and no units.
-    expect(sheetRows(t, v2.areas[0]!, new Map(), 'en', false)[0]).toMatchObject({ label: 'Rated power', unit: '' })
-    expect(sheetRows(t, v2.areas[1]!, new Map(), 'en', false)[0]).toMatchObject({ label: 'Weight', value: '4.85', unit: '' })
+    expect(sheetRows(t, v2.areas[0]!, new Map(), 'en')[0]).toMatchObject({ label: 'Rated power', unit: '' })
+    expect(sheetRows(t, v2.areas[1]!, new Map(), 'en')[0]).toMatchObject({ label: 'Weight', value: '4.85', unit: '' })
   })
 
   it('names areas by their display name and specific descriptions by a supplemental semantic ID\'s concept', async () => {
     const concepts = await conceptsOf(v2)
     const fallback = (number: number) => `Area ${number}`
     expect(areaTitles(v2.areas, concepts, 'de', fallback)).toEqual(['Elektrisch', 'Mechanisch'])
-    expect(sheetRows(t, v2.specificDescriptions[0]!, concepts, 'en', false).map(row => [row.label, row.value])).toEqual([
+    expect(sheetRows(t, v2.specificDescriptions[0]!, concepts, 'en').map(row => [row.label, row.value])).toEqual([
       ['Safety function', 'STO (Safe torque off)'],
       ['Safety integrity level', 'SIL 3'],
       ['Performance level', 'PL e'],
@@ -151,7 +151,7 @@ describe('the data sheets', () => {
   it('reads 1.2\'s main and sub sections, and elements without a dictionary ID', async () => {
     const concepts = await conceptsOf(v12)
     expect(v12.areas).toHaveLength(1)
-    expect(sheetRows(t, v12.areas[0]!, concepts, 'en', false).map(row => [row.depth, row.label, row.value, row.unit])).toEqual([
+    expect(sheetRows(t, v12.areas[0]!, concepts, 'en').map(row => [row.depth, row.label, row.value, row.unit])).toEqual([
       [0, 'Electrical', '', ''],
       [1, 'Rated power', '3.0', 'kW'],
       [1, 'Rated voltage', '400', 'V'],
@@ -164,7 +164,7 @@ describe('the data sheets', () => {
   })
 
   it('finds rows by every word, in their label, value, unit, description, definition or section, keeping the sections above them', async () => {
-    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en', false)
+    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en')
     expect(filterRows(rows, '')).toBe(rows)
     expect(filterRows(rows, 'kA').map(row => row.label)).toEqual(['Power supply', 'Protection', 'Short-circuit current rating'])
     // Descriptions and definitions too: Rated voltage is the "supply voltage between phases".
@@ -180,7 +180,7 @@ describe('the data sheets', () => {
   })
 
   it('hides the rows below a collapsed section, and all of a collapsed area', async () => {
-    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en', false)
+    const rows = sheetRows(t, v2.areas[0]!, await conceptsOf(v2), 'en')
     const supply = rows.find(row => row.label === 'Power supply')!
     const labels = (shown: typeof rows) => shown.map(row => row.label)
     expect(visibleRows(rows, new Set())).toBe(rows)
@@ -209,12 +209,11 @@ describe('the data sheets', () => {
     expect(csvFileName(t, '')).toBe('csv.fileName{"name":"technicalData.untitled"}')
   })
 
-  it('lists every value in edit mode, empty ones too, and hides sections without values', async () => {
+  it('hides empty values', async () => {
     const [weight] = v2.areas[1]!.children
     const area = { ...v2.areas[1]!, children: [...v2.areas[1]!.children, { ...weight!, path: 'X.Empty', idShort: 'Empty', conceptIds: [], field: { path: 'X.Empty', modelType: 'Property' as const, values: [], valueId: '' } }] }
     const concepts = await conceptsOf(v2)
-    expect(sheetRows(t, area, concepts, 'en', false).map(row => row.label)).not.toContain('Empty')
-    expect(sheetRows(t, area, concepts, 'en', true).map(row => row.label)).toContain('Empty')
+    expect(sheetRows(t, area, concepts, 'en').map(row => row.label)).not.toContain('Empty')
   })
 })
 
@@ -253,7 +252,7 @@ describe('lists', () => {
     const data = parseTechnicalData(list)
     expect(sheetConceptIds(data)).toEqual(['urn:area', 'urn:length', 'urn:width'])
     expect(areaTitles(data.areas, concepts, 'en', number => `Area ${number}`)).toEqual(['Dimensions'])
-    const rows = sheetRows(t, data.areas[0]!, concepts, 'en', false)
+    const rows = sheetRows(t, data.areas[0]!, concepts, 'en')
     expect(rows.map(row => [row.label, row.value, row.unit])).toEqual([
       ['Lengths', '', ''],
       ['Length', '5.0', 'mm'],
@@ -261,7 +260,7 @@ describe('lists', () => {
       ['Width', '7.5', 'cm'],
     ])
     // Without a value type of its own, the list's makes it a number: "7,5" in German.
-    expect(sheetRows(t, data.areas[0]!, concepts, 'de', false)[2]!.value).toBe('7,5')
+    expect(sheetRows(t, data.areas[0]!, concepts, 'de')[2]!.value).toBe('7,5')
   })
 
   it('writes the inherited unit and semantic ID to the CSV', () => {

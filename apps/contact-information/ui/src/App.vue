@@ -120,16 +120,16 @@
   import type { AppContext, StudioClient } from '@basyx/studio-sdk'
   import { loadSubmodel } from '@basyx/studio-app-kit'
   import { contactMatches, contactVCard, parseContactInformations, vCardFileName } from '@basyx/studio-app-kit/contacts'
-  import { provideRowActions, useFieldEditor } from '@basyx/studio-app-kit/editing'
+  import { provideRowActions, useFieldsEditor } from '@basyx/studio-app-kit/editing'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref, shallowRef, watch } from 'vue'
   import ContactCard from './ContactCard.vue'
   import ContactDialog from './ContactDialog.vue'
   import { provideI18n } from './i18n'
 
-  // The contacts of an asset (IDTA 02002 Contact Information 1.0). In
-  // Studio's edit mode, their values can be changed where the target and
-  // the user's rights allow it.
+  // The contacts of an asset (IDTA 02002 Contact Information 1.0). Where
+  // the target and the user's rights allow it, a pencil beside a value in a
+  // contact's details changes it in a menu (ADR 0059).
   const props = defineProps<{ client: StudioClient }>()
 
   const { t, formatLocale } = provideI18n(props.client)
@@ -169,7 +169,7 @@
     }
   }
 
-  const editor = useFieldEditor({
+  const fields = useFieldsEditor({
     client: props.client,
     t,
     locale: () => formatLocale.value,
@@ -180,20 +180,20 @@
       await load()
     },
   })
-  watch(editor.error, value => {
+  watch(fields.error, value => {
     if (value) {
       notice.value = { type: 'error', text: value }
     }
   })
   watch(canEdit, value => {
     if (!value) {
-      editor.cancel()
+      fields.cancel()
     }
   })
 
   provideRowActions({
     canEdit,
-    editor,
+    fields,
     // The frame opens no windows: Studio opens https in the browser, mailto: and tel: in the mail or phone app.
     open: url => void props.client.ui.openExternal(url).catch(fail),
     copy: text => void props.client.ui.copyText(text).then(() => props.client.ui.notify(t('contact.copied'), 'success')).catch(fail),

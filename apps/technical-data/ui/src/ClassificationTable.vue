@@ -34,6 +34,13 @@
               :text="entry.area.title"
               @click="emit('area', entry.area.path)"
             />
+
+            <!-- The class's system, version and names. -->
+            <EditMenu
+              v-if="canEdit"
+              :fields="classificationRows(t, entry.classification, formatLocale).map(row => ({ field: row.field!, label: row.label }))"
+              :label="entry.system || entry.classId"
+            />
           </div>
         </td>
       </tr>
@@ -46,17 +53,19 @@
   import { fieldText } from '@basyx/studio-app-kit/aas'
   import { useRowActions } from '@basyx/studio-app-kit/editing'
   import { computed } from 'vue'
+  import EditMenu from './EditMenu.vue'
   import { useI18n } from './i18n'
-  import { httpsUrl } from './presentation'
+  import { classificationRows, httpsUrl } from './presentation'
 
   // The product's classes in classification systems such as ECLASS and IEC
   // CDD; the system's address opens in the browser, and the area of
-  // technical properties a class refers to is a link to its rows.
+  // technical properties a class refers to is a link to its rows; a pencil
+  // changes a class's fields.
   const props = defineProps<{ classifications: Classification[], areas: Array<{ path: string, title: string }> }>()
   const emit = defineEmits<{ area: [path: string] }>()
 
   const { t, formatLocale } = useI18n()
-  const { open } = useRowActions()
+  const { canEdit, open } = useRowActions()
 
   const entries = computed(() => props.classifications.map(classification => {
     const text = (field: Classification['system']) => fieldText(field, formatLocale.value)

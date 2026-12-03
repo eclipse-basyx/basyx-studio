@@ -44,7 +44,7 @@ the app mounts.
 | `@basyx/studio-app-kit` | `mountApp`, `loadSubmodel`, and the AAS helpers below |
 | `@basyx/studio-app-kit/aas` | Reading AAS JSON without Vue: `childrenOf`, `child`, `langText`, `textOf`, `humanize`, `fileRef`; elements of a template across its versions by idShort or semantic ID (`ElementSpec`, `childrenMatching`, `childMatching`, `matchesSpec`, `hasSpecName`, `conceptOf`; an idShort wins over a semantic ID) and `TextField`s and `RangeField`s to show and change (`textFieldOf`, `rangeFieldOf`, `fieldText`) |
 | `@basyx/studio-app-kit/contacts` | IDTA 02002 contact information without Vue: `parseContactInformations`, `parseContactInformation` (also a nameplate's address), `contactName`, `addressLines`, `contactRows` in Studio's seven locales, value lists (`contactRole`, `channelType`), `telUrl`, `mailtoUrl`, `mapUrl`, `contactVCard` ([Contacts](#contacts)) |
-| `@basyx/studio-app-kit/editing` | Changing values in place in Studio's edit mode, with Vue: `useFieldEditor` for Properties, MultiLanguageProperties (in the language shown) and Ranges, and `provideRowActions` / `useRowActions` for what rows do ([Editing values](#editing-values)) |
+| `@basyx/studio-app-kit/editing` | Changing values in place where `context.mode` is `edit`, with Vue: `useFieldEditor` for Properties, MultiLanguageProperties (in the language shown) and Ranges, and `provideRowActions` / `useRowActions` for what rows do ([Editing values](#editing-values)) |
 | `@basyx/studio-app-kit/i18n` | `provideI18n(client, base, translations, { baseLocale })` and `useI18n()`: texts that follow Studio's locale, the base catalog as fallback ([Texts](#texts)) |
 | `@basyx/studio-app-kit/router` | `createStudioHistory(client, { history })`: a Vue Router history over a module's sub-path ([Modules with pages](#modules-with-pages)) |
 | `@basyx/studio-app-kit/defaults` | The Vuetify defaults of `mountApp`, e.g. for lint rules |
@@ -112,8 +112,9 @@ one row per element instead, each with the `TextField` to change through
 
 ## Editing values
 
-`@basyx/studio-app-kit/editing` changes values in place in Studio's edit
-mode, as the Digital Nameplate, Contacts and Technical Data apps do:
+`@basyx/studio-app-kit/editing` changes values in place where
+`context.mode` is `edit`, as the Digital Nameplate, Contacts and Technical
+Data apps do:
 
 ```ts
 import { textFieldOf, rangeFieldOf } from '@basyx/studio-app-kit/aas'
@@ -132,10 +133,18 @@ await editor.save()
 - A MultiLanguageProperty changes in the language the view shows, else
   English, else the first; its other languages stay.
 - A Property and a MultiLanguageProperty are written with
-  `aas.setElementValue`, a Range with `aas.putElement`, which needs Studio's
-  edit mode (Studio app API 0.1.15). An empty bound is left out.
-- `provideRowActions({ canEdit, editor, open, copy, preview })` in the root
-  component hands every row what it can do; `useRowActions()` takes it.
+  `aas.setElementValue`, a Range with `aas.putElement`, which needs
+  `context.mode: edit` (Studio app API 0.1.15). An empty bound is left out.
+- `useFieldsEditor` (same options) changes several fields in one form, e.g.
+  the parts of an address: `start([{ field, label }, …])` reads them all,
+  and `save()` writes those that changed, one after another. A write that
+  fails keeps its error in its draft and the form open; those before it
+  stay saved. The bundled apps use it for every pencil, with one field or
+  several.
+- `provideRowActions({ canEdit, editor, fields, open, copy, preview })` in
+  the root component hands every row what it can do; `useRowActions()`
+  takes it. `editor` and `fields` are optional: provide the one the app
+  uses.
 
 ## Dialogs
 
