@@ -181,8 +181,7 @@
           v-if="canShare && submodelKey"
           v-model="shareOpen"
           :label="submodelLabel"
-          resource="submodels"
-          :resource-key="submodelKey"
+          :path="`submodels/${submodelKey}`"
           :target-id="targetId"
         />
 

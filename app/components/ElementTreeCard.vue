@@ -168,7 +168,7 @@
         <!-- Structure actions: edit mode only (UX-006). One menu for the page (below), so
              a refresh of the rows never closes it. -->
         <v-btn
-          v-if="tree.hasActions(item) && (tree.canEditStructureIn(item.submodelKey) || (item.modelType === 'Submodel' && canEditStructure))"
+          v-if="structureMode && tree.hasActions(item)"
           :aria-label="t('edit.rowMenu')"
           class="ms-1"
           density="comfortable"
@@ -246,14 +246,23 @@
           <v-divider v-if="menuEditable && tree.isContainerItem(menuItem)" class="my-1" />
           <v-list-item prepend-icon="mdi-content-copy" :title="t('edit.copy')" @click="tree.copyElement(menuItem)" />
           <v-list-item prepend-icon="mdi-link-variant" :title="t('edit.copyReference')" @click="tree.copyReference(menuItem)" />
-          <v-list-item prepend-icon="mdi-content-duplicate" :title="t('edit.duplicate')" @click="tree.duplicate(menuItem)" />
 
-          <v-divider class="my-1" />
-          <v-list-item :disabled="!tree.canMove(menuItem) || tree.position(menuItem) <= 0" prepend-icon="mdi-arrow-up" :title="t('edit.moveUp')" @click="tree.move(menuItem, -1)" />
-          <v-list-item :disabled="!tree.canMove(menuItem) || tree.position(menuItem) < 0 || tree.position(menuItem) >= tree.siblingCount(menuItem) - 1" prepend-icon="mdi-arrow-down" :title="t('edit.moveDown')" @click="tree.move(menuItem, 1)" />
+          <!-- Duplicating, moving and deleting change the parent: the element's 'delete' right. -->
+          <template v-if="tree.canMenu('delete')">
+            <v-list-item prepend-icon="mdi-content-duplicate" :title="t('edit.duplicate')" @click="tree.duplicate(menuItem)" />
 
+            <v-divider class="my-1" />
+            <v-list-item :disabled="!tree.canMove(menuItem) || tree.position(menuItem) <= 0" prepend-icon="mdi-arrow-up" :title="t('edit.moveUp')" @click="tree.move(menuItem, -1)" />
+            <v-list-item :disabled="!tree.canMove(menuItem) || tree.position(menuItem) < 0 || tree.position(menuItem) >= tree.siblingCount(menuItem) - 1" prepend-icon="mdi-arrow-down" :title="t('edit.moveDown')" @click="tree.move(menuItem, 1)" />
+
+            <v-divider class="my-1" />
+            <v-list-item base-color="error" prepend-icon="mdi-delete-outline" :title="t('edit.delete')" @click="pendingDelete = menuItem" />
+          </template>
+        </template>
+
+        <template v-if="canShare">
           <v-divider class="my-1" />
-          <v-list-item base-color="error" prepend-icon="mdi-delete-outline" :title="t('edit.delete')" @click="pendingDelete = menuItem" />
+          <v-list-item prepend-icon="mdi-account-multiple-plus-outline" :title="t('share.share')" @click="shareTarget = menuItem" />
         </template>
       </v-list>
     </v-card>
@@ -279,6 +288,15 @@
     @update:model-value="open => { if (!open) jsonTarget = null }"
   />
 
+  <ShareDialog
+    v-if="capabilities.sharing"
+    :label="shareTarget?.title ?? ''"
+    :model-value="shareTarget !== null"
+    :path="shareTarget ? sharePath(shareTarget) : ''"
+    :target-id="tree.targetId.value"
+    @update:model-value="open => { if (!open) shareTarget = null }"
+  />
+
   <v-dialog max-width="420" :model-value="pendingDelete !== null" @update:model-value="open => { if (!open) pendingDelete = null }">
     <DialogCard :title="t('edit.deleteTitle')">
       {{ t('edit.deleteText', { name: pendingDelete?.title ?? '', type: pendingDelete?.modelType ?? '' }) }}
@@ -292,6 +310,7 @@
 </template>
 
 <script lang="ts" setup>
+  import type { ShellTreeItem } from '~/composables/useShellTrees'
   import { useDisplay } from 'vuetify'
   import { injectElementTree } from '~/composables/useElementTree'
   import { levelPageSize } from '~/composables/useShellTrees'
@@ -319,7 +338,7 @@
   const {
     capabilities,
     mounted,
-    canEditStructure,
+    structureMode,
     asOf,
     asOfLabel,
     historyMenu,
@@ -341,5 +360,11 @@
   } = tree
   // A submodel row's menu also opens for its page's actions (copy, remove from
   // the shell); changing the submodel needs the right on that submodel.
-  const menuEditable = computed(() => menuItem.value !== null && tree.canEditStructureIn(menuItem.value.submodelKey))
+  const menuEditable = computed(() => menuItem.value !== null && tree.canMenu('update'))
+  // Submodels and elements are shared on their own (ReBAC), by users who may manage them.
+  const canShare = computed(() => capabilities.value.sharing && menuItem.value !== null && tree.canMenu('manage'))
+  const shareTarget = ref<ShellTreeItem | null>(null)
+  function sharePath (item: ShellTreeItem): string {
+    return item.elementKey ? `submodels/${item.submodelKey}/elements/${item.elementKey}` : `submodels/${item.submodelKey}`
+  }
 </script>

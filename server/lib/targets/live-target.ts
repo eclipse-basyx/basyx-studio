@@ -1,7 +1,7 @@
 import type {
   AccessDocument,
   AccessGrant,
-  AccessResource,
+  AccessObject,
   ChangeEvent,
   ChangePage,
   ConceptDescriptionSummary,
@@ -995,8 +995,8 @@ export class LiveAasTarget implements AasTarget {
     return { items, lastEventId: collected.at(-1)?.id ?? query.after ?? null }
   }
 
-  async access (resource: AccessResource, id: string): Promise<AccessDocument> {
-    const { base, path } = await this.#accessPath(resource, id)
+  async access (object: AccessObject): Promise<AccessDocument> {
+    const { base, path } = await this.#accessPath(object)
     const response = await this.#http.request(base, path)
     const document = await response.json() as JsonObject
     const principal = await this.#http.json<JsonObject>(base, '/security/rebac/principal').catch(() => ({} as JsonObject))
@@ -1007,24 +1007,24 @@ export class LiveAasTarget implements AasTarget {
     }
   }
 
-  async setAccess (resource: AccessResource, id: string, grants: AccessGrant[], revision: string): Promise<AccessDocument> {
-    const { base, path } = await this.#accessPath(resource, id)
+  async setAccess (object: AccessObject, grants: AccessGrant[], revision: string): Promise<AccessDocument> {
+    const { base, path } = await this.#accessPath(object)
     const response = await this.#http.request(base, `${path}/grants`, {
       method: 'PUT',
       body: { grants },
       headers: { 'If-Match': revision },
     })
     await response.body?.cancel()
-    return this.access(resource, id)
+    return this.access(object)
   }
 
-  async effectiveRights (resource: AccessResource, id: string): Promise<EffectiveRights> {
-    const { base, path } = await this.#accessPath(resource, id)
+  async effectiveRights (object: AccessObject): Promise<EffectiveRights> {
+    const { base, path } = await this.#accessPath(object)
     return toEffectiveRights(await this.#http.json<JsonObject>(base, `${path}/effective`))
   }
 
-  async invite (resource: AccessResource, id: string, relation: string, expiresAt: string, maxUses: number): Promise<InvitationResult> {
-    const { base, path } = await this.#accessPath(resource, id)
+  async invite (object: AccessObject, relation: string, expiresAt: string, maxUses: number): Promise<InvitationResult> {
+    const { base, path } = await this.#accessPath(object)
     const result = await this.#http.json<JsonObject>(base, `${path}/invitations`, {
       method: 'POST',
       body: { relation, expiresAt, maxUses },
@@ -1248,11 +1248,12 @@ export class LiveAasTarget implements AasTarget {
   }
 
   /** The `$access` path of a shared resource and the endpoint that serves it. */
-  async #accessPath (resource: AccessResource, id: string): Promise<{ base: TargetBase, path: string }> {
+  async #accessPath ({ resource, id, path }: AccessObject): Promise<{ base: TargetBase, path: string }> {
     const base = resource === 'shells'
       ? await this.#shellBase(id)
       : (resource === 'submodels' ? await this.#submodelBase(id) : 'conceptDescriptionRepository')
-    return { base, path: `/${resource}/${encodeIdentifier(id)}/$access` }
+    const element = path === undefined ? '' : `/submodel-elements/${encodeURIComponent(path)}`
+    return { base, path: `/${resource}/${encodeIdentifier(id)}${element}/$access` }
   }
 
   async #shellBase (id: string): Promise<TargetBase> {

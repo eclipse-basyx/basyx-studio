@@ -155,8 +155,7 @@
           v-if="canShare"
           v-model="shareOpen"
           :label="shellLabel"
-          resource="shells"
-          :resource-key="shellKey"
+          :path="`shells/${shellKey}`"
           :target-id="targetId"
         />
 
@@ -192,8 +191,8 @@
           <DialogCard :title="t('shell.deleteTitle')">
             <p class="text-body-medium mb-2">{{ t('shell.deleteText', { name: shellLabel }) }}</p>
 
-            <template v-if="submodelRefs.length > 0">
-              <v-checkbox v-model="alsoDeleteSubmodels" :label="t('shell.alsoDeleteSubmodels', submodelRefs.length)" />
+            <template v-if="deletableRefs.length > 0">
+              <v-checkbox v-model="alsoDeleteSubmodels" :label="t('shell.alsoDeleteSubmodels', deletableRefs.length)" />
 
               <v-expand-transition>
                 <v-sheet
@@ -208,7 +207,7 @@
                     <v-list-subheader>{{ t('shell.affectedSubmodels') }}</v-list-subheader>
 
                     <v-list-item
-                      v-for="submodelRef in submodelRefs"
+                      v-for="submodelRef in deletableRefs"
                       :key="submodelRef.key"
                       prepend-icon="mdi-file-tree-outline"
                       :subtitle="submodelRef.submodelId"
@@ -498,6 +497,8 @@
     },
   })
   const alsoDeleteSubmodels = ref(false)
+  // Only submodels the user may delete go with the shell; the server keeps the others too.
+  const deletableRefs = computed(() => submodelRefs.value.filter(ref => tree.canIn(ref.key, 'delete')))
   const deleting = ref(false)
 
   async function remove () {

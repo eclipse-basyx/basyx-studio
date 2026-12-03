@@ -572,6 +572,12 @@ export const changesQuerySchema = z.object({
 /** Resources that can be shared, by their path segment in the AAS APIs. */
 export const accessResources = ['shells', 'submodels', 'concept-descriptions'] as const
 export type AccessResource = (typeof accessResources)[number]
+/** A shared resource; `path` (an idShortPath) names an element of a submodel. */
+export interface AccessObject {
+  resource: AccessResource
+  id: string
+  path?: string
+}
 
 /** Relations the share dialog offers; the target defines which it accepts. */
 export const accessRelations = ['viewer', 'editor', 'executor', 'owner'] as const

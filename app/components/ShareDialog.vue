@@ -83,7 +83,7 @@
         </v-list>
 
         <v-alert
-          v-if="resource === 'shells'"
+          v-if="path.startsWith('shells/')"
           class="mt-2"
           density="compact"
           :text="t('share.inheritance')"
@@ -104,11 +104,12 @@
 </template>
 
 <script lang="ts" setup>
-  import type { AccessDocument, AccessGrant, AccessResource, InvitationResult } from '#shared/contract'
+  import type { AccessDocument, AccessGrant, InvitationResult } from '#shared/contract'
   import { accessRelations } from '#shared/contract'
   import { StudioApiError } from '~/composables/useStudioApi'
 
-  const props = defineProps<{ targetId: string, resource: AccessResource, resourceKey: string, label: string }>()
+  /** `path`: the shared resource below the target, e.g. `shells/{key}` or `submodels/{key}/elements/{key}`. */
+  const props = defineProps<{ targetId: string, path: string, label: string }>()
   const open = defineModel<boolean>({ required: true })
 
   const { t } = useI18n()
@@ -136,7 +137,7 @@
   }
 
   function accessUrl () {
-    return `/targets/${props.targetId}/${props.resource}/${props.resourceKey}/access`
+    return `/targets/${props.targetId}/${props.path}/access`
   }
 
   function apply (document: AccessDocument) {

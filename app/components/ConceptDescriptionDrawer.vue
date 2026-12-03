@@ -175,8 +175,7 @@
         v-if="canShare"
         v-model="shareOpen"
         :label="title"
-        resource="concept-descriptions"
-        :resource-key="cdKey"
+        :path="`concept-descriptions/${cdKey}`"
         :target-id="targetId"
       />
     </div>
