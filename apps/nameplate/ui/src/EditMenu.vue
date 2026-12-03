@@ -2,7 +2,13 @@
   <!-- A value, or the elements of one the view combines (an address), changed
        in a form at its pencil; the view stays as it is (ADR 0059). No form
        element: app frames may not submit forms (sandbox without allow-forms). -->
-  <v-menu v-model="open" :close-on-content-click="false" location="bottom end">
+  <v-menu
+    v-model="open"
+    :close-on-content-click="false"
+    location="bottom end"
+    @after-enter="onShown"
+    @after-leave="shown = false"
+  >
     <template #activator="{ props: activator }">
       <v-btn
         v-bind="activator"
@@ -16,12 +22,11 @@
       </v-btn>
     </template>
 
-    <v-card data-test="edit-menu" max-width="480" min-width="320">
+    <v-card ref="card" data-test="edit-menu" max-width="480" min-width="320">
       <v-card-text v-if="drafts" class="pa-3 d-flex flex-column ga-3">
-        <div v-for="(draft, index) in drafts" :key="draft.field.path" data-test="edit-field">
+        <div v-for="draft in drafts" :key="draft.field.path" data-test="edit-field">
           <v-text-field
             v-model="draft.value"
-            :autofocus="index === 0"
             :hint="draft.language ? t('edit.language', { language: draft.language }) : undefined"
             :label="draft.label"
             :persistent-hint="Boolean(draft.language)"
@@ -54,7 +59,7 @@
 <script lang="ts" setup>
   import type { EditableField } from '@basyx/studio-app-kit/aas'
   import { useFieldsForm } from '@basyx/studio-app-kit/editing'
-  import { computed, ref, watch } from 'vue'
+  import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
   import { useI18n } from './i18n'
 
   // The pencil beside a value. Opening it reads the fields for their
@@ -84,8 +89,29 @@
       open.value = false
     }
   })
+  // The first field gets the focus once the menu has opened and the form
+  // has its values, unless the user already chose a field. Vuetify's
+  // autofocus waits for the field to scroll into sight, which can come
+  // later and take the focus from that field.
+  const card = useTemplateRef<{ $el: HTMLElement }>('card')
+  /** Whether the menu has finished opening: a field in it cannot take the focus before. */
+  let shown = false
+  async function focusFirstField () {
+    await nextTick()
+    const element = card.value?.$el
+    const active = document.activeElement
+    if (shown && drafts.value && element && !(active instanceof HTMLInputElement && element.contains(active))) {
+      element.querySelector('input')?.focus()
+    }
+  }
+  function onShown () {
+    shown = true
+    void focusFirstField()
+  }
   watch(drafts, value => {
-    if (!value) {
+    if (value) {
+      void focusFirstField()
+    } else {
       open.value = false
     }
   })
