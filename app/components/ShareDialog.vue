@@ -396,9 +396,8 @@
       }
       return false
     } finally {
-      if (request === latestRequest) {
-        saving.value = false
-      }
+      // Saves never overlap (edits are locked meanwhile), and the reload after a conflict takes a newer request number.
+      saving.value = false
     }
   }
 
