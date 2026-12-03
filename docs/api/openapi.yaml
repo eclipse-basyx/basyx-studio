@@ -6816,6 +6816,7 @@ components:
             - studio.aas.listShells
             - studio.aas.getShell
             - studio.aas.listSubmodels
+            - studio.aas.findSubmodels
             - studio.aas.getSubmodel
             - studio.aas.getElement
             - studio.aas.describeConcepts

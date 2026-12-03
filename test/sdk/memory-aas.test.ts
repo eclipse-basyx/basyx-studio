@@ -95,6 +95,29 @@ describe('memoryAas', () => {
     await expect(client.ui.readFile(submodelId, 'Manual')).rejects.toMatchObject({ code: 'target_resource_not_found' })
   })
 
+  it('finds submodels by semantic ID with the shells that reference them', async () => {
+    const semanticId = { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'urn:example:files' }] }
+    const aas = memoryAas({
+      shells: [{ modelType: 'AssetAdministrationShell', id: 'urn:example:shell', submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: 'urn:example:sm:1' }] }] }],
+      submodels: [
+        { modelType: 'Submodel', id: 'urn:example:sm:1', idShort: 'Files', semanticId },
+        { modelType: 'Submodel', id: 'urn:example:sm:2', idShort: 'Other' },
+        { modelType: 'Submodel', id: 'urn:example:sm:3', semanticId },
+      ],
+    })
+    const { client } = createTestStudio({ handlers: aas.handlers })
+    const first = await client.aas.findSubmodels({ semanticId: 'urn:example:files', limit: 1 })
+    expect(first).toEqual({
+      items: [{ id: 'urn:example:sm:1', idShort: 'Files', semanticId: 'urn:example:files', status: 'available', shellIds: ['urn:example:shell'] }],
+      page: { nextCursor: '1', hasMore: true },
+      shellsComplete: true,
+    })
+    const second = await client.aas.findSubmodels({ semanticId: 'urn:example:files', cursor: '1' })
+    expect(second.items.map(item => [item.id, item.shellIds])).toEqual([['urn:example:sm:3', []]])
+    expect(second.page.hasMore).toBe(false)
+    await expect(client.aas.findSubmodels({ semanticId: 'urn:example:files', cursor: 'not-a-cursor' })).rejects.toMatchObject({ code: 'invalid_request' })
+  })
+
   it('creates and deletes shells and submodels', async () => {
     const aas = files()
     const { client } = createTestStudio({ handlers: aas.handlers, context: { mode: 'edit' } })

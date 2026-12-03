@@ -31,6 +31,12 @@ export class StudioClient {
     listShells: (params: Methods['studio.aas.listShells']['params'] = {}) => this.call('studio.aas.listShells', params),
     getShell: (shellId: string) => this.call('studio.aas.getShell', { shellId }),
     listSubmodels: (shellId: string) => this.call('studio.aas.listSubmodels', { shellId }),
+    /**
+     * The target's submodels with a semantic ID, cursor-paged, with the
+     * shells that reference them (Studio app API 0.1.18). Follow `nextCursor`
+     * while `hasMore`: a page may be short, even empty.
+     */
+    findSubmodels: (params: Methods['studio.aas.findSubmodels']['params']) => this.call('studio.aas.findSubmodels', params),
     getSubmodel: (submodelId: string) => this.call('studio.aas.getSubmodel', { submodelId }),
     getElement: (submodelId: string, idShortPath: string) => this.call('studio.aas.getElement', { submodelId, idShortPath }),
     /**

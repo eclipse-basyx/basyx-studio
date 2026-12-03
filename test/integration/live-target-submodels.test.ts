@@ -2,11 +2,12 @@ import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createStandaloneSubmodel, deleteSubmodelWithReferences } from '~~/server/lib/aas/creation'
 import { syncPlan } from '~~/server/lib/aas/sync'
+import { executeAasMethod } from '~~/server/lib/apps/calls'
 import { StudioProblem } from '~~/server/lib/problem'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'
 import { defaultSyncSettings } from '#shared/contract'
-import { policy, record } from '../support/live'
-import { openTargetUrl, testenvAvailable } from '../support/testenv'
+import { delegated, policy, record } from '../support/live'
+import { openTargetUrl, securedTargetUrl, testenvAvailable, testUserAccessToken } from '../support/testenv'
 
 // The submodel view against the open BaSyx Go AAS environment: submodels on
 // their own from the submodel registry or repository, their search, and the
@@ -14,6 +15,7 @@ import { openTargetUrl, testenvAvailable } from '../support/testenv'
 
 const motorShell = 'urn:fraunhofer:iese:dte:aas:drivemotor-dm3000:001'
 const motorNameplate = 'urn:fraunhofer:iese:dte:sm:nameplate:drivemotor-dm3000:001'
+const nameplateSemanticId = 'https://admin-shell.io/idta/nameplate/3/0/Nameplate'
 
 let profiles: string[] = []
 
@@ -31,6 +33,21 @@ function target (listSource: InfrastructureRecord['listSource'], announced = tru
     requestId: 'test-request',
     onUnauthorized: async () => {},
   })
+}
+
+/** Every page of `studio.aas.findSubmodels`, as an app follows them. */
+async function findAll (live: LiveAasTarget, semanticId: string, limit: number) {
+  const context = { target: live, idScheme: { type: 'iri', prefix: 'https://studio.test/ids/' } as const, syncPlan: async () => ({ registry: false, submodelRegistry: false, discovery: false }) }
+  const items = []
+  let cursor: string | undefined
+  let shellsComplete = true
+  do {
+    const page = await executeAasMethod(context, 'studio.aas.findSubmodels', { semanticId, limit, cursor })
+    items.push(...page.items)
+    shellsComplete &&= page.shellsComplete
+    cursor = page.page.nextCursor ?? undefined
+  } while (cursor)
+  return { items, shellsComplete }
 }
 
 /** Every page of the submodel list. */
@@ -91,6 +108,35 @@ describe.runIf(testenvAvailable)('LiveAasTarget submodels on their own', () => {
       expect(byScan.scanned).toBeGreaterThan(0)
       expect(byScan.shells[motorNameplate]!.map(shell => shell.id)).toEqual([motorShell])
     }
+  })
+
+  it('finds submodels by semantic ID for apps, by query and by filtering the list from either source', async () => {
+    const byQuery = await findAll(target('repository'), nameplateSemanticId, 50)
+    expect(byQuery.shellsComplete).toBe(true)
+    expect(byQuery.items.every(item => item.semanticId === nameplateSemanticId && item.status === 'available')).toBe(true)
+    expect(byQuery.items.find(item => item.id === motorNameplate)).toEqual({ id: motorNameplate, idShort: 'Nameplate', semanticId: nameplateSemanticId, status: 'available', shellIds: [motorShell] })
+    const ids = byQuery.items.map(item => item.id).toSorted()
+    for (const listSource of ['repository', 'registry'] as const) {
+      const live = target(listSource, false)
+      expect(live.capabilities.submodelSearch).toBe('filter')
+      // Pages of one item resume within the list's pages.
+      const byScan = await findAll(live, nameplateSemanticId, 1)
+      expect(byScan.items.map(item => item.id).toSorted()).toEqual(ids)
+      expect(byScan.items.find(item => item.id === motorNameplate)?.shellIds).toEqual([motorShell])
+    }
+  })
+
+  it('finds only the submodels the user may read on a target with access rules', async () => {
+    const secured = async (username: string) => new LiveAasTarget({
+      record: record(securedTargetUrl, delegated),
+      access: { accessToken: await testUserAccessToken(username), downstreamIdentity: null },
+      policy: policy(securedTargetUrl),
+      requestId: 'test-request',
+      onUnauthorized: async () => {},
+    })
+    const carol = await findAll(await secured('carol'), nameplateSemanticId, 10)
+    expect(carol.items).toEqual([{ id: 'urn:studio:test:secured:sm:public-nameplate', idShort: expect.any(String), semanticId: nameplateSemanticId, status: 'available', shellIds: ['urn:studio:test:secured:aas:public'] }])
+    await expect(findAll(await secured('bob'), nameplateSemanticId, 10)).rejects.toMatchObject({ code: 'target_forbidden' })
   })
 
   it('keeps a submodel registry in step without an AAS registry (mono-repo)', async () => {

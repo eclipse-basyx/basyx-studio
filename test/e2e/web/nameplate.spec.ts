@@ -184,6 +184,8 @@ test('changes a contact\'s value in place', async ({ page, request }) => {
   const menu = details.locator('[data-test="edit-menu"]')
   try {
     await expect(menu.getByRole('textbox', { name: 'Company' })).toHaveValue('Example Drives GmbH')
+    // The form's first field has the focus as soon as it shows, and keeps no later claim to it.
+    await expect(menu.getByRole('textbox').first()).toBeFocused()
     await expect(menu.locator('[data-test="edit-field"]').filter({ has: details.getByRole('textbox', { name: 'Department' }) })).toContainText('Language: en')
     await menu.getByRole('textbox', { name: 'Department' }).fill('Drive engineering')
     await menu.locator('[data-test="edit-save"]').click()
