@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.nameplate",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": { "name": "Eclipse BaSyx" },
   "title": { "en": "Digital Nameplate", "de": "Digitales Typenschild", "es": "Placa de características digital", "fr": "Plaque signalétique numérique", "ja": "デジタル銘板", "nl": "Digitaal typeplaatje", "zh-Hans": "数字铭牌" },
   "description": {

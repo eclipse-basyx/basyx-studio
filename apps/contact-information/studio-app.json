@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.contact-information",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": { "name": "Eclipse BaSyx" },
   "title": { "en": "Contacts", "de": "Kontakte", "es": "Contactos", "fr": "Contacts", "ja": "連絡先", "nl": "Contacten", "zh-Hans": "联系人" },
   "description": {
