@@ -98,8 +98,11 @@ export async function closeStudio (app: ElectronApplication | undefined): Promis
   if (!app || app.process().exitCode !== null || app.process().signalCode !== null) {
     return
   }
+  // Leave without saving: the packages' question on close, and the
+  // window's on unload while Studio or an app has unsaved changes.
   await app.evaluate(({ dialog }) => {
     dialog.showMessageBox = (async () => ({ response: 1, checkboxChecked: false })) as typeof dialog.showMessageBox
+    dialog.showMessageBoxSync = (() => 1) as typeof dialog.showMessageBoxSync
   })
   await app.close()
 }

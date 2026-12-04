@@ -102,33 +102,42 @@ test('opens the details pane only with something to show, and only on the tree\'
   await expect(details).toHaveCount(1)
 })
 
-test('lays out the shell header by the width the content area has (H2 to H4)', async ({ page }) => {
+test('lays out the shell header by the width the content area has (H2 to H4, ADR 0060)', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const targetId = await registerOpenEnvironment(page, 'E2E layout environment')
-  const header = page.getByRole('main').locator('.v-card').first()
+  const header = page.locator('[data-test="resource-header"]')
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto(`/targets/${targetId}/shells/${key(motorShell)}`)
 
-  // Wide: the actions beside the title.
-  await expect(header.getByRole('button', { name: 'Export' })).toBeVisible()
-  await expect(header.getByRole('button', { name: 'Edit' })).toBeVisible()
+  // Wide: the actions with their labels, beside the title.
+  await expect(header.getByRole('button', { name: 'Export' })).toHaveText(/Export/)
+  await expect(header.getByRole('button', { name: 'Edit' })).toHaveText(/Edit/)
+  const title = (await header.getByRole('heading').boundingBox())!
+  const exportButton = (await header.getByRole('button', { name: 'Export' }).boundingBox())!
+  expect(Math.abs((exportButton.y + exportButton.height / 2) - (title.y + title.height / 2))).toBeLessThan(24)
 
-  // The details pane takes 440 px: medium, the actions below the title.
+  // The details pane takes 440 px: medium, the actions as icons.
   await page.getByRole('tree').locator('.v-list-item-title').getByText('Nameplate', { exact: true }).click()
   await expect(page.locator(detailsPane)).toHaveCount(1)
-  await expect(header.locator('.v-card-item').getByRole('button', { name: 'Export' })).toHaveCount(0)
   await expect(header.getByRole('button', { name: 'Export' })).toBeVisible()
-  const title = await header.getByRole('heading').boundingBox()
-  const exportButton = await header.getByRole('button', { name: 'Export' }).boundingBox()
-  expect(exportButton!.y).toBeGreaterThan(title!.y + title!.height)
+  await expect(header.getByRole('button', { name: 'Export' })).toHaveText('')
 
-  // Narrow: everything in the menu, the title with the card's width beside the menu button.
+  // Narrow: everything in the menu, the title with most of the header's width.
   await page.setViewportSize({ width: 1300, height: 900 })
   await expect(header.getByRole('button', { name: 'Export' })).toHaveCount(0)
   await header.getByRole('button', { name: 'More actions' }).click()
   await expect(page.getByText('AASX package', { exact: true })).toBeVisible()
-  const card = (await header.boundingBox())!
-  expect((await header.getByRole('heading').boundingBox())!.width).toBeGreaterThan(card.width - 150)
+  await page.keyboard.press('Escape')
+  const box = (await header.boundingBox())!
+  expect((await header.getByRole('heading').boundingBox())!.width).toBeGreaterThan(box.width - 200)
+
+  // A view that fills the height collapses the header to one line, without the meta line.
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await expect(header.getByText(/^\d+ submodels?$/)).toBeVisible()
+  await page.locator('[data-test="tab-more"]').click()
+  await page.locator('.v-overlay--active').getByText('JSON', { exact: true }).click()
+  await expect(header.getByText(/^\d+ submodels?$/)).toHaveCount(0)
+  expect((await header.boundingBox())!.height).toBeLessThan(60)
 })
 
 test('hides rail items behind More, and moves there the ones that do not fit', async ({ page }) => {

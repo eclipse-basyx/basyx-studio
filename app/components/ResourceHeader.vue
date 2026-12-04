@@ -8,7 +8,7 @@
        the tabs (and what is teleported into them) stay. Its layout follows
        the width of the content area, not of the window, as the drawers
        beside it take their share. -->
-  <div class="d-flex align-center flex-grow-1 gc-4" :class="collapsed ? 'flex-nowrap' : 'flex-wrap'">
+  <div class="d-flex align-center flex-grow-1 gc-4" :class="collapsed ? 'flex-nowrap' : 'flex-wrap'" data-test="resource-header">
     <div class="d-flex" :class="collapsed ? 'my-2' : 'my-3'">
       <slot :collapsed="collapsed" name="avatar" />
     </div>
