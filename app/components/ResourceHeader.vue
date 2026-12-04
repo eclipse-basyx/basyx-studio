@@ -54,25 +54,45 @@
       </div>
     </v-expand-transition>
 
-    <div class="d-flex align-center">
+    <!-- The row never scrolls: the tabs keep the room for the open tab and
+         More (PageViewTabs), the title gives way first, down to the
+         thumbnail; only then do the thumbnail and title leave, the tabs
+         drop their labels and the actions go into ⋮. -->
+    <div ref="row" class="d-flex align-center">
       <v-expand-x-transition>
-        <div v-if="collapsed" class="flex-shrink-0">
-          <!-- A long title truncates early, so the tabs keep their room. -->
-          <v-sheet class="d-flex align-center ga-3 me-4" color="transparent" max-width="280">
+        <!-- At least the thumbnail and its gap, never a part of it. -->
+        <v-sheet
+          v-if="collapsed && !tight"
+          class="flex-0-1 overflow-hidden"
+          color="transparent"
+          min-width="48"
+        >
+          <v-sheet
+            v-tooltip="{ text: title, openDelay: 500 }"
+            class="d-flex align-center ga-3 me-4"
+            color="transparent"
+            max-width="280"
+          >
             <slot :collapsed="true" name="avatar" />
 
-            <span class="text-truncate text-title-medium" :title="title">{{ title }}</span>
+            <span class="text-truncate text-title-medium">{{ title }}</span>
           </v-sheet>
-        </div>
+        </v-sheet>
       </v-expand-x-transition>
 
-      <div class="flex-1-1 overflow-hidden">
+      <div ref="tabs" class="flex-1-1-0">
         <slot name="tabs" />
       </div>
 
       <v-expand-x-transition>
         <div v-if="collapsed" class="flex-shrink-0">
-          <ResourceHeaderActions :actions="actions" class="ms-2" icons-only :identifiers="identifiers">
+          <ResourceHeaderActions
+            :actions="actions"
+            class="ms-2"
+            icons-only
+            :identifiers="identifiers"
+            :menu-only="tight"
+          >
             <template #prepend="{ compact }">
               <slot :compact="compact" name="actions-prepend" />
             </template>
@@ -100,6 +120,7 @@
 
 <script lang="ts" setup>
   import type { HeaderAction, HeaderIdentifier, HeaderMeta } from '~/utils/resource-header'
+  import { tabIconsKey } from '~/utils/resource-header'
 
   const props = defineProps<{
     title: string
@@ -126,4 +147,48 @@
 
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
   const toggleLabel = computed(() => props.collapsed ? t('shell.expandHeader') : t('shell.collapseHeader'))
+
+  // Where the row overflows even with the title gone, the tabs show only
+  // their icons and the actions move into ⋮, until the row is as wide as
+  // it needed before.
+  const row = useTemplateRef<HTMLElement>('row')
+  const tabs = useTemplateRef<HTMLElement>('tabs')
+  const labelsNeed = ref(0)
+  const tight = computed(() => labelsNeed.value > 0)
+  provide(tabIconsKey, tight)
+
+  const overflow = () => row.value ? row.value.scrollWidth - row.value.clientWidth : 0
+  let pending: ReturnType<typeof setTimeout> | undefined
+  function checkRoom () {
+    const element = row.value
+    if (!element) {
+      return
+    }
+    if (labelsNeed.value > 0 && element.clientWidth >= labelsNeed.value) {
+      labelsNeed.value = 0
+    } else if (labelsNeed.value === 0 && overflow() > 1 && !pending) {
+      // Only an overflow that outlasts the drawers' and the header's transitions.
+      pending = setTimeout(() => {
+        pending = undefined
+        if (row.value && overflow() > 1) {
+          labelsNeed.value = row.value.scrollWidth
+        }
+      }, 400)
+    }
+  }
+
+  // The row's width follows the window; the tabs' follows what they need.
+  let observer: ResizeObserver | undefined
+  onMounted(() => {
+    observer = new ResizeObserver(checkRoom)
+    for (const element of [row.value, tabs.value]) {
+      if (element) {
+        observer.observe(element)
+      }
+    }
+  })
+  onBeforeUnmount(() => {
+    observer?.disconnect()
+    clearTimeout(pending)
+  })
 </script>

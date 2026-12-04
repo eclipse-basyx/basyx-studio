@@ -60,7 +60,7 @@
               <PageViewTabs
                 v-model="tab"
                 :apps="appViews"
-                class="flex-grow-1 flex-shrink-1 overflow-hidden"
+                class="flex-1-1-0 overflow-hidden"
                 :more="moreViews"
                 :views="mainViews"
               >

@@ -4,18 +4,32 @@
        and what `append` adds (the shell page's + button). Tabs that do not
        fit go into the More menu, the last ones first, as the rail folds its
        items; the open tab stays. While a view of the menu is open, the More
-       tab names it. A single other view is a tab of its own. -->
-  <div ref="bar" class="d-flex">
+       tab names it. A single other view is a tab of its own. The bar keeps
+       the room for the open tab and More, so it never scrolls; where the
+       header has not even that, the tabs show only their icons, without
+       the tabs' minimum width. Its width is that room, so the row around
+       it does not count the tabs shown as its minimum; the page lets it
+       grow from there (flex-1-1-0). -->
+  <v-sheet
+    ref="bar"
+    class="d-flex"
+    color="transparent"
+    :min-width="minimum"
+    :width="minimum"
+  >
     <v-tabs center-active class="flex-grow-1" :model-value="model" @update:model-value="select">
       <v-tab
         v-for="view in shown.views"
         :key="view.value"
+        v-tooltip="{ text: view.title, disabled: !icons }"
+        :aria-label="icons ? view.title : undefined"
         :data-tab="view.value"
         :data-test="view.dataTest"
+        :min-width="icons ? 0 : undefined"
         :prepend-icon="view.icon"
         :value="view.value"
       >
-        {{ view.title }}
+        <template v-if="!icons">{{ view.title }}</template>
         <v-badge v-if="view.unsaved" color="warning" dot inline />
       </v-tab>
 
@@ -25,10 +39,12 @@
           <v-tab
             v-bind="menuProps"
             append-icon="mdi-chevron-down"
+            :aria-label="icons ? moreTitle : undefined"
             data-tab-more
             data-test="tab-more"
-            :prepend-icon="open?.icon"
-            :text="open?.title ?? t('shell.tabs.more')"
+            :min-width="icons ? 0 : undefined"
+            :prepend-icon="open?.icon ?? (icons ? 'mdi-dots-horizontal' : undefined)"
+            :text="icons ? undefined : moreTitle"
             :value="open?.value ?? 'more'"
           />
         </template>
@@ -60,23 +76,27 @@
         <v-tab
           v-for="app in shown.apps"
           :key="app.value"
+          v-tooltip="{ text: app.title, disabled: !icons }"
+          :aria-label="icons ? app.title : undefined"
           :data-tab="app.value"
           :data-test="app.dataTest"
+          :min-width="icons ? 0 : undefined"
           :prepend-icon="app.icon"
           :value="app.value"
         >
-          {{ app.title }}
+          <template v-if="!icons">{{ app.title }}</template>
           <v-badge v-if="app.unsaved" color="warning" dot inline />
         </v-tab>
 
         <slot name="append" />
       </template>
     </v-tabs>
-  </div>
+  </v-sheet>
 </template>
 
 <script lang="ts" setup>
-  import { fitTabs } from '~/utils/resource-header'
+  import type { ComponentPublicInstance } from 'vue'
+  import { fitTabs, tabIconsKey } from '~/utils/resource-header'
 
   export interface PageView {
     value: string
@@ -98,6 +118,8 @@
   const model = defineModel<string>({ required: true })
 
   const { t } = useI18n()
+  /** Set by the header (ResourceHeader) where its row has no room for the labels. */
+  const icons = inject(tabIconsKey, computed(() => false))
 
   function select (value: unknown) {
     if (typeof value === 'string' && value !== 'more') {
@@ -111,7 +133,7 @@
   const menuViews = computed(() => props.more.length > 1 ? props.more : [])
 
   // The tabs' widths, read with all of them shown; the room, from the bar's own width.
-  const bar = useTemplateRef<HTMLElement>('bar')
+  const bar = useTemplateRef<ComponentPublicInstance>('bar')
   const measuring = ref(true)
   const widths = shallowRef(new Map<string, number>())
   const moreWidth = ref(0)
@@ -136,12 +158,18 @@
   // While measuring, the More tab shows too, for its width.
   const menuShown = computed(() => measuring.value || menuGroups.value.length > 0)
   const open = computed(() => menuViews.value.find(view => view.value === model.value))
+  const moreTitle = computed(() => open.value?.title ?? t('shell.tabs.more'))
+  /** The open tab and, where there are others, More: what the bar never folds. */
+  const minimum = computed(() => {
+    const others = menuViews.value.length > 0 || [...tabViews.value, ...apps.value].some(view => view.value !== model.value)
+    return Math.ceil((widths.value.get(model.value) ?? 0) + (others ? moreWidth.value : 0) + overhead.value)
+  })
 
   /** Shows every tab, reads their widths and fits them again, before the browser paints. */
   async function measure () {
     measuring.value = true
     await nextTick()
-    const content = bar.value?.querySelector('.v-slide-group__content')
+    const content = (bar.value?.$el as HTMLElement | undefined)?.querySelector('.v-slide-group__content')
     if (content) {
       const next = new Map<string, number>()
       let more = 0
@@ -166,12 +194,12 @@
   }
 
   // Titles, badges and the More tab's name change the widths.
-  const signature = computed(() => JSON.stringify([props.views, props.more, apps.value, open.value?.value]))
+  const signature = computed(() => JSON.stringify([props.views, props.more, apps.value, open.value?.value, icons.value]))
   watch(signature, measure, { flush: 'post' })
 
   let observer: ResizeObserver | undefined
   onMounted(() => {
-    const element = bar.value
+    const element = bar.value?.$el as HTMLElement | undefined
     if (element) {
       observer = new ResizeObserver(() => (room.value = element.clientWidth))
       observer.observe(element)

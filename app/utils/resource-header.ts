@@ -1,3 +1,5 @@
+import type { ComputedRef, InjectionKey } from 'vue'
+
 /** A part of the muted line under a resource's title (`ResourceHeader`). */
 export interface HeaderMeta {
   text: string
@@ -97,3 +99,6 @@ export function fitTabs (
   }
   return new Set(tabs.includes(open) ? [open] : [])
 }
+
+/** Whether the header's tabs show only their icons, as its row has no room for their labels (ResourceHeader). */
+export const tabIconsKey: InjectionKey<ComputedRef<boolean>> = Symbol('tab-icons')

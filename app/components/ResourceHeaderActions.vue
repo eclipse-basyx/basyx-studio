@@ -53,6 +53,8 @@
     identifiers: HeaderIdentifier[]
     /** Icons only, e.g. in the collapsed header. */
     iconsOnly?: boolean
+    /** All in ⋮, as in the narrow layout, where the collapsed header has no room left. */
+    menuOnly?: boolean
   }>()
   defineSlots<{
     /** Before the actions, at every width. */
@@ -68,7 +70,7 @@
 
   // The content area: the window without the app bar's rail and the
   // drawers that take room beside it (H2).
-  const layout = computed(() => headerLayout(width.value - mainRect.value.left - mainRect.value.right))
+  const layout = computed(() => props.menuOnly ? 'narrow' : headerLayout(width.value - mainRect.value.left - mainRect.value.right))
   const split = computed(() => splitActions(props.actions, layout.value))
   const compact = computed(() => layout.value !== 'wide' || props.iconsOnly)
   const menuShown = computed(() => split.value.menu.length > 0 || props.identifiers.length > 0)

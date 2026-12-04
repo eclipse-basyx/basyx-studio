@@ -89,7 +89,7 @@
                active tab's own actions sit at the end of the row (#shell-tab-actions). -->
           <template #tabs>
             <div class="d-flex align-center">
-              <PageViewTabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden" :more="moreViews" :views="mainViews" />
+              <PageViewTabs v-model="tab" class="flex-1-1-0 overflow-hidden" :more="moreViews" :views="mainViews" />
 
               <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
             </div>
