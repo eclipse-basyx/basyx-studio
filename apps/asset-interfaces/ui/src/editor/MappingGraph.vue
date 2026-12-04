@@ -21,7 +21,6 @@
       :nodes="graph.nodes"
       :nodes-connectable="connectable"
       :nodes-draggable="canEdit && mode === 'flow'"
-      :pan-on-drag="mode === 'flow'"
       :prevent-scrolling="false"
       :zoom-on-double-click="false"
       :zoom-on-pinch="false"
@@ -780,13 +779,14 @@
     await setViewport({ x: Math.max(24, (width - content * zoom) / 2), y: top0.value, zoom })
   }
 
-  // The details drawer changes the graph's width: fit it again. Added nodes
-  // leave the view where it is, as in Node-RED, so a paste stays at the pointer.
+  // Fitted once, when the graph first has a width. After that the view stays
+  // as it is, as in Node-RED: the details drawer, added nodes and a paste do
+  // not move or shrink it; the graph pans.
   const sheet = ref<{ $el: HTMLElement } | null>(null)
-  let fittedWidth = 0
+  let fitted = false
   const observer = new ResizeObserver(([entry]) => {
-    if (entry && entry.contentRect.width !== fittedWidth) {
-      fittedWidth = entry.contentRect.width
+    if (entry && entry.contentRect.width > 0 && !fitted) {
+      fitted = true
       void fit()
     }
   })
