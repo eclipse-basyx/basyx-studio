@@ -113,6 +113,9 @@ value), shown as a graph or as a table.
 - AIMC 1.0 content opens read-only; *Convert to 2.0* converts it in the
   draft.
 
+Drag the empty graph to move it. Scroll with Ctrl held, or pinch on a
+trackpad, to zoom it.
+
 The table is the graph's keyboard alternative: rows are reached with Tab and
 selected with Enter or Space.
 
