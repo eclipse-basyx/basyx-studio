@@ -5,7 +5,7 @@
          below it scrolls, as on the shell page. -->
 
     <!-- The submodel's header and its tabs, as on the shell page (ADR 0060). -->
-    <v-sheet-page-header v-if="headerShown" :min-height="collapsed ? 0 : undefined">
+    <v-sheet-page-header v-if="headerShown">
       <!-- Submodel header: title, meta line and actions, with the shells
            that reference it and the identifiers in menus (package editing
            plan, H1). -->
@@ -22,11 +22,12 @@
         @deleted="onDeleted"
       >
         <ResourceHeader
-          :actions="actions"
+          :actions="tab === 'elements' ? actions : actions.filter(action => action.id !== 'edit')"
           :collapsed="collapsed"
           :identifiers="identifiers"
           :meta="headerMeta"
           :title="submodelLabel"
+          @toggle="toggleHeader"
         >
           <template #avatar="{ collapsed: slim }">
             <v-avatar :color="isTemplate ? 'warning' : 'primary'" :size="slim ? 32 : 72" variant="tonal">
@@ -88,9 +89,7 @@
                active tab's own actions sit at the end of the row (#shell-tab-actions). -->
           <template #tabs>
             <div class="d-flex align-center">
-              <v-tabs v-model="tab" center-active class="flex-grow-1 flex-shrink-1 overflow-hidden">
-                <PageViewTabs :current="tab" :more="moreViews" :views="mainViews" @select="value => (tab = value)" />
-              </v-tabs>
+              <PageViewTabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden" :more="moreViews" :views="mainViews" />
 
               <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
             </div>
@@ -358,8 +357,21 @@
     actionError,
     convertTarget,
   } = tree
-  // The drawer shows the readable view; Edit opens the form (ADR 0059).
+
+  const tab = computed({
+    get: () => {
+      const value = typeof route.query.tab === 'string' ? route.query.tab : 'elements'
+      return value === 'changes' && !capabilities.value.changeFeed ? 'elements' : value
+    },
+    set: (value: string) => {
+      router.replace({ query: { ...route.query, tab: value === 'elements' ? undefined : value } })
+    },
+  })
+
+  // The drawer shows the readable view; Edit opens the form (ADR 0059),
+  // which is in the drawer of the Elements tab.
   function editSubmodel () {
+    tab.value = 'elements'
     ui.editRequest = submodelKey.value
     tree.select(submodelKey.value)
   }
@@ -392,22 +404,10 @@
     },
   })
 
-  const tab = computed({
-    get: () => {
-      const value = typeof route.query.tab === 'string' ? route.query.tab : 'elements'
-      return value === 'changes' && !capabilities.value.changeFeed ? 'elements' : value
-    },
-    set: (value: string) => {
-      // The "More" tab only opens its menu (PageViewTabs).
-      if (value !== 'more') {
-        router.replace({ query: { ...route.query, tab: value === 'elements' ? undefined : value } })
-      }
-    },
-  })
   const fullWidth = computed(() => tab.value === 'overview' || tab.value === 'json')
   const jsonShown = computed(() => headerShown.value && tab.value === 'json')
   // Slim once the content scrolls, and while the JSON fills the height.
-  const { collapsed, onScroll } = useHeaderCollapse(() => jsonShown.value)
+  const { collapsed, onScroll, toggle: toggleHeader } = useHeaderCollapse(() => tab.value, () => jsonShown.value)
   const mainViews = computed(() => [
     { value: 'elements', title: t('submodels.tabs.elements'), icon: 'mdi-file-tree-outline' },
     { value: 'overview', title: t('shell.tabs.overview'), icon: 'mdi-view-dashboard-variant-outline' },

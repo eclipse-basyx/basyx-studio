@@ -10,9 +10,10 @@ import { themeColors, withOnColors } from './shared/appearance.ts'
 // brand colours, small radii, outlined fields, borders instead of shadows.
 
 // Vuetify's status colours, listed so they get on-colours below.
-// The height of the headers above the list, the page and the details pane,
-// so that their lower borders line up (ADR 0060).
-const paneHeaderHeight = 144
+// The height of the headers above the list and the details pane: that of
+// the page's expanded header beside them (96 px, the tabs' 44 px and its
+// border), so that their lower borders line up (ADR 0060).
+const paneHeaderHeight = 141
 
 const status = {
   light: { error: '#B00020', info: '#2196F3', success: '#4CAF50', warning: '#FB8C00' },
@@ -151,6 +152,9 @@ export default defineVuetifyConfiguration({
     // The header of a drawer (the shell list's search, the details' title and
     // tabs), as high as the page's header beside it.
     VSheetPaneHeader: 'VSheet',
+    // The divider between groups of tabs (a page's views and its apps):
+    // shorter than the tabs and centred, as the rail's between its groups.
+    VDividerTabs: 'VDivider',
   },
 
   defaults: {
@@ -258,7 +262,6 @@ export default defineVuetifyConfiguration({
     VSheetPageHeader: {
       color: 'surface',
       rounded: 0,
-      minHeight: paneHeaderHeight,
       class: 'd-flex flex-column flex-shrink-0 border-b px-4',
       // Its actions are a size smaller than the page's, as in a toolbar,
       // and slim, so that a row of them keeps room for the title.
@@ -272,6 +275,7 @@ export default defineVuetifyConfiguration({
       minHeight: paneHeaderHeight,
       class: 'd-flex flex-column flex-shrink-0 border-b',
     },
+    VDividerTabs: { vertical: true, length: 24, class: 'mx-2 align-self-center' },
     VSheetPreviewToolbar: {
       color: 'transparent',
       class: 'd-flex align-center ga-2 ps-4 pe-2 py-1 border-b',

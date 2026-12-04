@@ -1,27 +1,41 @@
 /**
- * Whether a page's header is slim, one line with its tabs (ADR 0060): once
- * the content below it scrolls down, and where the page asks for it (a
- * view that fills the height). Collapsing gives the content the header's
- * height, so it collapses only where the content stays scrollable without
- * it; it would expand again at once otherwise.
+ * Whether a page's header is slim, one line with its tabs (ADR 0060). Each
+ * view keeps its own state, so switching tabs changes the header only where
+ * the two views differ, and then animated (ResourceHeader). A view that
+ * fills the height (a full-page app, the JSON) starts collapsed; the others
+ * collapse once their content scrolls down and expand at its top. The
+ * header's toggle sets the open view's state, and it stays until the page
+ * is left. Studio's scrolling views share one content area, so they share
+ * one state.
  */
-export function useHeaderCollapse (forced: () => boolean) {
-  const scrolled = ref(false)
+export function useHeaderCollapse (view: () => string, fills: () => boolean) {
+  const states = ref<Record<string, boolean>>({})
+  const key = computed(() => fills() ? view() : 'scrolling')
+
+  const collapsed = computed(() => states.value[key.value] ?? fills())
 
   /** For the scroll event of the content below the header. */
   function onScroll (event: Event) {
     const content = event.target as HTMLElement
+    // Opening a view that fills the height resets the scroll position.
+    if (fills()) {
+      return
+    }
     if (content.scrollTop <= 0) {
-      scrolled.value = false
+      states.value[key.value] = false
     } else if (content.scrollTop > 24 && content.scrollHeight - content.clientHeight > collapseRoom) {
-      scrolled.value = true
+      // Collapsing gives the content the header's height: only where it
+      // stays scrollable without it, as it would expand again at once.
+      states.value[key.value] = true
     }
   }
 
-  const collapsed = computed(() => forced() || scrolled.value)
+  function toggle () {
+    states.value[key.value] = !collapsed.value
+  }
 
-  return { collapsed, onScroll }
+  return { collapsed, onScroll, toggle }
 }
 
-/** More than the height the header gives back when it collapses (144 px to 48 px). */
+/** More than the height the header gives back when it collapses (its upper 96 px). */
 const collapseRoom = 120

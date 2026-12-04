@@ -156,7 +156,9 @@
     "deletedSyncFailed": "已删除 {name}；有 {count} 个注册中心或发现服务条目无法移除。",
     "addTab": "添加标签页",
     "addTabTitle": "添加标签页",
-    "moreApps": "查找更多应用"
+    "moreApps": "查找更多应用",
+    "collapseHeader": "折叠页头",
+    "expandHeader": "展开页头"
   },
   "editor": {
     "title": "值",

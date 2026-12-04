@@ -1,0 +1,75 @@
+<template>
+  <!-- A header's actions (ResourceHeader): bordered buttons alike, with their
+       labels only where the content area is wide, then ⋮ with the rest and
+       the identifiers. -->
+  <div class="d-flex align-center flex-shrink-0 ga-2">
+    <slot :compact="compact" name="prepend" />
+
+    <ResourceHeaderAction
+      v-for="action in split.inline"
+      :key="action.id"
+      :action="action"
+      :compact="compact"
+    />
+
+    <slot v-if="layout !== 'narrow'" name="append" />
+
+    <v-menu v-if="menuShown">
+      <template #activator="{ props: activator }">
+        <v-btn-secondary
+          v-tooltip="t('shell.more')"
+          v-bind="activator"
+          :aria-label="t('shell.more')"
+          icon="mdi-dots-vertical"
+          size="small"
+        />
+      </template>
+
+      <v-card max-width="280">
+        <ResourceActionList :actions="split.menu" :divided="layout === 'narrow'">
+          <v-divider v-if="split.menu.length > 0 && identifiers.length > 0" />
+
+          <v-list-item
+            v-for="row in identifiers"
+            :key="row.label"
+            :prepend-icon="row.icon"
+            :subtitle="row.value"
+            :title="t('common.copyLabel', { label: row.label })"
+            @click="copy(row.value, row.label)"
+          />
+        </ResourceActionList>
+      </v-card>
+    </v-menu>
+  </div>
+</template>
+
+<script lang="ts" setup>
+  import type { HeaderAction, HeaderIdentifier } from '~/utils/resource-header'
+  import { useDisplay, useLayout } from 'vuetify'
+  import { headerLayout, splitActions } from '~/utils/resource-header'
+
+  const props = defineProps<{
+    actions: HeaderAction[]
+    identifiers: HeaderIdentifier[]
+    /** Icons only, e.g. in the collapsed header. */
+    iconsOnly?: boolean
+  }>()
+  defineSlots<{
+    /** Before the actions, at every width. */
+    prepend?: (props: { compact: boolean }) => unknown
+    /** Before ⋮, from medium width up. */
+    append?: () => unknown
+  }>()
+
+  const { t } = useI18n()
+  const copy = useClipboard()
+  const { width } = useDisplay()
+  const { mainRect } = useLayout()
+
+  // The content area: the window without the app bar's rail and the
+  // drawers that take room beside it (H2).
+  const layout = computed(() => headerLayout(width.value - mainRect.value.left - mainRect.value.right))
+  const split = computed(() => splitActions(props.actions, layout.value))
+  const compact = computed(() => layout.value !== 'wide' || props.iconsOnly)
+  const menuShown = computed(() => split.value.menu.length > 0 || props.identifiers.length > 0)
+</script>

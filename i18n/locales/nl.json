@@ -156,7 +156,9 @@
     "deletedSyncFailed": "{name} is verwijderd; {count} register- of discovery-item kon niet worden verwijderd. | {name} is verwijderd; {count} register- of discovery-items konden niet worden verwijderd.",
     "addTab": "Tabblad toevoegen",
     "addTabTitle": "Tabblad toevoegen voor",
-    "moreApps": "Meer apps zoeken"
+    "moreApps": "Meer apps zoeken",
+    "collapseHeader": "Koptekst inklappen",
+    "expandHeader": "Koptekst uitklappen"
   },
   "editor": {
     "title": "Waarde",

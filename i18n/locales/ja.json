@@ -156,7 +156,9 @@
     "deletedSyncFailed": "{name} を削除しました。レジストリまたはディスカバリーのエントリ {count} 件を削除できませんでした。",
     "addTab": "タブを追加",
     "addTabTitle": "タブを追加",
-    "moreApps": "ほかのアプリを探す"
+    "moreApps": "ほかのアプリを探す",
+    "collapseHeader": "ヘッダーを折りたたむ",
+    "expandHeader": "ヘッダーを展開"
   },
   "editor": {
     "title": "値",

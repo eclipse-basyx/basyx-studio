@@ -8,7 +8,7 @@
     <!-- The shell's header and its tabs, in the drawers' colour (ADR 0060):
          they say which shell the tabs below belong to, also while an app's
          tab is open. -->
-    <v-sheet-page-header v-if="headerShown" :min-height="collapsed ? 0 : undefined">
+    <v-sheet-page-header v-if="headerShown">
       <!-- Shell header: thumbnail, title, meta line and actions, with the
            identifiers in ⋮ and the global asset ID as a QR code (package
            editing plan, H1). -->
@@ -25,11 +25,12 @@
         @deleted="router.push(`/targets/${targetId}/shells`)"
       >
         <ResourceHeader
-          :actions="actions"
+          :actions="tab === 'submodels' ? actions : actions.filter(action => action.id !== 'edit')"
           :collapsed="collapsed"
           :identifiers="identifiers"
           :meta="headerMeta"
           :title="shellLabel"
+          @toggle="toggleHeader"
         >
           <template #avatar="{ collapsed: slim }">
             <ShellAvatar
@@ -56,61 +57,51 @@
                actions sit at the end of the row (#shell-tab-actions, e.g. the
                Overview's widgets). -->
             <div class="d-flex align-center">
-              <v-tabs v-model="tab" center-active class="flex-grow-1 flex-shrink-1 overflow-hidden">
-                <PageViewTabs :current="tab" :more="moreViews" :views="mainViews" @select="value => (tab = value)" />
-
-                <!-- Apps after Studio's own views, set apart, as Backstage's plugin tabs. -->
-                <v-divider v-if="appTabs.length > 0 || addTabShown" class="mx-2" inset vertical />
-
-                <!-- Apps that work across this shell's submodels (ADR 0060): a tab
-                   where the shell has their data, or where the user added one. -->
-                <v-tab
-                  v-for="app in appTabs"
-                  :key="app.key"
-                  :data-test="`shell-tab-${app.module.route}`"
-                  :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
-                  :value="app.key"
-                >
-                  {{ label(app.module.title) }}
-                  <v-badge v-if="appUnsaved[app.key]?.changes.length" color="warning" dot inline />
-                </v-tab>
-
-                <v-menu v-if="addTabShown">
-                  <template #activator="{ props: menuProps }">
-                    <v-btn
-                      v-tooltip="t('shell.addTab')"
-                      :aria-label="t('shell.addTab')"
-                      class="align-self-center flex-shrink-0"
-                      data-test="shell-add-tab"
-                      icon="mdi-plus"
-                      size="small"
-                      v-bind="menuProps"
-                    />
-                  </template>
-
-                  <v-list>
-                    <template v-if="addableApps.length > 0">
-                      <v-list-subheader :title="t('shell.addTabTitle')" />
-
-                      <v-list-item
-                        v-for="app in addableApps"
-                        :key="app.key"
-                        :data-test="`shell-add-${app.module.route}`"
-                        :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
-                        :subtitle="label(app.module.appTitle) === label(app.module.title) ? undefined : label(app.module.appTitle)"
-                        :title="label(app.module.title)"
-                        @click="addTab(app.key)"
+              <PageViewTabs
+                v-model="tab"
+                :apps="appViews"
+                class="flex-grow-1 flex-shrink-1 overflow-hidden"
+                :more="moreViews"
+                :views="mainViews"
+              >
+                <template v-if="addTabShown" #append>
+                  <v-menu>
+                    <template #activator="{ props: menuProps }">
+                      <v-btn
+                        v-tooltip="t('shell.addTab')"
+                        :aria-label="t('shell.addTab')"
+                        class="align-self-center flex-shrink-0"
+                        data-test="shell-add-tab"
+                        icon="mdi-plus"
+                        size="small"
+                        v-bind="menuProps"
                       />
                     </template>
 
-                    <template v-if="session.isAdmin">
-                      <v-divider v-if="addableApps.length > 0" />
+                    <v-list>
+                      <template v-if="addableApps.length > 0">
+                        <v-list-subheader :title="t('shell.addTabTitle')" />
 
-                      <v-list-item prepend-icon="mdi-puzzle-outline" :title="t('shell.moreApps')" @click="panel.open('apps')" />
-                    </template>
-                  </v-list>
-                </v-menu>
-              </v-tabs>
+                        <v-list-item
+                          v-for="app in addableApps"
+                          :key="app.key"
+                          :data-test="`shell-add-${app.module.route}`"
+                          :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
+                          :subtitle="label(app.module.appTitle) === label(app.module.title) ? undefined : label(app.module.appTitle)"
+                          :title="label(app.module.title)"
+                          @click="addTab(app.key)"
+                        />
+                      </template>
+
+                      <template v-if="session.isAdmin">
+                        <v-divider v-if="addableApps.length > 0" />
+
+                        <v-list-item prepend-icon="mdi-puzzle-outline" :title="t('shell.moreApps')" @click="panel.open('apps')" />
+                      </template>
+                    </v-list>
+                  </v-menu>
+                </template>
+              </PageViewTabs>
 
               <!-- The open app's unsaved changes (ADR 0060): Studio saves them for it. -->
               <div v-if="activeUnsaved" class="d-flex align-center flex-shrink-0 ga-2 ms-2" data-test="shell-tab-unsaved">
@@ -438,10 +429,7 @@
       return value === 'changes' && !capabilities.value.changeFeed ? 'submodels' : value
     },
     set: (value: string) => {
-      // The "More" tab only opens its menu (PageViewTabs).
-      if (value !== 'more') {
-        router.replace({ query: { ...route.query, tab: value === 'submodels' ? undefined : value, path: appPaths.value[value] || undefined } })
-      }
+      router.replace({ query: { ...route.query, tab: value === 'submodels' ? undefined : value, path: appPaths.value[value] || undefined } })
     },
   })
   tree.followTabs(() => tab.value, 'submodels')
@@ -470,6 +458,13 @@
     || tab.value === app.key))
   const addableApps = computed(() => shellModules.value.filter(app => !appTabs.value.includes(app)))
   const addTabShown = computed(() => addableApps.value.length > 0 || session.isAdmin)
+  const appViews = computed(() => appTabs.value.map(app => ({
+    value: app.key,
+    title: label(app.module.title),
+    icon: app.module.icon ?? 'mdi-puzzle-outline',
+    dataTest: `shell-tab-${app.module.route}`,
+    unsaved: Boolean(appUnsaved.value[app.key]?.changes.length),
+  })))
   /** Each app tab's sub-path; the open one's is `path` in the URL, so back and forward reach it. */
   const appPaths = ref<Record<string, string>>({})
   /** App tabs opened so far: their frames stay. */
@@ -489,7 +484,7 @@
   const jsonShown = computed(() => headerShown.value && tab.value === 'json')
   const fills = computed(() => appFills.value || jsonShown.value)
   // Slim once the content scrolls, and where a view fills the height.
-  const { collapsed, onScroll } = useHeaderCollapse(() => fills.value)
+  const { collapsed, onScroll, toggle: toggleHeader } = useHeaderCollapse(() => tab.value, () => fills.value)
 
   /** What each app tab's frame gets and reports, the same in either layout. */
   function appFrameBindings (key: string, module: ModuleContributionInfo) {
@@ -572,7 +567,9 @@
   })
   const removingSubmodel = ref(false)
 
+  // The shell's form is in the details drawer of the Submodels tab.
   function editShell () {
+    tab.value = 'submodels'
     creating.value = null
     editingShell.value = true
     ui.detailsDrawer = true

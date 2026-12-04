@@ -174,7 +174,9 @@
     "derivedHint": "The type shell this shell was derived from.",
     "addTab": "Add a tab",
     "addTabTitle": "Add a tab for",
-    "moreApps": "Find more apps"
+    "moreApps": "Find more apps",
+    "collapseHeader": "Collapse header",
+    "expandHeader": "Expand header"
   },
   "editor": {
     "title": "Value",

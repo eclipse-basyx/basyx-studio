@@ -25,7 +25,9 @@ problem, but nothing told Studio that an app had changes.
 - A shell module is a tab of the shell's page, after Studio's own views
   and a divider, as plugin tabs on a Backstage entity page. Studio's views
   are *Submodels* and *Overview*, and *More* with *Changes* and *JSON* in
-  its menu; while one of those is open, the tab names it. Its key in the URL is
+  its menu; while one of those is open, the tab names it. A short divider
+  sets the apps apart. Tabs that do not fit go into the *More* menu, the
+  last ones first, as the rail folds its items; the open tab stays. Its key in the URL is
   `?tab=app:<installation>:<route>`, its sub-path `?path=`. The rail no
   longer lists shell modules; the old module address opens the tab.
 - The shell's header and its tabs sit in one header above the page, edge
@@ -38,12 +40,21 @@ problem, but nothing told Studio that an app had changes.
   All identifiers are in ⋮, each copied by a click; the target is left out,
   as the app bar names it. A submodel's referencing shells are a menu among
   the actions. The actions are bordered buttons of one height, none of them
-  primary, with labels only where the content area is wide.
-- The header stays above the content, which scrolls below it. Once the
-  content scrolls down, and while a view fills the height (a full-page app,
-  *JSON*), the header collapses to one line: a small thumbnail, the title,
-  the tabs and the actions as icons. It collapses only where the content
-  stays scrollable without it, so it does not flap.
+  primary, with labels only where the content area is wide. *Edit* opens
+  the form in the details drawer, which belongs to *Submodels* (*Elements*
+  on a submodel's page), so it shows on that tab only; the others are about
+  the whole shell and show on every tab.
+- The header stays above the content, which scrolls below it. Collapsed,
+  it is one line: a small thumbnail, the title, the tabs and the actions as
+  icons. Its upper part folds away and the thumbnail, title and actions
+  slide into the tabs' row, animated, and the tabs keep their place. Each
+  view keeps its own state until the page is left: a view that fills the
+  height (a full-page app, *JSON*) starts collapsed, as an app cannot
+  scroll the header away; Studio's other views share one state, which
+  follows the scrolling and collapses only where the content stays
+  scrollable without the header, so it does not flap. A toggle at the end
+  of the tabs' row collapses or expands it for the open view. Switching
+  between views in different states animates the change.
 - On the shell and submodel pages, *Overview* and *JSON* use the whole
   width; the element tree keeps the page's maximum width.
 - The headers of the list drawer, the page and the details drawer have one
@@ -82,8 +93,8 @@ problem, but nothing told Studio that an app had changes.
 
 - The rail stays the same whichever shell is selected, and the shell's
   header and list stay visible while an app tab is open.
-- The tab bar gets longer with each installed shell app. With few apps this
-  is fine; many would need an overflow, which `v-tabs` already scrolls.
+- The tab bar gets longer with each installed shell app; what does not
+  fit is in *More*, one click further away.
 - Apps written for the rail keep working: they become tabs on every shell
   until they declare `submodels`.
 - An app that does not call `ui.setUnsavedChanges` loses its changes on

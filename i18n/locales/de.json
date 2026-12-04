@@ -174,7 +174,9 @@
     "derivedHint": "Die Typ-Shell, von der diese Shell abgeleitet wurde.",
     "addTab": "Tab hinzufügen",
     "addTabTitle": "Tab hinzufügen für",
-    "moreApps": "Weitere Apps finden"
+    "moreApps": "Weitere Apps finden",
+    "collapseHeader": "Kopfbereich einklappen",
+    "expandHeader": "Kopfbereich ausklappen"
   },
   "editor": {
     "title": "Wert",

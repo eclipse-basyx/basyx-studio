@@ -156,7 +156,9 @@
     "deletedSyncFailed": "{name} a été supprimée ; {count} entrée de registre ou de découverte n'a pas pu être retirée. | {name} a été supprimée ; {count} entrées de registre ou de découverte n'ont pas pu être retirées.",
     "addTab": "Ajouter un onglet",
     "addTabTitle": "Ajouter un onglet pour",
-    "moreApps": "Trouver d’autres applications"
+    "moreApps": "Trouver d’autres applications",
+    "collapseHeader": "Réduire l'en-tête",
+    "expandHeader": "Développer l'en-tête"
   },
   "editor": {
     "title": "Valeur",

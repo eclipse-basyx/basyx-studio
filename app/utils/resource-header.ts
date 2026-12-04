@@ -71,3 +71,29 @@ export function splitActions (actions: readonly HeaderAction[], layout: HeaderLa
     menu: available.filter(action => !shown.has(action.id)),
   }
 }
+
+/**
+ * The tabs of a page's tab bar that fit into `room` px (ADR 0060), as the
+ * rail folds its items: the last ones go into the "More" menu first, the
+ * open tab always stays. The More tab takes `more.width` where it shows:
+ * always, or once a tab is folded.
+ */
+export function fitTabs (
+  tabs: readonly string[],
+  widths: ReadonlyMap<string, number>,
+  room: number,
+  open: string,
+  more: { width: number, always: boolean },
+): Set<string> {
+  for (let count = tabs.length; count > 0; count--) {
+    const shown = tabs.slice(0, count)
+    if (tabs.includes(open) && !shown.includes(open)) {
+      shown[count - 1] = open
+    }
+    const width = shown.reduce((sum, tab) => sum + (widths.get(tab) ?? 0), 0)
+    if (width + (more.always || count < tabs.length ? more.width : 0) <= room) {
+      return new Set(shown)
+    }
+  }
+  return new Set(tabs.includes(open) ? [open] : [])
+}
