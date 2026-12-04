@@ -54,7 +54,10 @@ problem, but nothing told Studio that an app had changes.
   height (a full-page app, *JSON*) starts collapsed, as an app cannot
   scroll the header away; Studio's other views share one state, which
   follows the scrolling and collapses only where the content stays
-  scrollable without the header, so it does not flap. A toggle at the end
+  scrollable without the header, so it does not flap. It collapses on the
+  way down and expands on the way up within the header's 96 px of the top,
+  so it unfolds while the content still moves instead of after it stopped
+  at the top. A toggle at the end
   of the tabs' row collapses or expands it for the open view; in a
   scrolling view the choice holds until the content is back at its top.
   Switching between views in different states animates the change. A menu

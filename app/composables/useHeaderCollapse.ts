@@ -1,9 +1,13 @@
+import { computed, ref } from 'vue'
+
 /**
  * Whether a page's header is slim, one line with its tabs (ADR 0060). Each
  * view keeps its own state, so switching tabs changes the header only where
  * the two views differ, and then animated (ResourceHeader). A view that
  * fills the height (a full-page app, the JSON) starts collapsed; the others
- * collapse once their content scrolls down and expand at its top. The
+ * collapse once their content scrolls down and expand when it scrolls up
+ * near its top, so the header unfolds while the content still moves, in
+ * one motion with it rather than after it has stopped. The
  * header's toggle sets the open view's state, and it stays until the page
  * is left; in a scrolling view, until its content is back at the top, so
  * the next small scroll does not undo it. Studio's scrolling views share
@@ -16,6 +20,8 @@ export function useHeaderCollapse (view: () => string, fills: () => boolean) {
   const key = computed(() => fills() ? view() : 'scrolling')
 
   const collapsed = computed(() => states.value[key.value] ?? fills())
+  /** The content's last scroll position, for the direction. */
+  let last = 0
 
   /** For the scroll event of the content below the header. */
   function onScroll (event: Event) {
@@ -24,12 +30,19 @@ export function useHeaderCollapse (view: () => string, fills: () => boolean) {
     if (fills()) {
       return
     }
-    if (content.scrollTop <= 0) {
+    const top = content.scrollTop
+    const up = top < last
+    last = top
+    if (top <= 0) {
       states.value[key.value] = false
       chosen.delete(key.value)
     } else if (chosen.has(key.value)) {
       return
-    } else if (content.scrollTop > 24 && content.scrollHeight - content.clientHeight > collapseRoom) {
+    } else if (up) {
+      if (top < expandRoom) {
+        states.value[key.value] = false
+      }
+    } else if (top > 24 && content.scrollHeight - content.clientHeight > collapseRoom) {
       // Collapsing gives the content the header's height: only where it
       // stays scrollable without it, as it would expand again at once.
       states.value[key.value] = true
@@ -46,3 +59,5 @@ export function useHeaderCollapse (view: () => string, fills: () => boolean) {
 
 /** More than the height the header gives back when it collapses (its upper 96 px). */
 const collapseRoom = 120
+/** The height the header gives back: scrolling up within it expands the header. */
+const expandRoom = 96

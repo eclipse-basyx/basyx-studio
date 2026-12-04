@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { useHeaderCollapse } from '~~/app/composables/useHeaderCollapse'
 import { fitTabs, titleRoom } from '~~/app/utils/resource-header'
 
 describe('the tab bar\'s fitting', () => {
@@ -37,5 +38,38 @@ describe('the collapsed title\'s room', () => {
     expect(titleRoom(700, widths)).toBe(240)
     expect(titleRoom(400, widths)).toBe(100)
     expect(titleRoom(200, widths)).toBe(0)
+  })
+})
+
+describe('the header\'s collapsing', () => {
+  const scroll = (onScroll: (event: Event) => void, scrollTop: number) =>
+    onScroll({ target: { scrollTop, scrollHeight: 2000, clientHeight: 600 } } as unknown as Event)
+
+  it('collapses on the way down and expands on the way up near the top, before the content stops', () => {
+    const { collapsed, onScroll } = useHeaderCollapse(() => 'overview', () => false)
+    scroll(onScroll, 20)
+    expect(collapsed.value).toBe(false)
+    scroll(onScroll, 300)
+    expect(collapsed.value).toBe(true)
+    scroll(onScroll, 150)
+    expect(collapsed.value).toBe(true)
+    scroll(onScroll, 70)
+    expect(collapsed.value).toBe(false)
+    // Expanded above the top, it stays so on the way up, and collapses on the way down.
+    scroll(onScroll, 50)
+    expect(collapsed.value).toBe(false)
+    scroll(onScroll, 60)
+    expect(collapsed.value).toBe(true)
+  })
+
+  it('keeps the toggle\'s choice until the content is back at the top', () => {
+    const { collapsed, onScroll, toggle } = useHeaderCollapse(() => 'overview', () => false)
+    scroll(onScroll, 300)
+    toggle()
+    scroll(onScroll, 320)
+    expect(collapsed.value).toBe(false)
+    scroll(onScroll, 0)
+    scroll(onScroll, 300)
+    expect(collapsed.value).toBe(true)
   })
 })
