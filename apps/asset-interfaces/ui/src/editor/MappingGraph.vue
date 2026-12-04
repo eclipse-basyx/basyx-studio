@@ -9,13 +9,14 @@
     <vue-flow
       :id="flowId"
       :connection-mode="ConnectionMode.Strict"
+      :connection-radius="40"
       :edges="graph.edges"
       fit-view-on-init
       :is-valid-connection="isValidConnection"
       :max-zoom="1"
       :min-zoom="0.4"
       :nodes="graph.nodes"
-      :nodes-connectable="canEdit && mode !== 'lua'"
+      :nodes-connectable="connectable"
       :nodes-draggable="canEdit && mode === 'flow'"
       :pan-on-drag="mode === 'flow'"
       :prevent-scrolling="false"
@@ -69,12 +70,12 @@
           <test-value v-if="data.value !== undefined" :value="data.value" />
         </v-card>
 
-        <handle :position="Position.Right" type="source" />
+        <handle v-tooltip="{ text: t('blocks.portOut'), disabled: !connectable }" class="d-flex" :position="Position.Right" type="source">
+          <v-icon class="pe-none" :color="connectable ? 'primary' : 'surface-variant'" icon="mdi-circle" size="14" />
+        </handle>
       </template>
 
       <template #node-sink="{ id, data }">
-        <handle :position="Position.Left" type="target" />
-
         <v-card :color="selected === id ? 'primary' : undefined" :data-node="id" :variant="selected === id ? 'tonal' : 'elevated'" :width="nodeWidth">
           <v-card-item>
             <template #prepend>
@@ -101,6 +102,10 @@
 
           <test-value v-if="data.value !== undefined" :value="data.value" />
         </v-card>
+
+        <handle v-tooltip="{ text: t('blocks.portIn'), disabled: !connectable }" class="d-flex" :position="Position.Left" type="target">
+          <v-icon class="pe-none" :color="connectable ? 'primary' : 'surface-variant'" icon="mdi-circle" size="14" />
+        </handle>
       </template>
 
       <!-- A block: its inputs on the left, each with a port, its output on the right. -->
@@ -127,10 +132,18 @@
           <div
             v-for="(input, position) in data.inputs"
             :key="position"
-            class="position-relative d-flex align-center ga-1 px-4 py-1 text-body-small text-truncate"
+            class="position-relative d-flex align-center ga-1 px-4 py-1 text-body-small"
             :class="input.missing ? 'text-warning' : 'text-medium-emphasis'"
           >
-            <handle :id="`in:${position}`" :position="Position.Left" type="target" />
+            <handle
+              :id="`in:${position}`"
+              v-tooltip="{ text: t('blocks.portIn'), disabled: !connectable }"
+              class="d-flex"
+              :position="Position.Left"
+              type="target"
+            >
+              <v-icon class="pe-none" :color="connectable ? 'primary' : 'surface-variant'" icon="mdi-circle" size="14" />
+            </handle>
 
             <v-icon
               v-if="input.missing"
@@ -140,13 +153,16 @@
               role="img"
               size="x-small"
             />
-            {{ input.label }}
+
+            <span class="text-truncate">{{ input.label }}</span>
           </div>
 
           <test-value v-if="data.value !== undefined" :value="data.value" />
         </v-card>
 
-        <handle :position="Position.Right" type="source" />
+        <handle v-tooltip="{ text: t('blocks.portOut'), disabled: !connectable }" class="d-flex" :position="Position.Right" type="source">
+          <v-icon class="pe-none" :color="connectable ? 'primary' : 'surface-variant'" icon="mdi-circle" size="14" />
+        </handle>
       </template>
 
       <!-- Where sources, blocks or a transformation and targets are added: at the foot of their column, left to right. -->
@@ -215,7 +231,9 @@
   // pair (equal IDs), and dragging from a source to a target pairs them.
   // With blocks, the blocks stand between them as nodes with a port per
   // input, wired from sources and other blocks to targets: dragging a wire
-  // connects, blocks can be moved, and Arrange puts them in columns again.
+  // connects (or a click on one port, then on another), blocks can be
+  // moved, and Arrange puts them in columns again. Ports are dots, so they
+  // can be seen and grabbed, and a wire dropped near a port snaps to it.
   // Lua written or changed by hand is one node that reads every source and
   // writes every target. The table next to it offers the same for the
   // keyboard.
@@ -268,6 +286,8 @@
     return read.value && !read.value.edited ? 'flow' : 'lua'
   })
   const flow = computed(() => (mode.value === 'flow' ? read.value!.graph : undefined))
+  /** Wires can be drawn: pairs, or blocks, where the mapping can be changed. */
+  const connectable = computed(() => props.canEdit && mode.value !== 'lua')
   const testRow = computed(() => (props.trace ? 40 : 0))
 
   /** About how tall a block is drawn, to stack blocks that were not moved. */

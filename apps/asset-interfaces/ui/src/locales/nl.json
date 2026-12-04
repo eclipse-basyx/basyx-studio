@@ -445,6 +445,8 @@
     "block": "Blok",
     "wire": "Verbinding",
     "wireText": "{from} gaat naar {to}.",
+    "portOut": "Sleep naar een ingang of een doel om te verbinden",
+    "portIn": "Sleep hierheen vanaf een bron of een blok om te verbinden",
     "inputs": "Ingangen",
     "inputsHint": "Een bron of een ander blok voor elke ingang; een verbinding in de graaf tekenen doet hetzelfde",
     "inputMissing": "Niet verbonden: het blok berekent pas iets als dat wel zo is",

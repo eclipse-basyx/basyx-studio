@@ -445,6 +445,8 @@
     "block": "Bloc",
     "wire": "Liaison",
     "wireText": "{from} va vers {to}.",
+    "portOut": "Faites glisser vers une entrée ou une cible pour connecter",
+    "portIn": "Faites glisser ici depuis une source ou un bloc pour connecter",
     "inputs": "Entrées",
     "inputsHint": "Une source ou un autre bloc pour chaque entrée ; tracer une liaison dans le graphe fait de même",
     "inputMissing": "Non reliée : le bloc ne calcule rien tant qu’elle ne l’est pas",

@@ -445,6 +445,8 @@
     "block": "Bloque",
     "wire": "Conexión",
     "wireText": "{from} va a {to}.",
+    "portOut": "Arrastre a una entrada o un destino para conectar",
+    "portIn": "Arrastre aquí desde una fuente o un bloque para conectar",
     "inputs": "Entradas",
     "inputsHint": "Una fuente u otro bloque para cada entrada; trazar una conexión en el grafo hace lo mismo",
     "inputMissing": "Sin conectar: el bloque no calcula nada hasta que lo esté",

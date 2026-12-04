@@ -445,6 +445,8 @@
     "block": "积木",
     "wire": "连线",
     "wireText": "{from} 连接到 {to}。",
+    "portOut": "拖到输入或目标以连接",
+    "portIn": "从源或积木拖到这里以连接",
     "inputs": "输入",
     "inputsHint": "为每个输入选择一个源或另一个积木；在图中画连线效果相同",
     "inputMissing": "未连接：连接之前积木不会计算任何内容",

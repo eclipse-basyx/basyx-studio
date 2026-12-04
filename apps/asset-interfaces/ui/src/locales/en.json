@@ -445,6 +445,8 @@
     "block": "Block",
     "wire": "Wire",
     "wireText": "{from} goes to {to}.",
+    "portOut": "Drag to an input or a target to connect",
+    "portIn": "Drag here from a source or a block to connect",
     "inputs": "Inputs",
     "inputsHint": "A source or another block for each input; drawing a wire in the graph does the same",
     "inputMissing": "Not wired: the block computes nothing until it is",

@@ -124,8 +124,9 @@ graph, between the sources and the targets, or in the mapping's menu: each
 source is then wired to the target with its ID, and blocks go between them.
 
 - **Blocks** are nodes in the graph, with a port per input on the left and
-  their result on the right. Drag a wire from a source or a block to an
-  input or a target. Select a wire and choose *Insert block* to put a block
+  their result on the right; ports are dots. Drag a wire from the dot on
+  the right of a source or a block to the dot of an input or a target (it
+  snaps to a dot nearby), or click one dot and then the other. Select a wire and choose *Insert block* to put a block
   on it, or add one with *Add block* and wire it. Selecting a block opens
   its settings on the right, with what each input reads; *Remove block*
   connects what it read to what it fed. Blocks can be moved; *Arrange* puts
