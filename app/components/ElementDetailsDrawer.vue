@@ -105,6 +105,29 @@
 
           <v-spacer />
 
+          <!-- Pins the value to the shell's Overview (ADR 0032). Up here with
+               Copy path, so the title's row keeps its width for the name. -->
+          <v-btn
+            v-if="pinnable"
+            v-tooltip="pinLabel"
+            :aria-label="pinLabel"
+            :color="pinned ? 'primary' : undefined"
+            data-test="details-pin"
+            :disabled="!pinned && overview.pinsFull.value"
+            :icon="pinned ? 'mdi-pin' : 'mdi-pin-outline'"
+            size="small"
+            @click="overview.togglePin({ submodelKey: item.submodelKey, elementKey: item.elementKey!, title })"
+          />
+
+          <v-btn
+            v-if="path"
+            v-tooltip="t('details.copyPath')"
+            :aria-label="t('details.copyPath')"
+            icon="mdi-link-variant"
+            size="small"
+            @click="copy(path, t('details.path'))"
+          />
+
           <v-btn
             v-if="lgAndUp"
             v-tooltip="wide ? t('details.narrow') : t('details.widen')"
@@ -129,29 +152,7 @@
           <v-card-title v-tooltip="{ text: title, openDelay: 500 }" class="text-title-large">{{ title }}</v-card-title>
           <v-card-subtitle>{{ item.variableGroup ? t('details.variableGroup') : item.modelType }}</v-card-subtitle>
 
-          <template v-if="path || pinnable || editable" #append>
-            <!-- Pins the value to the shell's Overview (ADR 0032). -->
-            <v-btn
-              v-if="pinnable"
-              v-tooltip="pinLabel"
-              :aria-label="pinLabel"
-              :color="pinned ? 'primary' : undefined"
-              data-test="details-pin"
-              :disabled="!pinned && overview.pinsFull.value"
-              :icon="pinned ? 'mdi-pin' : 'mdi-pin-outline'"
-              size="small"
-              @click="overview.togglePin({ submodelKey: item.submodelKey, elementKey: item.elementKey!, title })"
-            />
-
-            <v-btn
-              v-if="path"
-              v-tooltip="t('details.copyPath')"
-              :aria-label="t('details.copyPath')"
-              icon="mdi-link-variant"
-              size="small"
-              @click="copy(path, t('details.path'))"
-            />
-
+          <template v-if="editable" #append>
             <!-- The readable view, or the form (ADR 0059). -->
             <v-btn-toggle v-if="editable" v-model="editing" :aria-label="t('details.viewOrEdit')" mandatory>
               <v-btn-toggle-icon v-tooltip="t('details.view')" :aria-label="t('details.view')" icon="mdi-eye-outline" :value="false" />

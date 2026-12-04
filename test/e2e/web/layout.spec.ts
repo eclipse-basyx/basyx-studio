@@ -135,8 +135,7 @@ test('lays out the shell header by the width the content area has (H2 to H4, ADR
   // line, without the meta line; the toggle expands it for that view only.
   await page.setViewportSize({ width: 1600, height: 900 })
   await expect(header.getByText(/^\d+ submodels?$/)).toBeVisible()
-  await page.locator('[data-test="tab-more"]').click()
-  await page.locator('.v-overlay--active').getByText('JSON', { exact: true }).click()
+  await header.getByRole('tab', { name: 'JSON' }).click()
   await expect(header.getByText(/^\d+ submodels?$/)).toHaveCount(0)
   await expect.poll(async () => (await header.boundingBox())!.height).toBeLessThan(60)
   await header.locator('[data-test="header-toggle"]').click()

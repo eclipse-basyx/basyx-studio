@@ -4,57 +4,65 @@
        avatar, the title with a copy button for the main identifier, a muted
        meta line and the actions. Below: the page's tabs, which always stay
        in place, so what is teleported into them stays too. Collapsing folds
-       the upper part away and slides a small avatar, the title and the
-       actions into the tabs' row, both animated. Its layout follows the
+       the upper part away and puts a small avatar, the title and the
+       actions into the tabs' row. Only the height is animated: the row's
+       parts fade in at their width, so the tabs fit once, not per frame. Its layout follows the
        width of the content area, not of the window, as the drawers beside
        it take their share. -->
   <div class="d-flex flex-column flex-grow-1" data-test="resource-header">
     <v-expand-transition>
-      <div v-if="!collapsed">
-        <!-- As much space above and below the avatar as beside it. -->
-        <div class="d-flex align-center gc-4 py-4">
-          <div class="d-flex">
-            <slot :collapsed="false" :icon-size="phone ? 24 : 32" name="avatar" :size="phone ? 48 : 64" />
-          </div>
-
-          <div class="flex-1-1 overflow-hidden">
-            <div class="d-flex align-center ga-1">
-              <!-- On phones it wraps, as a truncated name says too little. -->
-              <h1 class="text-title-large ma-0" :class="{ 'text-truncate': !phone }" :title="title">{{ title }}</h1>
-
-              <!-- The main identifier in one click, as GitHub and Azure copy names and IDs. -->
-              <v-btn
-                v-if="identifiers[0]"
-                v-tooltip="`${t('common.copyLabel', { label: identifiers[0].label })} · ${identifiers[0].value}`"
-                :aria-label="t('common.copyLabel', { label: identifiers[0].label })"
-                class="flex-shrink-0"
-                data-test="header-copy-id"
-                icon="mdi-content-copy"
-                size="x-small"
-                @click="copy(identifiers[0].value, identifiers[0].label)"
-              />
+      <!-- On phones and tablets, touched rather than clicked, its buttons
+           keep their full height instead of a toolbar's (vuetify.config.ts);
+           not in the one-line row, which has no room for them. -->
+      <v-defaults-provider v-if="!collapsed" :defaults="touch ? touchDefaults : undefined">
+        <!-- The transition animates the height, not the padding, so the
+             padding is inside: else the header snaps by it at the end. -->
+        <div>
+          <!-- As much space above and below the avatar as beside it. -->
+          <div class="d-flex align-center gc-4 py-4">
+            <div class="d-flex">
+              <slot :collapsed="false" :icon-size="phone ? 24 : 32" name="avatar" :size="phone ? 48 : 64" />
             </div>
 
-            <!-- One line, truncated, with all of it in the tooltip; not on
+            <div class="flex-1-1 overflow-hidden">
+              <div class="d-flex align-center ga-1">
+                <!-- On phones it wraps, as a truncated name says too little. -->
+                <h1 class="text-title-large ma-0" :class="{ 'text-truncate': !phone }" :title="title">{{ title }}</h1>
+
+                <!-- The main identifier in one click, as GitHub and Azure copy names and IDs. -->
+                <v-btn
+                  v-if="identifiers[0]"
+                  v-tooltip="`${t('common.copyLabel', { label: identifiers[0].label })} · ${identifiers[0].value}`"
+                  :aria-label="t('common.copyLabel', { label: identifiers[0].label })"
+                  class="flex-shrink-0"
+                  data-test="header-copy-id"
+                  icon="mdi-content-copy"
+                  size="x-small"
+                  @click="copy(identifiers[0].value, identifiers[0].label)"
+                />
+              </div>
+
+              <!-- One line, truncated, with all of it in the tooltip; not on
                  phones, where it would show one or two words of it. -->
-            <div v-if="!phone" v-tooltip="{ text: metaText, openDelay: 500 }" class="text-truncate text-body-small text-medium-emphasis">
-              <span v-for="item in meta" :key="item.text" class="me-3" :class="item.class">
-                <v-icon class="me-1" :icon="item.icon" size="14" />{{ item.text }}
-              </span>
+              <div v-if="!phone" v-tooltip="{ text: metaText, openDelay: 500 }" class="text-truncate text-body-small text-medium-emphasis">
+                <span v-for="item in meta" :key="item.text" class="me-3" :class="item.class">
+                  <v-icon class="me-1" :icon="item.icon" size="14" />{{ item.text }}
+                </span>
+              </div>
             </div>
+
+            <ResourceHeaderActions :actions="actions" :identifiers="identifiers">
+              <template #prepend="{ compact }">
+                <slot :compact="compact" name="actions-prepend" />
+              </template>
+
+              <template #append>
+                <slot name="actions-append" />
+              </template>
+            </ResourceHeaderActions>
           </div>
-
-          <ResourceHeaderActions :actions="actions" :identifiers="identifiers">
-            <template #prepend="{ compact }">
-              <slot :compact="compact" name="actions-prepend" />
-            </template>
-
-            <template #append>
-              <slot name="actions-append" />
-            </template>
-          </ResourceHeaderActions>
         </div>
-      </div>
+      </v-defaults-provider>
     </v-expand-transition>
 
     <!-- The row never scrolls: the tabs keep the room for the open tab and
@@ -63,7 +71,7 @@
          to the thumbnail (titleRoom); only then do the thumbnail and title
          leave, the tabs drop their labels and the actions go into ⋮. -->
     <div ref="row" class="d-flex align-center">
-      <v-expand-x-transition>
+      <v-fade-transition hide-on-leave>
         <!-- At least the thumbnail and its gap, never a part of it. 8 px from
              the edge, about as far as from the row's top and bottom (the
              header's inset is 16 px). -->
@@ -86,7 +94,7 @@
             <span v-if="titleMax >= titleTextRoom" class="text-truncate text-title-medium">{{ title }}</span>
           </v-sheet>
         </v-sheet>
-      </v-expand-x-transition>
+      </v-fade-transition>
 
       <div ref="tabs" class="flex-1-1-0">
         <slot name="tabs" />
@@ -94,14 +102,14 @@
 
       <!-- Not on phones, where the row keeps the thumbnail instead and the
            actions are one tap away, in the expanded header. -->
-      <v-expand-x-transition>
+      <v-fade-transition hide-on-leave>
         <div v-if="collapsed && !phone" class="flex-shrink-0">
           <ResourceHeaderActions
             :actions="actions"
             class="ms-2"
-            icons-only
             :identifiers="identifiers"
             :menu-only="tight"
+            slim
           >
             <template #prepend="{ compact }">
               <slot :compact="compact" name="actions-prepend" />
@@ -112,7 +120,7 @@
             </template>
           </ResourceHeaderActions>
         </div>
-      </v-expand-x-transition>
+      </v-fade-transition>
 
       <!-- Set apart from ⋮, as it is no menu. -->
       <v-divider-tabs />
@@ -159,7 +167,8 @@
 
   const { t } = useI18n()
   const copy = useClipboard()
-  const { xs: phone } = useDisplay()
+  const { xs: phone, mobile: touch } = useDisplay()
+  const touchDefaults = { VBtn: { density: 'default' }, VBtnPrimary: { density: 'default' }, VBtnSecondary: { density: 'default' } }
 
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
   const toggleLabel = computed(() => props.collapsed ? t('shell.expandHeader') : t('shell.collapseHeader'))
@@ -178,8 +187,8 @@
   // The title and the tabs share what the actions leave.
   const shared = ref(Number.POSITIVE_INFINITY)
   const titleMax = computed(() => Math.floor(titleRoom(shared.value, tabWidths.value)))
-  /** The thumbnail, the gaps and about three letters. */
-  const titleTextRoom = 100
+  /** The thumbnail, the gaps and a word or two: less says nothing. */
+  const titleTextRoom = 140
   function measureShared () {
     const title = titleSheet.value?.$el as HTMLElement | undefined
     if (title && tabs.value) {

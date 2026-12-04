@@ -101,13 +101,10 @@
   }
   const shapeDefaults = ref<typeof roundedDefaults | undefined>(session.context?.branding.shape === 'rounded' ? roundedDefaults : undefined)
   // On phones every dialog fills the screen; DialogCard then drops its radius and border.
-  const { xs, mobile } = useDisplay()
+  const { xs } = useDisplay()
   const defaults = computed(() => ({
     ...shapeDefaults.value,
     ...(xs.value ? { VDialog: { fullscreen: true } } : {}),
-    // On phones and tablets, touched rather than clicked, the page header's
-    // buttons keep their full height instead of a toolbar's (vuetify.config.ts).
-    ...(mobile.value ? { VSheetPageHeader: { VBtn: { density: 'default' }, VBtnPrimary: { density: 'default' }, VBtnSecondary: { density: 'default' } } } : {}),
   }))
   function refreshBranding () {
     // A temporary network failure leaves the last context in place.

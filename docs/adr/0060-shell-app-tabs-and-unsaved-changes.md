@@ -24,10 +24,11 @@ problem, but nothing told Studio that an app had changes.
 
 - A shell module is a tab of the shell's page, after Studio's own views
   and a divider, as plugin tabs on a Backstage entity page. Studio's views
-  are *Submodels* and *Overview*, and *More* with *Changes* and *JSON* in
-  its menu; while one of those is open, the tab names it. A short divider
-  sets the apps apart. Tabs that do not fit go into the *More* menu, the
-  last ones first, as the rail folds its items; the open tab stays. Its key in the URL is
+  are *Submodels*, *Overview*, *Changes* and *JSON*. A short divider sets
+  the apps apart, followed by *Add a tab*, with its label where the
+  expanded header has room. Tabs that do not fit go into a *More* tab's
+  menu, as the rail folds its items: *Changes* and *JSON* first, then the
+  apps, then *Overview*; the open tab stays. Its key in the URL is
   `?tab=app:<installation>:<route>`, its sub-path `?path=`. The rail no
   longer lists shell modules; the old module address opens the tab.
 - The shell's header and its tabs sit in one header above the page, edge
@@ -46,29 +47,35 @@ problem, but nothing told Studio that an app had changes.
   the whole shell and show on every tab.
 - The header stays above the content, which scrolls below it. Collapsed,
   it is one line: a small thumbnail, the title, the tabs and the actions as
-  icons. Its upper part folds away and the thumbnail, title and actions
-  slide into the tabs' row, animated, and the tabs keep their place. Each
+  icons. Its upper part folds away, animated, and the thumbnail, title and
+  actions fade into the tabs' row at their full width, so the tabs fit
+  once and not in every frame of the animation. Each
   view keeps its own state until the page is left: a view that fills the
   height (a full-page app, *JSON*) starts collapsed, as an app cannot
   scroll the header away; Studio's other views share one state, which
   follows the scrolling and collapses only where the content stays
   scrollable without the header, so it does not flap. A toggle at the end
-  of the tabs' row collapses or expands it for the open view. Switching
-  between views in different states animates the change.
+  of the tabs' row collapses or expands it for the open view; in a
+  scrolling view the choice holds until the content is back at its top.
+  Switching between views in different states animates the change. A menu
+  opened from the header follows its tab while the header still moves.
 - The tab bar never scrolls. It keeps the room for the open tab and *More*.
   In the collapsed row the title keeps up to 240 px before tabs fold, and
   takes all the room the tabs leave; it then gives way to the first tab
   (*Submodels*, *Elements*), the open one and *More*, down to the
-  thumbnail, so the way back to the tree stays one click.
+  thumbnail, so the way back to the tree stays one click. The row's
+  actions show only their icons, unless the content area is at least
+  1400 px wide.
   Where even that does not fit, the thumbnail and title leave, the tabs
   show only their icons and the actions go into ⋮, until the row is wide
   enough again. The details drawer's tabs keep scrolling, as the drawer's
   width does not change.
   On phones the bar is one tab, named after the open view, whose menu
-  holds all views and apps; the collapsed row shows the thumbnail, that
-  tab and the toggle, and the expanded header a smaller avatar, the whole
-  title and no meta line. On touch-sized windows the header's buttons
-  keep their full height.
+  holds all views, apps and *Add a tab*; the collapsed row shows the
+  thumbnail, that tab and the toggle, and the expanded header a smaller
+  avatar, the whole title and no meta line. On touch-sized windows the
+  expanded header's buttons keep their full height; the one-line row keeps
+  a toolbar's, as it has no room for them.
 - On the shell and submodel pages, *JSON* uses the whole width,
   *Overview* up to 1600 px, beyond which its labels and values drift
   apart; the element tree keeps the page's maximum width. All start at the

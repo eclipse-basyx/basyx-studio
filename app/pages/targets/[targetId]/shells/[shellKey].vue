@@ -59,21 +59,28 @@
             <div class="d-flex align-center">
               <PageViewTabs
                 v-model="tab"
+                :add-title="addTabShown ? t('shell.addTab') : undefined"
                 :apps="appViews"
                 class="flex-1-1-0 overflow-hidden"
                 :more="moreViews"
                 :views="mainViews"
+                @add="addMenu = true"
               >
-                <template v-if="addTabShown" #append>
-                  <v-menu>
-                    <template #activator="{ props: menuProps }">
+                <!-- Named where the expanded header has room, as a bare + says
+                     nothing before the first app tab; on phones in the view
+                     menu, and its apps open below that. -->
+                <template v-if="addTabShown" #append="{ labelled, phone }">
+                  <v-menu v-model="addMenu" :target="phone ? '[data-test=tab-more]' : undefined">
+                    <template v-if="!phone" #activator="{ props: menuProps }">
                       <v-btn
-                        v-tooltip="t('shell.addTab')"
+                        v-tooltip="{ text: t('shell.addTab'), disabled: labelled }"
                         :aria-label="t('shell.addTab')"
                         class="align-self-center flex-shrink-0"
                         data-test="shell-add-tab"
-                        icon="mdi-plus"
-                        size="small"
+                        :icon="labelled ? undefined : 'mdi-plus'"
+                        :prepend-icon="labelled ? 'mdi-plus' : undefined"
+                        :size="labelled ? undefined : 'small'"
+                        :text="labelled ? t('shell.addTab') : undefined"
                         v-bind="menuProps"
                       />
                     </template>
@@ -460,6 +467,7 @@
     || tab.value === app.key))
   const addableApps = computed(() => shellModules.value.filter(app => !appTabs.value.includes(app)))
   const addTabShown = computed(() => addableApps.value.length > 0 || session.isAdmin)
+  const addMenu = ref(false)
   const appViews = computed(() => appTabs.value.map(app => ({
     value: app.key,
     title: label(app.module.title),

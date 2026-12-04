@@ -5,11 +5,14 @@
  * fills the height (a full-page app, the JSON) starts collapsed; the others
  * collapse once their content scrolls down and expand at its top. The
  * header's toggle sets the open view's state, and it stays until the page
- * is left. Studio's scrolling views share one content area, so they share
- * one state.
+ * is left; in a scrolling view, until its content is back at the top, so
+ * the next small scroll does not undo it. Studio's scrolling views share
+ * one content area, so they share one state.
  */
 export function useHeaderCollapse (view: () => string, fills: () => boolean) {
   const states = ref<Record<string, boolean>>({})
+  /** Set with the toggle: scrolling leaves it alone. */
+  const chosen = new Set<string>()
   const key = computed(() => fills() ? view() : 'scrolling')
 
   const collapsed = computed(() => states.value[key.value] ?? fills())
@@ -23,6 +26,9 @@ export function useHeaderCollapse (view: () => string, fills: () => boolean) {
     }
     if (content.scrollTop <= 0) {
       states.value[key.value] = false
+      chosen.delete(key.value)
+    } else if (chosen.has(key.value)) {
+      return
     } else if (content.scrollTop > 24 && content.scrollHeight - content.clientHeight > collapseRoom) {
       // Collapsing gives the content the header's height: only where it
       // stays scrollable without it, as it would expand again at once.
@@ -32,6 +38,7 @@ export function useHeaderCollapse (view: () => string, fills: () => boolean) {
 
   function toggle () {
     states.value[key.value] = !collapsed.value
+    chosen.add(key.value)
   }
 
   return { collapsed, onScroll, toggle }

@@ -34,9 +34,8 @@ test('shows capabilities on the landing page, opens a shell by asset ID and list
   await expect(page.getByRole('heading', { name: 'Servo Motor DM-3000 (Fraunhofer IESE)' })).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`/shells/${key(motorShell)}`))
 
-  // Changes and JSON are in the "More" tab's menu (ADR 0060).
-  await page.locator('[data-test="tab-more"]').click()
-  await page.locator('.v-overlay--active').getByText('Changes', { exact: true }).click()
+  // Changes is a tab while the row has room for it (ADR 0060).
+  await page.getByRole('tab', { name: 'Changes' }).click()
   await expect(page.getByText(/^Submodel Nameplate (created|updated)/).first()).toBeVisible()
 })
 

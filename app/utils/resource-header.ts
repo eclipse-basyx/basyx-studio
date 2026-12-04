@@ -46,8 +46,11 @@ export interface HeaderAction {
 /** The header's layouts by the width of the content area (H2). */
 export type HeaderLayout = 'wide' | 'medium' | 'narrow'
 
-/** Widths of the content area, in px, from which the header is medium or wide. */
-export const headerBreakpoints = { medium: 600, wide: 1000 } as const
+/**
+ * Widths of the content area, in px, from which the header is medium or
+ * wide, and from which the collapsed header's row keeps the actions' labels.
+ */
+export const headerBreakpoints = { medium: 600, wide: 1000, slimLabels: 1400 } as const
 
 /** How many actions stay inline in each layout. */
 export const inlineActions: Record<HeaderLayout, number> = { wide: 3, medium: 2, narrow: 0 }
