@@ -47,7 +47,7 @@
       </v-menu>
     </div>
 
-    <v-card :class="layout === 'graph' ? 'flex-grow-1 d-flex flex-column' : undefined">
+    <v-card :class="layout === 'graph' || layout === 'transformation' ? 'flex-grow-1 d-flex flex-column' : undefined">
       <div class="d-flex align-center flex-wrap ga-2 pa-3">
         <v-btn-toggle v-model="layout" mandatory>
           <v-btn data-test="layout-graph" prepend-icon="mdi-graph-outline" :text="t('mapping.graph')" value="graph" />

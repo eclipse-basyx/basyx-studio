@@ -5,6 +5,8 @@
     color="transparent"
     data-test="mapping-graph"
     :min-height="height"
+    @pointerleave="pointer = undefined"
+    @pointermove="(event: PointerEvent) => (pointer = [event.clientX, event.clientY])"
   >
     <vue-flow
       :id="flowId"
@@ -27,8 +29,8 @@
       @connect="onConnect"
       @edge-click="({ edge }) => emit('select', edge.id)"
       @edge-context-menu="({ event, edge }) => openMenu(event, edge.id)"
-      @node-click="({ node }) => node.type !== 'add' && emit('select', node.id)"
-      @node-context-menu="({ event, node }) => node.type !== 'add' && openMenu(event, node.id)"
+      @node-click="({ node }) => emit('select', node.id)"
+      @node-context-menu="({ event, node }) => openMenu(event, node.id)"
       @node-drag-stop="onDragStop"
       @pane-click="emit('select', null)"
       @pane-context-menu="event => openMenu(event, null)"
@@ -169,30 +171,6 @@
         </handle>
       </template>
 
-      <!-- Where sources, blocks or a transformation and targets are added: at the foot of their column, left to right. -->
-      <template #node-add="{ data }">
-        <add-block-menu v-if="data.kind === 'block'" @add="op => emit('add-block', newBlock(op))">
-          <template #activator="{ props: menuProps }">
-            <v-btn-secondary
-              data-test="graph-add-block"
-              prepend-icon="mdi-plus"
-              :text="t('blocks.add')"
-              :width="blockWidth"
-              v-bind="menuProps"
-            />
-          </template>
-        </add-block-menu>
-
-        <v-btn-secondary
-          v-else
-          :data-test="addButtons[data.kind as AddKind].test"
-          :prepend-icon="addButtons[data.kind as AddKind].icon"
-          :text="addButtons[data.kind as AddKind].text"
-          :width="nodeWidth"
-          @click.stop="emit('add', data.kind)"
-        />
-      </template>
-
       <template #node-transformation="{ id }">
         <handle :connectable="false" :position="Position.Left" type="target" />
 
@@ -205,6 +183,21 @@
 
         <handle :connectable="false" :position="Position.Right" type="source" />
       </template>
+
+      <!-- Adding sources, blocks and targets, at the top right as in Node-RED; a right click on the graph offers the same. -->
+      <panel v-if="canEdit" position="top-right">
+        <v-btn-group>
+          <v-btn data-test="add-sources" prepend-icon="mdi-import" :text="t('mapping.addSources')" @click="emit('add', 'source')" />
+
+          <add-block-menu v-if="connectable" @add="op => emit('add-block', newBlock(op))">
+            <template #activator="{ props: menuProps }">
+              <v-btn data-test="graph-add-block" prepend-icon="mdi-puzzle-plus-outline" :text="t('blocks.add')" v-bind="menuProps" />
+            </template>
+          </add-block-menu>
+
+          <v-btn data-test="add-targets" prepend-icon="mdi-export" :text="t('mapping.addTargets')" @click="emit('add', 'sink')" />
+        </v-btn-group>
+      </panel>
     </vue-flow>
 
     <!-- A right-click's actions, at the pointer: the keys' actions, for the mouse. -->
@@ -252,8 +245,12 @@
           <v-list-item data-test="menu-disconnect" prepend-icon="mdi-link-variant-off" :title="t('mapping.disconnect')" @click="remove(menu.id!)" />
         </template>
 
-        <template v-else-if="!menu.id && connectable">
-          <add-block-menu location="end" @add="op => emit('add-block', newBlock(op), menu!.point)">
+        <template v-else-if="!menu.id && canEdit">
+          <add-block-menu
+            v-if="connectable"
+            location="end"
+            @add="op => emit('add-block', newBlock(op), menu!.point)"
+          >
             <template #activator="{ props: menuProps }">
               <v-list-item
                 append-icon="mdi-menu-right"
@@ -265,7 +262,12 @@
             </template>
           </add-block-menu>
 
+          <v-list-item data-test="menu-add-sources" prepend-icon="mdi-import" :title="t('mapping.addSources')" @click="emit('add', 'source')" />
+          <v-list-item data-test="menu-add-targets" prepend-icon="mdi-export" :title="t('mapping.addTargets')" @click="emit('add', 'sink')" />
+          <v-divider />
+
           <v-list-item
+            v-if="connectable"
             data-test="menu-paste"
             :disabled="!blockClipboard.block"
             prepend-icon="mdi-content-paste"
@@ -295,8 +297,8 @@
   import type { EndpointText } from './presentation'
   import type { Connection, Edge, Node, NodeDragEvent } from '@vue-flow/core'
   import { Background } from '@vue-flow/background'
-  import { ConnectionMode, Handle, MarkerType, Position, useVueFlow, VueFlow } from '@vue-flow/core'
-  import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+  import { ConnectionMode, Handle, MarkerType, Panel, Position, useVueFlow, VueFlow } from '@vue-flow/core'
+  import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useTheme } from 'vuetify'
   import { VChip } from 'vuetify/components/VChip'
   import { useI18n } from '../i18n'
@@ -341,10 +343,6 @@
   const { t } = useI18n()
 
   type AddKind = 'source' | 'sink'
-  const addButtons = computed<Record<AddKind, { test: string, icon: string, text: string }>>(() => ({
-    source: { test: 'add-sources', icon: 'mdi-plus', text: t('mapping.addSources') },
-    sink: { test: 'add-targets', icon: 'mdi-plus', text: t('mapping.addTargets') },
-  }))
 
   const newBlock = (op: BlockOp) => blockKinds[op].create()
 
@@ -408,13 +406,13 @@
       ? { source: 0, transformation: nodeWidth + gap, sink: nodeWidth + blockWidth + 2 * gap }
       : { source: 0, transformation: 0, sink: nodeWidth + 220 }
   })
-  /** In edit mode, each column ends in a button to add to it. */
-  const addRow = computed(() => (props.canEdit ? 1 : 0))
+  /** In edit mode, the graph starts below the panel that adds to it. */
+  const top0 = computed(() => (props.canEdit ? 72 : 24))
   const endpointHeight = computed(() => rowHeight + testRow.value)
-  const rows = computed(() => Math.max(props.configuration.sources.length, props.configuration.sinks.length, 1) + addRow.value)
+  const rows = computed(() => Math.max(props.configuration.sources.length, props.configuration.sinks.length, 1))
   /** The foot of the lowest block, where its column's add button goes. */
   const blocksBottom = computed(() => Math.max(0, ...(flow.value?.nodes ?? []).map(node => placed.value.get(node.id)!.y + blockHeight(node) + 24)))
-  const height = computed(() => Math.max(rows.value * endpointHeight.value, blocksBottom.value + rowHeight * addRow.value) + 48)
+  const height = computed(() => Math.max(rows.value * endpointHeight.value, blocksBottom.value) + top0.value + 24)
 
   const theme = useTheme()
   /** The dots in the theme's border colour, as the cards' borders are drawn. */
@@ -453,7 +451,7 @@
       nodes.push({
         id: `source:${index}`,
         type: 'source',
-        position: { x: columns.value.source, y: top(props.configuration.sources.length + addRow.value, index) },
+        position: { x: columns.value.source, y: top(props.configuration.sources.length, index) },
         draggable: false,
         data: { text: describeEndpoint(t, props.resolve(source.reference)), polling: source.pollingInterval, problem: props.problems.get(`source:${index}`), value: valueOf(`source:${source.sourceId}`) },
       })
@@ -462,22 +460,10 @@
       nodes.push({
         id: `sink:${index}`,
         type: 'sink',
-        position: { x: columns.value.sink, y: top(props.configuration.sinks.length + addRow.value, index) },
+        position: { x: columns.value.sink, y: top(props.configuration.sinks.length, index) },
         draggable: false,
         data: { text: describeEndpoint(t, props.resolve(sink.reference)), problem: props.problems.get(`sink:${index}`), value: valueOf(`sink:${sink.sinkId}`) },
       })
-    }
-    if (props.canEdit) {
-      const bottom = (count: number) => top(count + 1, count)
-      const add = (kind: string, x: number, y: number) => nodes.push({ id: `add:${kind}`, type: 'add', position: { x, y }, data: { kind }, selectable: false, connectable: false, draggable: false })
-      add('source', columns.value.source, bottom(props.configuration.sources.length))
-      add('sink', columns.value.sink, bottom(props.configuration.sinks.length))
-      // The first block starts the transformation, with each pair as a wire.
-      if (mode.value === 'pairs') {
-        add('block', columns.value.transformation, (rows.value - 1) * endpointHeight.value)
-      } else if (mode.value === 'flow') {
-        add('block', columns.value.transformation, blocksBottom.value)
-      }
     }
     const wire = (id: string) => ({ animated: props.selected === id, markerEnd: MarkerType.ArrowClosed })
     if (flow.value) {
@@ -600,8 +586,7 @@
   /** The graph node or wire a key acts on. */
   function keyTarget (event: KeyboardEvent): string | null {
     const focused = (event.target as HTMLElement).closest<HTMLElement>('.vue-flow__node, .vue-flow__edge')?.dataset.id
-    // An add button's node is not a target: after its menu, the keys act on what it added.
-    return focused && !focused.startsWith('add:') ? focused : props.selected
+    return focused ?? props.selected
   }
 
   const blockId = (id: string | null) => /^node:(.+)$/.exec(id ?? '')?.[1]
@@ -666,6 +651,14 @@
 
   // A right-click opens the actions of a block, a wire or a pair, or of the
   // empty graph (a block added there stands where the pointer was).
+  /** The pointer over the graph, in the window: Ctrl+V pastes there, as in Node-RED. */
+  const pointer = ref<[number, number]>()
+  function toGraph (x: number, y: number) {
+    const bounds = sheet.value?.$el.getBoundingClientRect()
+    const point = project({ x: x - (bounds?.left ?? 0), y: y - (bounds?.top ?? 0) })
+    return { x: Math.round(point.x), y: Math.round(point.y) }
+  }
+
   const menu = ref<{ at: [number, number], id: string | null, point: { x: number, y: number } }>()
   const menuOpen = ref(false)
   function openMenu (event: MouseEvent | TouchEvent, id: string | null) {
@@ -673,9 +666,7 @@
     if (!('clientX' in event)) {
       return
     }
-    const bounds = sheet.value?.$el.getBoundingClientRect()
-    const point = project({ x: event.clientX - (bounds?.left ?? 0), y: event.clientY - (bounds?.top ?? 0) })
-    menu.value = { at: [event.clientX, event.clientY], id, point: { x: Math.round(point.x), y: Math.round(point.y) } }
+    menu.value = { at: [event.clientX, event.clientY], id, point: toGraph(event.clientX, event.clientY) }
     menuOpen.value = true
   }
 
@@ -709,7 +700,7 @@
     } else if (command && key === 'c') {
       handled = !!id && copy(id)
     } else if (command && key === 'v') {
-      handled = paste()
+      handled = paste(pointer.value && toGraph(...pointer.value))
     } else if (!props.canEdit && !(key === 'Enter' || key === ' ')) {
       return
     } else if (!id) {
@@ -737,14 +728,19 @@
     const width = sheet.value?.$el.clientWidth ?? 0
     const content = columns.value.sink + nodeWidth
     const zoom = Math.max(0.4, Math.min(1, (width - 48) / content))
-    await setViewport({ x: Math.max(24, (width - content * zoom) / 2), y: 24, zoom })
+    await setViewport({ x: Math.max(24, (width - content * zoom) / 2), y: top0.value, zoom })
   }
 
-  // New sources, targets or blocks change the graph's size, and the details
-  // drawer its width: fit it again.
-  watch(() => graph.value.nodes.length, fit)
+  // The details drawer changes the graph's width: fit it again. Added nodes
+  // leave the view where it is, as in Node-RED, so a paste stays at the pointer.
   const sheet = ref<{ $el: HTMLElement } | null>(null)
-  const observer = new ResizeObserver(() => void fit())
+  let fittedWidth = 0
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry && entry.contentRect.width !== fittedWidth) {
+      fittedWidth = entry.contentRect.width
+      void fit()
+    }
+  })
   onMounted(() => {
     if (sheet.value) {
       observer.observe(sheet.value.$el)

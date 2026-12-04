@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex flex-column" data-test="transformation-view">
+  <div class="d-flex flex-column flex-grow-1" data-test="transformation-view">
     <div class="d-flex align-center flex-wrap ga-2 pa-3">
       <v-chip
         v-tooltip="t(`blocks.state.${state}Hint`)"
@@ -32,13 +32,13 @@
     <v-divider />
 
     <!-- Lua: the script, with what the checks find underlined and listed. -->
-    <div class="d-flex flex-column ga-3 pa-3">
+    <div class="d-flex flex-column flex-grow-1 ga-3 pa-3">
       <lua-code
         v-model="code"
         :editable="canEdit"
+        fill
         :label="t('aimc.transformation')"
         :markers="markers"
-        :max-lines="40"
         :min-lines="12"
       />
 

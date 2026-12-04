@@ -1,6 +1,7 @@
 import type { MappingConfiguration } from '../model/aimc'
 import type { Block, BlockOp, Constant, FlowGraph, FlowNode, Ref } from '../model/flow'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
+import { reactive } from 'vue'
 import { blockKinds, inputCount, inputOptional, insertNode, passThrough, wouldCycle } from '../model/flow'
 
 // How blocks read in the graph, the table and the details drawer: titles,
@@ -91,7 +92,7 @@ export function missingInputs (node: Pick<FlowNode, 'block' | 'inputs'>): number
 }
 
 /** The block last copied in a graph, while the editor is open: pasted into this mapping or another. */
-export const blockClipboard: { block?: Block, position?: { x: number, y: number } } = {}
+export const blockClipboard = reactive<{ block?: Block, position?: { x: number, y: number } }>({})
 
 /** Blocks that pass each source to the target with its ID: where a transformation starts. */
 export function pairsAsFlow (configuration: Pick<MappingConfiguration, 'sources' | 'sinks'>): FlowGraph {

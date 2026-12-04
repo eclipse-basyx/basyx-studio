@@ -95,7 +95,8 @@ On the *Mappings* tab, each mapping has **sources** (properties of an AID, or
 any element of any shell) and **targets** (elements of any shell that hold a
 value), shown as a graph or as a table.
 
-- *Add sources* and *Add targets* open a picker that lists the shell's AID
+- *Add sources* and *Add targets*, at the top right of the graph or in its
+  right-click menu, open a picker that lists the shell's AID
   properties first and lets you browse other shells and their submodels.
 - Targets are a Property, Range, MultiLanguageProperty, Blob, File or
   ReferenceElement.
@@ -119,9 +120,9 @@ selected with Enter or Space.
 
 A mapping can compute its targets from all its sources, for example an
 average of three phases, a unit conversion, a value read from a JSON
-message, or a status text from a code. Add a block with *Add block* in the
-graph, between the sources and the targets, or put one on a line between a
-source and its target with *Insert block*. The mapping then gets a
+message, or a status text from a code. Add a block with *Add block* at the
+top right of the graph or in its right-click menu, or put one on a line
+between a source and its target with *Insert block*. The mapping then gets a
 transformation: each source is wired to the target with its ID, and the
 blocks go between them. *Remove transformation* in the mapping's menu goes
 back to pairs by ID.
@@ -136,12 +137,14 @@ back to pairs by ID.
   to what it fed. Blocks can be moved; *Arrange* puts them in columns again.
 - A right click on a block, a wire or the empty graph opens its actions:
   details, copy, cut, duplicate and remove for a block, insert block and
-  disconnect for a wire, and add block, paste and arrange on the graph.
+  disconnect for a wire, and add block, add sources, add targets, paste and
+  arrange on the graph. A block added or pasted from there goes where you
+  clicked.
   A right click on a mapping in the list duplicates or removes it.
 - Keys in the graph act on the selected block or wire: Delete or Backspace
   removes it, Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D (Cmd on macOS) copy, cut,
   paste and duplicate a block, the arrow keys move it (with Shift further),
-  and Escape clears the selection.
+  and Escape clears the selection. Ctrl+V pastes at the pointer.
 - The blocks by family:
   - Values: fixed value, map values, change type.
   - Math: combine (sum, average, minimum, maximum, all, any, number true),

@@ -1,11 +1,15 @@
 <template>
-  <v-sheet border class="overflow-hidden" data-test="lua-code" rounded="lg">
+  <v-sheet border :class="['overflow-hidden', { 'flex-grow-1 d-flex flex-column': fill }]" data-test="lua-code" rounded="lg">
     <v-progress-linear v-if="!ready && !loadError" />
 
     <!-- Without Monaco (it failed to load), the script as plain text. -->
     <pre v-if="loadError" class="ma-0 pa-3 text-body-small text-mono overflow-x-auto">{{ text }}</pre>
 
     <!-- Monaco needs a sized host; it lays itself out when the host changes. -->
+    <v-sheet v-else-if="fill" class="flex-grow-1 position-relative" color="transparent" :min-height="minHeight">
+      <div ref="host" class="position-absolute w-100 h-100" />
+    </v-sheet>
+
     <v-sheet v-else color="transparent" :height="height">
       <div ref="host" class="h-100" />
     </v-sheet>
@@ -21,11 +25,12 @@
   // A Lua script in Monaco, as Studio's code views show code: syntax colours,
   // folding and find, the app's theme. As tall as the script, up to a limit
   // (it scrolls beyond). Read-only unless `editable`; `markers` underline
-  // lines with what the checks found there.
+  // lines with what the checks found there. With `fill`, it takes the height
+  // its parent leaves, and only the code scrolls.
 
   export interface CodeMarker { line: number, severity: 'error' | 'warning', message: string }
 
-  const props = defineProps<{ label: string, editable?: boolean, maxLines?: number, minLines?: number, markers?: CodeMarker[] }>()
+  const props = defineProps<{ label: string, editable?: boolean, maxLines?: number, minLines?: number, markers?: CodeMarker[], fill?: boolean }>()
   const text = defineModel<string>({ required: true })
 
   const theme = useTheme()
@@ -40,6 +45,7 @@
 
   /** Monaco's line height at font size 13, and the padding above and below. */
   const lineHeight = 19
+  const minHeight = computed(() => (props.minLines ?? 1) * lineHeight + 16)
   const height = computed(() => Math.max(Math.min(text.value.split('\n').length, props.maxLines ?? 24), props.minLines ?? 1) * lineHeight + 16)
 
   const options = computed<editor.IStandaloneEditorConstructionOptions>(() => ({
