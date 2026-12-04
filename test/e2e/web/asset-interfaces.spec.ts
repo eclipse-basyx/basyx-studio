@@ -88,8 +88,7 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   // Mappings: a transformation from the pairs, then a unit step, tested in Lua.
   await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
   await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
-  await clickInFrame(frame, app.locator('[data-test="mapping-menu"]'))
-  await clickInFrame(frame, app.locator('[data-test="add-transformation"]'))
+  await clickInFrame(frame, app.locator('[data-test="graph-add-transformation"]'))
   await expect(app.locator('[data-test="block-output"]')).toHaveCount(2)
   await expect(app.locator('[data-test="transformation-state"]')).toHaveText('Written by blocks')
   await expect(app.locator('[data-test="test-waiting"]')).toBeVisible()

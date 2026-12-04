@@ -96,13 +96,13 @@
         </v-card>
       </template>
 
-      <!-- Where sources and targets are added: at the foot of their column, left to right. -->
+      <!-- Where sources, a transformation and targets are added: at the foot of their column, left to right. -->
       <template #node-add="{ data }">
         <v-btn-secondary
-          :data-test="data.kind === 'source' ? 'add-sources' : 'add-targets'"
-          prepend-icon="mdi-plus"
-          :text="data.kind === 'source' ? t('mapping.addSources') : t('mapping.addTargets')"
-          :width="nodeWidth"
+          :data-test="addButtons[data.kind as AddKind].test"
+          :prepend-icon="addButtons[data.kind as AddKind].icon"
+          :text="addButtons[data.kind as AddKind].text"
+          :width="data.kind === 'transformation' ? transformationWidth : nodeWidth"
           @click.stop="emit('add', data.kind)"
         />
       </template>
@@ -110,7 +110,7 @@
       <template #node-transformation="{ id }">
         <handle :connectable="false" :position="Position.Left" type="target" />
 
-        <v-card :color="selected === id ? 'primary' : 'secondary'" :data-node="id" variant="tonal" :width="200">
+        <v-card :color="selected === id ? 'primary' : 'secondary'" :data-node="id" variant="tonal" :width="transformationWidth">
           <v-card-item prepend-icon="mdi-language-lua">
             <v-card-title class="text-body-medium font-weight-medium">{{ t('aimc.lua') }}</v-card-title>
             <v-card-subtitle class="text-body-small">aimc_main(sources)</v-card-subtitle>
@@ -155,16 +155,27 @@
   const emit = defineEmits<{
     select: [id: string | null]
     connect: [sourcePosition: number, sinkPosition: number]
-    add: [kind: 'source' | 'sink']
+    add: [kind: AddKind]
   }>()
   const { t } = useI18n()
+
+  type AddKind = 'source' | 'transformation' | 'sink'
+  const addButtons = computed<Record<AddKind, { test: string, icon: string, text: string }>>(() => ({
+    source: { test: 'add-sources', icon: 'mdi-plus', text: t('mapping.addSources') },
+    transformation: { test: 'graph-add-transformation', icon: 'mdi-language-lua', text: t('mapping.addTransformation') },
+    sink: { test: 'add-targets', icon: 'mdi-plus', text: t('mapping.addTargets') },
+  }))
 
   const flowId = computed(() => `mapping-${props.configuration.index}`)
   const { fitView } = useVueFlow(flowId.value)
   const nodeWidth = 300
   const rowHeight = 84
   const lua = computed(() => props.configuration.transformation !== undefined)
-  const columns = computed(() => lua.value ? { source: 0, transformation: nodeWidth + 80, sink: nodeWidth + 360 } : { source: 0, transformation: 0, sink: nodeWidth + 220 })
+  const transformationWidth = 240
+  // Where the mapping can be changed, the middle column is kept for the transformation or the button that adds it.
+  const columns = computed(() => lua.value || props.canEdit
+    ? { source: 0, transformation: nodeWidth + 80, sink: nodeWidth + transformationWidth + 160 }
+    : { source: 0, transformation: 0, sink: nodeWidth + 220 })
   /** In edit mode, each column ends in a button to add to it. */
   const addRow = computed(() => (props.canEdit ? 1 : 0))
   const rows = computed(() => Math.max(props.configuration.sources.length, props.configuration.sinks.length, 1) + addRow.value)
@@ -211,6 +222,9 @@
         { id: 'add:source', type: 'add', position: { x: columns.value.source, y: bottom(props.configuration.sources.length) }, data: { kind: 'source' } as never, selectable: false, connectable: false },
         { id: 'add:sink', type: 'add', position: { x: columns.value.sink, y: bottom(props.configuration.sinks.length) }, data: { kind: 'sink' } as never, selectable: false, connectable: false },
       )
+      if (!lua.value) {
+        nodes.push({ id: 'add:transformation', type: 'add', position: { x: columns.value.transformation, y: (rows.value - 1) * rowHeight }, data: { kind: 'transformation' } as never, selectable: false, connectable: false })
+      }
     }
     const marker = { markerEnd: MarkerType.ArrowClosed }
     if (lua.value) {

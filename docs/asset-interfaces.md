@@ -119,8 +119,9 @@ selected with Enter or Space.
 
 A mapping can compute its targets from all its sources, for example an
 average of three phases, a unit conversion or a status text from a code.
-Choose *Add transformation* in the mapping's menu; the view switch gets a
-third view, *Transformation*, and its test opens on the right.
+Choose *Add transformation* in the graph, between the sources and the
+targets, or in the mapping's menu; the view switch gets a third view,
+*Transformation*, and its test opens on the right.
 
 - **Blocks**: per target, where its value starts (a source, sources
   combined by sum, average, minimum, maximum, all, any or number true, or a

@@ -122,7 +122,7 @@
         :problems="problems"
         :resolve="resolve"
         :selected="selection"
-        @add="kind => emit('pick-many', kind)"
+        @add="kind => kind === 'transformation' ? addTransformation() : emit('pick-many', kind)"
         @connect="(source, sink) => emit('connect', source, sink)"
         @select="id => emit('select', id)"
       />
