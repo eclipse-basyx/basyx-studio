@@ -23,7 +23,7 @@
               <!-- The main identifier in one click, as GitHub and Azure copy names and IDs. -->
               <v-btn
                 v-if="identifiers[0]"
-                v-tooltip="identifiers[0].value"
+                v-tooltip="`${t('common.copyLabel', { label: identifiers[0].label })} · ${identifiers[0].value}`"
                 :aria-label="t('common.copyLabel', { label: identifiers[0].label })"
                 class="flex-shrink-0"
                 data-test="header-copy-id"
@@ -55,23 +55,25 @@
     </v-expand-transition>
 
     <!-- The row never scrolls: the tabs keep the room for the open tab and
-         More (PageViewTabs), the title gives way first, down to the
-         thumbnail; only then do the thumbnail and title leave, the tabs
-         drop their labels and the actions go into ⋮. -->
+         More (PageViewTabs). The title keeps some width before the tabs
+         fold, then gives way to the first tab, the open one and More, down
+         to the thumbnail (titleRoom); only then do the thumbnail and title
+         leave, the tabs drop their labels and the actions go into ⋮. -->
     <div ref="row" class="d-flex align-center">
       <v-expand-x-transition>
         <!-- At least the thumbnail and its gap, never a part of it. -->
         <v-sheet
           v-if="collapsed && !tight"
+          ref="titleSheet"
           class="flex-0-1 overflow-hidden"
           color="transparent"
+          :max-width="titleMax"
           min-width="48"
         >
           <v-sheet
             v-tooltip="{ text: title, openDelay: 500 }"
             class="d-flex align-center ga-3 me-4"
             color="transparent"
-            max-width="280"
           >
             <slot :collapsed="true" name="avatar" />
 
@@ -104,11 +106,14 @@
         </div>
       </v-expand-x-transition>
 
+      <!-- Set apart from ⋮, as it is no menu. -->
+      <v-divider-tabs />
+
       <v-btn
         v-tooltip="toggleLabel"
         :aria-expanded="!collapsed"
         :aria-label="toggleLabel"
-        class="ms-1 flex-shrink-0"
+        class="flex-shrink-0"
         data-test="header-toggle"
         :icon="collapsed ? 'mdi-chevron-down' : 'mdi-chevron-up'"
         size="small"
@@ -119,8 +124,9 @@
 </template>
 
 <script lang="ts" setup>
+  import type { ComponentPublicInstance } from 'vue'
   import type { HeaderAction, HeaderIdentifier, HeaderMeta } from '~/utils/resource-header'
-  import { tabIconsKey } from '~/utils/resource-header'
+  import { headerTabsKey, titleRoom } from '~/utils/resource-header'
 
   const props = defineProps<{
     title: string
@@ -153,9 +159,21 @@
   // it needed before.
   const row = useTemplateRef<HTMLElement>('row')
   const tabs = useTemplateRef<HTMLElement>('tabs')
+  const titleSheet = useTemplateRef<ComponentPublicInstance>('titleSheet')
   const labelsNeed = ref(0)
   const tight = computed(() => labelsNeed.value > 0)
-  provide(tabIconsKey, tight)
+  const tabWidths = ref({ all: 0, essential: 0 })
+  provide(headerTabsKey, { icons: tight, collapsed: computed(() => props.collapsed), widths: tabWidths })
+
+  // The title and the tabs share what the actions leave.
+  const shared = ref(Number.POSITIVE_INFINITY)
+  const titleMax = computed(() => Math.floor(titleRoom(shared.value, tabWidths.value)))
+  function measureShared () {
+    const title = titleSheet.value?.$el as HTMLElement | undefined
+    if (title && tabs.value) {
+      shared.value = title.offsetWidth + tabs.value.offsetWidth
+    }
+  }
 
   const overflow = () => row.value ? row.value.scrollWidth - row.value.clientWidth : 0
   let pending: ReturnType<typeof setTimeout> | undefined
@@ -180,11 +198,22 @@
   // The row's width follows the window; the tabs' follows what they need.
   let observer: ResizeObserver | undefined
   onMounted(() => {
-    observer = new ResizeObserver(checkRoom)
+    observer = new ResizeObserver(() => {
+      checkRoom()
+      measureShared()
+    })
     for (const element of [row.value, tabs.value]) {
       if (element) {
         observer.observe(element)
       }
+    }
+  })
+  watch(titleSheet, (sheet, old) => {
+    if (old?.$el) {
+      observer?.unobserve(old.$el)
+    }
+    if (sheet?.$el) {
+      observer?.observe(sheet.$el)
     }
   })
   onBeforeUnmount(() => {

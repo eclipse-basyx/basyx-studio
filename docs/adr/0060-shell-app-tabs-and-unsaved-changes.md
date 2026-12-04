@@ -55,8 +55,11 @@ problem, but nothing told Studio that an app had changes.
   scrollable without the header, so it does not flap. A toggle at the end
   of the tabs' row collapses or expands it for the open view. Switching
   between views in different states animates the change.
-- The tab bar never scrolls. It keeps the room for the open tab and *More*;
-  in the collapsed row the title gives way first, down to the thumbnail.
+- The tab bar never scrolls. It keeps the room for the open tab and *More*.
+  In the collapsed row the title keeps up to 240 px before tabs fold, and
+  takes all the room the tabs leave; it then gives way to the first tab
+  (*Submodels*, *Elements*), the open one and *More*, down to the
+  thumbnail, so the way back to the tree stays one click.
   Where even that does not fit, the thumbnail and title leave, the tabs
   show only their icons and the actions go into ⋮, until the row is wide
   enough again. The details drawer's tabs keep scrolling, as the drawer's

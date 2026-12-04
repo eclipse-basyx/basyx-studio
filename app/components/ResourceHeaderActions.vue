@@ -14,10 +14,10 @@
 
     <slot v-if="layout !== 'narrow'" name="append" />
 
-    <v-menu v-if="menuShown">
+    <v-menu v-if="menuShown" v-model="menuOpen">
       <template #activator="{ props: activator }">
         <v-btn-secondary
-          v-tooltip="t('shell.more')"
+          v-tooltip="{ text: t('shell.more'), disabled: menuOpen }"
           v-bind="activator"
           :aria-label="t('shell.more')"
           icon="mdi-dots-vertical"
@@ -65,6 +65,7 @@
 
   const { t } = useI18n()
   const copy = useClipboard()
+  const menuOpen = ref(false)
   const { width } = useDisplay()
   const { mainRect } = useLayout()
 

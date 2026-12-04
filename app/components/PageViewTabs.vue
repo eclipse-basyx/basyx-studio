@@ -9,7 +9,8 @@
        header has not even that, the tabs show only their icons, without
        the tabs' minimum width. Its width is that room, so the row around
        it does not count the tabs shown as its minimum; the page lets it
-       grow from there (flex-1-1-0). -->
+       grow from there (flex-1-1-0). It tells the header how much it would
+       like, so the collapsed title leaves room for the first tab too. -->
   <v-sheet
     ref="bar"
     class="d-flex"
@@ -41,7 +42,7 @@
         <v-badge v-if="view.unsaved" color="warning" dot inline />
       </v-tab>
 
-      <v-menu v-if="menuShown">
+      <v-menu v-if="menuShown" v-model="menuOpen">
         <template #activator="{ props: menuProps }">
           <!-- Selecting it changes nothing (`more` is no view); its menu does. -->
           <v-tab
@@ -104,7 +105,7 @@
 
 <script lang="ts" setup>
   import type { ComponentPublicInstance } from 'vue'
-  import { fitTabs, tabIconsKey } from '~/utils/resource-header'
+  import { fitTabs, headerTabsKey } from '~/utils/resource-header'
 
   export interface PageView {
     value: string
@@ -126,8 +127,12 @@
   const model = defineModel<string>({ required: true })
 
   const { t } = useI18n()
-  /** Set by the header (ResourceHeader) where its row has no room for the labels. */
-  const icons = inject(tabIconsKey, computed(() => false))
+  /** From the header (ResourceHeader), if the tabs are in one. */
+  const header = inject(headerTabsKey, undefined)
+  const icons = computed(() => header?.icons.value ?? false)
+  const menuOpen = ref(false)
+  // The menu would stay where the More tab was.
+  watch(() => header?.collapsed.value, () => (menuOpen.value = false))
 
   function select (value: unknown) {
     if (typeof value === 'string' && value !== 'more') {
@@ -171,6 +176,16 @@
   const minimum = computed(() => {
     const others = menuViews.value.length > 0 || [...tabViews.value, ...apps.value].some(view => view.value !== model.value)
     return Math.ceil((widths.value.get(model.value) ?? 0) + (others ? moreWidth.value : 0) + overhead.value)
+  })
+  watchEffect(() => {
+    if (header && !measuring.value) {
+      const first = tabViews.value[0]?.value
+      const all = [...tabViews.value, ...apps.value].reduce((sum, view) => sum + (widths.value.get(view.value) ?? 0), 0)
+      header.widths.value = {
+        all: Math.ceil(all + (menuViews.value.length > 0 ? moreWidth.value : 0) + overhead.value),
+        essential: minimum.value + Math.ceil(first && first !== model.value ? widths.value.get(first) ?? 0 : 0),
+      }
+    }
   })
 
   /** Shows every tab, reads their widths and fits them again, before the browser paints. */

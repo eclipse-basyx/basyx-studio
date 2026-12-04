@@ -1,4 +1,4 @@
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
 
 /** A part of the muted line under a resource's title (`ResourceHeader`). */
 export interface HeaderMeta {
@@ -100,5 +100,22 @@ export function fitTabs (
   return new Set(tabs.includes(open) ? [open] : [])
 }
 
-/** Whether the header's tabs show only their icons, as its row has no room for their labels (ResourceHeader). */
-export const tabIconsKey: InjectionKey<ComputedRef<boolean>> = Symbol('tab-icons')
+/** What the header (ResourceHeader) and its tabs (PageViewTabs) tell each other. */
+export interface HeaderTabs {
+  /** The tabs show only their icons, as the row has no room for their labels. */
+  icons: ComputedRef<boolean>
+  /** The header is collapsed: its row moves, so menus opened from it close. */
+  collapsed: ComputedRef<boolean>
+  /** The width, in px, the tabs need for all of them, and for the first, the open one and More. */
+  widths: Ref<{ all: number, essential: number }>
+}
+export const headerTabsKey: InjectionKey<HeaderTabs> = Symbol('header-tabs')
+
+/**
+ * How wide the collapsed header's title may be, in px: it keeps `title` px
+ * (or what it has) against folding tabs, and gives way down to nothing for
+ * the first tab, the open one and More. `room` is what title and tabs share.
+ */
+export function titleRoom (room: number, widths: { all: number, essential: number }, title = 240): number {
+  return Math.max(room - widths.all, Math.min(title, room - widths.essential), 0)
+}
