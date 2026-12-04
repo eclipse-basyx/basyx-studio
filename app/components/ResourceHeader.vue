@@ -11,9 +11,10 @@
   <div class="d-flex flex-column flex-grow-1" data-test="resource-header">
     <v-expand-transition>
       <div v-if="!collapsed">
-        <div class="d-flex align-center gc-4 py-3">
+        <!-- As much space above and below the avatar as beside it. -->
+        <div class="d-flex align-center gc-4 py-4">
           <div class="d-flex">
-            <slot :collapsed="false" :icon-size="phone ? 24 : 36" name="avatar" :size="phone ? 48 : 72" />
+            <slot :collapsed="false" :icon-size="phone ? 24 : 32" name="avatar" :size="phone ? 48 : 64" />
           </div>
 
           <div class="flex-1-1 overflow-hidden">

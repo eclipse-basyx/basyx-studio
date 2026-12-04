@@ -69,8 +69,11 @@ problem, but nothing told Studio that an app had changes.
   tab and the toggle, and the expanded header a smaller avatar, the whole
   title and no meta line. On touch-sized windows the header's buttons
   keep their full height.
-- On the shell and submodel pages, *Overview* and *JSON* use the whole
-  width; the element tree keeps the page's maximum width.
+- On the shell and submodel pages, *JSON* uses the whole width,
+  *Overview* up to 1600 px, beyond which its labels and values drift
+  apart; the element tree keeps the page's maximum width. All start at the
+  header's inset, not centred, so the content lines up with the header
+  and does not move when the details pane opens.
 - The headers of the list drawer, the page and the details drawer have one
   height, so their lower borders line up while the page's header is
   expanded. The list's filter chips sit on its lower edge, as the tabs.

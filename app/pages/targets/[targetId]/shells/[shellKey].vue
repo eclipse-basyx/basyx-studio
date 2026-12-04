@@ -134,8 +134,10 @@
     <div class="flex-grow-1" :class="fills ? 'd-flex flex-column overflow-hidden' : 'overflow-y-auto'" @scroll="onScroll">
       <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
 
-      <!-- Overview and JSON use the whole width, the tree keeps a readable one. -->
-      <v-container v-show="!appTabShown && !jsonShown" :max-width="fullWidth ? 'none' : undefined">
+      <!-- Overview takes up to 1600 px and JSON the whole width, the tree
+           keeps a readable one; all start at the header's inset, so the
+           content does not move when the details pane opens. -->
+      <v-container v-show="!appTabShown && !jsonShown" class="ms-0" :max-width="fullWidth ? 1600 : undefined">
         <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
 
         <TargetAuthorization

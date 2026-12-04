@@ -124,7 +124,9 @@
             </v-avatar>
           </template>
 
-          <v-card-title class="text-title-large text-wrap text-break">{{ title }}</v-card-title>
+          <!-- One line, as the page header's title: a wrapped name would push
+               the tabs below the page's. -->
+          <v-card-title v-tooltip="{ text: title, openDelay: 500 }" class="text-title-large">{{ title }}</v-card-title>
           <v-card-subtitle>{{ item.variableGroup ? t('details.variableGroup') : item.modelType }}</v-card-subtitle>
 
           <template v-if="path || pinnable || editable" #append>
