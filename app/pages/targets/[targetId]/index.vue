@@ -23,7 +23,7 @@
             @click="ui.openUpload()"
           />
 
-          <v-btn-primary prepend-icon="$aas" :text="t('landing.openViewer')" :to="`/targets/${targetId}/shells`" />
+          <v-btn-primary prepend-icon="$aasSmall" :text="t('landing.openViewer')" :to="`/targets/${targetId}/shells`" />
         </template>
       </PageHeader>
 

@@ -28,7 +28,7 @@
           v-for="row in cds.rows.value"
           :key="row.id"
           :active="row.id === current"
-          prepend-icon="mdi-book-open-page-variant-outline"
+          prepend-icon="$cd"
           :subtitle="row.id"
           :title="row.name"
           @click="pick(row.id)"

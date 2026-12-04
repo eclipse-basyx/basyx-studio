@@ -772,10 +772,10 @@
         { key: 'shells', title: t('nav.shells'), short: t('nav.shellsShort'), icon: '$aas', to: `${base}/shells` },
       )
       if (target.value?.capabilities.submodelListSource) {
-        infrastructure.push({ key: 'submodels', title: t('nav.submodels'), short: t('nav.submodelsShort'), icon: 'mdi-file-tree-outline', to: `${base}/submodels` })
+        infrastructure.push({ key: 'submodels', title: t('nav.submodels'), short: t('nav.submodelsShort'), icon: '$sm', to: `${base}/submodels` })
       }
       if (target.value?.capabilities.conceptDescriptions) {
-        infrastructure.push({ key: 'concepts', title: t('nav.concepts'), short: t('nav.conceptsShort'), icon: 'mdi-book-open-page-variant-outline', to: `${base}/concepts` })
+        infrastructure.push({ key: 'concepts', title: t('nav.concepts'), short: t('nav.conceptsShort'), icon: '$cd', to: `${base}/concepts` })
       }
     }
     const global: NavItem[] = []

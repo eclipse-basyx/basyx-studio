@@ -16,7 +16,7 @@
       <!-- Reached by a link: this target serves submodels only through their shells. -->
       <v-empty-state
         v-else-if="!capabilities.submodelListSource"
-        icon="mdi-file-tree-outline"
+        icon="$sm"
         :text="t('submodels.unsupportedText')"
         :title="t('submodels.unsupported')"
       >
@@ -30,7 +30,7 @@
         <v-empty-state :headline="t('submodels.headline')" :text="t('submodels.text')" :title="t('submodels.title')">
           <template #media>
             <v-avatar class="mb-4" color="primary" size="96" variant="tonal">
-              <v-icon icon="mdi-file-tree-outline" size="48" />
+              <v-icon icon="$sm" size="48" />
             </v-avatar>
           </template>
 
@@ -88,7 +88,7 @@
 
             <div class="d-flex flex-wrap align-center ga-2 px-3 py-2 text-body-small">
               <span class="d-inline-flex align-center ga-2 text-medium-emphasis text-no-wrap me-1">
-                <v-icon icon="$aas" size="16" />
+                <v-icon icon="$aasSmall" size="16" />
                 {{ t('submodels.referencedBy') }}
               </span>
 
@@ -100,7 +100,7 @@
                 <v-chip
                   v-for="shell in owningShells"
                   :key="shell.key"
-                  prepend-icon="$aas"
+                  prepend-icon="$aasSmall"
                   :text="langText(shell.displayName) ?? shell.idShort ?? shell.id"
                   :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: { submodel: submodelKey, element: route.query.element } }"
                 />
@@ -293,7 +293,7 @@
   const headerMeta = computed(() => {
     const template = semanticId.value ? semanticLabel(semanticId.value, submodelJson.value.idShort, administration.value) : null
     return [
-      ...(submodelJson.value.idShort && submodelJson.value.idShort !== submodelLabel.value ? [{ text: String(submodelJson.value.idShort), icon: modelTypeIcon('Submodel'), class: undefined }] : []),
+      ...(submodelJson.value.idShort && submodelJson.value.idShort !== submodelLabel.value ? [{ text: String(submodelJson.value.idShort), icon: '$smSmall', class: undefined }] : []),
       { text: t(`editor.kinds.${isTemplate.value ? 'Template' : 'Instance'}`), icon: 'mdi-shape-outline', class: isTemplate.value ? 'text-warning' : undefined },
       ...(template ? [{ text: template, icon: 'mdi-file-certificate-outline', class: undefined }] : []),
       ...(target.data.value ? [{ text: target.data.value.name, icon: target.data.value.workspace ? 'mdi-package-variant-closed' : 'mdi-server-network', class: undefined }] : []),

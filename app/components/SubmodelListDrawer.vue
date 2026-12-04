@@ -140,7 +140,7 @@
 
       <v-empty-state
         v-else-if="source.data.value && unfiltered && !source.hasNextPage.value"
-        icon="mdi-file-tree-outline"
+        icon="$sm"
         size="64"
         :text="t('submodels.emptyText')"
         :title="t('submodels.empty')"

@@ -71,7 +71,7 @@
              (#shell-tab-actions, e.g. the Overview's widgets). -->
         <div class="d-flex align-center border-b mb-4">
           <v-tabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden">
-            <v-tab prepend-icon="mdi-file-tree-outline" :text="t('shell.tabs.submodels')" value="submodels" />
+            <v-tab prepend-icon="$smSmall" :text="t('shell.tabs.submodels')" value="submodels" />
             <v-tab prepend-icon="mdi-view-dashboard-variant-outline" :text="t('shell.tabs.overview')" value="overview" />
             <v-tab v-if="capabilities.changeFeed" prepend-icon="mdi-timeline-clock-outline" :text="t('shell.tabs.changes')" value="changes" />
             <v-tab prepend-icon="mdi-code-json" :text="t('shell.tabs.json')" value="json" />
@@ -108,7 +108,7 @@
               <template #submodel-actions="{ item }">
                 <v-list-item
                   v-if="capabilities.submodelListSource"
-                  prepend-icon="mdi-file-tree-outline"
+                  prepend-icon="$sm"
                   :title="t('edit.openInSubmodels')"
                   :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
                 />
@@ -273,7 +273,7 @@
   // The idShort only when the title is a display name, so nothing repeats.
   /** The muted line under the title: idShort, kind, submodels, target. */
   const headerMeta = computed(() => [
-    ...(shellJson.value.idShort && shellJson.value.idShort !== shellLabel.value ? [{ text: String(shellJson.value.idShort), icon: '$aas', class: undefined }] : []),
+    ...(shellJson.value.idShort && shellJson.value.idShort !== shellLabel.value ? [{ text: String(shellJson.value.idShort), icon: '$aasSmall', class: undefined }] : []),
     ...(assetKind.value ? [{ text: t('shell.assetKind', { kind: assetKind.value }), icon: 'mdi-shape-outline', class: assetKind.value === 'Type' ? 'text-warning' : undefined }] : []),
     { text: t('shell.submodelCount', submodelRefs.value.length), icon: 'mdi-folder-multiple-outline', class: undefined },
     ...(target.data.value ? [{ text: target.data.value.name, icon: target.data.value.workspace ? 'mdi-package-variant-closed' : 'mdi-server-network', class: undefined }] : []),

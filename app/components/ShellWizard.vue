@@ -91,7 +91,7 @@
 
   const plan = computed(() => [
     ...sources.value.map(source => ({
-      icon: 'mdi-file-tree-outline',
+      icon: '$sm',
       title: source.source === 'template' ? `${source.idShort ?? source.templateId}` : (source.source === 'empty' ? source.idShort : String((source as { submodel: Record<string, unknown> }).submodel.idShort ?? 'JSON')),
       subtitle: t('wizard.newSubmodel'),
     })),

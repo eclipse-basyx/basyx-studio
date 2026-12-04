@@ -2,22 +2,22 @@ import type { EditableModelType, LangString, SubmodelSource, Target, TargetCapab
 import { editableModelTypes } from '#shared/contract'
 
 const modelTypeIcons: Record<string, string> = {
-  Submodel: 'mdi-file-tree-outline',
+  Submodel: '$sm',
   SubmodelElementCollection: 'mdi-folder-outline',
-  SubmodelElementList: 'mdi-format-list-numbered',
-  Property: 'mdi-tag-outline',
+  SubmodelElementList: 'mdi-code-brackets',
+  Property: 'mdi-form-textbox',
   MultiLanguageProperty: 'mdi-translate',
-  Range: 'mdi-arrow-expand-horizontal',
+  Range: 'mdi-ray-start-end',
   File: 'mdi-file-outline',
-  Blob: 'mdi-file-code-outline',
+  Blob: 'mdi-hexadecimal',
   ReferenceElement: 'mdi-link-variant',
-  RelationshipElement: 'mdi-relation-many-to-many',
-  AnnotatedRelationshipElement: 'mdi-relation-many-to-many',
+  RelationshipElement: 'mdi-vector-line',
+  AnnotatedRelationshipElement: '$annotatedRelationship',
   Entity: 'mdi-cube-outline',
-  Operation: 'mdi-cog-outline',
+  Operation: 'mdi-play-circle-outline',
   OperationVariables: 'mdi-variable',
-  Capability: 'mdi-lightning-bolt-outline',
-  BasicEventElement: 'mdi-bell-outline',
+  Capability: 'mdi-arm-flex-outline',
+  BasicEventElement: 'mdi-bell-ring-outline',
 }
 
 export function modelTypeIcon (modelType: string): string {
