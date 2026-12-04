@@ -89,8 +89,6 @@
     "assetKind": "Asset-Sorte"
   },
   "shell": {
-    "showIdentifiers": "Identifikatoren zeigen",
-    "hideIdentifiers": "Identifikatoren verstecken",
     "submodels": "Teilmodelle",
     "elements": "Elemente",
     "details": "Jenaueret",

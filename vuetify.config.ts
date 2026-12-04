@@ -10,6 +10,10 @@ import { themeColors, withOnColors } from './shared/appearance.ts'
 // brand colours, small radii, outlined fields, borders instead of shadows.
 
 // Vuetify's status colours, listed so they get on-colours below.
+// The height of the headers above the list, the page and the details pane,
+// so that their lower borders line up (ADR 0060).
+const paneHeaderHeight = 144
+
 const status = {
   light: { error: '#B00020', info: '#2196F3', success: '#4CAF50', warning: '#FB8C00' },
   dark: { error: '#CF6679', info: '#2196F3', success: '#4CAF50', warning: '#FB8C00' },
@@ -141,6 +145,12 @@ export default defineVuetifyConfiguration({
     VSheetAppBuilder: 'VSheet',
     // The inline and detached App Builder preview headers.
     VSheetPreviewToolbar: 'VSheet',
+    // A page's header above its content, in the drawers' colour, with the
+    // page's tabs on its lower edge (shells and submodels, ADR 0060).
+    VSheetPageHeader: 'VSheet',
+    // The header of a drawer (the shell list's search, the details' title and
+    // tabs), as high as the page's header beside it.
+    VSheetPaneHeader: 'VSheet',
   },
 
   defaults: {
@@ -244,6 +254,23 @@ export default defineVuetifyConfiguration({
       VTextarea: { density: 'compact' },
       VRadioGroup: { density: 'compact' },
       VRadio: { density: 'compact' },
+    },
+    VSheetPageHeader: {
+      color: 'surface',
+      rounded: 0,
+      minHeight: paneHeaderHeight,
+      class: 'd-flex flex-column flex-shrink-0 border-b px-4',
+      // Its actions are a size smaller than the page's, as in a toolbar,
+      // and slim, so that a row of them keeps room for the title.
+      VBtn: { density: 'comfortable' },
+      VBtnPrimary: { density: 'comfortable', slim: true },
+      VBtnSecondary: { density: 'comfortable', slim: true },
+    },
+    VSheetPaneHeader: {
+      color: 'transparent',
+      rounded: 0,
+      minHeight: paneHeaderHeight,
+      class: 'd-flex flex-column flex-shrink-0 border-b',
     },
     VSheetPreviewToolbar: {
       color: 'transparent',

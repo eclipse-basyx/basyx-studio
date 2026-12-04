@@ -102,8 +102,6 @@
     "assetKind": "Clase de activo"
   },
   "shell": {
-    "showIdentifiers": "Mostrar identificadores",
-    "hideIdentifiers": "Ocultar identificadores",
     "submodels": "Submodelos",
     "elements": "Elementos",
     "details": "Detalles",
@@ -155,7 +153,10 @@
       "error": "No se pudo cargar el submodelo.",
       "absent": "No existía en ese momento."
     },
-    "deletedSyncFailed": "{name} se eliminó; no se pudo quitar {count} entrada de registro o descubrimiento. | {name} se eliminó; no se pudieron quitar {count} entradas de registro o descubrimiento."
+    "deletedSyncFailed": "{name} se eliminó; no se pudo quitar {count} entrada de registro o descubrimiento. | {name} se eliminó; no se pudieron quitar {count} entradas de registro o descubrimiento.",
+    "addTab": "Añadir una pestaña",
+    "addTabTitle": "Añadir una pestaña para",
+    "moreApps": "Buscar más aplicaciones"
   },
   "editor": {
     "title": "Valor",
@@ -1219,6 +1220,7 @@
     "semanticId": "ID semántico",
     "templateId": "ID de plantilla",
     "referencedBy": "Referenciado por",
+    "inShells": "En {n} AAS | En {n} AAS",
     "ownersFailed": "No se pudieron leer las AAS que lo referencian.",
     "scannedAll": "Encontrado leyendo las {count} AAS",
     "scannedFirst": "Solo se comprobaron las primeras {count} AAS",
@@ -1460,5 +1462,15 @@
     "uploaded": "Archivo subido",
     "removed": "Archivo quitado",
     "imported": "Imagen de marca importada"
+  },
+  "unsaved": {
+    "leaveTitle": "¿Salir sin guardar?",
+    "leaveText": "Estos cambios aún no se han guardado y se pierden si sale.",
+    "stay": "Quedarse",
+    "discardAndLeave": "Descartar y salir",
+    "saveAndLeave": "Guardar y salir",
+    "chip": "{n} cambio sin guardar | {n} cambios sin guardar",
+    "save": "Guardar",
+    "discard": "Descartar"
   }
 }

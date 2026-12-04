@@ -33,7 +33,7 @@ export interface HeaderAction {
   onClick?: () => void
   /** A menu of links (the export formats): inline a button with a menu, in ⋮ a section. */
   items?: HeaderActionItem[]
-  /** The view mode's own action (Export): tonal in the primary color. */
+  /** The view's main action (Export): the header's primary button. */
   primary?: boolean
   /** Only in the ⋮ menu, e.g. a second way to an action of the page. */
   menuOnly?: boolean

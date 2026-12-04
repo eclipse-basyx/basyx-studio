@@ -102,8 +102,6 @@
     "assetKind": "Assetsoort"
   },
   "shell": {
-    "showIdentifiers": "Identifiers tonen",
-    "hideIdentifiers": "Identifiers verbergen",
     "submodels": "Submodellen",
     "elements": "Elementen",
     "details": "Details",
@@ -155,7 +153,10 @@
       "error": "Het submodel kon niet worden geladen.",
       "absent": "Op dat moment niet aanwezig."
     },
-    "deletedSyncFailed": "{name} is verwijderd; {count} register- of discovery-item kon niet worden verwijderd. | {name} is verwijderd; {count} register- of discovery-items konden niet worden verwijderd."
+    "deletedSyncFailed": "{name} is verwijderd; {count} register- of discovery-item kon niet worden verwijderd. | {name} is verwijderd; {count} register- of discovery-items konden niet worden verwijderd.",
+    "addTab": "Tabblad toevoegen",
+    "addTabTitle": "Tabblad toevoegen voor",
+    "moreApps": "Meer apps zoeken"
   },
   "editor": {
     "title": "Waarde",
@@ -1219,6 +1220,7 @@
     "semanticId": "Semantische ID",
     "templateId": "Sjabloon-ID",
     "referencedBy": "Gerefereerd door",
+    "inShells": "In {n} AAS | In {n} AAS",
     "ownersFailed": "De verwijzende AAS'en konden niet worden gelezen.",
     "scannedAll": "Gevonden door alle {count} AAS'en te lezen",
     "scannedFirst": "Alleen de eerste {count} AAS'en zijn gecontroleerd",
@@ -1460,5 +1462,15 @@
     "uploaded": "Bestand geüpload",
     "removed": "Bestand verwijderd",
     "imported": "Huisstijl geïmporteerd"
+  },
+  "unsaved": {
+    "leaveTitle": "Verlaten zonder op te slaan?",
+    "leaveText": "Deze wijzigingen zijn nog niet opgeslagen en gaan verloren als u vertrekt.",
+    "stay": "Blijven",
+    "discardAndLeave": "Verwerpen en verlaten",
+    "saveAndLeave": "Opslaan en verlaten",
+    "chip": "{n} niet-opgeslagen wijziging | {n} niet-opgeslagen wijzigingen",
+    "save": "Opslaan",
+    "discard": "Verwerpen"
   }
 }

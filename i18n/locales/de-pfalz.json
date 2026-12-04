@@ -89,8 +89,6 @@
     "assetKind": "Asset-Sort"
   },
   "shell": {
-    "showIdentifiers": "Identifikatore zeiche",
-    "hideIdentifiers": "Identifikatore verstecke",
     "submodels": "Teilmodelle",
     "elements": "Elemente",
     "details": "Genaueres",

@@ -212,6 +212,9 @@ function usedFeatures (manifest: AppManifest): { path: string, since: string }[]
     if (module.list !== undefined) {
       features.push({ path: `contributes.modules[${index}].list`, since: '0.1.17' })
     }
+    if (module.submodels !== undefined) {
+      features.push({ path: `contributes.modules[${index}].submodels`, since: '0.1.19' })
+    }
   }
   if (manifest.connections !== undefined) {
     features.push({ path: 'connections', since: '0.1.6' })

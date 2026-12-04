@@ -1,8 +1,106 @@
 <template>
-  <div>
+  <div :class="{ 'd-flex flex-column h-100': jsonShown }">
     <!-- The submodel list is the layout's (default.vue); the details drawer registers from here. -->
 
-    <v-container>
+    <!-- The submodel's header and its tabs, as on the shell page (ADR 0060). -->
+    <v-sheet-page-header v-if="headerShown">
+      <!-- Submodel header: title, meta line and actions, with the shells
+           that reference it and the identifiers in menus (package editing
+           plan, H1). -->
+      <SubmodelActions
+        v-slot="{ actions, open }"
+        :convert="convertSubmodel"
+        :edit="editSubmodel"
+        :kind="isTemplate ? 'Template' : 'Instance'"
+        :label="submodelLabel"
+        :past="Boolean(asOfIso)"
+        :submodel-id="submodelId"
+        :submodel-key="submodelKey ?? ''"
+        :target-id="targetId"
+        @deleted="onDeleted"
+      >
+        <ResourceHeader
+          :actions="actions"
+          :identifiers="identifiers"
+          :meta="headerMeta"
+          :title="submodelLabel"
+        >
+          <template #avatar>
+            <v-avatar :color="isTemplate ? 'warning' : 'primary'" size="72" variant="tonal">
+              <v-icon :icon="modelTypeIcon('Submodel')" size="36" />
+            </v-avatar>
+          </template>
+
+          <!-- The shells that reference the submodel, each a link to it on
+               the shell page, and adding it to another one. -->
+          <template #actions-prepend="{ compact }">
+            <v-menu>
+              <template #activator="{ props: menuProps }">
+                <v-btn-secondary
+                  v-tooltip="{ text: ownersLabel, disabled: !compact }"
+                  :append-icon="compact ? undefined : 'mdi-chevron-down'"
+                  :aria-label="ownersLabel"
+                  data-test="submodel-owners"
+                  :icon="compact ? ownersIcon : undefined"
+                  :loading="owners.isLoading.value"
+                  :prepend-icon="compact ? undefined : ownersIcon"
+                  :size="compact ? 'small' : undefined"
+                  :text="ownersLabel"
+                  v-bind="menuProps"
+                />
+              </template>
+
+              <v-list>
+                <v-list-subheader :title="t('submodels.referencedBy')" />
+
+                <v-list-item v-if="owners.error.value" disabled prepend-icon="mdi-alert-outline" :title="t('submodels.ownersFailed')" />
+
+                <v-list-item
+                  v-for="shell in owningShells"
+                  :key="shell.key"
+                  prepend-icon="$aasSmall"
+                  :subtitle="shell.id"
+                  :title="langText(shell.displayName) ?? shell.idShort ?? shell.id"
+                  :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: { submodel: submodelKey, element: route.query.element } }"
+                />
+
+                <!-- How the shells were found, where Studio read them one by one. -->
+                <v-list-item
+                  v-if="owners.data.value?.method === 'scan' && !target.data.value?.workspace"
+                  disabled
+                  prepend-icon="mdi-information-outline"
+                  :title="owners.data.value.complete ? t('submodels.scannedAll', { count: owners.data.value.scanned ?? 0 }) : t('submodels.scannedFirst', { count: owners.data.value.scanned ?? 0 })"
+                />
+
+                <template v-if="canCreate">
+                  <v-divider />
+
+                  <v-list-item prepend-icon="mdi-plus" :title="t('submodels.addToShell')" @click="open('add-to-shell')" />
+                </template>
+              </v-list>
+            </v-menu>
+          </template>
+        </ResourceHeader>
+      </SubmodelActions>
+
+      <!-- The tabs sit on the header's lower edge, as on the shell page; the
+           active tab's own actions sit at the end of the row (#shell-tab-actions). -->
+      <div class="d-flex align-center">
+        <v-tabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden">
+          <v-tab prepend-icon="mdi-file-tree-outline" :text="t('submodels.tabs.elements')" value="elements" />
+          <v-tab prepend-icon="mdi-view-dashboard-variant-outline" :text="t('shell.tabs.overview')" value="overview" />
+          <v-tab v-if="capabilities.changeFeed" prepend-icon="mdi-timeline-clock-outline" :text="t('shell.tabs.changes')" value="changes" />
+          <v-tab prepend-icon="mdi-code-json" :text="t('shell.tabs.json')" value="json" />
+        </v-tabs>
+
+        <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
+      </div>
+    </v-sheet-page-header>
+
+    <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
+
+    <!-- Overview and JSON use the whole width, the tree keeps a readable one. -->
+    <v-container v-show="!jsonShown" :max-width="fullWidth ? 'none' : undefined">
       <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
 
       <TargetAuthorization
@@ -52,97 +150,6 @@
       <v-skeleton-loader v-else-if="!metadata.data.value" type="card, article" />
 
       <template v-else>
-        <!-- Submodel header: title, meta line, actions and identifiers, then
-             the shells that reference it (package editing plan, H1). -->
-        <SubmodelActions
-          v-slot="{ actions, open }"
-          :convert="convertSubmodel"
-          :edit="editSubmodel"
-          :kind="isTemplate ? 'Template' : 'Instance'"
-          :label="submodelLabel"
-          :past="Boolean(asOfIso)"
-          :submodel-id="submodelId"
-          :submodel-key="submodelKey"
-          :target-id="targetId"
-          @deleted="onDeleted"
-        >
-          <ResourceHeader
-            :actions="actions"
-            :identifiers="identifiers"
-            :meta="headerMeta"
-            :title="submodelLabel"
-          >
-            <template #avatar="{ large }">
-              <v-avatar
-                class="me-1"
-                :color="isTemplate ? 'warning' : 'primary'"
-                :size="large ? 48 : 40"
-                variant="tonal"
-              >
-                <v-icon :icon="modelTypeIcon('Submodel')" :size="large ? 28 : 24" />
-              </v-avatar>
-            </template>
-
-            <!-- The shells that reference the submodel, each a link to it on the shell page. -->
-            <v-divider />
-
-            <div class="d-flex flex-wrap align-center ga-2 px-3 py-2 text-body-small">
-              <span class="d-inline-flex align-center ga-2 text-medium-emphasis text-no-wrap me-1">
-                <v-icon icon="$aasSmall" size="16" />
-                {{ t('submodels.referencedBy') }}
-              </span>
-
-              <v-progress-circular v-if="owners.isLoading.value" size="16" width="2" />
-
-              <span v-else-if="owners.error.value" class="text-medium-emphasis">{{ t('submodels.ownersFailed') }}</span>
-
-              <template v-else-if="owners.data.value">
-                <v-chip
-                  v-for="shell in owningShells"
-                  :key="shell.key"
-                  prepend-icon="$aasSmall"
-                  :text="langText(shell.displayName) ?? shell.idShort ?? shell.id"
-                  :to="{ path: `/targets/${targetId}/shells/${shell.key}`, query: { submodel: submodelKey, element: route.query.element } }"
-                />
-
-                <v-chip
-                  v-if="owningShells.length === 0"
-                  color="warning"
-                  prepend-icon="mdi-link-variant-off"
-                  :text="owners.data.value.complete ? t('submodels.orphan') : t('submodels.noOwnerFound')"
-                />
-
-                <!-- How the shells were found, where Studio read them one by one. -->
-                <span v-if="owners.data.value.method === 'scan' && !target.data.value.workspace" class="text-medium-emphasis">
-                  {{ owners.data.value.complete ? t('submodels.scannedAll', { count: owners.data.value.scanned ?? 0 }) : t('submodels.scannedFirst', { count: owners.data.value.scanned ?? 0 }) }}
-                </span>
-
-                <v-btn
-                  v-if="canCreate"
-                  prepend-icon="mdi-plus"
-                  size="small"
-                  :text="t('submodels.addToShell')"
-                  @click="open('add-to-shell')"
-                />
-              </template>
-            </div>
-          </ResourceHeader>
-        </SubmodelActions>
-
-        <ProblemAlert v-if="actionError" class="mb-4" :error="actionError" />
-
-        <!-- The tabs head the content below, as on the shell page; the active
-             tab's own actions sit at the end of the row (#shell-tab-actions). -->
-        <div class="d-flex align-center border-b mb-4">
-          <v-tabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden">
-            <v-tab prepend-icon="mdi-file-tree-outline" :text="t('submodels.tabs.elements')" value="elements" />
-            <v-tab prepend-icon="mdi-view-dashboard-variant-outline" :text="t('shell.tabs.overview')" value="overview" />
-            <v-tab v-if="capabilities.changeFeed" prepend-icon="mdi-timeline-clock-outline" :text="t('shell.tabs.changes')" value="changes" />
-            <v-tab prepend-icon="mdi-code-json" :text="t('shell.tabs.json')" value="json" />
-          </v-tabs>
-
-          <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
-        </div>
 
         <v-tabs-window v-model="tab">
           <!-- Eager: the card's dialogs serve the palette's structure actions on every tab. -->
@@ -171,23 +178,25 @@
             <ShellChanges v-if="tab === 'changes'" :refs="refs" :shell-id="null" :target-id="targetId" />
           </v-tabs-window-item>
 
-          <v-tabs-window-item value="json">
-            <v-card height="600">
-              <ProblemAlert
-                v-if="full.error.value"
-                class="ma-2"
-                :error="full.error.value"
-                retry
-                @retry="full.refetch()"
-              />
-
-              <v-skeleton-loader v-else-if="!full.data.value" type="article" />
-              <JsonPanel v-else :file-name="`${fileName}.json`" :label="t('submodels.jsonLabel')" :value="full.data.value.submodel" />
-            </v-card>
-          </v-tabs-window-item>
         </v-tabs-window>
 
       </template>
+    </v-container>
+
+    <!-- The JSON fills the height below the header; only its code scrolls. -->
+    <v-container v-if="jsonShown" class="d-flex flex-column flex-grow-1 overflow-hidden" max-width="none">
+      <v-card class="d-flex flex-column flex-grow-1">
+        <ProblemAlert
+          v-if="full.error.value"
+          class="ma-2"
+          :error="full.error.value"
+          retry
+          @retry="full.refetch()"
+        />
+
+        <v-skeleton-loader v-else-if="!full.data.value" type="article" />
+        <JsonPanel v-else :file-name="`${fileName}.json`" :label="t('submodels.jsonLabel')" :value="full.data.value.submodel" />
+      </v-card>
     </v-container>
 
     <ElementDetailsDrawer
@@ -263,6 +272,17 @@
   })
   const can = (action: keyof EffectiveRights) => !capabilities.value.sharing || (rights.data.value?.[action] ?? false)
   const owningShells = computed<ShellSummary[]>(() => owners.data.value?.items[0]?.shells ?? [])
+  const orphaned = computed(() => Boolean(owners.data.value) && owningShells.value.length === 0)
+  const ownersIcon = computed(() => orphaned.value ? 'mdi-link-variant-off' : '$aasSmall')
+  const ownersLabel = computed(() => {
+    if (!owners.data.value) {
+      return t('submodels.referencedBy')
+    }
+    if (orphaned.value) {
+      return owners.data.value.complete ? t('submodels.orphan') : t('submodels.noOwnerFound')
+    }
+    return t('submodels.inShells', owningShells.value.length)
+  })
 
   const submodelJson = computed(() => (metadata.data.value?.submodel ?? {}) as Record<string, any>)
   const submodelId = computed(() => String(submodelJson.value.id ?? ''))
@@ -289,14 +309,13 @@
     }]
     : [])
 
-  /** The muted line under the title: idShort, kind, template, target. */
+  /** The muted line under the title: idShort, kind, template. The target is in the app bar. */
   const headerMeta = computed(() => {
     const template = semanticId.value ? semanticLabel(semanticId.value, submodelJson.value.idShort, administration.value) : null
     return [
       ...(submodelJson.value.idShort && submodelJson.value.idShort !== submodelLabel.value ? [{ text: String(submodelJson.value.idShort), icon: '$smSmall', class: undefined }] : []),
       { text: t(`editor.kinds.${isTemplate.value ? 'Template' : 'Instance'}`), icon: 'mdi-shape-outline', class: isTemplate.value ? 'text-warning' : undefined },
       ...(template ? [{ text: template, icon: 'mdi-file-certificate-outline', class: undefined }] : []),
-      ...(target.data.value ? [{ text: target.data.value.name, icon: target.data.value.workspace ? 'mdi-package-variant-closed' : 'mdi-server-network', class: undefined }] : []),
     ]
   })
 
@@ -376,6 +395,8 @@
     },
     set: (value: string) => router.replace({ query: { ...route.query, tab: value === 'elements' ? undefined : value } }),
   })
+  const fullWidth = computed(() => tab.value === 'overview' || tab.value === 'json')
+  const jsonShown = computed(() => headerShown.value && tab.value === 'json')
   tree.followTabs(() => tab.value, 'elements')
 
   const full = useQuery({
@@ -416,4 +437,9 @@
 
   const authRequired = computed(() => [metadata.error.value, owners.error.value]
     .some(error => error instanceof StudioApiError && error.code === 'target_auth_required'))
+
+  /** The header shows once the submodel is there, as the page below does. */
+  const headerShown = computed(() => !target.error.value && Boolean(target.data.value)
+    && !target.needsAuthorization.value && !authRequired.value && Boolean(capabilities.value.submodelListSource)
+    && Boolean(submodelKey.value) && !metadata.error.value && Boolean(metadata.data.value))
 </script>

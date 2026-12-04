@@ -1,0 +1,93 @@
+# 0060: Shell apps as tabs, and unsaved changes of apps
+
+- Status: Proposed
+- Date: 2026-12-04
+- Deciders: BaSyx Studio maintainers
+- Requirements: UX-005, APP-024
+- Amends: where shell modules are shown ([ADR 0056](0056-asset-interfaces-configurator.md)
+  and the module contributions of the app manifest)
+
+## Context
+
+A module with `context: shell` was a link in the navigation rail. The link
+appeared only while a shell was open, so the rail changed whenever the user
+selected a shell, and once the module was open the page no longer showed
+which shell it edited. The Asset Interfaces editor was the first such
+module, and users noticed both.
+
+The editor also kept unsaved changes in its frame. Leaving the page, or
+closing the window, dropped them without a question. Studio's own editors
+keep their drafts across navigation (ADR 0006), so they did not have the
+problem, but nothing told Studio that an app had changes.
+
+## Decision
+
+- A shell module is a tab of the shell's page, after *Submodels*,
+  *Overview*, *Changes* and *JSON*. Its key in the URL is
+  `?tab=app:<installation>:<route>`, its sub-path `?path=`. The rail no
+  longer lists shell modules; the old module address opens the tab.
+- The shell's header and its tabs sit in one header above the page, edge
+  to edge, in the colour of the drawers beside it (`<v-sheet-page-header>`).
+  The tabs are Vuetify's own, on the header's lower edge. The header names
+  the shell whichever tab is open. A submodel's page has the same header
+  with its own tabs.
+- The header shows the thumbnail, the title, a meta line (idShort, kind,
+  submodels) and the actions. The identifiers are in ⋮, each copied by a
+  click; the target is left out, as the app bar names it. A submodel's
+  referencing shells are a menu among the actions. The actions are bordered
+  buttons of one height, the main one (Export) in the primary colour, with
+  labels only where the content area is wide.
+- On the shell and submodel pages, *Overview* and *JSON* use the whole
+  width; the element tree keeps the page's maximum width.
+- The headers of the list drawer, the page and the details drawer have one
+  height, so their lower borders line up.
+- An app tab follows the module's `layout`: `fullPage` fills the space below
+  the header, `standard` sits in a card with the page's margins. The tab has
+  no list toggle in Studio's bar, as that bar toggles the shell list, so an
+  app with a `list` shows its own toggle there (`context.listOpen` absent).
+- A module lists the semantic IDs of the submodels it works on in
+  `submodels` (app API 0.1.19). Its tab shows on shells with such a
+  submodel. On other shells a *+* button next to the tabs offers it under
+  *Add a tab*, e.g. to create the first such submodel; administrators also
+  find *Find more apps* there. A module without `submodels` shows on every
+  shell, as before.
+- A tab's frame stays once it was opened, so switching between tabs keeps
+  what the app shows and what it has not saved. Another shell starts with
+  its own tabs.
+- An app reports its unsaved changes with `ui.setUnsavedChanges` (no
+  permission, frames only). Studio marks the tab and, before a navigation
+  that leaves the page, asks: *Discard and leave*, *Stay*, or *Save and
+  leave* when every app with changes can save. A navigation that keeps the
+  page (another tab, another sub-path of the same module) does not ask.
+- An app that registers `ui.onUnsavedAction` lets Studio save or discard
+  for it: Studio sends an `action` message on the app's port and the app
+  answers with `actionResult`. Where Studio shows *Save* and *Discard* for
+  the open tab, `context.unsavedControl` is `true` and the app can leave
+  out its own buttons.
+- Closing or reloading the window asks the browser's own question while an
+  app or one of Studio's editors has unsaved changes. The desktop app asks
+  it in a native dialog.
+- The app keeps one layout at every width. Only the shell list beside the
+  page folds, by its toggle.
+
+## Consequences
+
+- The rail stays the same whichever shell is selected, and the shell's
+  header and list stay visible while an app tab is open.
+- The tab bar gets longer with each installed shell app. With few apps this
+  is fine; many would need an overflow, which `v-tabs` already scrolls.
+- Apps written for the rail keep working: they become tabs on every shell
+  until they declare `submodels`.
+- An app that does not call `ui.setUnsavedChanges` loses its changes on
+  leaving as before. The bundled Asset Interfaces app adopts it in a
+  separate change.
+
+## Alternatives considered
+
+- **Closable tabs, as in a browser:** tabs follow the shell's data, so a
+  closed tab would come back on the next visit. An added tab without data
+  disappears when the user leaves the shell.
+- **Keep the rail link and show the shell's name in the module:** the rail
+  still changes on every selection.
+- **Hide the shell list when an app tab is open, or fold it by width:**
+  the page would shift as the window changes size.

@@ -103,8 +103,6 @@
     "assetKind": "Asset kind"
   },
   "shell": {
-    "showIdentifiers": "Show identifiers",
-    "hideIdentifiers": "Hide identifiers",
     "submodels": "Submodels",
     "elements": "Elements",
     "details": "Details",
@@ -173,7 +171,10 @@
     "affectedSubmodels": "These submodels are deleted",
     "sharedWarning": "Other shells that reference these submodels will lose them.",
     "assetHint": "What the shell describes: an instance of a product, a product type, or neither.",
-    "derivedHint": "The type shell this shell was derived from."
+    "derivedHint": "The type shell this shell was derived from.",
+    "addTab": "Add a tab",
+    "addTabTitle": "Add a tab for",
+    "moreApps": "Find more apps"
   },
   "editor": {
     "title": "Value",
@@ -1498,6 +1499,7 @@
     "semanticId": "Semantic ID",
     "templateId": "Template ID",
     "referencedBy": "Referenced by",
+    "inShells": "In {n} shell | In {n} shells",
     "ownersFailed": "The referencing shells could not be read.",
     "scannedAll": "Found by reading all {count} shells",
     "scannedFirst": "Only the first {count} shells were checked",
@@ -1739,5 +1741,15 @@
     "uploaded": "File uploaded",
     "removed": "File removed",
     "imported": "Branding imported"
+  },
+  "unsaved": {
+    "leaveTitle": "Leave without saving?",
+    "leaveText": "These changes are not saved yet and are lost if you leave.",
+    "stay": "Stay",
+    "discardAndLeave": "Discard and leave",
+    "saveAndLeave": "Save and leave",
+    "chip": "{n} unsaved change | {n} unsaved changes",
+    "save": "Save",
+    "discard": "Discard"
   }
 }

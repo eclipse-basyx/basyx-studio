@@ -109,6 +109,17 @@
   watchEffect(() => (ui.moduleList = hasList.value))
   onScopeDispose(() => (ui.moduleList = false))
 
+  // A shell module is a tab of the shell's page (ADR 0060); links to its
+  // own page, from before, open that tab with the same sub-path.
+  watchEffect(() => {
+    if (module.value?.context === 'shell' && props.targetId && props.shellKey) {
+      void router.replace({
+        path: `/targets/${props.targetId}/shells/${props.shellKey}`,
+        query: { tab: `app:${module.value.installationId}:${module.value.route}`, ...(props.subPath ? { path: props.subPath } : {}) },
+      })
+    }
+  })
+
   const title = computed(() => module.value ? label(module.value.title) : t('app.apps'))
   const trail = computed(() => [{ title: title.value }])
 

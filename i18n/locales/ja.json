@@ -102,8 +102,6 @@
     "assetKind": "アセットの種別"
   },
   "shell": {
-    "showIdentifiers": "識別子を表示",
-    "hideIdentifiers": "識別子を非表示",
     "submodels": "サブモデル",
     "elements": "要素",
     "details": "詳細",
@@ -155,7 +153,10 @@
       "error": "サブモデルを読み込めませんでした。",
       "absent": "この時点では存在しません。"
     },
-    "deletedSyncFailed": "{name} を削除しました。レジストリまたはディスカバリーのエントリ {count} 件を削除できませんでした。"
+    "deletedSyncFailed": "{name} を削除しました。レジストリまたはディスカバリーのエントリ {count} 件を削除できませんでした。",
+    "addTab": "タブを追加",
+    "addTabTitle": "タブを追加",
+    "moreApps": "ほかのアプリを探す"
   },
   "editor": {
     "title": "値",
@@ -1219,6 +1220,7 @@
     "semanticId": "セマンティック ID",
     "templateId": "テンプレート ID",
     "referencedBy": "参照元",
+    "inShells": "{n} 個の管理シェルで使用",
     "ownersFailed": "参照している管理シェルを読み込めませんでした。",
     "scannedAll": "{count} 個すべての管理シェルを読み込んで特定",
     "scannedFirst": "最初の {count} 個の管理シェルのみ確認しました",
@@ -1460,5 +1462,15 @@
     "uploaded": "ファイルをアップロードしました",
     "removed": "ファイルを削除しました",
     "imported": "ブランディングをインポートしました"
+  },
+  "unsaved": {
+    "leaveTitle": "保存せずに移動しますか？",
+    "leaveText": "これらの変更はまだ保存されていません。移動すると失われます。",
+    "stay": "とどまる",
+    "discardAndLeave": "破棄して移動",
+    "saveAndLeave": "保存して移動",
+    "chip": "未保存の変更 {n} 件",
+    "save": "保存",
+    "discard": "破棄"
   }
 }

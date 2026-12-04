@@ -24,17 +24,19 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
   sources, targets and transformation. A button with a count lists what the
   checks found; choose a finding to see where it is. Where the infrastructure
   allows changes, *Edit* opens the editor in full screen.
-- **As a page of the shell**: *Asset Interfaces* in the navigation while a
-  shell is open, with the tabs *Interfaces* and *Mappings*. The button beside
+- **As a tab of the shell**: *Asset Interfaces* next to *Overview* on a
+  shell with an AID or AIMC. On other shells, the *+* button next to the
+  tabs adds it, e.g. to create the first description. The editor has the
+  tabs *Interfaces* and *Mappings*. The button beside
   the tabs switches between the shell's descriptions or configurations and
-  creates a new one from the IDTA template. The list toggle at the start of
-  Studio's bar shows or hides the list of interfaces or mappings, as it does
-  the shell list; in the full-screen editor, the button at the start of the
-  editor's bar does.
+  creates a new one from the IDTA template. The button at the start of the
+  editor's bar shows or hides the list of interfaces or mappings.
 
 Changes go to a draft. *Save* writes the submodel; if someone changed it in
 the meantime, Studio asks whether to reload. *Discard* drops the draft.
 Saving with findings is allowed: a draft may be incomplete.
+Before you leave the shell's page with unsaved changes, Studio asks whether
+to leave them; closing the window asks too.
 
 ## Describing interfaces
 

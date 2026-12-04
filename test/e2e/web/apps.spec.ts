@@ -264,11 +264,15 @@ test('adds module routes, nested routes and shell modules that follow the active
   await expect(frame.locator('[data-test="shells"]')).toContainText('SecuredPublicShell')
   await expect(frame.locator('[data-test="shells"]')).not.toContainText('IESEDriveMotorDM3000')
 
-  // The shell module is offered while a shell is open.
+  // The shell module is a tab of the shell's page (ADR 0060), on every shell
+  // as it names no submodels, and not in the rail.
   await page.goto(`/targets/${securedTargetId}/shells/${key(securedShell)}`)
-  await page.getByRole('link', { name: 'Shell summary' }).click()
-  await expect(frame.locator('[data-test="heading"]')).toHaveText(`Submodels of ${securedShell}`)
-  await expect(frame.locator('[data-test="submodels"]')).toContainText('Nameplate')
+  await expect(page.getByRole('link', { name: 'Shell summary' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Shell summary' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('tab')).toBe(`app:${installationId}:shell-summary`)
+  const summary = appFrame(page, 'Shell summary')
+  await expect(summary.locator('[data-test="heading"]')).toHaveText(`Submodels of ${securedShell}`)
+  await expect(summary.locator('[data-test="submodels"]')).toContainText('Nameplate')
 })
 
 /** An app package from a manifest and files given as text. */

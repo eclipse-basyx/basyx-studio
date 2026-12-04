@@ -1,15 +1,15 @@
 <template>
-  <!-- The header of a shell or submodel (package editing plan, H1 to H4):
-       title and a muted meta line, the actions, then the identifiers as a
-       description list. Its layout follows the width of the content area,
-       not of the window, as the drawers beside it take their share. -->
-  <v-card class="mb-3">
-    <v-card-item class="pa-3">
-      <template #prepend>
-        <slot :large="layout !== 'narrow'" name="avatar" />
-      </template>
+  <!-- The header of a shell or submodel (package editing plan, H1 to H4,
+       ADR 0060): avatar, title and a muted meta line with the actions on one
+       row, in the page's header (<v-sheet-page-header>) above the page's
+       tabs. The identifiers are in ⋮, each copied by a click. Its layout
+       follows the width of the content area, not of the window, as the
+       drawers beside it take their share. -->
+  <div class="d-flex align-center ga-4 flex-grow-1 py-3">
+    <slot name="avatar" />
 
-      <v-card-title class="ma-0 text-wrap text-break" :class="layout === 'narrow' ? 'text-title-medium' : 'text-title-large'" tag="h1">{{ title }}</v-card-title>
+    <div class="flex-grow-1 overflow-hidden">
+      <h1 class="text-title-large text-truncate ma-0" :title="title">{{ title }}</h1>
 
       <!-- One line, truncated, with all of it in the tooltip. -->
       <div v-tooltip="{ text: metaText, openDelay: 500 }" class="text-truncate text-body-small text-medium-emphasis">
@@ -17,73 +17,51 @@
           <v-icon class="me-1" :icon="item.icon" size="14" />{{ item.text }}
         </span>
       </div>
-
-      <template v-if="(layout === 'wide' && split.inline.length > 0) || menuShown" #append>
-        <div class="d-flex align-center ga-1">
-          <template v-if="layout === 'wide'">
-            <ResourceHeaderAction v-for="action in split.inline" :key="action.id" :action="action" />
-          </template>
-
-          <v-menu v-if="menuShown">
-            <template #activator="{ props: activator }">
-              <v-btn v-bind="activator" :aria-label="t('shell.more')" icon="mdi-dots-vertical" />
-            </template>
-
-            <v-card>
-              <ResourceActionList :actions="split.menu" :divided="layout === 'narrow'">
-                <v-list-item
-                  v-if="layout === 'narrow' && identifiers.length > 0"
-                  :prepend-icon="showIdentifiers ? 'mdi-information-off-outline' : 'mdi-information-outline'"
-                  :title="showIdentifiers ? t('shell.hideIdentifiers') : t('shell.showIdentifiers')"
-                  @click="showIdentifiers = !showIdentifiers"
-                />
-              </ResourceActionList>
-            </v-card>
-          </v-menu>
-        </div>
-      </template>
-    </v-card-item>
-
-    <!-- Medium width: the actions below the title, which keeps the card's whole width. -->
-    <div v-if="layout === 'medium' && split.inline.length > 0" class="d-flex flex-wrap align-center ga-2 px-3 pb-3">
-      <ResourceHeaderAction v-for="action in split.inline" :key="action.id" :action="action" />
     </div>
 
-    <!-- Identifiers: label column, value and its copy button side by side.
-         Narrow, label and value stack and show on request. -->
-    <template v-if="identifiers.length > 0 && (layout !== 'narrow' || showIdentifiers)">
-      <v-divider />
+    <!-- Bordered buttons, the main action in the primary colour, with their
+         labels only where the header is wide, so a narrower one keeps its
+         room for the title. -->
+    <div class="d-flex align-center flex-shrink-0 ga-2">
+      <slot :compact="compact" name="actions-prepend" />
 
-      <div class="d-flex align-center ga-3 px-3 py-2">
-        <div class="flex-grow-1 overflow-hidden">
-          <div
-            v-for="row in identifiers"
-            :key="row.label"
-            class="d-flex text-body-small"
-            :class="layout === 'narrow' ? 'flex-column mb-1' : 'align-center'"
-          >
-            <v-sheet
-              class="d-flex align-center ga-2 flex-shrink-0 text-medium-emphasis text-no-wrap"
-              color="transparent"
-              :width="layout === 'narrow' ? undefined : 136"
-            >
-              <v-icon :icon="row.icon" size="16" />
-              {{ row.label }}
-            </v-sheet>
+      <ResourceHeaderAction
+        v-for="action in split.inline"
+        :key="action.id"
+        :action="action"
+        :compact="compact"
+      />
 
-            <div class="d-flex align-center ga-1 overflow-hidden">
-              <span :class="layout === 'narrow' ? 'text-break' : 'text-truncate'" :title="row.value">{{ row.value }}</span>
-              <v-btn :aria-label="t('common.copyLabel', { label: row.label })" icon="mdi-content-copy" size="x-small" @click="copy(row.value, row.label)" />
-            </div>
-          </div>
-        </div>
+      <slot v-if="layout !== 'narrow'" name="actions-append" />
 
-        <slot v-if="layout !== 'narrow'" name="identifiers-append" />
-      </div>
-    </template>
+      <v-menu v-if="menuShown">
+        <template #activator="{ props: activator }">
+          <v-btn-secondary
+            v-tooltip="t('shell.more')"
+            v-bind="activator"
+            :aria-label="t('shell.more')"
+            icon="mdi-dots-vertical"
+            size="small"
+          />
+        </template>
 
-    <slot />
-  </v-card>
+        <v-card max-width="280">
+          <ResourceActionList :actions="split.menu" :divided="layout === 'narrow'">
+            <v-divider v-if="split.menu.length > 0 && identifiers.length > 0" />
+
+            <v-list-item
+              v-for="row in identifiers"
+              :key="row.label"
+              :prepend-icon="row.icon"
+              :subtitle="row.value"
+              :title="t('common.copyLabel', { label: row.label })"
+              @click="copy(row.value, row.label)"
+            />
+          </ResourceActionList>
+        </v-card>
+      </v-menu>
+    </div>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -98,9 +76,11 @@
     actions: HeaderAction[]
   }>()
   defineSlots<{
-    'avatar': (props: { large: boolean }) => unknown
-    'identifiers-append'?: () => unknown
-    'default'?: () => unknown
+    'avatar': () => unknown
+    /** Before the actions, at every width, e.g. the shells that reference a submodel. */
+    'actions-prepend'?: (props: { compact: boolean }) => unknown
+    /** Beside the actions, before ⋮, from medium width up, e.g. the QR code's button. */
+    'actions-append'?: () => unknown
   }>()
 
   const { t } = useI18n()
@@ -112,8 +92,8 @@
   // drawers that take room beside it (H2).
   const layout = computed(() => headerLayout(width.value - mainRect.value.left - mainRect.value.right))
   const split = computed(() => splitActions(props.actions, layout.value))
-  const menuShown = computed(() => split.value.menu.length > 0 || (layout.value === 'narrow' && props.identifiers.length > 0))
+  // Below the wide layout, the buttons show only their icons.
+  const compact = computed(() => layout.value !== 'wide')
+  const menuShown = computed(() => split.value.menu.length > 0 || props.identifiers.length > 0)
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
-
-  const showIdentifiers = ref(false)
 </script>

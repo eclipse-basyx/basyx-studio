@@ -68,6 +68,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0057](0057-list-toggle-for-app-modules.md) | Accepted | Modules that declare a list get its toggle in Studio's app bar and `context.listOpen`; apps keep their own toggle where Studio shows none; the browser's list toggle shows the desktop's sidebar icons |
 | [0058](0058-browser-local-preferences-without-login.md) | Proposed | Without login, each visitor's preferences stay in their browser under the deployment's defaults and locks; the server returns defaults, refuses to save and offers no sync choice |
 | [0059](0059-no-view-or-edit-mode.md) | Proposed | No view or edit mode: edit controls follow the target and the user's rights; the details drawer opens its form with Edit; apps get `context.mode: edit` wherever the target allows writes |
+| [0060](0060-shell-app-tabs-and-unsaved-changes.md) | Proposed | Shell modules are tabs of the shell's page, shown where the shell has their submodels and added with *Add a tab* elsewhere; apps report unsaved changes, and Studio asks before leaving and can save for them |
 
 ## Template
 
