@@ -1,13 +1,14 @@
 <template>
-  <div :class="{ 'd-flex flex-column h-100': fills }">
+  <div class="d-flex flex-column h-100">
     <!-- The shell list is the layout's (default.vue); the details drawer
-         registers from here. A full-page app's tab fills the window below
-         the header (appFills), as does the JSON's code view. -->
+         registers from here. The header stays at the top and the content
+         below it scrolls; a full-page app's tab fills the height below the
+         header (appFills), as does the JSON's code view. -->
 
     <!-- The shell's header and its tabs, in the drawers' colour (ADR 0060):
          they say which shell the tabs below belong to, also while an app's
          tab is open. -->
-    <v-sheet-page-header v-if="headerShown">
+    <v-sheet-page-header v-if="headerShown" :min-height="collapsed ? 0 : undefined">
       <!-- Shell header: thumbnail, title, meta line and actions, with the
            identifiers in ⋮ and the global asset ID as a QR code (package
            editing plan, H1). -->
@@ -25,15 +26,16 @@
       >
         <ResourceHeader
           :actions="actions"
+          :collapsed="collapsed"
           :identifiers="identifiers"
           :meta="headerMeta"
           :title="shellLabel"
         >
-          <template #avatar>
+          <template #avatar="{ collapsed: slim }">
             <ShellAvatar
-              :icon-size="36"
+              :icon-size="slim ? 20 : 36"
               :shell="{ key: shellKey, idShort: shellJson.idShort ?? null, assetKind, thumbnail: hasThumbnail, thumbnailUrl }"
-              :size="72"
+              :size="slim ? 32 : 72"
               :target-id="targetId"
               :thumbnails="capabilities.files"
             />
@@ -48,248 +50,252 @@
               @click="open('qr')"
             />
           </template>
+
+          <template #tabs>
+            <!-- The tabs sit on the header's lower edge. The active tab's own
+               actions sit at the end of the row (#shell-tab-actions, e.g. the
+               Overview's widgets). -->
+            <div class="d-flex align-center">
+              <v-tabs v-model="tab" center-active class="flex-grow-1 flex-shrink-1 overflow-hidden">
+                <PageViewTabs :current="tab" :more="moreViews" :views="mainViews" @select="value => (tab = value)" />
+
+                <!-- Apps after Studio's own views, set apart, as Backstage's plugin tabs. -->
+                <v-divider v-if="appTabs.length > 0 || addTabShown" class="mx-2" inset vertical />
+
+                <!-- Apps that work across this shell's submodels (ADR 0060): a tab
+                   where the shell has their data, or where the user added one. -->
+                <v-tab
+                  v-for="app in appTabs"
+                  :key="app.key"
+                  :data-test="`shell-tab-${app.module.route}`"
+                  :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
+                  :value="app.key"
+                >
+                  {{ label(app.module.title) }}
+                  <v-badge v-if="appUnsaved[app.key]?.changes.length" color="warning" dot inline />
+                </v-tab>
+
+                <v-menu v-if="addTabShown">
+                  <template #activator="{ props: menuProps }">
+                    <v-btn
+                      v-tooltip="t('shell.addTab')"
+                      :aria-label="t('shell.addTab')"
+                      class="align-self-center flex-shrink-0"
+                      data-test="shell-add-tab"
+                      icon="mdi-plus"
+                      size="small"
+                      v-bind="menuProps"
+                    />
+                  </template>
+
+                  <v-list>
+                    <template v-if="addableApps.length > 0">
+                      <v-list-subheader :title="t('shell.addTabTitle')" />
+
+                      <v-list-item
+                        v-for="app in addableApps"
+                        :key="app.key"
+                        :data-test="`shell-add-${app.module.route}`"
+                        :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
+                        :subtitle="label(app.module.appTitle) === label(app.module.title) ? undefined : label(app.module.appTitle)"
+                        :title="label(app.module.title)"
+                        @click="addTab(app.key)"
+                      />
+                    </template>
+
+                    <template v-if="session.isAdmin">
+                      <v-divider v-if="addableApps.length > 0" />
+
+                      <v-list-item prepend-icon="mdi-puzzle-outline" :title="t('shell.moreApps')" @click="panel.open('apps')" />
+                    </template>
+                  </v-list>
+                </v-menu>
+              </v-tabs>
+
+              <!-- The open app's unsaved changes (ADR 0060): Studio saves them for it. -->
+              <div v-if="activeUnsaved" class="d-flex align-center flex-shrink-0 ga-2 ms-2" data-test="shell-tab-unsaved">
+                <v-chip color="warning" prepend-icon="mdi-circle-medium" :text="t('unsaved.chip', activeUnsaved.changes.length)" />
+
+                <v-btn
+                  v-if="activeUnsaved.canSave"
+                  data-test="shell-tab-discard"
+                  :disabled="acting"
+                  :text="t('unsaved.discard')"
+                  @click="actOnApp('discard')"
+                />
+
+                <v-btn-primary
+                  v-if="activeUnsaved.canSave"
+                  data-test="shell-tab-save"
+                  :loading="acting"
+                  :text="t('unsaved.save')"
+                  @click="actOnApp('save')"
+                />
+              </div>
+
+              <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
+            </div>
+          </template>
         </ResourceHeader>
       </ShellActions>
-
-      <!-- The tabs sit on the header's lower edge. The active tab's own
-           actions sit at the end of the row (#shell-tab-actions, e.g. the
-           Overview's widgets). -->
-      <div class="d-flex align-center">
-        <v-tabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden">
-          <v-tab prepend-icon="$smSmall" :text="t('shell.tabs.submodels')" value="submodels" />
-          <v-tab prepend-icon="mdi-view-dashboard-variant-outline" :text="t('shell.tabs.overview')" value="overview" />
-          <v-tab v-if="capabilities.changeFeed" prepend-icon="mdi-timeline-clock-outline" :text="t('shell.tabs.changes')" value="changes" />
-          <v-tab prepend-icon="mdi-code-json" :text="t('shell.tabs.json')" value="json" />
-
-          <!-- Apps that work across this shell's submodels (ADR 0060): a tab
-               where the shell has their data, or where the user added one. -->
-          <v-tab
-            v-for="app in appTabs"
-            :key="app.key"
-            :data-test="`shell-tab-${app.module.route}`"
-            :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
-            :value="app.key"
-          >
-            {{ label(app.module.title) }}
-            <v-badge v-if="appUnsaved[app.key]?.changes.length" color="warning" dot inline />
-          </v-tab>
-
-          <v-menu v-if="addableApps.length > 0 || session.isAdmin">
-            <template #activator="{ props: menuProps }">
-              <v-btn
-                v-tooltip="t('shell.addTab')"
-                :aria-label="t('shell.addTab')"
-                class="align-self-center flex-shrink-0"
-                data-test="shell-add-tab"
-                icon="mdi-plus"
-                size="small"
-                v-bind="menuProps"
-              />
-            </template>
-
-            <v-list>
-              <template v-if="addableApps.length > 0">
-                <v-list-subheader :title="t('shell.addTabTitle')" />
-
-                <v-list-item
-                  v-for="app in addableApps"
-                  :key="app.key"
-                  :data-test="`shell-add-${app.module.route}`"
-                  :prepend-icon="app.module.icon ?? 'mdi-puzzle-outline'"
-                  :subtitle="label(app.module.appTitle) === label(app.module.title) ? undefined : label(app.module.appTitle)"
-                  :title="label(app.module.title)"
-                  @click="addTab(app.key)"
-                />
-              </template>
-
-              <template v-if="session.isAdmin">
-                <v-divider v-if="addableApps.length > 0" />
-
-                <v-list-item prepend-icon="mdi-puzzle-outline" :title="t('shell.moreApps')" @click="panel.open('apps')" />
-              </template>
-            </v-list>
-          </v-menu>
-        </v-tabs>
-
-        <!-- The open app's unsaved changes (ADR 0060): Studio saves them for it. -->
-        <div v-if="activeUnsaved" class="d-flex align-center flex-shrink-0 ga-2 ms-2" data-test="shell-tab-unsaved">
-          <v-chip color="warning" prepend-icon="mdi-circle-medium" :text="t('unsaved.chip', activeUnsaved.changes.length)" />
-
-          <v-btn
-            v-if="activeUnsaved.canSave"
-            data-test="shell-tab-discard"
-            :disabled="acting"
-            :text="t('unsaved.discard')"
-            @click="actOnApp('discard')"
-          />
-
-          <v-btn-primary
-            v-if="activeUnsaved.canSave"
-            data-test="shell-tab-save"
-            :loading="acting"
-            :text="t('unsaved.save')"
-            @click="actOnApp('save')"
-          />
-        </div>
-
-        <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
-      </div>
     </v-sheet-page-header>
 
-    <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
+    <div class="flex-grow-1" :class="fills ? 'd-flex flex-column overflow-hidden' : 'overflow-y-auto'" @scroll="onScroll">
+      <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
 
-    <!-- Overview and JSON use the whole width, the tree keeps a readable one. -->
-    <v-container v-show="!appTabShown && !jsonShown" :max-width="fullWidth ? 'none' : undefined">
-      <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
+      <!-- Overview and JSON use the whole width, the tree keeps a readable one. -->
+      <v-container v-show="!appTabShown && !jsonShown" :max-width="fullWidth ? 'none' : undefined">
+        <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
 
-      <TargetAuthorization
-        v-else-if="target.data.value && (target.needsAuthorization.value || authRequired)"
-        :target="target.data.value"
-        @authorized="onAuthorized"
-      />
-
-      <ProblemAlert v-else-if="shell.error.value" :error="shell.error.value" retry @retry="shell.refetch()" />
-
-      <v-skeleton-loader v-else-if="!shell.data.value || !target.data.value" type="card, article" />
-
-      <template v-else>
-        <!-- Hidden at once for an app tab, so the app's pane does not wait
-             below the leaving tab's transition. -->
-        <v-tabs-window v-show="!appTabShown" v-model="tab">
-          <!-- Eager: the card's dialogs serve the palette's structure actions on every tab. -->
-          <v-tabs-window-item eager value="submodels">
-            <ElementTreeCard
-              :empty="Boolean(refs.data.value) && submodelRefs.length === 0"
-              :empty-text="t('shell.noSubmodels')"
-              :refs-error="refs.error.value"
-              :refs-loading="refs.isLoading.value"
-              @retry="refs.refetch()"
-            >
-              <!-- Submodels of this shell: new, pasted, from text or a file (A1). -->
-              <template #toolbar>
-                <AddMenu
-                  v-if="canEditShell"
-                  compact
-                  importable
-                  :label="t('copies.add.submodel')"
-                  :new-items="[{ title: t('wizard.addSubmodel'), icon: 'mdi-plus', onClick: () => (addSubmodelOpen = true) }]"
-                  :paste-label="pastedSubmodel?.label ?? null"
-                  @import="ui.openUpload(null, shellKey)"
-                  @paste="pasteSubmodel"
-                  @text="textOpen = true"
-                />
-              </template>
-
-              <template #submodel-actions="{ item }">
-                <v-list-item
-                  v-if="capabilities.submodelListSource"
-                  prepend-icon="$sm"
-                  :title="t('edit.openInSubmodels')"
-                  :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
-                />
-
-                <v-divider v-if="canEditShell" />
-
-                <v-list-item
-                  v-if="canEditShell"
-                  base-color="error"
-                  prepend-icon="mdi-file-remove-outline"
-                  :title="t('edit.removeSubmodel')"
-                  @click="removeSubmodelTarget = item"
-                />
-              </template>
-            </ElementTreeCard>
-          </v-tabs-window-item>
-
-          <v-tabs-window-item value="overview">
-            <ShellOverview
-              v-if="tab === 'overview'"
-              :at="asOfIso"
-              :can-update="key => tree.canIn(key, 'update')"
-              :overview-key="shellKey"
-              :refresh-seconds="refreshSeconds"
-              :refs="submodelRefs"
-              :shell-id="shellId"
-              :signals="liveSignals"
-              :target="target.data.value"
-              :unit-of="unitOf"
-              @open="tree.openFromOverview"
-              @select="tree.select"
-            />
-          </v-tabs-window-item>
-
-          <v-tabs-window-item value="changes">
-            <ShellChanges
-              v-if="tab === 'changes'"
-              :refs="submodelRefs"
-              :shell-id="shellId"
-              :shell-label="shellLabel"
-              :target-id="targetId"
-            />
-          </v-tabs-window-item>
-
-        </v-tabs-window>
-
-        <AasTextDialog
-          v-if="canEditShell"
-          v-model="textOpen"
-          :destination-shell-key="shellKey"
-          kind="submodel"
-          :target-id="targetId"
-          :title="t('copies.text.title.submodel')"
+        <TargetAuthorization
+          v-else-if="target.data.value && (target.needsAuthorization.value || authRequired)"
+          :target="target.data.value"
+          @authorized="onAuthorized"
         />
 
-        <v-dialog max-width="480" :model-value="removeSubmodelTarget !== null" @update:model-value="open => { if (!open) removeSubmodelTarget = null }">
-          <DialogCard :title="t('edit.removeSubmodelTitle', { name: removeSubmodelTarget?.title ?? '' })">
-            {{ t('edit.removeSubmodelText') }}
+        <ProblemAlert v-else-if="shell.error.value" :error="shell.error.value" retry @retry="shell.refetch()" />
 
-            <v-checkbox
-              v-if="removeSubmodelTarget && tree.canIn(removeSubmodelTarget.submodelKey, 'delete')"
-              v-model="alsoDelete"
-              class="mt-2"
-              :label="t('edit.alsoDelete')"
-            />
+        <v-skeleton-loader v-else-if="!shell.data.value || !target.data.value" type="card, article" />
 
-            <template #actions>
-              <v-btn :text="t('common.cancel')" @click="removeSubmodelTarget = null" />
-              <v-btn-primary color="error" :loading="removingSubmodel" :text="t('edit.removeSubmodel')" @click="removeSubmodel" />
-            </template>
-          </DialogCard>
-        </v-dialog>
+        <template v-else>
+          <!-- Hidden at once for an app tab, so the app's pane does not wait
+             below the leaving tab's transition. -->
+          <v-tabs-window v-show="!appTabShown" v-model="tab">
+            <!-- Eager: the card's dialogs serve the palette's structure actions on every tab. -->
+            <v-tabs-window-item eager value="submodels">
+              <ElementTreeCard
+                :empty="Boolean(refs.data.value) && submodelRefs.length === 0"
+                :empty-text="t('shell.noSubmodels')"
+                :refs-error="refs.error.value"
+                :refs-loading="refs.isLoading.value"
+                @retry="refs.refetch()"
+              >
+                <!-- Submodels of this shell: new, pasted, from text or a file (A1). -->
+                <template #toolbar>
+                  <AddMenu
+                    v-if="canEditShell"
+                    compact
+                    importable
+                    :label="t('copies.add.submodel')"
+                    :new-items="[{ title: t('wizard.addSubmodel'), icon: 'mdi-plus', onClick: () => (addSubmodelOpen = true) }]"
+                    :paste-label="pastedSubmodel?.label ?? null"
+                    @import="ui.openUpload(null, shellKey)"
+                    @paste="pasteSubmodel"
+                    @text="textOpen = true"
+                  />
+                </template>
 
-        <SubmodelAddDialog v-model="addSubmodelOpen" :shell-key="shellKey" :target-id="targetId" @added="afterShellChange" />
-      </template>
-    </v-container>
+                <template #submodel-actions="{ item }">
+                  <v-list-item
+                    v-if="capabilities.submodelListSource"
+                    prepend-icon="$sm"
+                    :title="t('edit.openInSubmodels')"
+                    :to="{ path: `/targets/${targetId}/submodels`, query: { submodel: item.submodelKey } }"
+                  />
 
-    <!-- The JSON fills the height below the header; only its code scrolls. -->
-    <v-container v-if="jsonShown" class="d-flex flex-column flex-grow-1 overflow-hidden" max-width="none">
-      <v-card class="d-flex flex-column flex-grow-1">
-        <JsonPanel :file-name="jsonFileName" :label="t('shell.jsonLabel')" :value="shellJson" />
-      </v-card>
-    </v-container>
+                  <v-divider v-if="canEditShell" />
 
-    <!-- Each app tab's frame stays once opened, so switching tabs keeps
+                  <v-list-item
+                    v-if="canEditShell"
+                    base-color="error"
+                    prepend-icon="mdi-file-remove-outline"
+                    :title="t('edit.removeSubmodel')"
+                    @click="removeSubmodelTarget = item"
+                  />
+                </template>
+              </ElementTreeCard>
+            </v-tabs-window-item>
+
+            <v-tabs-window-item value="overview">
+              <ShellOverview
+                v-if="tab === 'overview'"
+                :at="asOfIso"
+                :can-update="key => tree.canIn(key, 'update')"
+                :overview-key="shellKey"
+                :refresh-seconds="refreshSeconds"
+                :refs="submodelRefs"
+                :shell-id="shellId"
+                :signals="liveSignals"
+                :target="target.data.value"
+                :unit-of="unitOf"
+                @open="tree.openFromOverview"
+                @select="tree.select"
+              />
+            </v-tabs-window-item>
+
+            <v-tabs-window-item value="changes">
+              <ShellChanges
+                v-if="tab === 'changes'"
+                :refs="submodelRefs"
+                :shell-id="shellId"
+                :shell-label="shellLabel"
+                :target-id="targetId"
+              />
+            </v-tabs-window-item>
+
+          </v-tabs-window>
+
+          <AasTextDialog
+            v-if="canEditShell"
+            v-model="textOpen"
+            :destination-shell-key="shellKey"
+            kind="submodel"
+            :target-id="targetId"
+            :title="t('copies.text.title.submodel')"
+          />
+
+          <v-dialog max-width="480" :model-value="removeSubmodelTarget !== null" @update:model-value="open => { if (!open) removeSubmodelTarget = null }">
+            <DialogCard :title="t('edit.removeSubmodelTitle', { name: removeSubmodelTarget?.title ?? '' })">
+              {{ t('edit.removeSubmodelText') }}
+
+              <v-checkbox
+                v-if="removeSubmodelTarget && tree.canIn(removeSubmodelTarget.submodelKey, 'delete')"
+                v-model="alsoDelete"
+                class="mt-2"
+                :label="t('edit.alsoDelete')"
+              />
+
+              <template #actions>
+                <v-btn :text="t('common.cancel')" @click="removeSubmodelTarget = null" />
+                <v-btn-primary color="error" :loading="removingSubmodel" :text="t('edit.removeSubmodel')" @click="removeSubmodel" />
+              </template>
+            </DialogCard>
+          </v-dialog>
+
+          <SubmodelAddDialog v-model="addSubmodelOpen" :shell-key="shellKey" :target-id="targetId" @added="afterShellChange" />
+        </template>
+      </v-container>
+
+      <!-- The JSON fills the height below the header; only its code scrolls. -->
+      <v-container v-if="jsonShown" class="d-flex flex-column flex-grow-1 overflow-hidden" max-width="none">
+        <v-card class="d-flex flex-column flex-grow-1">
+          <JsonPanel :file-name="jsonFileName" :label="t('shell.jsonLabel')" :value="shellJson" />
+        </v-card>
+      </v-container>
+
+      <!-- Each app tab's frame stays once opened, so switching tabs keeps
          what the app shows and has not saved. A full-page app fills the
          window below the header, edge to edge; another sits in a card on
          the page, as a module page shows it (ADR 0045). -->
-    <template v-if="headerShown">
-      <template v-for="app in appTabs" :key="`${shellKey}:${app.key}`">
-        <div
-          v-if="visitedApps.includes(app.key) && app.module.layout === 'fullPage'"
-          v-show="tab === app.key"
-          class="d-flex flex-column flex-grow-1 overflow-hidden"
-          :data-test="`shell-app-${app.module.route}`"
-        >
-          <AppFrame :ref="frame => setAppFrame(app.key, frame)" v-bind="appFrameBindings(app.key, app.module)" />
-        </div>
-
-        <v-container v-else-if="visitedApps.includes(app.key)" v-show="tab === app.key" :data-test="`shell-app-${app.module.route}`">
-          <v-card-pane>
+      <template v-if="headerShown">
+        <template v-for="app in appTabs" :key="`${shellKey}:${app.key}`">
+          <div
+            v-if="visitedApps.includes(app.key) && app.module.layout === 'fullPage'"
+            v-show="tab === app.key"
+            class="d-flex flex-column flex-grow-1 overflow-hidden"
+            :data-test="`shell-app-${app.module.route}`"
+          >
             <AppFrame :ref="frame => setAppFrame(app.key, frame)" v-bind="appFrameBindings(app.key, app.module)" />
-          </v-card-pane>
-        </v-container>
+          </div>
+
+          <v-container v-else-if="visitedApps.includes(app.key)" v-show="tab === app.key" :data-test="`shell-app-${app.module.route}`">
+            <v-card-pane>
+              <AppFrame :ref="frame => setAppFrame(app.key, frame)" v-bind="appFrameBindings(app.key, app.module)" />
+            </v-card-pane>
+          </v-container>
+        </template>
       </template>
-    </template>
+    </div>
 
     <ElementDetailsDrawer
       v-if="target.data.value && shell.data.value"
@@ -376,7 +382,7 @@
   /** The muted line under the title: idShort, kind, submodels. The target is in the app bar. */
   const headerMeta = computed(() => [
     ...(shellJson.value.idShort && shellJson.value.idShort !== shellLabel.value ? [{ text: String(shellJson.value.idShort), icon: '$aasSmall', class: undefined }] : []),
-    ...(assetKind.value ? [{ text: t('shell.assetKind', { kind: assetKind.value }), icon: 'mdi-shape-outline', class: assetKind.value === 'Type' ? 'text-warning' : undefined }] : []),
+    ...(assetKind.value ? [{ text: t(`editor.assetKinds.${assetKind.value}`), icon: 'mdi-shape-outline', class: assetKind.value === 'Type' ? 'text-warning' : undefined }] : []),
     { text: t('shell.submodelCount', submodelRefs.value.length), icon: '$smSmall', class: undefined },
   ])
   const thumbnailUrl = computed(() => {
@@ -431,9 +437,22 @@
       const value = typeof route.query.tab === 'string' ? route.query.tab : 'submodels'
       return value === 'changes' && !capabilities.value.changeFeed ? 'submodels' : value
     },
-    set: (value: string) => router.replace({ query: { ...route.query, tab: value === 'submodels' ? undefined : value, path: appPaths.value[value] || undefined } }),
+    set: (value: string) => {
+      // The "More" tab only opens its menu (PageViewTabs).
+      if (value !== 'more') {
+        router.replace({ query: { ...route.query, tab: value === 'submodels' ? undefined : value, path: appPaths.value[value] || undefined } })
+      }
+    },
   })
   tree.followTabs(() => tab.value, 'submodels')
+  const mainViews = computed(() => [
+    { value: 'submodels', title: t('shell.tabs.submodels'), icon: '$smSmall' },
+    { value: 'overview', title: t('shell.tabs.overview'), icon: 'mdi-view-dashboard-variant-outline' },
+  ])
+  const moreViews = computed(() => [
+    ...(capabilities.value.changeFeed ? [{ value: 'changes', title: t('shell.tabs.changes'), icon: 'mdi-timeline-clock-outline' }] : []),
+    { value: 'json', title: t('shell.tabs.json'), icon: 'mdi-code-json' },
+  ])
 
   // Apps that work across a shell's submodels are its tabs (ADR 0060): where
   // the shell has a submodel they name, or where the user added them.
@@ -450,6 +469,7 @@
     || addedApps.value.includes(app.key)
     || tab.value === app.key))
   const addableApps = computed(() => shellModules.value.filter(app => !appTabs.value.includes(app)))
+  const addTabShown = computed(() => addableApps.value.length > 0 || session.isAdmin)
   /** Each app tab's sub-path; the open one's is `path` in the URL, so back and forward reach it. */
   const appPaths = ref<Record<string, string>>({})
   /** App tabs opened so far: their frames stay. */
@@ -468,6 +488,8 @@
   const appFills = computed(() => appTabShown.value && appTabs.value.find(app => app.key === tab.value)?.module.layout === 'fullPage')
   const jsonShown = computed(() => headerShown.value && tab.value === 'json')
   const fills = computed(() => appFills.value || jsonShown.value)
+  // Slim once the content scrolls, and where a view fills the height.
+  const { collapsed, onScroll } = useHeaderCollapse(() => fills.value)
 
   /** What each app tab's frame gets and reports, the same in either layout. */
   function appFrameBindings (key: string, module: ModuleContributionInfo) {

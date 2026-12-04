@@ -33,8 +33,6 @@ export interface HeaderAction {
   onClick?: () => void
   /** A menu of links (the export formats): inline a button with a menu, in ⋮ a section. */
   items?: HeaderActionItem[]
-  /** The view's main action (Export): the header's primary button. */
-  primary?: boolean
   /** Only in the ⋮ menu, e.g. a second way to an action of the page. */
   menuOnly?: boolean
   /** In the ⋮ menu of the narrow layout only, where the header hides what offers it otherwise (the QR code). */

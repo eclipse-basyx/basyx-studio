@@ -42,7 +42,8 @@
           @text="textOpen = true"
         />
 
-        <v-chip-group v-model="filter" class="mt-1" mandatory selected-class="text-primary">
+        <!-- On the header's lower edge, as the page's tabs beside it. -->
+        <v-chip-group v-model="filter" class="mt-auto" mandatory selected-class="text-primary">
           <v-chip filter :text="t('shells.all')" value="all" />
           <v-chip filter :text="t('shells.instances')" value="Instance" />
           <v-chip filter :text="t('shells.types')" value="Type" />

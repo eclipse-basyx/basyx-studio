@@ -124,7 +124,6 @@
     "deleteTitle": "Delete shell?",
     "deleteText": "{name} is removed from the infrastructure. Its submodels stay unless you delete them too.",
     "deleted": "{name} deleted",
-    "assetKind": "Asset kind: {kind}",
     "assetType": "Asset type",
     "submodelCount": "no submodels | {count} submodel | {count} submodels",
     "identifier": "AAS identifier",
@@ -133,7 +132,8 @@
       "submodels": "Submodels",
       "overview": "Overview",
       "changes": "Changes",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "More"
     },
     "filterElements": "Filter elements",
     "autoRefresh": "Auto-refresh",

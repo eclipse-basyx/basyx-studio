@@ -122,7 +122,6 @@
     "delete": "管理シェルを削除",
     "deleteTitle": "管理シェルを削除しますか？",
     "deleted": "{name} を削除しました",
-    "assetKind": "アセットの種別: {kind}",
     "assetType": "アセットタイプ",
     "submodelCount": "サブモデルなし | {count} 件のサブモデル | {count} 件のサブモデル",
     "identifier": "AAS 識別子",
@@ -131,7 +130,8 @@
       "submodels": "サブモデル",
       "overview": "概要",
       "changes": "変更履歴",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "その他"
     },
     "filterElements": "要素を絞り込む",
     "autoRefresh": "自動更新",

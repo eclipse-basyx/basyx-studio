@@ -1,9 +1,11 @@
 <template>
-  <div :class="{ 'd-flex flex-column h-100': jsonShown }">
-    <!-- The submodel list is the layout's (default.vue); the details drawer registers from here. -->
+  <div class="d-flex flex-column h-100">
+    <!-- The submodel list is the layout's (default.vue); the details drawer
+         registers from here. The header stays at the top and the content
+         below it scrolls, as on the shell page. -->
 
     <!-- The submodel's header and its tabs, as on the shell page (ADR 0060). -->
-    <v-sheet-page-header v-if="headerShown">
+    <v-sheet-page-header v-if="headerShown" :min-height="collapsed ? 0 : undefined">
       <!-- Submodel header: title, meta line and actions, with the shells
            that reference it and the identifiers in menus (package editing
            plan, H1). -->
@@ -21,13 +23,14 @@
       >
         <ResourceHeader
           :actions="actions"
+          :collapsed="collapsed"
           :identifiers="identifiers"
           :meta="headerMeta"
           :title="submodelLabel"
         >
-          <template #avatar>
-            <v-avatar :color="isTemplate ? 'warning' : 'primary'" size="72" variant="tonal">
-              <v-icon :icon="modelTypeIcon('Submodel')" size="36" />
+          <template #avatar="{ collapsed: slim }">
+            <v-avatar :color="isTemplate ? 'warning' : 'primary'" :size="slim ? 32 : 72" variant="tonal">
+              <v-icon :icon="modelTypeIcon('Submodel')" :size="slim ? 20 : 36" />
             </v-avatar>
           </template>
 
@@ -80,124 +83,125 @@
               </v-list>
             </v-menu>
           </template>
+
+          <!-- The tabs sit on the header's lower edge, as on the shell page; the
+               active tab's own actions sit at the end of the row (#shell-tab-actions). -->
+          <template #tabs>
+            <div class="d-flex align-center">
+              <v-tabs v-model="tab" center-active class="flex-grow-1 flex-shrink-1 overflow-hidden">
+                <PageViewTabs :current="tab" :more="moreViews" :views="mainViews" @select="value => (tab = value)" />
+              </v-tabs>
+
+              <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
+            </div>
+          </template>
         </ResourceHeader>
       </SubmodelActions>
-
-      <!-- The tabs sit on the header's lower edge, as on the shell page; the
-           active tab's own actions sit at the end of the row (#shell-tab-actions). -->
-      <div class="d-flex align-center">
-        <v-tabs v-model="tab" class="flex-grow-1 flex-shrink-1 overflow-hidden">
-          <v-tab prepend-icon="mdi-file-tree-outline" :text="t('submodels.tabs.elements')" value="elements" />
-          <v-tab prepend-icon="mdi-view-dashboard-variant-outline" :text="t('shell.tabs.overview')" value="overview" />
-          <v-tab v-if="capabilities.changeFeed" prepend-icon="mdi-timeline-clock-outline" :text="t('shell.tabs.changes')" value="changes" />
-          <v-tab prepend-icon="mdi-code-json" :text="t('shell.tabs.json')" value="json" />
-        </v-tabs>
-
-        <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
-      </div>
     </v-sheet-page-header>
 
-    <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
+    <div class="flex-grow-1" :class="jsonShown ? 'd-flex flex-column overflow-hidden' : 'overflow-y-auto'" @scroll="onScroll">
+      <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
 
-    <!-- Overview and JSON use the whole width, the tree keeps a readable one. -->
-    <v-container v-show="!jsonShown" :max-width="fullWidth ? 'none' : undefined">
-      <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
+      <!-- Overview and JSON use the whole width, the tree keeps a readable one. -->
+      <v-container v-show="!jsonShown" :max-width="fullWidth ? 'none' : undefined">
+        <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
 
-      <TargetAuthorization
-        v-else-if="target.data.value && (target.needsAuthorization.value || authRequired)"
-        :target="target.data.value"
-        @authorized="invalidate(['targets', targetId])"
-      />
-
-      <v-skeleton-loader v-else-if="!target.data.value" type="card, article" />
-
-      <!-- Reached by a link: this target serves submodels only through their shells. -->
-      <v-empty-state
-        v-else-if="!capabilities.submodelListSource"
-        icon="$sm"
-        :text="t('submodels.unsupportedText')"
-        :title="t('submodels.unsupported')"
-      >
-        <template #actions>
-          <v-btn-primary :text="t('nav.shells')" :to="`/targets/${targetId}/shells`" />
-        </template>
-      </v-empty-state>
-
-      <!-- Nothing selected yet: the list beside it, or on phones behind a button. -->
-      <v-container v-else-if="!submodelKey" class="fill-height" max-width="720">
-        <v-empty-state :headline="t('submodels.headline')" :text="t('submodels.text')" :title="t('submodels.title')">
-          <template #media>
-            <v-avatar class="mb-4" color="primary" size="96" variant="tonal">
-              <v-icon icon="$sm" size="48" />
-            </v-avatar>
-          </template>
-
-          <template #actions>
-            <v-btn-primary
-              v-if="!mdAndUp"
-              prepend-icon="mdi-format-list-bulleted"
-              :text="t('submodels.browse')"
-              @click="ui.listDrawer = true"
-            />
-
-            <v-btn prepend-icon="mdi-magnify" :text="t('viewer.search')" variant="tonal" @click="ui.commandOpen = true" />
-          </template>
-        </v-empty-state>
-      </v-container>
-
-      <ProblemAlert v-else-if="metadata.error.value" :error="metadata.error.value" retry @retry="metadata.refetch()" />
-
-      <v-skeleton-loader v-else-if="!metadata.data.value" type="card, article" />
-
-      <template v-else>
-
-        <v-tabs-window v-model="tab">
-          <!-- Eager: the card's dialogs serve the palette's structure actions on every tab. -->
-          <v-tabs-window-item eager value="elements">
-            <ElementTreeCard />
-          </v-tabs-window-item>
-
-          <v-tabs-window-item value="overview">
-            <ShellOverview
-              v-if="tab === 'overview'"
-              :at="asOfIso"
-              :can-update="key => tree.canIn(key, 'update')"
-              :overview-key="submodelOverviewKey(submodelKey)"
-              :refresh-seconds="refreshSeconds"
-              :refs="refs"
-              :shell-id="null"
-              :signals="liveSignals"
-              :target="target.data.value"
-              :unit-of="unitOf"
-              @open="tree.openFromOverview"
-              @select="tree.select"
-            />
-          </v-tabs-window-item>
-
-          <v-tabs-window-item value="changes">
-            <ShellChanges v-if="tab === 'changes'" :refs="refs" :shell-id="null" :target-id="targetId" />
-          </v-tabs-window-item>
-
-        </v-tabs-window>
-
-      </template>
-    </v-container>
-
-    <!-- The JSON fills the height below the header; only its code scrolls. -->
-    <v-container v-if="jsonShown" class="d-flex flex-column flex-grow-1 overflow-hidden" max-width="none">
-      <v-card class="d-flex flex-column flex-grow-1">
-        <ProblemAlert
-          v-if="full.error.value"
-          class="ma-2"
-          :error="full.error.value"
-          retry
-          @retry="full.refetch()"
+        <TargetAuthorization
+          v-else-if="target.data.value && (target.needsAuthorization.value || authRequired)"
+          :target="target.data.value"
+          @authorized="invalidate(['targets', targetId])"
         />
 
-        <v-skeleton-loader v-else-if="!full.data.value" type="article" />
-        <JsonPanel v-else :file-name="`${fileName}.json`" :label="t('submodels.jsonLabel')" :value="full.data.value.submodel" />
-      </v-card>
-    </v-container>
+        <v-skeleton-loader v-else-if="!target.data.value" type="card, article" />
+
+        <!-- Reached by a link: this target serves submodels only through their shells. -->
+        <v-empty-state
+          v-else-if="!capabilities.submodelListSource"
+          icon="$sm"
+          :text="t('submodels.unsupportedText')"
+          :title="t('submodels.unsupported')"
+        >
+          <template #actions>
+            <v-btn-primary :text="t('nav.shells')" :to="`/targets/${targetId}/shells`" />
+          </template>
+        </v-empty-state>
+
+        <!-- Nothing selected yet: the list beside it, or on phones behind a button. -->
+        <v-container v-else-if="!submodelKey" class="fill-height" max-width="720">
+          <v-empty-state :headline="t('submodels.headline')" :text="t('submodels.text')" :title="t('submodels.title')">
+            <template #media>
+              <v-avatar class="mb-4" color="primary" size="96" variant="tonal">
+                <v-icon icon="$sm" size="48" />
+              </v-avatar>
+            </template>
+
+            <template #actions>
+              <v-btn-primary
+                v-if="!mdAndUp"
+                prepend-icon="mdi-format-list-bulleted"
+                :text="t('submodels.browse')"
+                @click="ui.listDrawer = true"
+              />
+
+              <v-btn prepend-icon="mdi-magnify" :text="t('viewer.search')" variant="tonal" @click="ui.commandOpen = true" />
+            </template>
+          </v-empty-state>
+        </v-container>
+
+        <ProblemAlert v-else-if="metadata.error.value" :error="metadata.error.value" retry @retry="metadata.refetch()" />
+
+        <v-skeleton-loader v-else-if="!metadata.data.value" type="card, article" />
+
+        <template v-else>
+
+          <v-tabs-window v-model="tab">
+            <!-- Eager: the card's dialogs serve the palette's structure actions on every tab. -->
+            <v-tabs-window-item eager value="elements">
+              <ElementTreeCard />
+            </v-tabs-window-item>
+
+            <v-tabs-window-item value="overview">
+              <ShellOverview
+                v-if="tab === 'overview'"
+                :at="asOfIso"
+                :can-update="key => tree.canIn(key, 'update')"
+                :overview-key="submodelOverviewKey(submodelKey)"
+                :refresh-seconds="refreshSeconds"
+                :refs="refs"
+                :shell-id="null"
+                :signals="liveSignals"
+                :target="target.data.value"
+                :unit-of="unitOf"
+                @open="tree.openFromOverview"
+                @select="tree.select"
+              />
+            </v-tabs-window-item>
+
+            <v-tabs-window-item value="changes">
+              <ShellChanges v-if="tab === 'changes'" :refs="refs" :shell-id="null" :target-id="targetId" />
+            </v-tabs-window-item>
+
+          </v-tabs-window>
+
+        </template>
+      </v-container>
+
+      <!-- The JSON fills the height below the header; only its code scrolls. -->
+      <v-container v-if="jsonShown" class="d-flex flex-column flex-grow-1 overflow-hidden" max-width="none">
+        <v-card class="d-flex flex-column flex-grow-1">
+          <ProblemAlert
+            v-if="full.error.value"
+            class="ma-2"
+            :error="full.error.value"
+            retry
+            @retry="full.refetch()"
+          />
+
+          <v-skeleton-loader v-else-if="!full.data.value" type="article" />
+          <JsonPanel v-else :file-name="`${fileName}.json`" :label="t('submodels.jsonLabel')" :value="full.data.value.submodel" />
+        </v-card>
+      </v-container>
+    </div>
 
     <ElementDetailsDrawer
       v-if="target.data.value && submodelKey && metadata.data.value"
@@ -393,10 +397,25 @@
       const value = typeof route.query.tab === 'string' ? route.query.tab : 'elements'
       return value === 'changes' && !capabilities.value.changeFeed ? 'elements' : value
     },
-    set: (value: string) => router.replace({ query: { ...route.query, tab: value === 'elements' ? undefined : value } }),
+    set: (value: string) => {
+      // The "More" tab only opens its menu (PageViewTabs).
+      if (value !== 'more') {
+        router.replace({ query: { ...route.query, tab: value === 'elements' ? undefined : value } })
+      }
+    },
   })
   const fullWidth = computed(() => tab.value === 'overview' || tab.value === 'json')
   const jsonShown = computed(() => headerShown.value && tab.value === 'json')
+  // Slim once the content scrolls, and while the JSON fills the height.
+  const { collapsed, onScroll } = useHeaderCollapse(() => jsonShown.value)
+  const mainViews = computed(() => [
+    { value: 'elements', title: t('submodels.tabs.elements'), icon: 'mdi-file-tree-outline' },
+    { value: 'overview', title: t('shell.tabs.overview'), icon: 'mdi-view-dashboard-variant-outline' },
+  ])
+  const moreViews = computed(() => [
+    ...(capabilities.value.changeFeed ? [{ value: 'changes', title: t('shell.tabs.changes'), icon: 'mdi-timeline-clock-outline' }] : []),
+    { value: 'json', title: t('shell.tabs.json'), icon: 'mdi-code-json' },
+  ])
   tree.followTabs(() => tab.value, 'elements')
 
   const full = useQuery({

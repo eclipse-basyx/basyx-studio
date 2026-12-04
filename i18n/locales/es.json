@@ -122,7 +122,6 @@
     "delete": "Eliminar AAS",
     "deleteTitle": "¿Eliminar la AAS?",
     "deleted": "{name} eliminada",
-    "assetKind": "Clase de activo: {kind}",
     "assetType": "Tipo de activo",
     "submodelCount": "ningún submodelo | {count} submodelo | {count} submodelos",
     "identifier": "Identificador de la AAS",
@@ -131,7 +130,8 @@
       "submodels": "Submodelos",
       "overview": "Resumen",
       "changes": "Cambios",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "Más"
     },
     "filterElements": "Filtrar elementos",
     "autoRefresh": "Actualización automática",

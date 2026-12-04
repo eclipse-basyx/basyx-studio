@@ -109,7 +109,6 @@
     "delete": "Verwaltungsschale wegschmeißen",
     "deleteTitle": "Verwaltungsschale wegschmeißen?",
     "deleted": "{name} is weg",
-    "assetKind": "Asset-Sorte: {kind}",
     "assetType": "Asset-Typ",
     "submodelCount": "keene Teilmodelle | {count} Teilmodell | {count} Teilmodelle",
     "identifier": "AAS-Identifikator",

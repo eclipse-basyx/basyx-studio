@@ -124,7 +124,6 @@
     "deleteTitle": "Verwaltungsschale löschen?",
     "deleteText": "{name} wird aus der Infrastruktur entfernt. Die Submodelle bleiben, außer Sie löschen sie mit.",
     "deleted": "{name} gelöscht",
-    "assetKind": "Asset-Art: {kind}",
     "assetType": "Asset-Typ",
     "submodelCount": "keine Teilmodelle | {count} Teilmodell | {count} Teilmodelle",
     "identifier": "AAS-Identifikator",
@@ -133,7 +132,8 @@
       "submodels": "Teilmodelle",
       "overview": "Übersicht",
       "changes": "Änderungen",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "Mehr"
     },
     "filterElements": "Elemente filtern",
     "autoRefresh": "Automatisch aktualisieren",

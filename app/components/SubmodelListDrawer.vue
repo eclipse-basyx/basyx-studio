@@ -34,11 +34,11 @@
         @text="jsonOpen = true"
       />
 
-      <!-- Registry descriptors do not carry the kind, so it cannot be filtered. -->
-      <div v-tooltip="kindUnknown ? t('submodels.kindUnknown') : undefined">
+      <!-- Registry descriptors do not carry the kind, so it cannot be
+           filtered. On the header's lower edge, as the page's tabs beside it. -->
+      <div v-tooltip="kindUnknown ? t('submodels.kindUnknown') : undefined" class="mt-auto">
         <v-chip-group
           v-model="filter"
-          class="mt-1"
           :disabled="kindUnknown"
           mandatory
           selected-class="text-primary"

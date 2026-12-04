@@ -1,12 +1,10 @@
 <template>
-  <!-- An inline action of ResourceHeader: a button, or a button with a menu
-       of links; the view's main action is the primary one. Compact, only its
-       icon, with its title in the tooltip. -->
+  <!-- An inline action of ResourceHeader: a bordered button, or one with a
+       menu of links. None is primary: the header stays calm, as Azure's
+       command bar. Compact, only its icon, with its title in the tooltip. -->
   <v-menu v-if="action.items">
     <template #activator="{ props: activator }">
-      <v-btn-primary v-if="action.primary" v-tooltip="tooltip" v-bind="{ ...activator, ...button }" />
-
-      <v-btn-secondary v-else v-tooltip="tooltip" v-bind="{ ...activator, ...button }" />
+      <v-btn-secondary v-tooltip="tooltip" v-bind="{ ...activator, ...button }" />
     </template>
 
     <v-card>
@@ -22,8 +20,6 @@
       </v-list>
     </v-card>
   </v-menu>
-
-  <v-btn-primary v-else-if="action.primary" v-tooltip="tooltip" v-bind="button" @click="action.onClick?.()" />
 
   <v-btn-secondary v-else v-tooltip="tooltip" v-bind="button" @click="action.onClick?.()" />
 </template>

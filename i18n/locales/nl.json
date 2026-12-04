@@ -122,7 +122,6 @@
     "delete": "AAS verwijderen",
     "deleteTitle": "AAS verwijderen?",
     "deleted": "{name} verwijderd",
-    "assetKind": "Assetsoort: {kind}",
     "assetType": "Assettype",
     "submodelCount": "geen submodellen | {count} submodel | {count} submodellen",
     "identifier": "AAS-identifier",
@@ -131,7 +130,8 @@
       "submodels": "Submodellen",
       "overview": "Overzicht",
       "changes": "Wijzigingen",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "Meer"
     },
     "filterElements": "Elementen filteren",
     "autoRefresh": "Automatisch vernieuwen",

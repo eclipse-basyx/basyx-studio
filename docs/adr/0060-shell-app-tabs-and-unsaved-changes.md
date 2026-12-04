@@ -22,8 +22,10 @@ problem, but nothing told Studio that an app had changes.
 
 ## Decision
 
-- A shell module is a tab of the shell's page, after *Submodels*,
-  *Overview*, *Changes* and *JSON*. Its key in the URL is
+- A shell module is a tab of the shell's page, after Studio's own views
+  and a divider, as plugin tabs on a Backstage entity page. Studio's views
+  are *Submodels* and *Overview*, and *More* with *Changes* and *JSON* in
+  its menu; while one of those is open, the tab names it. Its key in the URL is
   `?tab=app:<installation>:<route>`, its sub-path `?path=`. The rail no
   longer lists shell modules; the old module address opens the tab.
 - The shell's header and its tabs sit in one header above the page, edge
@@ -31,16 +33,22 @@ problem, but nothing told Studio that an app had changes.
   The tabs are Vuetify's own, on the header's lower edge. The header names
   the shell whichever tab is open. A submodel's page has the same header
   with its own tabs.
-- The header shows the thumbnail, the title, a meta line (idShort, kind,
-  submodels) and the actions. The identifiers are in ⋮, each copied by a
-  click; the target is left out, as the app bar names it. A submodel's
-  referencing shells are a menu among the actions. The actions are bordered
-  buttons of one height, the main one (Export) in the primary colour, with
-  labels only where the content area is wide.
+- The header shows the thumbnail, the title with a button that copies the
+  main identifier, a meta line (idShort, kind, submodels) and the actions.
+  All identifiers are in ⋮, each copied by a click; the target is left out,
+  as the app bar names it. A submodel's referencing shells are a menu among
+  the actions. The actions are bordered buttons of one height, none of them
+  primary, with labels only where the content area is wide.
+- The header stays above the content, which scrolls below it. Once the
+  content scrolls down, and while a view fills the height (a full-page app,
+  *JSON*), the header collapses to one line: a small thumbnail, the title,
+  the tabs and the actions as icons. It collapses only where the content
+  stays scrollable without it, so it does not flap.
 - On the shell and submodel pages, *Overview* and *JSON* use the whole
   width; the element tree keeps the page's maximum width.
 - The headers of the list drawer, the page and the details drawer have one
-  height, so their lower borders line up.
+  height, so their lower borders line up while the page's header is
+  expanded. The list's filter chips sit on its lower edge, as the tabs.
 - An app tab follows the module's `layout`: `fullPage` fills the space below
   the header, `standard` sits in a card with the page's margins. The tab has
   no list toggle in Studio's bar, as that bar toggles the shell list, so an

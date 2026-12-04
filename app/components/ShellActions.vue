@@ -141,7 +141,6 @@
         title: t('shell.export'),
         icon: 'mdi-download',
         rank: 2,
-        primary: true,
         items: exportFormats.value.map(format => ({ ...format, href: studioUrl.api(`/targets/${props.targetId}/shells/${props.shellKey}/export?format=${format.value}`) })),
       }]
       : []),
