@@ -152,8 +152,8 @@ export default defineVuetifyConfiguration({
     // The header of a drawer (the shell list's search, the details' title and
     // tabs), as high as the page's header beside it.
     VSheetPaneHeader: 'VSheet',
-    // The divider between groups of tabs (a page's views and its apps):
-    // shorter than the tabs and centred, as the rail's between its groups.
+    // The divider between groups of tabs (a page's views and its apps),
+    // shared with the apps (@basyx/studio-app-kit/vuetify-defaults).
     VDividerTabs: 'VDivider',
   },
 
@@ -275,7 +275,6 @@ export default defineVuetifyConfiguration({
       minHeight: paneHeaderHeight,
       class: 'd-flex flex-column flex-shrink-0 border-b',
     },
-    VDividerTabs: { vertical: true, length: 24, class: 'mx-2 align-self-center' },
     VSheetPreviewToolbar: {
       color: 'transparent',
       class: 'd-flex align-center ga-2 ps-4 pe-2 py-1 border-b',

@@ -64,11 +64,13 @@
          leave, the tabs drop their labels and the actions go into ⋮. -->
     <div ref="row" class="d-flex align-center">
       <v-expand-x-transition>
-        <!-- At least the thumbnail and its gap, never a part of it. -->
+        <!-- At least the thumbnail and its gap, never a part of it. 8 px from
+             the edge, about as far as from the row's top and bottom (the
+             header's inset is 16 px). -->
         <v-sheet
           v-if="collapsed && !tight"
           ref="titleSheet"
-          class="flex-0-1 overflow-hidden"
+          class="flex-0-1 overflow-hidden ms-n2"
           color="transparent"
           :max-width="titleMax"
           min-width="48"
