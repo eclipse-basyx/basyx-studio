@@ -28,7 +28,8 @@ problem, but nothing told Studio that an app had changes.
   the apps apart, followed by *Add a tab*, with its label where all tabs
   fit with it, in the collapsed row too. Tabs that do not fit go into a *More* tab's
   menu, as the rail folds its items: *Changes* and *JSON* first, then the
-  apps, then *Overview*; the open tab stays. Its key in the URL is
+  apps, then *Overview*; the open tab stays. *More* carries the dot of an
+  app with unsaved changes in its menu. Its key in the URL is
   `?tab=app:<installation>:<route>`, its sub-path `?path=`. The rail no
   longer lists shell modules; the old module address opens the tab.
 - The shell's header and its tabs sit in one header above the page, edge
@@ -69,17 +70,19 @@ problem, but nothing told Studio that an app had changes.
   (*Submodels*, *Elements*), the open one and *More*, so the way back to
   the tree stays one click.
   The collapsed row's actions show only their icons, unless the content
-  area is at least 1400 px wide. Where the row has no room once the tabs
-  have folded, what the page puts beside the tabs (an app's unsaved
-  changes) shows compact and the actions go into ⋮; where even that does
-  not fit, the tabs show only their icons. Each step holds until the row
+  area is at least 1400 px wide. Where tabs fold into *More* or the row
+  has no room, what the page puts beside the tabs (an app's unsaved
+  changes) shows compact and the actions go into ⋮ first, as the views
+  matter more and the actions are also in the expanded header; where the
+  row still does not fit, the tabs show only their icons. Each step holds until the row
   is as wide as it needed, and the expanded and the collapsed row each
   keep their own. The details drawer's tabs keep scrolling, as the
   drawer's width does not change.
   On phones the bar is one tab, named after the open view, whose menu
   holds all views, apps and *Add a tab*; the collapsed row shows that tab
   and the toggle, and the expanded header a smaller
-  avatar, the whole title and no meta line. On touch-sized windows the
+  avatar, the whole title, actions without labels (a one-word title
+  cannot wrap, so a label would cut it) and no meta line. On touch-sized windows the
   expanded header's buttons keep their full height; the one-line row keeps
   a toolbar's, as it has no room for them.
 - On the shell and submodel pages, the header uses the whole width in
@@ -115,7 +118,7 @@ problem, but nothing told Studio that an app had changes.
   answers with `actionResult`. Where Studio shows *Save* and *Discard* for
   the open tab, `context.unsavedControl` is `true` and the app can leave
   out its own buttons. Studio shows them at the end of the tabs' row,
-  after a chip with the number of changes, set apart from the header's own
+  after a neutral chip with the number of changes and a warning dot, set apart from the header's own
   actions by a divider; on touch-sized windows and in a crowded row as
   icons, the number as *Save*'s badge. *Discard* asks first
   (*Discard 3 changes?*, *Keep editing*), as the app drops all of them at

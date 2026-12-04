@@ -1,4 +1,4 @@
-import type { ComputedRef, InjectionKey } from 'vue'
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
 
 /** A part of the muted line under a resource's title (`ResourceHeader`). */
 export interface HeaderMeta {
@@ -107,5 +107,7 @@ export function fitTabs (
 export interface HeaderTabs {
   /** The tabs show only their icons, as the row has no room for their labels. */
   icons: ComputedRef<boolean>
+  /** Set by the tabs: how much wider the bar must be for none to fold into More. */
+  shortfall: Ref<number>
 }
 export const headerTabsKey: InjectionKey<HeaderTabs> = Symbol('header-tabs')

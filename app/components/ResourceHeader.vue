@@ -50,7 +50,8 @@
               </div>
             </div>
 
-            <ResourceHeaderActions :actions="actions" :identifiers="identifiers" :labels="heroLabels">
+            <!-- No labels on phones, where a one-word title does not wrap but is cut. -->
+            <ResourceHeaderActions :actions="actions" :identifiers="identifiers" :labels="heroLabels && !phone">
               <template #prepend="{ compact }">
                 <slot :compact="compact" name="actions-prepend" />
               </template>
@@ -67,9 +68,10 @@
     <!-- The row never scrolls: the tabs keep the room for the open tab and
          More (PageViewTabs). Collapsed, it holds only the tabs, which stay
          where they were, and the actions as icons; the name is a scroll or
-         a click away, and stays the heading for screen readers. Where the
-         row has no room, what the page puts beside the tabs shows compact
-         and the actions go into ⋮; only then do the tabs drop their labels. -->
+         a click away, and stays the heading for screen readers. Where tabs
+         fold into More or the row has no room, what the page puts beside
+         the tabs shows compact and the actions go into ⋮; only then do the
+         tabs drop their labels. -->
     <div ref="row" class="d-flex align-center">
       <h1 v-if="collapsed" class="d-sr-only">{{ title }}</h1>
 
@@ -157,19 +159,24 @@
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
   const toggleLabel = computed(() => props.collapsed ? t('shell.expandHeader') : t('shell.collapseHeader'))
 
-  // Where the row overflows with the tabs folded, it first gets crowded
-  // (compact controls, actions in ⋮), then tight (the tabs show only their
-  // icons), until it is as wide as it needed before. Each state keeps its
-  // own widths, as each row holds other things.
+  // Where tabs fold into More or the row overflows, it first gets crowded
+  // (compact controls, actions in ⋮), as views matter more than actions
+  // that are also in the expanded header; then, if it still overflows,
+  // tight (the tabs show only their icons). Each lasts until the row is as
+  // wide as it needed. Each state keeps its own widths, as each row holds
+  // other things.
   const row = useTemplateRef<HTMLElement>('row')
   const tabs = useTemplateRef<HTMLElement>('tabs')
   const needs = reactive({ expanded: { crowded: 0, labels: 0 }, collapsed: { crowded: 0, labels: 0 } })
   const need = computed(() => props.collapsed ? needs.collapsed : needs.expanded)
   const crowded = computed(() => need.value.crowded > 0)
   const tight = computed(() => need.value.labels > 0)
-  provide(headerTabsKey, { icons: tight })
+  const shortfall = ref(0)
+  provide(headerTabsKey, { icons: tight, shortfall })
 
   const overflow = () => row.value ? row.value.scrollWidth - row.value.clientWidth : 0
+  // Folded tabs only crowd the row; only an overflow makes it tight.
+  const short = (current: { crowded: number }) => overflow() > 1 || (current.crowded === 0 && shortfall.value > 0)
   let pending: ReturnType<typeof setTimeout> | undefined
   function checkRoom () {
     const element = row.value
@@ -183,15 +190,15 @@
       }
     } else if (current.crowded > 0 && element.clientWidth >= current.crowded) {
       current.crowded = 0
-    } else if (overflow() > 1 && !pending) {
+    } else if (short(current) && !pending) {
       // Only an overflow that outlasts the drawers' and the header's transitions.
       pending = setTimeout(() => {
         pending = undefined
-        if (!row.value || need.value !== current || overflow() <= 1) {
+        if (!row.value || need.value !== current || !short(current)) {
           return
         }
         if (current.crowded === 0) {
-          current.crowded = row.value.scrollWidth
+          current.crowded = row.value.scrollWidth + shortfall.value
           // Still too wide once crowded (or nothing to crowd): tight next.
           void nextTick(checkRoom)
         } else {
@@ -219,6 +226,7 @@
       heroLabelsNeed.value = row.value.clientWidth + title.scrollWidth - title.clientWidth
     }
   }
+  watch(shortfall, checkRoom)
   watch(() => props.title, () => {
     heroLabelsNeed.value = 0
   })

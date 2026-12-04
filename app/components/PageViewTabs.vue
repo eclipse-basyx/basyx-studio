@@ -57,9 +57,12 @@
             data-test="tab-more"
             :min-width="moreIcon ? 0 : undefined"
             :prepend-icon="open?.icon ?? (moreIcon ? 'mdi-dots-horizontal' : undefined)"
-            :text="moreIcon ? undefined : moreTitle"
             :value="open?.value ?? 'more'"
-          />
+          >
+            <template v-if="!moreIcon">{{ moreTitle }}</template>
+            <!-- An app in its menu has unsaved changes; on phones, also the open one. -->
+            <v-badge v-if="moreUnsaved" color="warning" dot inline />
+          </v-tab>
         </template>
 
         <v-list>
@@ -208,6 +211,9 @@
       menuOpen.value = false
     }
   })
+  // Measured with the dot where any view could show it.
+  const moreUnsaved = computed(() => (measuring.value || phone.value ? [...tabViews.value, ...apps.value] : menuGroups.value.flat())
+    .some(view => view.unsaved))
   // Elsewhere the open tab is always shown itself.
   const open = computed(() => phone.value ? [...tabViews.value, ...apps.value].find(view => view.value === model.value) : undefined)
   const moreTitle = computed(() => open.value?.title ?? t('shell.tabs.more'))
@@ -224,6 +230,21 @@
     const others = [...tabViews.value, ...apps.value].some(view => !kept.has(view.value))
     const keptWidth = [...kept].reduce((sum, value) => sum + (value ? widths.value.get(value) ?? 0 : 0), 0)
     return Math.ceil(keptWidth + (others ? moreWidth.value : 0) + overhead.value)
+  })
+  // How much more room the bar needs for none to fold, so the header makes
+  // room by putting its actions into ⋮ first (ResourceHeader).
+  const shortfall = computed(() => {
+    const all = [...tabViews.value, ...apps.value]
+    if (measuring.value || phone.value || !all.some(view => isFolded(view))) {
+      return 0
+    }
+    const width = all.reduce((sum, view) => sum + (widths.value.get(view.value) ?? 0), 0)
+    return Math.max(0, Math.ceil(width + overheads.value.plain - room.value))
+  })
+  watchEffect(() => {
+    if (header) {
+      header.shortfall.value = shortfall.value
+    }
   })
   /** Reads the shown tabs' widths, More's and the rest's. */
   function read () {
@@ -274,5 +295,10 @@
     }
     void measure()
   })
-  onBeforeUnmount(() => observer?.disconnect())
+  onBeforeUnmount(() => {
+    observer?.disconnect()
+    if (header) {
+      header.shortfall.value = 0
+    }
+  })
 </script>

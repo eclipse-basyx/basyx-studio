@@ -150,25 +150,25 @@ test('lays out the shell header by the width the content area has (H2 to H4, ADR
   await expect(header.getByRole('button', { name: 'Edit' })).toHaveCount(0)
 })
 
-test('folds the shell tabs that do not fit into More and opens them from there (ADR 0060)', async ({ page }) => {
+test('puts the header actions into ⋮ before the shell tabs fold into More (ADR 0060)', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const targetId = await registerOpenEnvironment(page, 'E2E tab folding environment')
   const header = page.locator('[data-test="resource-header"]')
 
-  // With JSON open the header is one row with the title, which gives way to
-  // Submodels, the open tab and More; Overview folds into More.
+  // With JSON open the header is one row with the tabs and the actions,
+  // which are also in the expanded header: they make room for the views.
   await page.setViewportSize({ width: 600, height: 800 })
   await page.goto(`/targets/${targetId}/shells/${key(motorShell)}?tab=json`)
-  await expect(header.getByRole('tab', { name: 'Submodels' })).toBeVisible()
-  await expect(header.getByRole('tab', { name: 'Overview' })).toHaveCount(0)
+  await expect(header.getByRole('button', { name: 'More actions' })).toBeVisible()
+  await expect(header.getByRole('button', { name: 'Export' })).toHaveCount(0)
+  for (const name of ['Submodels', 'Overview', 'Changes', 'JSON']) {
+    await expect(header.getByRole('tab', { name })).toBeVisible()
+  }
+  await expect(page.locator('[data-test="tab-more"]')).toHaveCount(0)
 
-  await page.locator('[data-test="tab-more"]').click()
-  await page.locator('.v-overlay--active').getByText('Overview', { exact: true }).click()
-  await expect(page).toHaveURL(/tab=overview/)
-  await expect(header.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
-  // It stays: the tab bar does not fall back to its first tab.
-  await page.waitForTimeout(1000)
-  await expect(page).toHaveURL(/tab=overview/)
+  // With room again, they come back.
+  await page.setViewportSize({ width: 1600, height: 800 })
+  await expect(header.getByRole('button', { name: 'Export' })).toBeVisible()
 })
 
 test('shows one tab named after the open view on phones, with all views in its menu (ADR 0060)', async ({ page }) => {

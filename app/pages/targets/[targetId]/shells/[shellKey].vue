@@ -114,12 +114,12 @@
                    Compact on phones and tablets and in a crowded collapsed row:
                    Discard and Save are icons, the count is Save's badge, not a chip. -->
               <div v-if="activeUnsaved" class="d-flex align-center flex-shrink-0 ga-2 ms-2" data-test="shell-tab-unsaved">
-                <v-chip
-                  v-if="!compact || !activeUnsaved.canSave"
-                  color="warning"
-                  prepend-icon="mdi-circle-medium"
-                  :text="t('unsaved.chip', activeUnsaved.changes.length)"
-                />
+                <!-- Neutral, so the count reads in both themes; the dot carries the warning colour. -->
+                <v-chip v-if="!compact || !activeUnsaved.canSave" :text="t('unsaved.chip', activeUnsaved.changes.length)">
+                  <template #prepend>
+                    <v-icon color="warning" icon="mdi-circle-medium" start />
+                  </template>
+                </v-chip>
 
                 <template v-if="activeUnsaved.canSave">
                   <v-btn
