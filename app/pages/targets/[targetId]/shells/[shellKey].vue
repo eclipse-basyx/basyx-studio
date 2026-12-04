@@ -409,6 +409,9 @@
   const shellId = computed(() => String(shellJson.value.id ?? ''))
   const jsonFileName = computed(() => `${String(shellJson.value.idShort ?? 'shell').replaceAll(/[^\w-]/g, '_')}.json`)
   const shellLabel = computed(() => langText(shellJson.value.displayName ?? [], preferences.preferences.value.valueLanguage) ?? shellJson.value.idShort ?? shellId.value)
+  // The window's and the browser tab's name, also while the header is collapsed.
+  const branding = useBranding()
+  useHead(() => ({ title: `${shellLabel.value} · ${branding.name.value}` }))
   const assetKind = computed(() => (shellJson.value.assetInformation?.assetKind as string | undefined) ?? null)
   const assetType = computed(() => (shellJson.value.assetInformation?.assetType as string | undefined) ?? null)
   // The idShort only when the title is a display name, so nothing repeats.

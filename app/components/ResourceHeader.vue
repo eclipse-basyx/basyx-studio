@@ -4,11 +4,10 @@
        avatar, the title with a copy button for the main identifier, a muted
        meta line and the actions. Below: the page's tabs, which always stay
        in place, so what is teleported into them stays too. Collapsing folds
-       the upper part away and puts a small avatar, the title and the
-       actions into the tabs' row. Only the height is animated: the row's
-       parts fade in at their width, so the tabs fit once, not per frame. Its layout follows the
-       width of the content area, not of the window, as the drawers beside
-       it take their share. -->
+       the upper part away and fades the actions into the tabs' row, as
+       icons; the tabs do not move. Only the height is animated. Its layout
+       follows the width of the content area, not of the window, as the
+       drawers beside it take their share. -->
   <div class="d-flex flex-column flex-grow-1" data-test="resource-header">
     <v-expand-transition>
       <!-- On phones and tablets, touched rather than clicked, its buttons
@@ -21,7 +20,7 @@
           <!-- As much space above and below the avatar as beside it. -->
           <div class="d-flex align-center gc-4 py-4">
             <div class="d-flex">
-              <slot :collapsed="false" :icon-size="phone ? 24 : 32" name="avatar" :size="phone ? 48 : 64" />
+              <slot :icon-size="phone ? 24 : 32" name="avatar" :size="phone ? 48 : 64" />
             </div>
 
             <div class="flex-1-1 overflow-hidden">
@@ -66,46 +65,20 @@
     </v-expand-transition>
 
     <!-- The row never scrolls: the tabs keep the room for the open tab and
-         More (PageViewTabs). The title keeps some width before the tabs
-         fold, then gives way to the first tab, the open one and More, down
-         to the thumbnail (titleRoom); only then do the thumbnail and title
-         leave, the tabs drop their labels and the actions go into ⋮. -->
+         More (PageViewTabs). Collapsed, it holds only the tabs, which stay
+         where they were, and the actions as icons; the name is a scroll or
+         a click away, and stays the heading for screen readers. Where the
+         row has no room, what the page puts beside the tabs shows compact
+         and the actions go into ⋮; only then do the tabs drop their labels. -->
     <div ref="row" class="d-flex align-center">
-      <v-fade-transition hide-on-leave>
-        <!-- At least the thumbnail and its gap, never a part of it. 8 px from
-             the edge, about as far as from the row's top and bottom (the
-             header's inset is 16 px). -->
-        <v-sheet
-          v-if="collapsed && !tight"
-          ref="titleSheet"
-          class="flex-0-1 overflow-hidden ms-n2"
-          color="transparent"
-          :max-width="titleMax"
-          min-width="48"
-        >
-          <v-sheet
-            v-tooltip="{ text: title, openDelay: 500 }"
-            class="d-flex align-center ga-3 me-4"
-            color="transparent"
-          >
-            <slot :collapsed="true" :icon-size="20" name="avatar" :size="32" />
-
-            <!-- Not a letter or two of it, only the thumbnail. The page's
-                 heading while the upper part is folded away. -->
-            <h1 v-if="titleMax >= titleTextRoom" class="text-truncate text-title-medium ma-0">{{ title }}</h1>
-          </v-sheet>
-        </v-sheet>
-      </v-fade-transition>
-
-      <!-- Where the row has no room for it, the heading is still there for screen readers. -->
-      <h1 v-if="collapsed && (tight || titleMax < titleTextRoom)" class="d-sr-only">{{ title }}</h1>
+      <h1 v-if="collapsed" class="d-sr-only">{{ title }}</h1>
 
       <div ref="tabs" class="flex-1-1-0">
-        <slot :compact="touch || (collapsed && crowdedNeed > 0)" name="tabs" />
+        <slot :compact="touch || crowded" name="tabs" />
       </div>
 
-      <!-- Not on phones, where the row keeps the thumbnail instead and the
-           actions are one tap away, in the expanded header. -->
+      <!-- Not on phones, where the actions are one tap away, in the
+           expanded header. -->
       <v-fade-transition hide-on-leave>
         <div v-if="collapsed && !phone" class="d-flex align-center flex-shrink-0">
           <!-- Set apart from what the row's tabs put at its end (an app's
@@ -115,7 +88,7 @@
           <ResourceHeaderActions
             :actions="actions"
             :identifiers="identifiers"
-            :menu-only="tight || crowdedNeed > 0"
+            :menu-only="tight || crowded"
             slim
           >
             <template #prepend="{ compact }">
@@ -129,14 +102,16 @@
         </div>
       </v-fade-transition>
 
-      <!-- Set apart from ⋮, as it is no menu. -->
-      <v-divider-tabs />
+      <!-- Set apart from the tabs where no actions stand before it; collapsed,
+           it belongs to the actions' group, behind their divider. -->
+      <v-divider-tabs v-if="!collapsed || phone" />
 
       <v-btn
         v-tooltip="toggleLabel"
         :aria-expanded="!collapsed"
         :aria-label="toggleLabel"
         class="flex-shrink-0"
+        :class="{ 'ms-2': collapsed && !phone }"
         data-test="header-toggle"
         :icon="collapsed ? 'mdi-chevron-down' : 'mdi-chevron-up'"
         size="small"
@@ -147,10 +122,9 @@
 </template>
 
 <script lang="ts" setup>
-  import type { ComponentPublicInstance } from 'vue'
   import type { HeaderAction, HeaderIdentifier, HeaderMeta } from '~/utils/resource-header'
   import { useDisplay } from 'vuetify'
-  import { headerTabsKey, titleKeeps, titleRoom } from '~/utils/resource-header'
+  import { headerTabsKey } from '~/utils/resource-header'
 
   const props = defineProps<{
     title: string
@@ -163,14 +137,14 @@
   }>()
   const emit = defineEmits<{ toggle: [] }>()
   defineSlots<{
-    'avatar': (props: { collapsed: boolean, size: number, iconSize: number }) => unknown
+    'avatar': (props: { size: number, iconSize: number }) => unknown
     /** Before the actions, at every width, e.g. the shells that reference a submodel. */
     'actions-prepend'?: (props: { compact: boolean }) => unknown
     /** Beside the actions, before ⋮, from medium width up, e.g. the QR code's button. */
     'actions-append'?: () => unknown
     /**
      * The page's tabs, with the open tab's own actions at their end; those
-     * are `compact` (icons) on touch screens and where the collapsed row is crowded.
+     * are `compact` (icons) on touch screens and where the row is crowded.
      */
     'tabs': (props: { compact: boolean }) => unknown
   }>()
@@ -183,53 +157,45 @@
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
   const toggleLabel = computed(() => props.collapsed ? t('shell.expandHeader') : t('shell.collapseHeader'))
 
-  // Where the row overflows even with the title gone, the tabs show only
-  // their icons and the actions move into ⋮, until the row is as wide as
-  // it needed before.
+  // Where the row overflows with the tabs folded, it first gets crowded
+  // (compact controls, actions in ⋮), then tight (the tabs show only their
+  // icons), until it is as wide as it needed before. Each state keeps its
+  // own widths, as each row holds other things.
   const row = useTemplateRef<HTMLElement>('row')
   const tabs = useTemplateRef<HTMLElement>('tabs')
-  const titleSheet = useTemplateRef<ComponentPublicInstance>('titleSheet')
-  const labelsNeed = ref(0)
-  const tight = computed(() => labelsNeed.value > 0)
-  const tabWidths = ref({ all: 0, essential: 0 })
-  /** The tab bar (PageViewTabs), whose siblings in the tabs' slot keep their width. */
-  const tabsBar = shallowRef<HTMLElement>()
-  provide(headerTabsKey, { icons: tight, widths: tabWidths, bar: tabsBar })
-
-  // The title and the tabs share what the actions leave, and what the page
-  // puts beside the tabs (an app's unsaved changes, a view's own actions).
-  const shared = ref(Number.POSITIVE_INFINITY)
-  const beside = ref(0)
-  const titleMax = computed(() => Math.floor(titleRoom(shared.value - beside.value, tabWidths.value)))
-  /** The thumbnail, the gaps and a word or two: less says nothing. */
-  const titleTextRoom = 140
-  function measureShared () {
-    const title = titleSheet.value?.$el as HTMLElement | undefined
-    if (title && tabs.value) {
-      shared.value = title.offsetWidth + tabs.value.offsetWidth
-    }
-    const bar = tabsBar.value
-    beside.value = [...bar?.parentElement?.children ?? []].filter(element => element !== bar).reduce((sum, element) => {
-      const style = getComputedStyle(element)
-      return sum + element.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight)
-    }, 0)
-  }
+  const needs = reactive({ expanded: { crowded: 0, labels: 0 }, collapsed: { crowded: 0, labels: 0 } })
+  const need = computed(() => props.collapsed ? needs.collapsed : needs.expanded)
+  const crowded = computed(() => need.value.crowded > 0)
+  const tight = computed(() => need.value.labels > 0)
+  provide(headerTabsKey, { icons: tight })
 
   const overflow = () => row.value ? row.value.scrollWidth - row.value.clientWidth : 0
   let pending: ReturnType<typeof setTimeout> | undefined
   function checkRoom () {
     const element = row.value
+    const current = need.value
     if (!element) {
       return
     }
-    if (labelsNeed.value > 0 && element.clientWidth >= labelsNeed.value) {
-      labelsNeed.value = 0
-    } else if (labelsNeed.value === 0 && overflow() > 1 && !pending) {
+    if (current.labels > 0) {
+      if (element.clientWidth >= current.labels) {
+        current.labels = 0
+      }
+    } else if (current.crowded > 0 && element.clientWidth >= current.crowded) {
+      current.crowded = 0
+    } else if (overflow() > 1 && !pending) {
       // Only an overflow that outlasts the drawers' and the header's transitions.
       pending = setTimeout(() => {
         pending = undefined
-        if (row.value && overflow() > 1) {
-          labelsNeed.value = row.value.scrollWidth
+        if (!row.value || need.value !== current || overflow() <= 1) {
+          return
+        }
+        if (current.crowded === 0) {
+          current.crowded = row.value.scrollWidth
+          // Still too wide once crowded (or nothing to crowd): tight next.
+          void nextTick(checkRoom)
+        } else {
+          current.labels = row.value.scrollWidth
         }
       }, 400)
     }
@@ -257,44 +223,17 @@
     heroLabelsNeed.value = 0
   })
 
-  // What the page puts beside the tabs (an app's Save and Discard) takes the
-  // room of the resource's actions, which go into ⋮, before the title's:
-  // until the row is as wide as it needs for both, or that is gone.
-  const crowdedNeed = ref(0)
-  function checkCrowded () {
-    const width = row.value?.clientWidth ?? 0
-    if (crowdedNeed.value > 0) {
-      if (beside.value === 0 || width >= crowdedNeed.value) {
-        crowdedNeed.value = 0
-      }
-    } else if (props.collapsed && beside.value > 0 && titleMax.value < titleKeeps) {
-      crowdedNeed.value = width + titleKeeps - titleMax.value
-    }
-  }
-  watch([titleMax, beside, () => props.collapsed], checkCrowded)
-
   // The row's width follows the window; the tabs' follows what they need.
   let observer: ResizeObserver | undefined
   onMounted(() => {
     observer = new ResizeObserver(() => {
       checkRoom()
-      measureShared()
       checkHero()
-      checkCrowded()
     })
     for (const element of [row.value, tabs.value]) {
       if (element) {
         observer.observe(element)
       }
-    }
-  })
-  // The bar narrows when the page adds something beside it.
-  watch(tabsBar, (bar, old) => {
-    if (old) {
-      observer?.unobserve(old)
-    }
-    if (bar) {
-      observer?.observe(bar)
     }
   })
   // The title narrows when the actions gain a label or an action.
@@ -304,14 +243,6 @@
     }
     if (title) {
       observer?.observe(title)
-    }
-  })
-  watch(titleSheet, (sheet, old) => {
-    if (old?.$el) {
-      observer?.unobserve(old.$el)
-    }
-    if (sheet?.$el) {
-      observer?.observe(sheet.$el)
     }
   })
   onBeforeUnmount(() => {

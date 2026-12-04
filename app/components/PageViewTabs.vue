@@ -4,13 +4,12 @@
        Add app tab). Tabs that do not fit go into a "More" tab's menu, as
        the rail folds its items: the secondary views (`more`) first, then
        the apps, then the main views from the last; the open tab stays.
-       The bar keeps the room for the open tab and More, so it never
+       The bar keeps the room for the first tab, the open one and More, so it never
        scrolls; where the
        header has not even that, the tabs show only their icons, without
        the tabs' minimum width. Its width is that room, so the row around
        it does not count the tabs shown as its minimum; the page lets it
-       grow from there (flex-1-1-0). It tells the header how much it would
-       like, so the collapsed title leaves room for the first tab too. On
+       grow from there (flex-1-1-0). On
        phones all views and apps are in that menu, which names the open
        one, as icons alone do not say where one is, and Add app tab. -->
   <v-sheet
@@ -178,7 +177,6 @@
   /** Set while measuring, which reads both. */
   const measuringLabel = ref<boolean>()
   // A label only where every tab still fits with it: it never costs a tab.
-  // In the collapsed row the title keeps its share first (titleRoom).
   const labelled = computed(() => measuringLabel.value ?? (!icons.value && !phone.value
     && [...tabViews.value, ...apps.value].reduce((sum, view) => sum + (widths.value.get(view.value) ?? 0), 0) + overheads.value.labelled <= room.value))
   const overhead = computed(() => labelled.value ? overheads.value.labelled : overheads.value.plain)
@@ -213,25 +211,20 @@
   // Elsewhere the open tab is always shown itself.
   const open = computed(() => phone.value ? [...tabViews.value, ...apps.value].find(view => view.value === model.value) : undefined)
   const moreTitle = computed(() => open.value?.title ?? t('shell.tabs.more'))
-  /** The open tab and, where there are others, More: what the bar never folds. */
+  /**
+   * The first tab, the open one and, where there are others, More: what the
+   * bar never folds, so the way back to the tree stays one click. The row
+   * around it makes room first (ResourceHeader).
+   */
   const minimum = computed(() => {
     if (phone.value) {
       return Math.ceil(moreWidth.value + overhead.value)
     }
-    const others = [...tabViews.value, ...apps.value].some(view => view.value !== model.value)
-    return Math.ceil((widths.value.get(model.value) ?? 0) + (others ? moreWidth.value : 0) + overhead.value)
+    const kept = new Set([tabViews.value[0]?.value, model.value])
+    const others = [...tabViews.value, ...apps.value].some(view => !kept.has(view.value))
+    const keptWidth = [...kept].reduce((sum, value) => sum + (value ? widths.value.get(value) ?? 0 : 0), 0)
+    return Math.ceil(keptWidth + (others ? moreWidth.value : 0) + overhead.value)
   })
-  watchEffect(() => {
-    if (header && !measuring.value) {
-      const first = tabViews.value[0]?.value
-      const all = [...tabViews.value, ...apps.value].reduce((sum, view) => sum + (widths.value.get(view.value) ?? 0), 0)
-      header.widths.value = {
-        all: phone.value ? minimum.value : Math.ceil(all + overhead.value),
-        essential: minimum.value + Math.ceil(first && first !== model.value && !phone.value ? widths.value.get(first) ?? 0 : 0),
-      }
-    }
-  })
-
   /** Reads the shown tabs' widths, More's and the rest's. */
   function read () {
     const content = (bar.value?.$el as HTMLElement | undefined)?.querySelector('.v-slide-group__content')
@@ -275,9 +268,6 @@
   let observer: ResizeObserver | undefined
   onMounted(() => {
     const element = bar.value?.$el as HTMLElement | undefined
-    if (header) {
-      header.bar.value = element
-    }
     if (element) {
       observer = new ResizeObserver(() => (room.value = element.clientWidth))
       observer.observe(element)

@@ -292,6 +292,9 @@
   const submodelJson = computed(() => (metadata.data.value?.submodel ?? {}) as Record<string, any>)
   const submodelId = computed(() => String(submodelJson.value.id ?? ''))
   const submodelLabel = computed(() => langText(submodelJson.value.displayName ?? [], preferences.preferences.value.valueLanguage) ?? submodelJson.value.idShort ?? submodelId.value)
+  // The window's and the browser tab's name, also while the header is collapsed.
+  const branding = useBranding()
+  useHead(() => ({ title: submodelKey.value ? `${submodelLabel.value} · ${branding.name.value}` : undefined }))
   const fileName = computed(() => String(submodelJson.value.idShort ?? 'submodel').replaceAll(/[^\w-]/g, '_'))
   const isTemplate = computed(() => submodelJson.value.kind === 'Template')
   const semanticId = computed(() => (submodelJson.value.semanticId?.keys?.[0]?.value as string | undefined) ?? null)

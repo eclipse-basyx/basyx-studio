@@ -46,10 +46,12 @@ problem, but nothing told Studio that an app had changes.
   on a submodel's page), so it shows on that tab only; the others are about
   the whole shell and show on every tab.
 - The header stays above the content, which scrolls below it. Collapsed,
-  it is one line: a small thumbnail, the title, the tabs and the actions as
-  icons. Its upper part folds away, animated, and the thumbnail, title and
-  actions fade into the tabs' row at their full width, so the tabs fit
-  once and not in every frame of the animation. Each
+  it is one line: the tabs, where they were, and the actions as icons. Its
+  upper part folds away, animated, and the actions fade into the tabs'
+  row; the tabs never move sideways. The row shows no thumbnail and no
+  title: the shell list marks the open shell, the browser tab and the
+  desktop window are named after it, the heading stays for screen
+  readers, and the name is a scroll or a click away. Each
   view keeps its own state until the page is left: a view that fills the
   height (a full-page app, *JSON*) starts collapsed, as an app cannot
   scroll the header away; Studio's other views share one state, which
@@ -63,24 +65,20 @@ problem, but nothing told Studio that an app had changes.
   Switching between views in different states animates the change. A menu
   opened from the header follows its tab while the header still moves, and
   closes only when its tab goes away.
-- The tab bar never scrolls. It keeps the room for the open tab and *More*.
-  In the collapsed row the title keeps up to 240 px before tabs fold, and
-  takes all the room the tabs and what the page puts beside them (an app's
-  unsaved changes, a view's own actions) leave; it then gives way to the first tab
-  (*Submodels*, *Elements*), the open one and *More*, down to the
-  thumbnail, so the way back to the tree stays one click. The row's
-  actions show only their icons, unless the content area is at least
-  1400 px wide.
-  What the page puts beside the tabs takes the room of the row's actions
-  first: they go into ⋮, and an app's unsaved changes show compact (see
-  below), before the title gives way.
-  Where even that does not fit, the thumbnail and title leave, the tabs
-  show only their icons and the actions go into ⋮, until the row is wide
-  enough again. The details drawer's tabs keep scrolling, as the drawer's
-  width does not change.
+- The tab bar never scrolls. It keeps the room for the first tab
+  (*Submodels*, *Elements*), the open one and *More*, so the way back to
+  the tree stays one click.
+  The collapsed row's actions show only their icons, unless the content
+  area is at least 1400 px wide. Where the row has no room once the tabs
+  have folded, what the page puts beside the tabs (an app's unsaved
+  changes) shows compact and the actions go into ⋮; where even that does
+  not fit, the tabs show only their icons. Each step holds until the row
+  is as wide as it needed, and the expanded and the collapsed row each
+  keep their own. The details drawer's tabs keep scrolling, as the
+  drawer's width does not change.
   On phones the bar is one tab, named after the open view, whose menu
-  holds all views, apps and *Add a tab*; the collapsed row shows the
-  thumbnail, that tab and the toggle, and the expanded header a smaller
+  holds all views, apps and *Add a tab*; the collapsed row shows that tab
+  and the toggle, and the expanded header a smaller
   avatar, the whole title and no meta line. On touch-sized windows the
   expanded header's buttons keep their full height; the one-line row keeps
   a toolbar's, as it has no room for them.
@@ -118,8 +116,8 @@ problem, but nothing told Studio that an app had changes.
   the open tab, `context.unsavedControl` is `true` and the app can leave
   out its own buttons. Studio shows them at the end of the tabs' row,
   after a chip with the number of changes, set apart from the header's own
-  actions by a divider; on touch-sized windows and in a crowded collapsed
-  row as icons, the number as *Save*'s badge. *Discard* asks first
+  actions by a divider; on touch-sized windows and in a crowded row as
+  icons, the number as *Save*'s badge. *Discard* asks first
   (*Discard 3 changes?*, *Keep editing*), as the app drops all of them at
   once. The button of the running action spins and the other waits; when
   the app reports that it did not save or discard, Studio says so.
@@ -150,3 +148,8 @@ problem, but nothing told Studio that an app had changes.
   still changes on every selection.
 - **Hide the shell list when an app tab is open, or fold it by width:**
   the page would shift as the window changes size.
+- **Thumbnail and title in the collapsed row:** the tabs moved up to
+  240 px to the right whenever the header collapsed, under the pointer of
+  someone reaching for one, and the title, tabs and actions fought over
+  one row. A fixed column for the thumbnail kept the tabs in place but
+  moved them under the title in the expanded header.
