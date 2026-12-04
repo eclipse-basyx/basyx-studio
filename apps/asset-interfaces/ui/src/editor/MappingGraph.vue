@@ -27,6 +27,8 @@
       :zoom-on-pinch="false"
       :zoom-on-scroll="false"
       @connect="onConnect"
+      @connect-end="onConnectEnd"
+      @connect-start="onConnectStart"
       @edge-click="({ edge }) => emit('select', edge.id)"
       @edge-context-menu="({ event, edge }) => openMenu(event, edge.id)"
       @node-click="({ node }) => emit('select', node.id)"
@@ -200,6 +202,9 @@
       </panel>
     </vue-flow>
 
+    <!-- A wire let go on the empty graph: the block to put there, wired to the port it started from. -->
+    <add-block-menu v-model="dropOpen" data-test="drop-menu" :target="drop?.at" @add="op => addAtDrop(newBlock(op))" />
+
     <!-- A right-click's actions, at the pointer: the keys' actions, for the mouse. -->
     <v-menu v-model="menuOpen" :target="menu?.at">
       <v-list v-if="menu" data-test="graph-menu">
@@ -295,7 +300,7 @@
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { EndpointText } from './presentation'
-  import type { Connection, Edge, Node, NodeDragEvent } from '@vue-flow/core'
+  import type { Connection, Edge, Node, NodeDragEvent, OnConnectStartParams } from '@vue-flow/core'
   import { Background } from '@vue-flow/background'
   import { ConnectionMode, Handle, MarkerType, Panel, Position, useVueFlow, VueFlow } from '@vue-flow/core'
   import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -303,9 +308,9 @@
   import { VChip } from 'vuetify/components/VChip'
   import { useI18n } from '../i18n'
   import { clone } from '../model/elements'
-  import { blockKinds, depths, inputCount, moveNode, readFlow, removeNode, unplaced, wireInput, wireOutput, wouldCycle } from '../model/flow'
+  import { addNode, blockKinds, depths, inputCount, moveNode, readFlow, removeNode, unplaced, wireInput, wireOutput, wouldCycle } from '../model/flow'
   import AddBlockMenu from './AddBlockMenu.vue'
-  import { blockClipboard, blockSummary, blockTitle, inputLabels, insertOn, missingInputs } from './blocks'
+  import { blockClipboard, blockSummary, blockTitle, inputLabels, insertOn, missingInputs, pairsAsFlow } from './blocks'
   import { describeEndpoint } from './presentation'
   import { traceText } from './test-inputs'
   import '@vue-flow/core/dist/style.css'
@@ -541,6 +546,7 @@
   }
 
   function onConnect (connection: Connection) {
+    dragStart = undefined
     if (mode.value === 'pairs') {
       const source = /^source:(\d+)$/.exec(connection.source)
       const sink = /^sink:(\d+)$/.exec(connection.target)
@@ -561,6 +567,49 @@
     } else if (node && input !== undefined) {
       emit('flow', wireInput(flow.value, node, Number(input), from))
     }
+  }
+
+  // A wire let go on the empty graph opens the blocks there, as Node-RED's
+  // quick add: the block goes where the wire ended, wired to its start.
+  let dragStart: { nodeId: string, handleId: string | null, type: 'source' | 'target' } | undefined
+  const drop = ref<{ at: [number, number], point: { x: number, y: number }, from: NonNullable<typeof dragStart> }>()
+  const dropOpen = ref(false)
+
+  function onConnectStart ({ nodeId, handleId, handleType }: OnConnectStartParams) {
+    dragStart = nodeId && handleType ? { nodeId, handleId: handleId ?? null, type: handleType } : undefined
+  }
+
+  function onConnectEnd (event?: MouseEvent | TouchEvent) {
+    const from = dragStart
+    dragStart = undefined
+    if (!from || !event || !('clientX' in event) || !connectable.value) {
+      return
+    }
+    const under = document.elementFromPoint(event.clientX, event.clientY)
+    if (!under || !sheet.value?.$el.contains(under) || under.closest('.vue-flow__node, .vue-flow__panel')) {
+      return
+    }
+    drop.value = { at: [event.clientX, event.clientY], point: toGraph(event.clientX, event.clientY), from }
+    dropOpen.value = true
+  }
+
+  function addAtDrop (block: Block) {
+    const { point, from } = drop.value!
+    // Dragged from an input or a target, the new block's output ends where the wire did.
+    const added = addNode(flow.value ?? pairsAsFlow(props.configuration), block, from.type === 'source' ? point : { x: point.x - blockWidth, y: point.y })
+    const start = refOf(from.nodeId)
+    const sinkId = props.configuration.sinks[Number(/^sink:(\d+)$/.exec(from.nodeId)?.[1] ?? Number.NaN)]?.sinkId
+    const input = /^in:(\d+)$/.exec(from.handleId ?? '')?.[1]
+    let graph = added.graph
+    if (from.type === 'source') {
+      graph = start && graph.nodes.at(-1)!.inputs.length > 0 ? wireInput(graph, added.id, 0, start) : graph
+    } else if (sinkId) {
+      graph = wireOutput(graph, sinkId, { node: added.id })
+    } else if (start && 'node' in start && input !== undefined) {
+      graph = wireInput(graph, start.node, Number(input), { node: added.id })
+    }
+    emit('flow', graph)
+    emit('select', `node:${added.id}`)
   }
 
   /** Blocks keep where they were put. */

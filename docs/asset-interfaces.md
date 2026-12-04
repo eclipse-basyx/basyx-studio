@@ -130,7 +130,9 @@ back to pairs by ID.
 - **Blocks** are nodes in the graph, with a port per input on the left and
   their result on the right; ports are dots. Drag a wire from the dot on
   the right of a source or a block to the dot of an input or a target (it
-  snaps to a dot nearby), or click one dot and then the other. Select a
+  snaps to a dot nearby), or click one dot and then the other. Let a wire go
+  on the empty graph to pick a block there, wired to where the wire
+  started. Select a
   wire and choose *Insert block* to put a block on it, or add one with
   *Add block* and wire it. Selecting a block opens its settings on the
   right, with what each input reads; *Remove block* connects what it read

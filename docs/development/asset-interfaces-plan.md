@@ -294,7 +294,8 @@ that is edited in the mapping graph itself.
   panel at the graph's top right, as in Node-RED, and in the graph's
   right-click menu. The graph fills the pane's height and pans; right-click
   menus and keys (delete, copy, cut, paste at the pointer, duplicate, move)
-  act on blocks and wires.
+  act on blocks and wires. A wire let go on the empty graph opens the
+  blocks there and wires the chosen one to the wire's start.
 - **Table**: the keyboard alternative lists the blocks with a select per
   input and the targets with a select for what they read.
 - **Lua view**: the code and the state chip. Hand-written Lua is still a
