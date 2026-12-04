@@ -136,6 +136,18 @@
         @close="selection = null"
       />
 
+      <flow-panel
+        v-else-if="selectedFlow && /^(node|wire):/.test(selection)"
+        :key="`${selectedIndex}:${selection}`"
+        :can-edit="canEditMappings"
+        :graph="selectedFlow"
+        :selection="selection"
+        :source-ids="selectedConfiguration.sources.map(source => source.sourceId).filter(Boolean)"
+        @close="selection = null"
+        @select="id => (selection = id)"
+        @update="setFlow"
+      />
+
       <mapping-panel
         v-else
         :key="`${selectedIndex}:${selection}`"
@@ -147,6 +159,7 @@
         @close="selection = null"
         @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
         @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
+        @insert="insertOnPair"
         @pick="(kind, position) => (picker = { kind, position })"
         @polling="(position, seconds) => change(submodel => setSourcePolling(submodel, selectedIndex, position, seconds))"
         @remove="removeEndpoint"
@@ -263,6 +276,7 @@
 
 <script lang="ts" setup>
   import type { AimcModel, MappingConfiguration } from '../model/aimc'
+  import type { BlockOp, FlowGraph } from '../model/flow'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { TargetCandidate } from '../model/targets'
@@ -279,6 +293,8 @@
   import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
   import { bindingOf } from '../model/bindings'
   import { clone } from '../model/elements'
+  import { blockKinds, insertNode, passThrough, readFlow } from '../model/flow'
+  import { compileFlow } from '../model/flow-lua'
   import { referenceTo } from '../model/references'
   import { resolvedFor, resolveReferences } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
@@ -288,6 +304,7 @@
   import CreateTargetsDialog from './CreateTargetsDialog.vue'
   import EditorActions from './EditorActions.vue'
   import ElementPicker from './ElementPicker.vue'
+  import FlowPanel from './FlowPanel.vue'
   import MappingPane from './MappingPane.vue'
   import MappingPanel from './MappingPanel.vue'
   import NodeRedDialog from './NodeRedDialog.vue'
@@ -404,6 +421,33 @@
     }
     apply(draft.value)
     version.value++
+  }
+
+  /** The selected mapping's blocks, while the code is theirs. */
+  const selectedFlow = computed(() => {
+    const script = selectedConfiguration.value?.transformation
+    const read = script === undefined ? undefined : readFlow(script)
+    return read && !read.edited ? read.graph : undefined
+  })
+
+  function setFlow (graph: FlowGraph) {
+    change(submodel => setTransformation(submodel, selectedIndex.value, compileFlow(graph)))
+  }
+
+  /** A block on a pair's line: the pairs become blocks, with the new block between the pair's source and target. */
+  function insertOnPair (op: BlockOp) {
+    const configuration = selectedConfiguration.value
+    const pair = /^pair:(\d+):(\d+)$/.exec(selection.value ?? '')
+    const source = configuration?.sources[Number(pair?.[1])]
+    const sink = configuration?.sinks[Number(pair?.[2])]
+    if (!configuration || !source?.sourceId || !sink?.sinkId) {
+      return
+    }
+    const pairs = configuration.sources.map(entry => ({ sourceId: entry.sourceId, sinkId: entry.sourceId }))
+    const start = passThrough(pairs, configuration.sinks.map(entry => entry.sinkId).filter(Boolean))
+    const inserted = insertNode(start, blockKinds[op].create(), { source: source.sourceId }, { sinkId: sink.sinkId })
+    setFlow(inserted.graph)
+    selection.value = `node:${inserted.id}`
   }
 
   function selectMapping (index: number) {

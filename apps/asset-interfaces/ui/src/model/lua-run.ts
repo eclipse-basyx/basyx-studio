@@ -11,7 +11,7 @@ import type { LuaFactory } from 'wasmoon'
 export type LuaValue = number | string | boolean | null
 
 export type RunResult
-  = | { ok: true, outputs: Record<string, LuaValue>, globals: string[], milliseconds: number }
+  = | { ok: true, outputs: Record<string, LuaValue>, globals: string[], milliseconds: number, /** Each block's value, where the script returns them second (the editor's test of blocks). */ trace?: Record<string, LuaValue> }
     | { ok: false, error: string, line: number | undefined, timeout: boolean }
 
 /** The most time one run may take. */
@@ -75,14 +75,17 @@ export async function runTransformation (factory: LuaFactory, script: string, so
     await load.run(0, { timeout: timeoutMs })
     const call = engine.global.newThread()
     call.loadString(callEntryPoint, 'call')
-    const [returned] = await call.run(0, { timeout: Math.max(1, timeoutMs - (Date.now() - started)) })
+    const [returned, traced] = await call.run(0, { timeout: Math.max(1, timeoutMs - (Date.now() - started)) })
     if (typeof returned !== 'object' || returned === null) {
       return { ok: false, error: 'aimc_main did not return a table', line: undefined, timeout: false }
     }
     const outputs = Object.fromEntries(Object.entries(returned as Record<string, unknown>).map(([key, value]) => [key, plain(value)]))
     const after = String(await engine.doString(listGlobals)).split('\n')
     const globals = after.filter(name => !before.has(name) && name !== 'aimc_main' && name !== '__aimc_sources')
-    return { ok: true, outputs, globals, milliseconds: Date.now() - started }
+    const trace = typeof traced === 'object' && traced !== null
+      ? Object.fromEntries(Object.entries(traced as Record<string, unknown>).map(([key, value]) => [key, plain(value)]))
+      : undefined
+    return { ok: true, outputs, globals, milliseconds: Date.now() - started, ...(trace ? { trace } : {}) }
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).replace(/\s*stack traceback:[\s\S]*$/, '')
     const timeout = message.includes(timeoutMessage)

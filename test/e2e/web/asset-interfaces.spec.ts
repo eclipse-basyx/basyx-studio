@@ -85,12 +85,13 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="opcua-identifier"]')).toContainText('A numeric identifier has digits only.')
   await clickInFrame(frame, app.locator('[data-test="property-cancel"]'))
 
-  // Mappings: a transformation from the pairs, then a unit step, tested in Lua.
+  // Mappings: a transformation from the pairs, then a unit block on a wire, tested in Lua.
   await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
   await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
   await clickInFrame(frame, app.locator('[data-test="graph-add-transformation"]'))
-  await expect(app.locator('[data-test="block-output"]')).toHaveCount(2)
-  await expect(app.locator('[data-test="transformation-state"]')).toHaveText('Written by blocks')
+  await expect(app.locator('[data-test="graph-add-block"]')).toBeVisible()
+  await expect(app.locator('[data-test="graph-block"]')).toHaveCount(0)
+  await clickInFrame(frame, app.locator('[data-test="open-test"]'))
   await expect(app.locator('[data-test="test-waiting"]')).toBeVisible()
 
   await app.locator('[data-test="test-input"] input').first().fill('1830.5')
@@ -98,12 +99,17 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(outputs.first()).toContainText('power_total1830.5', { timeout: 30_000 })
   await expect(outputs.nth(1)).toContainText('not written')
 
-  await clickInFrame(frame, app.locator('[data-test="block-output"]').first().locator('[data-test="add-step"]'))
-  await clickInFrame(frame, app.locator('[data-test="add-step-unit"]'))
-  await expect(outputs.first()).toContainText('power_total1.8305')
+  // A block on the wire into power_total: the graph shows each node's value.
+  await clickInFrame(frame, app.locator('.vue-flow__edge[data-id="wire:sink:power_total"]'))
+  await clickInFrame(frame, app.locator('[data-test="insert-block"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-block-unit"]'))
+  await expect(app.locator('[data-test="graph-block"]')).toHaveCount(1)
+  await expect(app.locator('[data-test="flow-panel"]')).toBeVisible()
+  await expect(app.locator('[data-test="graph-block"] [data-test="graph-value"]')).toContainText('1.8305', { timeout: 30_000 })
 
   // The Lua the blocks wrote, in Monaco.
-  await clickInFrame(frame, app.locator('[data-test="mode-lua"]'))
+  await clickInFrame(frame, app.locator('[data-test="layout-transformation"]'))
+  await expect(app.locator('[data-test="transformation-state"]')).toHaveText('Written by blocks')
   await expect(app.locator('[data-test="lua-code"] .monaco-editor')).toBeVisible({ timeout: 30_000 })
   await expect(app.locator('[data-test="lua-code"]')).toContainText('aimc_main')
 

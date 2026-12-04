@@ -2,7 +2,8 @@ import type { Reference } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { aimcSemanticIds, aimcSubmodelSemanticIds, blobText, configurationElement, configurationsElement, convertAimcToV2, readAimc, sinkElement, sourceElement, uniqueId } from './aimc'
 import { childNamed, children, clone, encodeBase64, globalReference, semanticId } from './elements'
-import { compileBlocks, readBlocks, renameInBlocks } from './lua-blocks'
+import { readFlow, renameInFlow } from './flow'
+import { compileFlow } from './flow-lua'
 import { setChildren } from './templates'
 
 // Changes to an AIMC 2.0 draft, for the mapping editor. Like the AID
@@ -188,9 +189,9 @@ export function renameId (submodel: JsonObject, index: number, kind: 'Sources' |
   const transformation = childNamed(element, 'Transformation')
   if (transformation) {
     // Blocks follow the new ID; Lua changed by hand is left to the user (validation names the old ID).
-    const blocks = readBlocks(blobText(transformation) ?? '')
+    const blocks = readFlow(blobText(transformation) ?? '')
     if (blocks && !blocks.edited && old !== id) {
-      setTransformation(submodel, index, compileBlocks(renameInBlocks(blocks.graph, kind === 'Sources' ? 'source' : 'sink', old, id)))
+      setTransformation(submodel, index, compileFlow(renameInFlow(blocks.graph, kind === 'Sources' ? 'source' : 'sink', old, id)))
     }
   } else {
     const otherKind = kind === 'Sources' ? 'Sinks' : 'Sources'

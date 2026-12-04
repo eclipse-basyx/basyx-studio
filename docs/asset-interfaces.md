@@ -118,31 +118,57 @@ selected with Enter or Space.
 ## Transformations
 
 A mapping can compute its targets from all its sources, for example an
-average of three phases, a unit conversion or a status text from a code.
-Choose *Add transformation* in the graph, between the sources and the
-targets, or in the mapping's menu; the view switch gets a third view,
-*Transformation*, and its test opens on the right.
+average of three phases, a unit conversion, a value read from a JSON
+message, or a status text from a code. Choose *Add transformation* in the
+graph, between the sources and the targets, or in the mapping's menu: each
+source is then wired to the target with its ID, and blocks go between them.
 
-- **Blocks**: per target, where its value starts (a source, sources
-  combined by sum, average, minimum, maximum, all, any or number true, or a
-  fixed value), then steps from top to bottom: scale, calculate, convert
-  unit, round, limit, absolute value, compare, invert, map values, change
-  type. A target is written only while the sources it reads have values.
+- **Blocks** are nodes in the graph, with a port per input on the left and
+  their result on the right. Drag a wire from a source or a block to an
+  input or a target. Select a wire and choose *Insert block* to put a block
+  on it, or add one with *Add block* and wire it. Selecting a block opens
+  its settings on the right, with what each input reads; *Remove block*
+  connects what it read to what it fed. Blocks can be moved; *Arrange* puts
+  them in columns again.
+- The blocks by family:
+  - Values: fixed value, map values, change type.
+  - Math: combine (sum, average, minimum, maximum, all, any, number true),
+    scale, calculate, convert unit, round, limit, absolute value.
+  - Logic: compare, invert, if then else, fallback.
+  - Text: template (`{1} °C`), part of text, split, trim, upper or lower
+    case, contains, starts or ends with, replace, length.
+  - JSON: read JSON, get a value by its path (`data.values[0]`), build an
+    object, write JSON. A target that receives an object or array gets its
+    JSON text.
+  - Registers and bytes: one or two Modbus registers as int16, uint16,
+    int32, uint32 or float32 in either word order, a bit of an integer, hex
+    text as a number.
+- A block computes only while its inputs have values; an input it needs that
+  is not wired is marked on the block and listed as a warning. Calculate,
+  compare, contains and fallback use the number or text in their settings
+  where their second input is not wired.
+- The table lists the blocks between the sources and the targets, with a
+  field per input and per target for what it reads: the graph's keyboard
+  alternative.
 - **Lua**: the blocks write Lua, the language the AIMC standard uses, and a
-  Data Mapping Processor runs only the Lua. Under *Lua* you see and can edit
-  it. Lines that use something a transformation may not (files, the
-  operating system, loading code) are errors; features of Lua 5.2 and later
-  (`//`, bitwise operators, `goto`, `utf8`, `<const>`) are warnings, because a
-  processor may run Lua 5.1. Once you change the Lua by hand, the blocks no
+  Data Mapping Processor runs only the Lua. The view switch's third view,
+  *Transformation*, shows it, and you can edit it there. Lines that use
+  something a transformation may not (files, the operating system, loading
+  code) are errors; features of Lua 5.2 and later (`//`, bitwise operators,
+  `goto`, `utf8`, `<const>`) are warnings, because a processor may run Lua
+  5.1. Once you change the Lua by hand, the blocks no
   longer match it: *Back to blocks* writes the Lua again from them and drops
-  your change, or you keep the Lua.
-- **Test**: enter a value per source (a number, `true` or `false`, text, or
-  empty for a source without a value) or take the current values of AAS
+  your change, or you keep the Lua, which the graph then shows as one node.
+- **Test**: *Test* opens it on the right. Enter a value per source (a
+  number, `true` or `false`, text, or empty for a source without a value)
+  or take the current values of AAS
   sources. The test runs again as you type and shows each target's value,
   targets the script did not write, values without a target, errors with
   their line, and global variables a script keeps between runs (a processor
   may start each run afresh). It runs in Lua 5.4 in your browser, without
   files, the operating system or loading code, and stops after one second.
+  With blocks, the graph and the table also show each source's, block's and
+  target's value for these inputs, after the test is closed too.
 
 ## Running mappings with Node-RED
 

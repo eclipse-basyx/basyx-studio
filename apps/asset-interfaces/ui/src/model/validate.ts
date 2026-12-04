@@ -6,7 +6,7 @@ import type { Resolved } from './resolve'
 import { flatProperties } from './aid'
 import { bindingOf } from './bindings'
 import { joinPath } from './elements'
-import { readBlocks, sourcesOf } from './lua-blocks'
+import { inputCount, inputOptional, readFlow, sourcesRead } from './flow'
 import { checkLua, stripLua } from './lua-check'
 import { nodeIdOfHref } from './opcua'
 import { locate } from './references'
@@ -180,13 +180,19 @@ function transformationFindings (script: string, path: string, sourceIds: string
   for (const issue of checkLua(script)) {
     findings.push({ severity: issue.severity, code: issue.severity === 'error' ? 'luaForbidden' : 'luaPortability', path, params: { found: issue.found, line: issue.line } })
   }
-  const blocks = readBlocks(script)
+  const blocks = readFlow(script)
   if (blocks && !blocks.edited) {
     const known = new Set(sourceIds)
-    for (const id of new Set(blocks.graph.outputs.flatMap(output => sourcesOf(output)).filter(id => !known.has(id)))) {
+    for (const id of sourcesRead(blocks.graph).filter(id => !known.has(id))) {
       findings.push({ severity: 'error', code: 'blocksUnknownSource', path, params: { id } })
     }
-    const written = new Set(blocks.graph.outputs.map(output => output.sinkId))
+    for (const node of blocks.graph.nodes) {
+      const count = inputCount(node)
+      if (Array.from({ length: count }, (_, index) => node.inputs[index] ?? null).some((input, index) => !input && !inputOptional(node.block, index, false))) {
+        findings.push({ severity: 'warning', code: 'blockInputMissing', path, params: { id: node.id } })
+      }
+    }
+    const written = new Set(blocks.graph.outputs.filter(output => output.from).map(output => output.sinkId))
     for (const id of sinkIds.filter(value => value && !written.has(value))) {
       findings.push({ severity: 'warning', code: 'sinkNotWritten', path, params: { id } })
     }
