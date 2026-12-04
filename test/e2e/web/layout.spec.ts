@@ -151,6 +151,24 @@ test('lays out the shell header by the width the content area has (H2 to H4, ADR
   await expect(header.getByRole('button', { name: 'Edit' })).toHaveCount(0)
 })
 
+test('folds the shell tabs that do not fit into More and opens them from there (ADR 0060)', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const targetId = await registerOpenEnvironment(page, 'E2E tab folding environment')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/targets/${targetId}/shells/${key(motorShell)}`)
+  const header = page.locator('[data-test="resource-header"]')
+  await expect(header.getByRole('tab', { name: 'Submodels' })).toBeVisible()
+  await expect(header.getByRole('tab', { name: 'Overview' })).toHaveCount(0)
+
+  await page.locator('[data-test="tab-more"]').click()
+  await page.locator('.v-overlay--active').getByText('Overview', { exact: true }).click()
+  await expect(page).toHaveURL(/tab=overview/)
+  await expect(header.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+  // It stays: the tab bar does not fall back to its first tab.
+  await page.waitForTimeout(1000)
+  await expect(page).toHaveURL(/tab=overview/)
+})
+
 test('hides rail items behind More, and moves there the ones that do not fit', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const targetId = await registerOpenEnvironment(page, 'E2E rail environment')

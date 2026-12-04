@@ -17,7 +17,15 @@
     :min-width="minimum"
     :width="minimum"
   >
-    <v-tabs center-active class="flex-grow-1" :model-value="model" @update:model-value="select">
+    <!-- Not `force`d: folding unmounts tabs, and a forced group would then
+         select its first tab, while the open one is always shown anyway. -->
+    <v-tabs
+      center-active
+      class="flex-grow-1"
+      mandatory
+      :model-value="model"
+      @update:model-value="select"
+    >
       <v-tab
         v-for="view in shown.views"
         :key="view.value"
