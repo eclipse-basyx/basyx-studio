@@ -10,7 +10,9 @@
        the tabs' minimum width. Its width is that room, so the row around
        it does not count the tabs shown as its minimum; the page lets it
        grow from there (flex-1-1-0). It tells the header how much it would
-       like, so the collapsed title leaves room for the first tab too. -->
+       like, so the collapsed title leaves room for the first tab too. On
+       phones all views and apps are in that menu, which names the open
+       one, as icons alone do not say where one is. -->
   <v-sheet
     ref="bar"
     class="d-flex"
@@ -48,12 +50,12 @@
           <v-tab
             v-bind="menuProps"
             append-icon="mdi-chevron-down"
-            :aria-label="icons ? moreTitle : undefined"
+            :aria-label="moreIcon ? moreTitle : undefined"
             data-tab-more
             data-test="tab-more"
-            :min-width="icons ? 0 : undefined"
-            :prepend-icon="open?.icon ?? (icons ? 'mdi-dots-horizontal' : undefined)"
-            :text="icons ? undefined : moreTitle"
+            :min-width="moreIcon ? 0 : undefined"
+            :prepend-icon="open?.icon ?? (moreIcon ? 'mdi-dots-horizontal' : undefined)"
+            :text="moreIcon ? undefined : moreTitle"
             :value="open?.value ?? 'more'"
           />
         </template>
@@ -105,6 +107,7 @@
 
 <script lang="ts" setup>
   import type { ComponentPublicInstance } from 'vue'
+  import { useDisplay } from 'vuetify'
   import { fitTabs, headerTabsKey } from '~/utils/resource-header'
 
   export interface PageView {
@@ -130,6 +133,9 @@
   /** From the header (ResourceHeader), if the tabs are in one. */
   const header = inject(headerTabsKey, undefined)
   const icons = computed(() => header?.icons.value ?? false)
+  const { xs: phone } = useDisplay()
+  /** The More tab shows only its icon; on phones, where it is the only tab, never. */
+  const moreIcon = computed(() => icons.value && !phone.value)
   const menuOpen = ref(false)
   // The menu would stay where the More tab was.
   watch(() => header?.collapsed.value, () => (menuOpen.value = false))
@@ -155,25 +161,32 @@
 
   const fitting = computed(() => measuring.value
     ? null
-    : fitTabs(
-      [...tabViews.value, ...apps.value].map(view => view.value),
-      widths.value,
-      room.value - overhead.value,
-      model.value,
-      { width: moreWidth.value, always: menuViews.value.length > 0 },
-    ))
+    : (phone.value
+      ? new Set<string>()
+      : fitTabs(
+        [...tabViews.value, ...apps.value].map(view => view.value),
+        widths.value,
+        room.value - overhead.value,
+        model.value,
+        { width: moreWidth.value, always: menuViews.value.length > 0 },
+      )))
   const shown = computed(() => ({
     views: tabViews.value.filter(view => !fitting.value || fitting.value.has(view.value)),
     apps: apps.value.filter(app => !fitting.value || fitting.value.has(app.value)),
   }))
   const folded = computed(() => [...tabViews.value, ...apps.value].filter(view => fitting.value && !fitting.value.has(view.value)))
-  const menuGroups = computed(() => [menuViews.value, folded.value].filter(group => group.length > 0))
+  const menuGroups = computed(() => (phone.value ? [[...props.views, ...props.more], apps.value] : [menuViews.value, folded.value])
+    .filter(group => group.length > 0))
   // While measuring, the More tab shows too, for its width.
   const menuShown = computed(() => measuring.value || menuGroups.value.length > 0)
-  const open = computed(() => menuViews.value.find(view => view.value === model.value))
+  const open = computed(() => (phone.value ? [...props.views, ...props.more, ...apps.value] : menuViews.value)
+    .find(view => view.value === model.value))
   const moreTitle = computed(() => open.value?.title ?? t('shell.tabs.more'))
   /** The open tab and, where there are others, More: what the bar never folds. */
   const minimum = computed(() => {
+    if (phone.value) {
+      return Math.ceil(moreWidth.value + overhead.value)
+    }
     const others = menuViews.value.length > 0 || [...tabViews.value, ...apps.value].some(view => view.value !== model.value)
     return Math.ceil((widths.value.get(model.value) ?? 0) + (others ? moreWidth.value : 0) + overhead.value)
   })
@@ -182,8 +195,8 @@
       const first = tabViews.value[0]?.value
       const all = [...tabViews.value, ...apps.value].reduce((sum, view) => sum + (widths.value.get(view.value) ?? 0), 0)
       header.widths.value = {
-        all: Math.ceil(all + (menuViews.value.length > 0 ? moreWidth.value : 0) + overhead.value),
-        essential: minimum.value + Math.ceil(first && first !== model.value ? widths.value.get(first) ?? 0 : 0),
+        all: phone.value ? minimum.value : Math.ceil(all + (menuViews.value.length > 0 ? moreWidth.value : 0) + overhead.value),
+        essential: minimum.value + Math.ceil(first && first !== model.value && !phone.value ? widths.value.get(first) ?? 0 : 0),
       }
     }
   })
@@ -217,7 +230,7 @@
   }
 
   // Titles, badges and the More tab's name change the widths.
-  const signature = computed(() => JSON.stringify([props.views, props.more, apps.value, open.value?.value, icons.value]))
+  const signature = computed(() => JSON.stringify([props.views, props.more, apps.value, open.value?.value, icons.value, phone.value]))
   watch(signature, measure, { flush: 'post' })
 
   let observer: ResizeObserver | undefined

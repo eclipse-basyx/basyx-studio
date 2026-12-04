@@ -13,12 +13,13 @@
       <div v-if="!collapsed">
         <div class="d-flex align-center gc-4 py-3">
           <div class="d-flex">
-            <slot :collapsed="false" name="avatar" />
+            <slot :collapsed="false" :icon-size="phone ? 24 : 36" name="avatar" :size="phone ? 48 : 72" />
           </div>
 
           <div class="flex-1-1 overflow-hidden">
             <div class="d-flex align-center ga-1">
-              <h1 class="text-truncate text-title-large ma-0" :title="title">{{ title }}</h1>
+              <!-- On phones it wraps, as a truncated name says too little. -->
+              <h1 class="text-title-large ma-0" :class="{ 'text-truncate': !phone }" :title="title">{{ title }}</h1>
 
               <!-- The main identifier in one click, as GitHub and Azure copy names and IDs. -->
               <v-btn
@@ -33,8 +34,9 @@
               />
             </div>
 
-            <!-- One line, truncated, with all of it in the tooltip. -->
-            <div v-tooltip="{ text: metaText, openDelay: 500 }" class="text-truncate text-body-small text-medium-emphasis">
+            <!-- One line, truncated, with all of it in the tooltip; not on
+                 phones, where it would show one or two words of it. -->
+            <div v-if="!phone" v-tooltip="{ text: metaText, openDelay: 500 }" class="text-truncate text-body-small text-medium-emphasis">
               <span v-for="item in meta" :key="item.text" class="me-3" :class="item.class">
                 <v-icon class="me-1" :icon="item.icon" size="14" />{{ item.text }}
               </span>
@@ -75,9 +77,10 @@
             class="d-flex align-center ga-3 me-4"
             color="transparent"
           >
-            <slot :collapsed="true" name="avatar" />
+            <slot :collapsed="true" :icon-size="20" name="avatar" :size="32" />
 
-            <span class="text-truncate text-title-medium">{{ title }}</span>
+            <!-- Not a letter or two of it, only the thumbnail. -->
+            <span v-if="titleMax >= titleTextRoom" class="text-truncate text-title-medium">{{ title }}</span>
           </v-sheet>
         </v-sheet>
       </v-expand-x-transition>
@@ -86,8 +89,10 @@
         <slot name="tabs" />
       </div>
 
+      <!-- Not on phones, where the row keeps the thumbnail instead and the
+           actions are one tap away, in the expanded header. -->
       <v-expand-x-transition>
-        <div v-if="collapsed" class="flex-shrink-0">
+        <div v-if="collapsed && !phone" class="flex-shrink-0">
           <ResourceHeaderActions
             :actions="actions"
             class="ms-2"
@@ -126,6 +131,7 @@
 <script lang="ts" setup>
   import type { ComponentPublicInstance } from 'vue'
   import type { HeaderAction, HeaderIdentifier, HeaderMeta } from '~/utils/resource-header'
+  import { useDisplay } from 'vuetify'
   import { headerTabsKey, titleRoom } from '~/utils/resource-header'
 
   const props = defineProps<{
@@ -139,7 +145,7 @@
   }>()
   const emit = defineEmits<{ toggle: [] }>()
   defineSlots<{
-    'avatar': (props: { collapsed: boolean }) => unknown
+    'avatar': (props: { collapsed: boolean, size: number, iconSize: number }) => unknown
     /** Before the actions, at every width, e.g. the shells that reference a submodel. */
     'actions-prepend'?: (props: { compact: boolean }) => unknown
     /** Beside the actions, before ⋮, from medium width up, e.g. the QR code's button. */
@@ -150,6 +156,7 @@
 
   const { t } = useI18n()
   const copy = useClipboard()
+  const { xs: phone } = useDisplay()
 
   const metaText = computed(() => props.meta.map(item => item.text).join(' · '))
   const toggleLabel = computed(() => props.collapsed ? t('shell.expandHeader') : t('shell.collapseHeader'))
@@ -168,6 +175,8 @@
   // The title and the tabs share what the actions leave.
   const shared = ref(Number.POSITIVE_INFINITY)
   const titleMax = computed(() => Math.floor(titleRoom(shared.value, tabWidths.value)))
+  /** The thumbnail, the gaps and about three letters. */
+  const titleTextRoom = 100
   function measureShared () {
     const title = titleSheet.value?.$el as HTMLElement | undefined
     if (title && tabs.value) {

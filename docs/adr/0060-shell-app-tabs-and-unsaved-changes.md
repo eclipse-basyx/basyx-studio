@@ -64,6 +64,11 @@ problem, but nothing told Studio that an app had changes.
   show only their icons and the actions go into ⋮, until the row is wide
   enough again. The details drawer's tabs keep scrolling, as the drawer's
   width does not change.
+  On phones the bar is one tab, named after the open view, whose menu
+  holds all views and apps; the collapsed row shows the thumbnail, that
+  tab and the toggle, and the expanded header a smaller avatar, the whole
+  title and no meta line. On touch-sized windows the header's buttons
+  keep their full height.
 - On the shell and submodel pages, *Overview* and *JSON* use the whole
   width; the element tree keeps the page's maximum width.
 - The headers of the list drawer, the page and the details drawer have one

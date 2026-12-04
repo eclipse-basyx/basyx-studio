@@ -29,9 +29,9 @@
           :title="submodelLabel"
           @toggle="toggleHeader"
         >
-          <template #avatar="{ collapsed: slim }">
-            <v-avatar :color="isTemplate ? 'warning' : 'primary'" :size="slim ? 32 : 72" variant="tonal">
-              <v-icon :icon="modelTypeIcon('Submodel')" :size="slim ? 20 : 36" />
+          <template #avatar="{ size, iconSize }">
+            <v-avatar :color="isTemplate ? 'warning' : 'primary'" :size="size" variant="tonal">
+              <v-icon :icon="modelTypeIcon('Submodel')" :size="iconSize" />
             </v-avatar>
           </template>
 

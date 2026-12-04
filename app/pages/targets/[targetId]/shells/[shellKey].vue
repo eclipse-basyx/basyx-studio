@@ -32,11 +32,11 @@
           :title="shellLabel"
           @toggle="toggleHeader"
         >
-          <template #avatar="{ collapsed: slim }">
+          <template #avatar="{ size, iconSize }">
             <ShellAvatar
-              :icon-size="slim ? 20 : 36"
+              :icon-size="iconSize"
               :shell="{ key: shellKey, idShort: shellJson.idShort ?? null, assetKind, thumbnail: hasThumbnail, thumbnailUrl }"
-              :size="slim ? 32 : 72"
+              :size="size"
               :target-id="targetId"
               :thumbnails="capabilities.files"
             />
