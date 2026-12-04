@@ -52,7 +52,7 @@
             />
           </template>
 
-          <template #tabs>
+          <template #tabs="{ compact }">
             <!-- The tabs sit on the header's lower edge. The active tab's own
                actions sit at the end of the row (#shell-tab-actions, e.g. the
                Overview's widgets). -->
@@ -111,11 +111,11 @@
               </PageViewTabs>
 
               <!-- The open app's unsaved changes (ADR 0060): Studio saves them for it.
-                   On phones and tablets, as the row's other actions, Discard and
-                   Save are icons, and the count is Save's badge instead of a chip. -->
+                   Compact on phones and tablets and in a crowded collapsed row:
+                   Discard and Save are icons, the count is Save's badge, not a chip. -->
               <div v-if="activeUnsaved" class="d-flex align-center flex-shrink-0 ga-2 ms-2" data-test="shell-tab-unsaved">
                 <v-chip
-                  v-if="!touch || !activeUnsaved.canSave"
+                  v-if="!compact || !activeUnsaved.canSave"
                   color="warning"
                   prepend-icon="mdi-circle-medium"
                   :text="t('unsaved.chip', activeUnsaved.changes.length)"
@@ -123,29 +123,43 @@
 
                 <template v-if="activeUnsaved.canSave">
                   <v-btn
-                    v-tooltip="{ text: t('unsaved.discard'), disabled: !touch }"
+                    v-tooltip="{ text: t('unsaved.discard'), disabled: !compact }"
                     :aria-label="t('unsaved.discard')"
                     data-test="shell-tab-discard"
-                    :disabled="acting"
-                    :icon="touch ? 'mdi-undo' : undefined"
-                    :size="touch ? 'small' : undefined"
-                    :text="touch ? undefined : t('unsaved.discard')"
-                    @click="actOnApp('discard')"
+                    :disabled="pendingAction === 'save'"
+                    :icon="compact ? 'mdi-delete-outline' : undefined"
+                    :loading="pendingAction === 'discard'"
+                    :size="compact ? 'small' : undefined"
+                    :text="compact ? undefined : t('unsaved.discard')"
+                    @click="discardOpen = true"
                   />
 
-                  <v-badge color="warning" :content="activeUnsaved.changes.length" :model-value="touch">
+                  <v-badge color="warning" :content="activeUnsaved.changes.length" :model-value="compact">
                     <v-btn-primary
-                      v-tooltip="{ text: `${t('unsaved.save')} · ${t('unsaved.chip', activeUnsaved.changes.length)}`, disabled: !touch }"
-                      :aria-label="touch ? `${t('unsaved.save')} · ${t('unsaved.chip', activeUnsaved.changes.length)}` : undefined"
+                      v-tooltip="{ text: `${t('unsaved.save')} · ${t('unsaved.chip', activeUnsaved.changes.length)}`, disabled: !compact }"
+                      :aria-label="compact ? `${t('unsaved.save')} · ${t('unsaved.chip', activeUnsaved.changes.length)}` : undefined"
                       data-test="shell-tab-save"
-                      :icon="touch ? 'mdi-content-save' : undefined"
-                      :loading="acting"
-                      :size="touch ? 'small' : undefined"
-                      :text="touch ? undefined : t('unsaved.save')"
+                      :disabled="pendingAction === 'discard'"
+                      :icon="compact ? 'mdi-content-save' : undefined"
+                      :loading="pendingAction === 'save'"
+                      :size="compact ? 'small' : undefined"
+                      :text="compact ? undefined : t('unsaved.save')"
                       @click="actOnApp('save')"
                     />
                   </v-badge>
                 </template>
+
+                <!-- Asked first, as the app drops all of them at once. -->
+                <v-dialog v-model="discardOpen" max-width="480">
+                  <DialogCard data-test="shell-tab-discard-dialog" :title="t('unsaved.discardTitle', activeUnsaved.changes.length)">
+                    {{ t('unsaved.discardText', { app: activeAppTitle }) }}
+
+                    <template #actions>
+                      <v-btn data-test="shell-tab-keep-editing" :text="t('unsaved.keepEditing')" @click="discardOpen = false" />
+                      <v-btn-primary color="error" data-test="shell-tab-discard-confirm" :text="t('unsaved.discard')" @click="discard" />
+                    </template>
+                  </DialogCard>
+                </v-dialog>
               </div>
 
               <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
@@ -158,10 +172,10 @@
     <div class="flex-grow-1" :class="fills ? 'd-flex flex-column overflow-hidden' : 'overflow-y-auto'" @scroll="onScroll">
       <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
 
-      <!-- Overview takes up to 1600 px and JSON the whole width, the tree
-           keeps a readable one; all start at the header's inset, so the
-           content does not move when the details pane opens. -->
-      <v-container v-show="!appTabShown && !jsonShown" class="ms-0" :max-width="fullWidth ? 1600 : undefined">
+      <!-- The tree and the changes centred, at most 1440 px wide, so names
+           and values stay close; the Overview, a dashboard, and the JSON
+           use the whole width, as the header does. -->
+      <v-container v-show="!appTabShown && !jsonShown" :max-width="tab === 'overview' ? 'none' : 1440">
         <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
 
         <TargetAuthorization
@@ -354,6 +368,7 @@
   import { langText } from '~/utils/aas'
 
   const { t } = useI18n()
+  const notifications = useNotificationsStore()
   const route = useRoute()
   const router = useRouter()
   const api = useStudioApi()
@@ -489,7 +504,7 @@
   // Opened while the header still moves, it would stay where the button was.
   const addTabMenu = useTemplateRef<{ activatorEl?: HTMLElement, updateLocation?: () => void }>('addTabMenu')
   useMenuFollow(() => addTabMenu.value, addMenu)
-  const { xs: phone, mobile: touch } = useDisplay()
+  const { xs: phone } = useDisplay()
   const appViews = computed(() => appTabs.value.map(app => ({
     value: app.key,
     title: label(app.module.title),
@@ -507,9 +522,14 @@
     const unsaved = appUnsaved.value[tab.value]
     return unsaved && unsaved.changes.length > 0 ? unsaved : null
   })
-  const acting = ref(false)
+  /** Save or Discard while the app does it: that button spins, the other waits. */
+  const pendingAction = ref<UnsavedAction | null>(null)
+  const discardOpen = ref(false)
+  const activeAppTitle = computed(() => {
+    const app = appTabs.value.find(app => app.key === tab.value)
+    return app ? label(app.module.title) : ''
+  })
   /** An app's tab is open: Studio's own tabs and their content step aside. */
-  const fullWidth = computed(() => tab.value === 'overview' || tab.value === 'json')
   const appTabShown = computed(() => headerShown.value && tab.value.startsWith('app:'))
   /** The open app fills the window below the header (`layout: fullPage`). */
   const appFills = computed(() => appTabShown.value && appTabs.value.find(app => app.key === tab.value)?.module.layout === 'fullPage')
@@ -572,12 +592,21 @@
 
   /** Studio's Save and Discard for the open app: the app does it and reports what is left. */
   async function actOnApp (action: UnsavedAction) {
-    acting.value = true
+    const app = activeAppTitle.value
+    pendingAction.value = action
     try {
-      await appFrames.get(tab.value)?.act(action)
+      const done = await appFrames.get(tab.value)?.act(action).catch(() => false)
+      if (done === false) {
+        notifications.notify({ text: t(action === 'save' ? 'unsaved.saveFailed' : 'unsaved.discardFailed', { app }), color: 'error' })
+      }
     } finally {
-      acting.value = false
+      pendingAction.value = null
     }
+  }
+
+  function discard () {
+    discardOpen.value = false
+    void actOnApp('discard')
   }
 
   watch([targetId, shellKey], () => tree.resetView())

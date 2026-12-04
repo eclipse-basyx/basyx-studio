@@ -1752,6 +1752,11 @@
     "saveAndLeave": "Speichern und verlassen",
     "chip": "{n} ungespeicherte Änderung | {n} ungespeicherte Änderungen",
     "save": "Speichern",
-    "discard": "Verwerfen"
+    "discard": "Verwerfen",
+    "discardTitle": "{n} Änderung verwerfen? | {n} Änderungen verwerfen?",
+    "discardText": "{app} verwirft, was noch nicht gespeichert ist. Das lässt sich nicht rückgängig machen.",
+    "keepEditing": "Weiter bearbeiten",
+    "saveFailed": "{app} hat die Änderungen nicht gespeichert.",
+    "discardFailed": "{app} hat die Änderungen nicht verworfen."
   }
 }

@@ -1752,6 +1752,11 @@
     "saveAndLeave": "Save and leave",
     "chip": "{n} unsaved change | {n} unsaved changes",
     "save": "Save",
-    "discard": "Discard"
+    "discard": "Discard",
+    "discardTitle": "Discard {n} change? | Discard {n} changes?",
+    "discardText": "{app} drops what it has not saved. This cannot be undone.",
+    "keepEditing": "Keep editing",
+    "saveFailed": "{app} did not save the changes.",
+    "discardFailed": "{app} did not discard the changes."
   }
 }

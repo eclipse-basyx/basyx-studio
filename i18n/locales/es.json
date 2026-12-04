@@ -1473,6 +1473,11 @@
     "saveAndLeave": "Guardar y salir",
     "chip": "{n} cambio sin guardar | {n} cambios sin guardar",
     "save": "Guardar",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "discardTitle": "¿Descartar {n} cambio? | ¿Descartar {n} cambios?",
+    "discardText": "{app} descarta lo que no ha guardado. No se puede deshacer.",
+    "keepEditing": "Seguir editando",
+    "saveFailed": "{app} no ha guardado los cambios.",
+    "discardFailed": "{app} no ha descartado los cambios."
   }
 }

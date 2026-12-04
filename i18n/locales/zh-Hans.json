@@ -1473,6 +1473,11 @@
     "saveAndLeave": "保存并离开",
     "chip": "{n} 项未保存的更改",
     "save": "保存",
-    "discard": "放弃"
+    "discard": "放弃",
+    "discardTitle": "放弃 {n} 项更改？",
+    "discardText": "{app} 将放弃尚未保存的内容。此操作无法撤销。",
+    "keepEditing": "继续编辑",
+    "saveFailed": "{app} 未保存更改。",
+    "discardFailed": "{app} 未放弃更改。"
   }
 }

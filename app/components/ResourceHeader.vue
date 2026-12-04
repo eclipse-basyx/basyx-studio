@@ -90,25 +90,32 @@
           >
             <slot :collapsed="true" :icon-size="20" name="avatar" :size="32" />
 
-            <!-- Not a letter or two of it, only the thumbnail. -->
-            <span v-if="titleMax >= titleTextRoom" class="text-truncate text-title-medium">{{ title }}</span>
+            <!-- Not a letter or two of it, only the thumbnail. The page's
+                 heading while the upper part is folded away. -->
+            <h1 v-if="titleMax >= titleTextRoom" class="text-truncate text-title-medium ma-0">{{ title }}</h1>
           </v-sheet>
         </v-sheet>
       </v-fade-transition>
 
+      <!-- Where the row has no room for it, the heading is still there for screen readers. -->
+      <h1 v-if="collapsed && (tight || titleMax < titleTextRoom)" class="d-sr-only">{{ title }}</h1>
+
       <div ref="tabs" class="flex-1-1-0">
-        <slot name="tabs" />
+        <slot :compact="touch || (collapsed && crowdedNeed > 0)" name="tabs" />
       </div>
 
       <!-- Not on phones, where the row keeps the thumbnail instead and the
            actions are one tap away, in the expanded header. -->
       <v-fade-transition hide-on-leave>
-        <div v-if="collapsed && !phone" class="flex-shrink-0">
+        <div v-if="collapsed && !phone" class="d-flex align-center flex-shrink-0">
+          <!-- Set apart from what the row's tabs put at its end (an app's
+               Save, the Overview's widgets): these are the resource's. -->
+          <v-divider-tabs />
+
           <ResourceHeaderActions
             :actions="actions"
-            class="ms-2"
             :identifiers="identifiers"
-            :menu-only="tight"
+            :menu-only="tight || crowdedNeed > 0"
             slim
           >
             <template #prepend="{ compact }">
@@ -143,7 +150,7 @@
   import type { ComponentPublicInstance } from 'vue'
   import type { HeaderAction, HeaderIdentifier, HeaderMeta } from '~/utils/resource-header'
   import { useDisplay } from 'vuetify'
-  import { headerTabsKey, titleRoom } from '~/utils/resource-header'
+  import { headerTabsKey, titleKeeps, titleRoom } from '~/utils/resource-header'
 
   const props = defineProps<{
     title: string
@@ -161,8 +168,11 @@
     'actions-prepend'?: (props: { compact: boolean }) => unknown
     /** Beside the actions, before ⋮, from medium width up, e.g. the QR code's button. */
     'actions-append'?: () => unknown
-    /** The page's tabs, with the open tab's own actions at their end. */
-    'tabs': () => unknown
+    /**
+     * The page's tabs, with the open tab's own actions at their end; those
+     * are `compact` (icons) on touch screens and where the collapsed row is crowded.
+     */
+    'tabs': (props: { compact: boolean }) => unknown
   }>()
 
   const { t } = useI18n()
@@ -247,6 +257,22 @@
     heroLabelsNeed.value = 0
   })
 
+  // What the page puts beside the tabs (an app's Save and Discard) takes the
+  // room of the resource's actions, which go into ⋮, before the title's:
+  // until the row is as wide as it needs for both, or that is gone.
+  const crowdedNeed = ref(0)
+  function checkCrowded () {
+    const width = row.value?.clientWidth ?? 0
+    if (crowdedNeed.value > 0) {
+      if (beside.value === 0 || width >= crowdedNeed.value) {
+        crowdedNeed.value = 0
+      }
+    } else if (props.collapsed && beside.value > 0 && titleMax.value < titleKeeps) {
+      crowdedNeed.value = width + titleKeeps - titleMax.value
+    }
+  }
+  watch([titleMax, beside, () => props.collapsed], checkCrowded)
+
   // The row's width follows the window; the tabs' follows what they need.
   let observer: ResizeObserver | undefined
   onMounted(() => {
@@ -254,6 +280,7 @@
       checkRoom()
       measureShared()
       checkHero()
+      checkCrowded()
     })
     for (const element of [row.value, tabs.value]) {
       if (element) {

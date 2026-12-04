@@ -21,12 +21,15 @@
     :width="minimum"
   >
     <!-- Not `force`d: folding unmounts tabs, and a forced group would then
-         select its first tab, while the open one is always shown anyway. -->
+         select its first tab, while the open one is always shown anyway.
+         No scroll arrows: the bar never scrolls, and arrows shown for a
+         moment while the row settles would keep the room of the tabs. -->
     <v-tabs
       center-active
       class="flex-grow-1"
       mandatory
       :model-value="model"
+      show-arrows="never"
       @update:model-value="select"
     >
       <v-tab

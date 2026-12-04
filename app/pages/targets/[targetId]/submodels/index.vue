@@ -101,10 +101,10 @@
     <div class="flex-grow-1" :class="jsonShown ? 'd-flex flex-column overflow-hidden' : 'overflow-y-auto'" @scroll="onScroll">
       <ProblemAlert v-if="actionError" class="ma-4 mb-0" :error="actionError" />
 
-      <!-- Overview takes up to 1600 px and JSON the whole width, the tree
-           keeps a readable one; all start at the header's inset, so the
-           content does not move when the details pane opens. -->
-      <v-container v-show="!jsonShown" class="ms-0" :max-width="fullWidth ? 1600 : undefined">
+      <!-- The tree and the changes centred, at most 1440 px wide, so names
+           and values stay close; the Overview, a dashboard, and the JSON
+           use the whole width, as the header does. -->
+      <v-container v-show="!jsonShown" :max-width="tab === 'overview' ? 'none' : 1440">
         <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />
 
         <TargetAuthorization
@@ -406,7 +406,6 @@
     },
   })
 
-  const fullWidth = computed(() => tab.value === 'overview' || tab.value === 'json')
   const jsonShown = computed(() => headerShown.value && tab.value === 'json')
   // Slim once the content scrolls, and while the JSON fills the height.
   const { collapsed, onScroll, toggle: toggleHeader } = useHeaderCollapse(() => tab.value, () => jsonShown.value)

@@ -114,11 +114,14 @@ export interface HeaderTabs {
 }
 export const headerTabsKey: InjectionKey<HeaderTabs> = Symbol('header-tabs')
 
+/** What the collapsed header's title keeps against folding tabs, in px. */
+export const titleKeeps = 240
+
 /**
  * How wide the collapsed header's title may be, in px: it keeps `title` px
  * (or what it has) against folding tabs, and gives way down to nothing for
  * the first tab, the open one and More. `room` is what title and tabs share.
  */
-export function titleRoom (room: number, widths: { all: number, essential: number }, title = 240): number {
+export function titleRoom (room: number, widths: { all: number, essential: number }, title = titleKeeps): number {
   return Math.max(room - widths.all, Math.min(title, room - widths.essential), 0)
 }

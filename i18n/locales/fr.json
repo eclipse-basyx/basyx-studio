@@ -1473,6 +1473,11 @@
     "saveAndLeave": "Enregistrer et quitter",
     "chip": "{n} modification non enregistrée | {n} modifications non enregistrées",
     "save": "Enregistrer",
-    "discard": "Abandonner"
+    "discard": "Abandonner",
+    "discardTitle": "Abandonner {n} modification ? | Abandonner {n} modifications ?",
+    "discardText": "{app} abandonne ce qui n’est pas enregistré. Cette action est irréversible.",
+    "keepEditing": "Continuer la modification",
+    "saveFailed": "{app} n’a pas enregistré les modifications.",
+    "discardFailed": "{app} n’a pas abandonné les modifications."
   }
 }

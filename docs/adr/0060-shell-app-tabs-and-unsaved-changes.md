@@ -71,6 +71,9 @@ problem, but nothing told Studio that an app had changes.
   thumbnail, so the way back to the tree stays one click. The row's
   actions show only their icons, unless the content area is at least
   1400 px wide.
+  What the page puts beside the tabs takes the room of the row's actions
+  first: they go into ⋮, and an app's unsaved changes show compact (see
+  below), before the title gives way.
   Where even that does not fit, the thumbnail and title leave, the tabs
   show only their icons and the actions go into ⋮, until the row is wide
   enough again. The details drawer's tabs keep scrolling, as the drawer's
@@ -81,11 +84,13 @@ problem, but nothing told Studio that an app had changes.
   avatar, the whole title and no meta line. On touch-sized windows the
   expanded header's buttons keep their full height; the one-line row keeps
   a toolbar's, as it has no room for them.
-- On the shell and submodel pages, *JSON* uses the whole width,
-  *Overview* up to 1600 px, beyond which its labels and values drift
-  apart; the element tree keeps the page's maximum width. All start at the
-  header's inset, not centred, so the content lines up with the header
-  and does not move when the details pane opens.
+- On the shell and submodel pages, the header uses the whole width in
+  every view, so its tabs stay in place when the view changes. *Overview*,
+  a dashboard, *JSON* and a full-page app use the whole width too. The
+  element tree and *Changes* are centred, at most 1440 px wide, so a row's
+  name and value stay close; an app in a card keeps the page's 1280 px.
+  Left-aligned, they looked lost on wide screens. A centred view moves
+  when the details pane opens.
 - The headers of the list drawer, the page and the details drawer have one
   height, so their lower borders line up while the page's header is
   expanded. The list's filter chips sit on its lower edge, as the tabs.
@@ -112,8 +117,12 @@ problem, but nothing told Studio that an app had changes.
   answers with `actionResult`. Where Studio shows *Save* and *Discard* for
   the open tab, `context.unsavedControl` is `true` and the app can leave
   out its own buttons. Studio shows them at the end of the tabs' row,
-  after a chip with the number of changes; on touch-sized windows as
-  icons, the number as *Save*'s badge, as the row has no room for more.
+  after a chip with the number of changes, set apart from the header's own
+  actions by a divider; on touch-sized windows and in a crowded collapsed
+  row as icons, the number as *Save*'s badge. *Discard* asks first
+  (*Discard 3 changes?*, *Keep editing*), as the app drops all of them at
+  once. The button of the running action spins and the other waits; when
+  the app reports that it did not save or discard, Studio says so.
 - Closing or reloading the window asks the browser's own question while an
   app or one of Studio's editors has unsaved changes. The desktop app asks
   it in a native dialog.

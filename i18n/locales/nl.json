@@ -1473,6 +1473,11 @@
     "saveAndLeave": "Opslaan en verlaten",
     "chip": "{n} niet-opgeslagen wijziging | {n} niet-opgeslagen wijzigingen",
     "save": "Opslaan",
-    "discard": "Verwerpen"
+    "discard": "Verwerpen",
+    "discardTitle": "{n} wijziging verwerpen? | {n} wijzigingen verwerpen?",
+    "discardText": "{app} verwerpt wat nog niet is opgeslagen. Dit kan niet ongedaan worden gemaakt.",
+    "keepEditing": "Verder bewerken",
+    "saveFailed": "{app} heeft de wijzigingen niet opgeslagen.",
+    "discardFailed": "{app} heeft de wijzigingen niet verworpen."
   }
 }

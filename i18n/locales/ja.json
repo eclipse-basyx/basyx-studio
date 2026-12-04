@@ -1473,6 +1473,11 @@
     "saveAndLeave": "保存して移動",
     "chip": "未保存の変更 {n} 件",
     "save": "保存",
-    "discard": "破棄"
+    "discard": "破棄",
+    "discardTitle": "{n} 件の変更を破棄しますか？",
+    "discardText": "{app} は保存されていない内容を破棄します。元に戻せません。",
+    "keepEditing": "編集を続ける",
+    "saveFailed": "{app} は変更を保存できませんでした。",
+    "discardFailed": "{app} は変更を破棄できませんでした。"
   }
 }

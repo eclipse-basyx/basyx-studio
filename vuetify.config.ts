@@ -164,6 +164,8 @@ export default defineVuetifyConfiguration({
     // The app bar's icons are smaller than the page's, as in a title bar.
     VAppBar: { ...layoutDefaults.VAppBar, VIcon: { size: 'small' } },
     VAvatar: { rounded: 'lg' },
+    // A dot (a tab's unsaved changes) small beside the text, not a bullet.
+    VBadge: { dotSize: 6 },
     VBtn: { variant: 'text', rounded: 'lg', class: 'text-none' },
     VBtnPrimary: { color: 'primary', variant: 'flat', rounded: 'lg', class: 'text-none' },
     VBtnSecondary: { color: 'surface-light', variant: 'flat', border: true, rounded: 'lg', class: 'text-none' },
