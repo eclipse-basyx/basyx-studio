@@ -27,7 +27,7 @@
             <div class="flex-1-1 overflow-hidden">
               <div class="d-flex align-center ga-1">
                 <!-- On phones it wraps, as a truncated name says too little. -->
-                <h1 class="text-title-large ma-0" :class="{ 'text-truncate': !phone }" :title="title">{{ title }}</h1>
+                <h1 ref="heading" class="text-title-large ma-0" :class="{ 'text-truncate': !phone }" :title="title">{{ title }}</h1>
 
                 <!-- The main identifier in one click, as GitHub and Azure copy names and IDs. -->
                 <v-btn
@@ -51,7 +51,7 @@
               </div>
             </div>
 
-            <ResourceHeaderActions :actions="actions" :identifiers="identifiers">
+            <ResourceHeaderActions :actions="actions" :identifiers="identifiers" :labels="heroLabels">
               <template #prepend="{ compact }">
                 <slot :compact="compact" name="actions-prepend" />
               </template>
@@ -182,11 +182,15 @@
   const labelsNeed = ref(0)
   const tight = computed(() => labelsNeed.value > 0)
   const tabWidths = ref({ all: 0, essential: 0 })
-  provide(headerTabsKey, { icons: tight, collapsed: computed(() => props.collapsed), widths: tabWidths })
+  /** The tab bar (PageViewTabs), whose siblings in the tabs' slot keep their width. */
+  const tabsBar = shallowRef<HTMLElement>()
+  provide(headerTabsKey, { icons: tight, widths: tabWidths, bar: tabsBar })
 
-  // The title and the tabs share what the actions leave.
+  // The title and the tabs share what the actions leave, and what the page
+  // puts beside the tabs (an app's unsaved changes, a view's own actions).
   const shared = ref(Number.POSITIVE_INFINITY)
-  const titleMax = computed(() => Math.floor(titleRoom(shared.value, tabWidths.value)))
+  const beside = ref(0)
+  const titleMax = computed(() => Math.floor(titleRoom(shared.value - beside.value, tabWidths.value)))
   /** The thumbnail, the gaps and a word or two: less says nothing. */
   const titleTextRoom = 140
   function measureShared () {
@@ -194,6 +198,11 @@
     if (title && tabs.value) {
       shared.value = title.offsetWidth + tabs.value.offsetWidth
     }
+    const bar = tabsBar.value
+    beside.value = [...bar?.parentElement?.children ?? []].filter(element => element !== bar).reduce((sum, element) => {
+      const style = getComputedStyle(element)
+      return sum + element.getBoundingClientRect().width + Number.parseFloat(style.marginLeft) + Number.parseFloat(style.marginRight)
+    }, 0)
   }
 
   const overflow = () => row.value ? row.value.scrollWidth - row.value.clientWidth : 0
@@ -216,17 +225,58 @@
     }
   }
 
+  // The expanded header's actions keep their labels while the whole title
+  // fits beside them, and drop them until the row is as wide as it needed.
+  const heading = useTemplateRef<HTMLElement>('heading')
+  const heroLabelsNeed = ref(0)
+  const heroLabels = computed(() => heroLabelsNeed.value === 0)
+  function checkHero () {
+    const title = heading.value
+    if (!title || !row.value) {
+      return
+    }
+    if (heroLabelsNeed.value > 0) {
+      if (row.value.clientWidth >= heroLabelsNeed.value) {
+        heroLabelsNeed.value = 0
+      }
+    } else if (title.scrollWidth > title.clientWidth + 1) {
+      heroLabelsNeed.value = row.value.clientWidth + title.scrollWidth - title.clientWidth
+    }
+  }
+  watch(() => props.title, () => {
+    heroLabelsNeed.value = 0
+  })
+
   // The row's width follows the window; the tabs' follows what they need.
   let observer: ResizeObserver | undefined
   onMounted(() => {
     observer = new ResizeObserver(() => {
       checkRoom()
       measureShared()
+      checkHero()
     })
     for (const element of [row.value, tabs.value]) {
       if (element) {
         observer.observe(element)
       }
+    }
+  })
+  // The bar narrows when the page adds something beside it.
+  watch(tabsBar, (bar, old) => {
+    if (old) {
+      observer?.unobserve(old)
+    }
+    if (bar) {
+      observer?.observe(bar)
+    }
+  })
+  // The title narrows when the actions gain a label or an action.
+  watch(heading, (title, old) => {
+    if (old) {
+      observer?.unobserve(old)
+    }
+    if (title) {
+      observer?.observe(title)
     }
   })
   watch(titleSheet, (sheet, old) => {

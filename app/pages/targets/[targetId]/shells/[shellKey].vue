@@ -69,8 +69,8 @@
                 <!-- Named where the expanded header has room, as a bare + says
                      nothing before the first app tab; on phones in the view
                      menu, and its apps open below that. -->
-                <template v-if="addTabShown" #append="{ labelled, phone }">
-                  <v-menu v-model="addMenu" :target="phone ? '[data-test=tab-more]' : undefined">
+                <template v-if="addTabShown" #append="{ labelled }">
+                  <v-menu ref="addTabMenu" v-model="addMenu" :target="phone ? '[data-test=tab-more]' : undefined">
                     <template v-if="!phone" #activator="{ props: menuProps }">
                       <v-btn
                         v-tooltip="{ text: t('shell.addTab'), disabled: labelled }"
@@ -110,25 +110,42 @@
                 </template>
               </PageViewTabs>
 
-              <!-- The open app's unsaved changes (ADR 0060): Studio saves them for it. -->
+              <!-- The open app's unsaved changes (ADR 0060): Studio saves them for it.
+                   On phones and tablets, as the row's other actions, Discard and
+                   Save are icons, and the count is Save's badge instead of a chip. -->
               <div v-if="activeUnsaved" class="d-flex align-center flex-shrink-0 ga-2 ms-2" data-test="shell-tab-unsaved">
-                <v-chip color="warning" prepend-icon="mdi-circle-medium" :text="t('unsaved.chip', activeUnsaved.changes.length)" />
-
-                <v-btn
-                  v-if="activeUnsaved.canSave"
-                  data-test="shell-tab-discard"
-                  :disabled="acting"
-                  :text="t('unsaved.discard')"
-                  @click="actOnApp('discard')"
+                <v-chip
+                  v-if="!touch || !activeUnsaved.canSave"
+                  color="warning"
+                  prepend-icon="mdi-circle-medium"
+                  :text="t('unsaved.chip', activeUnsaved.changes.length)"
                 />
 
-                <v-btn-primary
-                  v-if="activeUnsaved.canSave"
-                  data-test="shell-tab-save"
-                  :loading="acting"
-                  :text="t('unsaved.save')"
-                  @click="actOnApp('save')"
-                />
+                <template v-if="activeUnsaved.canSave">
+                  <v-btn
+                    v-tooltip="{ text: t('unsaved.discard'), disabled: !touch }"
+                    :aria-label="t('unsaved.discard')"
+                    data-test="shell-tab-discard"
+                    :disabled="acting"
+                    :icon="touch ? 'mdi-undo' : undefined"
+                    :size="touch ? 'small' : undefined"
+                    :text="touch ? undefined : t('unsaved.discard')"
+                    @click="actOnApp('discard')"
+                  />
+
+                  <v-badge color="warning" :content="activeUnsaved.changes.length" :model-value="touch">
+                    <v-btn-primary
+                      v-tooltip="{ text: `${t('unsaved.save')} · ${t('unsaved.chip', activeUnsaved.changes.length)}`, disabled: !touch }"
+                      :aria-label="touch ? `${t('unsaved.save')} · ${t('unsaved.chip', activeUnsaved.changes.length)}` : undefined"
+                      data-test="shell-tab-save"
+                      :icon="touch ? 'mdi-content-save' : undefined"
+                      :loading="acting"
+                      :size="touch ? 'small' : undefined"
+                      :text="touch ? undefined : t('unsaved.save')"
+                      @click="actOnApp('save')"
+                    />
+                  </v-badge>
+                </template>
               </div>
 
               <div id="shell-tab-actions" class="d-flex align-center flex-shrink-0 ga-1" />
@@ -330,6 +347,7 @@
   import type { EffectiveRights, ModuleContributionInfo, ShellDetail, SubmodelRef, TargetCapabilities, UnsavedAction, UnsavedChange } from '#shared/contract'
   import type { ShellTreeItem } from '~/composables/useShellTrees'
   import { useQuery, useQueryCache } from '@pinia/colada'
+  import { useDisplay } from 'vuetify'
   import { noCapabilities } from '#shared/contract'
   import { provideElementTree, useElementTree } from '~/composables/useElementTree'
   import { StudioApiError } from '~/composables/useStudioApi'
@@ -468,6 +486,10 @@
   const addableApps = computed(() => shellModules.value.filter(app => !appTabs.value.includes(app)))
   const addTabShown = computed(() => addableApps.value.length > 0 || session.isAdmin)
   const addMenu = ref(false)
+  // Opened while the header still moves, it would stay where the button was.
+  const addTabMenu = useTemplateRef<{ activatorEl?: HTMLElement, updateLocation?: () => void }>('addTabMenu')
+  useMenuFollow(() => addTabMenu.value, addMenu)
+  const { xs: phone, mobile: touch } = useDisplay()
   const appViews = computed(() => appTabs.value.map(app => ({
     value: app.key,
     title: label(app.module.title),

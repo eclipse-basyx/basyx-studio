@@ -152,8 +152,6 @@
   /** The More tab shows only its icon; on phones, where it is the only tab, never. */
   const moreIcon = computed(() => icons.value && !phone.value)
   const menuOpen = ref(false)
-  // The menu would stay where the More tab was.
-  watch(() => header?.collapsed.value, () => (menuOpen.value = false))
   const menu = useTemplateRef<{ activatorEl?: HTMLElement, updateLocation?: () => void }>('menu')
   useMenuFollow(() => menu.value, menuOpen)
 
@@ -177,7 +175,8 @@
   /** Set while measuring, which reads both. */
   const measuringLabel = ref<boolean>()
   // A label only where every tab still fits with it: it never costs a tab.
-  const labelled = computed(() => measuringLabel.value ?? (!icons.value && !phone.value && !header?.collapsed.value
+  // In the collapsed row the title keeps its share first (titleRoom).
+  const labelled = computed(() => measuringLabel.value ?? (!icons.value && !phone.value
     && [...tabViews.value, ...apps.value].reduce((sum, view) => sum + (widths.value.get(view.value) ?? 0), 0) + overheads.value.labelled <= room.value))
   const overhead = computed(() => labelled.value ? overheads.value.labelled : overheads.value.plain)
 
@@ -202,6 +201,12 @@
     .filter(group => group.length > 0))
   // While measuring, the More tab shows too, for its width.
   const menuShown = computed(() => measuring.value || menuGroups.value.length > 0)
+  // Its menu follows it while the header moves (useMenuFollow), and closes only with it.
+  watch(menuShown, shown => {
+    if (!shown) {
+      menuOpen.value = false
+    }
+  })
   // Elsewhere the open tab is always shown itself.
   const open = computed(() => phone.value ? [...tabViews.value, ...apps.value].find(view => view.value === model.value) : undefined)
   const moreTitle = computed(() => open.value?.title ?? t('shell.tabs.more'))
@@ -267,6 +272,9 @@
   let observer: ResizeObserver | undefined
   onMounted(() => {
     const element = bar.value?.$el as HTMLElement | undefined
+    if (header) {
+      header.bar.value = element
+    }
     if (element) {
       observer = new ResizeObserver(() => (room.value = element.clientWidth))
       observer.observe(element)

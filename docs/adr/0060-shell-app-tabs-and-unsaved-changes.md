@@ -25,8 +25,8 @@ problem, but nothing told Studio that an app had changes.
 - A shell module is a tab of the shell's page, after Studio's own views
   and a divider, as plugin tabs on a Backstage entity page. Studio's views
   are *Submodels*, *Overview*, *Changes* and *JSON*. A short divider sets
-  the apps apart, followed by *Add a tab*, with its label where the
-  expanded header has room. Tabs that do not fit go into a *More* tab's
+  the apps apart, followed by *Add a tab*, with its label where all tabs
+  fit with it, in the collapsed row too. Tabs that do not fit go into a *More* tab's
   menu, as the rail folds its items: *Changes* and *JSON* first, then the
   apps, then *Overview*; the open tab stays. Its key in the URL is
   `?tab=app:<installation>:<route>`, its sub-path `?path=`. The rail no
@@ -41,7 +41,7 @@ problem, but nothing told Studio that an app had changes.
   All identifiers are in ⋮, each copied by a click; the target is left out,
   as the app bar names it. A submodel's referencing shells are a menu among
   the actions. The actions are bordered buttons of one height, none of them
-  primary, with labels only where the content area is wide. *Edit* opens
+  primary, with labels while the whole title fits beside them. *Edit* opens
   the form in the details drawer, which belongs to *Submodels* (*Elements*
   on a submodel's page), so it shows on that tab only; the others are about
   the whole shell and show on every tab.
@@ -61,10 +61,12 @@ problem, but nothing told Studio that an app had changes.
   of the tabs' row collapses or expands it for the open view; in a
   scrolling view the choice holds until the content is back at its top.
   Switching between views in different states animates the change. A menu
-  opened from the header follows its tab while the header still moves.
+  opened from the header follows its tab while the header still moves, and
+  closes only when its tab goes away.
 - The tab bar never scrolls. It keeps the room for the open tab and *More*.
   In the collapsed row the title keeps up to 240 px before tabs fold, and
-  takes all the room the tabs leave; it then gives way to the first tab
+  takes all the room the tabs and what the page puts beside them (an app's
+  unsaved changes, a view's own actions) leave; it then gives way to the first tab
   (*Submodels*, *Elements*), the open one and *More*, down to the
   thumbnail, so the way back to the tree stays one click. The row's
   actions show only their icons, unless the content area is at least
@@ -109,7 +111,9 @@ problem, but nothing told Studio that an app had changes.
   for it: Studio sends an `action` message on the app's port and the app
   answers with `actionResult`. Where Studio shows *Save* and *Discard* for
   the open tab, `context.unsavedControl` is `true` and the app can leave
-  out its own buttons.
+  out its own buttons. Studio shows them at the end of the tabs' row,
+  after a chip with the number of changes; on touch-sized windows as
+  icons, the number as *Save*'s badge, as the row has no room for more.
 - Closing or reloading the window asks the browser's own question while an
   app or one of Studio's editors has unsaved changes. The desktop app asks
   it in a native dialog.

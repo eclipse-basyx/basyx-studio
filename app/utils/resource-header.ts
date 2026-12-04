@@ -107,10 +107,10 @@ export function fitTabs (
 export interface HeaderTabs {
   /** The tabs show only their icons, as the row has no room for their labels. */
   icons: ComputedRef<boolean>
-  /** The header is collapsed: its row moves, so menus opened from it close. */
-  collapsed: ComputedRef<boolean>
   /** The width, in px, the tabs need for all of them, and for the first, the open one and More. */
   widths: Ref<{ all: number, essential: number }>
+  /** The tab bar's element, set by the bar: what is beside it in the row keeps its width. */
+  bar: Ref<HTMLElement | undefined>
 }
 export const headerTabsKey: InjectionKey<HeaderTabs> = Symbol('header-tabs')
 
