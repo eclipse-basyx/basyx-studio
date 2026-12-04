@@ -1,9 +1,10 @@
-import { aasIconPaths, aasSmallIconPath, cdIconPath, cdSmallIconPath, sidebarIconPath, sidebarOpenIconPath, smIconPath, smSmallIconPath } from '~/utils/icons'
+import { aasIconPaths, aasSmallIconPath, annotatedRelationshipIconPath, cdIconPath, cdSmallIconPath, sidebarIconPath, sidebarOpenIconPath, smIconPath, smSmallIconPath } from '~/utils/icons'
 
 // Studio's own icons as Vuetify aliases: `$aas` for shells, as in the BaSyx
 // AAS Web UI, `$sm` for submodels and `$cd` for concept descriptions, each
 // with a version without letters for sizes below 20 px (`$aasSmall`, …), and
-// `$sidebar` and `$sidebarOpen` for the side list's toggle.
+// `$annotatedRelationship` for that element type, and `$sidebar` and
+// `$sidebarOpen` for the side list's toggle.
 // Registered before Vuetify is created.
 export default defineNuxtPlugin({
   name: 'studio:vuetify-icons',
@@ -20,6 +21,7 @@ export default defineNuxtPlugin({
           aasSmall: aasSmallIconPath,
           smSmall: smSmallIconPath,
           cdSmall: cdSmallIconPath,
+          annotatedRelationship: annotatedRelationshipIconPath,
           sidebar: sidebarIconPath,
           sidebarOpen: sidebarOpenIconPath,
         },
