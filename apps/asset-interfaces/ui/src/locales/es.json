@@ -376,8 +376,6 @@
     "sourcesOfLua": "Orígenes que lee el script",
     "targetsOfLua": "Destinos que escribe el script",
     "hasWarnings": "Esta asignación tiene advertencias",
-    "addTransformation": "Añadir transformación",
-    "addTransformationHint": "Calcular los destinos con bloques o Lua",
     "removeTransformationHint": "Volver a emparejar fuentes y destinos por ID"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "Tipo",
     "wordOrder": "Orden de palabras",
     "orderHint": "Para tipos de 32 bits: qué registro contiene la palabra alta",
-    "bit": "Bit (0 es el más bajo)"
+    "bit": "Bit (0 es el más bajo)",
+    "details": "Detalles",
+    "copy": "Copiar",
+    "cut": "Cortar",
+    "paste": "Pegar",
+    "duplicate": "Duplicar"
   },
   "test": {
     "open": "Probar",

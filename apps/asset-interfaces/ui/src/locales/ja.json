@@ -376,8 +376,6 @@
     "sourcesOfLua": "スクリプトが読み取るソース",
     "targetsOfLua": "スクリプトが書き込むターゲット",
     "hasWarnings": "このマッピングには警告があります",
-    "addTransformation": "変換を追加",
-    "addTransformationHint": "ブロックまたは Lua でターゲットを計算",
     "removeTransformationHint": "ソースとターゲットを再び ID で対応付け"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "型",
     "wordOrder": "ワード順",
     "orderHint": "32 ビット型の場合: 上位ワードを持つレジスタ",
-    "bit": "ビット (0 が最下位)"
+    "bit": "ビット (0 が最下位)",
+    "details": "詳細",
+    "copy": "コピー",
+    "cut": "切り取り",
+    "paste": "貼り付け",
+    "duplicate": "複製"
   },
   "test": {
     "open": "テスト",

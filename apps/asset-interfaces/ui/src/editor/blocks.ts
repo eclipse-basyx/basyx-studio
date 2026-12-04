@@ -1,6 +1,7 @@
-import type { BlockOp, Constant, FlowGraph, FlowNode, Ref } from '../model/flow'
+import type { MappingConfiguration } from '../model/aimc'
+import type { Block, BlockOp, Constant, FlowGraph, FlowNode, Ref } from '../model/flow'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
-import { blockKinds, inputCount, inputOptional, wouldCycle } from '../model/flow'
+import { blockKinds, inputCount, inputOptional, insertNode, passThrough, wouldCycle } from '../model/flow'
 
 // How blocks read in the graph, the table and the details drawer: titles,
 // a line with their settings, the names of their inputs, and what an input
@@ -87,4 +88,38 @@ export function refItems (t: Translate, graph: FlowGraph, sourceIds: string[], t
 /** The inputs a node needs a value at and has none, as validation finds them. */
 export function missingInputs (node: Pick<FlowNode, 'block' | 'inputs'>): number[] {
   return Array.from({ length: inputCount(node) }, (_, index) => index).filter(index => !node.inputs[index] && !inputOptional(node.block, index, false))
+}
+
+/** The block last copied in a graph, while the editor is open: pasted into this mapping or another. */
+export const blockClipboard: { block?: Block, position?: { x: number, y: number } } = {}
+
+/** Blocks that pass each source to the target with its ID: where a transformation starts. */
+export function pairsAsFlow (configuration: Pick<MappingConfiguration, 'sources' | 'sinks'>): FlowGraph {
+  return passThrough(configuration.sources.map(source => ({ sourceId: source.sourceId, sinkId: source.sourceId })), configuration.sinks.map(sink => sink.sinkId).filter(Boolean))
+}
+
+export type WireEnd = { node: string, input: number } | { sinkId: string }
+
+/** What feeds a wire (`wire:node:<id>:<input>` or `wire:sink:<SinkId>`) and what it feeds. */
+export function wireEnds (graph: FlowGraph, id: string): { from: Ref, to: WireEnd } | undefined {
+  const toNode = /^wire:node:(.+):(\d+)$/.exec(id)
+  const toSink = /^wire:sink:(.+)$/.exec(id)
+  if (toNode) {
+    const from = graph.nodes.find(node => node.id === toNode[1])?.inputs[Number(toNode[2])]
+    return from ? { from, to: { node: toNode[1]!, input: Number(toNode[2]) } } : undefined
+  }
+  const from = toSink ? graph.outputs.find(output => output.sinkId === toSink[1])?.from : undefined
+  return from ? { from, to: { sinkId: toSink![1]! } } : undefined
+}
+
+/** A block put on a wire, or on a pair's line (`pair:<source>:<target>`), which starts the transformation. */
+export function insertOn (configuration: Pick<MappingConfiguration, 'sources' | 'sinks'>, graph: FlowGraph | undefined, id: string, block: Block): { graph: FlowGraph, id: string } | undefined {
+  const pair = /^pair:(\d+):(\d+)$/.exec(id)
+  if (pair) {
+    const sourceId = configuration.sources[Number(pair[1])]?.sourceId
+    const sinkId = configuration.sinks[Number(pair[2])]?.sinkId
+    return sourceId && sinkId ? insertNode(pairsAsFlow(configuration), block, { source: sourceId }, { sinkId }) : undefined
+  }
+  const ends = graph ? wireEnds(graph, id) : undefined
+  return ends ? insertNode(graph!, block, ends.from, ends.to) : undefined
 }

@@ -376,8 +376,6 @@
     "sourcesOfLua": "Sources lues par le script",
     "targetsOfLua": "Cibles écrites par le script",
     "hasWarnings": "Cette association comporte des avertissements",
-    "addTransformation": "Ajouter une transformation",
-    "addTransformationHint": "Calculer les cibles avec des blocs ou en Lua",
     "removeTransformationHint": "Associer à nouveau sources et cibles par ID"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "Type",
     "wordOrder": "Ordre des mots",
     "orderHint": "Pour les types 32 bits : quel registre contient le mot de poids fort",
-    "bit": "Bit (0 est le plus faible)"
+    "bit": "Bit (0 est le plus faible)",
+    "details": "Détails",
+    "copy": "Copier",
+    "cut": "Couper",
+    "paste": "Coller",
+    "duplicate": "Dupliquer"
   },
   "test": {
     "open": "Tester",

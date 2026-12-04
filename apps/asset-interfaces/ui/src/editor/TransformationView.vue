@@ -70,10 +70,11 @@
   import { computed, ref, watch } from 'vue'
   import { useI18n } from '../i18n'
   import LuaCode from '../LuaCode.vue'
-  import { passThrough, readFlow } from '../model/flow'
+  import { readFlow } from '../model/flow'
   import { compileFlow } from '../model/flow-lua'
   import { checkLua } from '../model/lua-check'
   import { definesEntryPoint } from '../model/validate'
+  import { pairsAsFlow } from './blocks'
 
   // A mapping's transformation as Lua. Blocks in the graph write the Lua (and
   // keep themselves in a comment at its top), so a Data Mapping Processor
@@ -107,8 +108,7 @@
 
   /** Blocks replace hand-written Lua: each target starts from the source with its ID. */
   function startOver () {
-    const pairs = props.configuration.sources.map(source => ({ sourceId: source.sourceId, sinkId: source.sourceId }))
-    emit('update', compileFlow(passThrough(pairs, props.configuration.sinks.map(sink => sink.sinkId).filter(Boolean))))
+    emit('update', compileFlow(pairsAsFlow(props.configuration)))
   }
 
   // The Lua as typed goes to the mapping's draft at once: nothing waits to

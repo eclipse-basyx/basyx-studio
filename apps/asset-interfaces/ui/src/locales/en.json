@@ -376,8 +376,6 @@
     "sourcesOfLua": "Sources the script reads",
     "targetsOfLua": "Targets the script writes",
     "hasWarnings": "This mapping has warnings",
-    "addTransformation": "Add transformation",
-    "addTransformationHint": "Compute the targets with blocks or Lua",
     "removeTransformationHint": "Pair sources and targets by ID again"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "Type",
     "wordOrder": "Word order",
     "orderHint": "For 32-bit types: which register holds the high word",
-    "bit": "Bit (0 is the lowest)"
+    "bit": "Bit (0 is the lowest)",
+    "details": "Details",
+    "copy": "Copy",
+    "cut": "Cut",
+    "paste": "Paste",
+    "duplicate": "Duplicate"
   },
   "test": {
     "open": "Test",

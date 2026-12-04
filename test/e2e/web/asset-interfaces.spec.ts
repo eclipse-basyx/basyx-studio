@@ -85,12 +85,15 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="opcua-identifier"]')).toContainText('A numeric identifier has digits only.')
   await clickInFrame(frame, app.locator('[data-test="property-cancel"]'))
 
-  // Mappings: a transformation from the pairs, then a unit block on a wire, tested in Lua.
+  // Mappings: Add block turns the pairs into a transformation; Delete removes the block again.
   await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
   await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
-  await clickInFrame(frame, app.locator('[data-test="graph-add-transformation"]'))
-  await expect(app.locator('[data-test="graph-add-block"]')).toBeVisible()
+  await clickInFrame(frame, app.locator('[data-test="graph-add-block"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-block-abs"]'))
+  await expect(app.locator('[data-test="graph-block"]')).toHaveCount(1)
+  await page.keyboard.press('Delete')
   await expect(app.locator('[data-test="graph-block"]')).toHaveCount(0)
+  await expect(app.locator('.vue-flow__edge[data-id="wire:sink:power_total"]')).toHaveCount(1)
   await clickInFrame(frame, app.locator('[data-test="open-test"]'))
   await expect(app.locator('[data-test="test-waiting"]')).toBeVisible()
 

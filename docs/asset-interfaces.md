@@ -119,18 +119,29 @@ selected with Enter or Space.
 
 A mapping can compute its targets from all its sources, for example an
 average of three phases, a unit conversion, a value read from a JSON
-message, or a status text from a code. Choose *Add transformation* in the
-graph, between the sources and the targets, or in the mapping's menu: each
-source is then wired to the target with its ID, and blocks go between them.
+message, or a status text from a code. Add a block with *Add block* in the
+graph, between the sources and the targets, or put one on a line between a
+source and its target with *Insert block*. The mapping then gets a
+transformation: each source is wired to the target with its ID, and the
+blocks go between them. *Remove transformation* in the mapping's menu goes
+back to pairs by ID.
 
 - **Blocks** are nodes in the graph, with a port per input on the left and
   their result on the right; ports are dots. Drag a wire from the dot on
   the right of a source or a block to the dot of an input or a target (it
-  snaps to a dot nearby), or click one dot and then the other. Select a wire and choose *Insert block* to put a block
-  on it, or add one with *Add block* and wire it. Selecting a block opens
-  its settings on the right, with what each input reads; *Remove block*
-  connects what it read to what it fed. Blocks can be moved; *Arrange* puts
-  them in columns again.
+  snaps to a dot nearby), or click one dot and then the other. Select a
+  wire and choose *Insert block* to put a block on it, or add one with
+  *Add block* and wire it. Selecting a block opens its settings on the
+  right, with what each input reads; *Remove block* connects what it read
+  to what it fed. Blocks can be moved; *Arrange* puts them in columns again.
+- A right click on a block, a wire or the empty graph opens its actions:
+  details, copy, cut, duplicate and remove for a block, insert block and
+  disconnect for a wire, and add block, paste and arrange on the graph.
+  A right click on a mapping in the list duplicates or removes it.
+- Keys in the graph act on the selected block or wire: Delete or Backspace
+  removes it, Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D (Cmd on macOS) copy, cut,
+  paste and duplicate a block, the arrow keys move it (with Shift further),
+  and Escape clears the selection.
 - The blocks by family:
   - Values: fixed value, map values, change type.
   - Math: combine (sum, average, minimum, maximum, all, any, number true),

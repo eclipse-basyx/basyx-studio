@@ -288,9 +288,11 @@ that is edited in the mapping graph itself.
   selecting a wire offers *Insert block*; *Add block* lists the blocks by
   family. The selected node's settings are in the details drawer. Nodes can
   be moved; *Arrange* lays them out by depth. Positions are kept in the
-  header. Inserting a block into a mapping without a transformation creates
-  one from its pairs. The graph is no longer a fixed form, so it pans and
-  zooms.
+  header. Adding or inserting a block into a mapping without a
+  transformation creates one from its pairs, so there is no separate *Add
+  transformation*. The graph fills the pane's height and pans; right-click
+  menus and keys (delete, copy, cut, paste, duplicate, move) act on blocks
+  and wires.
 - **Table**: the keyboard alternative lists the blocks with a select per
   input and the targets with a select for what they read.
 - **Lua view**: the code and the state chip. Hand-written Lua is still a
@@ -656,7 +658,11 @@ accessibility pass, the user guide and the end-to-end tests.
   can be moved and *Arrange* lays them out by depth. The details drawer
   shows a block's inputs and settings (`FlowPanel.vue`, `BlockFields.vue`).
   The table lists the blocks with a field per input and per target. A pair
-  without a transformation also offers *Insert block*.
+  without a transformation also offers *Insert block*, and *Add block* is
+  there before the mapping has a transformation. Right-click menus on
+  blocks, wires, the graph and the mappings list, and keys for delete, copy,
+  cut, paste, duplicate and move (`MappingGraph.vue`, `blockClipboard` in
+  `blocks.ts`); the graph fills the pane's height.
 - With the test's inputs, the pane runs the traced Lua a moment after a
   change and shows each source's, block's and target's value on the graph
   and in the table.

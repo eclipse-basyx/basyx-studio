@@ -1,17 +1,18 @@
 <template>
   <v-sheet
     ref="sheet"
-    class="position-relative"
+    class="position-relative flex-grow-1"
     color="transparent"
     data-test="mapping-graph"
-    :height="height"
+    :min-height="height"
   >
     <vue-flow
       :id="flowId"
       :connection-mode="ConnectionMode.Strict"
       :connection-radius="40"
+      :delete-key-code="null"
+      disable-keyboard-a11y
       :edges="graph.edges"
-      fit-view-on-init
       :is-valid-connection="isValidConnection"
       :max-zoom="1"
       :min-zoom="0.4"
@@ -25,9 +26,12 @@
       :zoom-on-scroll="false"
       @connect="onConnect"
       @edge-click="({ edge }) => emit('select', edge.id)"
+      @edge-context-menu="({ event, edge }) => openMenu(event, edge.id)"
       @node-click="({ node }) => node.type !== 'add' && emit('select', node.id)"
+      @node-context-menu="({ event, node }) => node.type !== 'add' && openMenu(event, node.id)"
       @node-drag-stop="onDragStop"
       @pane-click="emit('select', null)"
+      @pane-context-menu="event => openMenu(event, null)"
     >
       <background :gap="16" :pattern-color="patternColor" />
 
@@ -167,7 +171,7 @@
 
       <!-- Where sources, blocks or a transformation and targets are added: at the foot of their column, left to right. -->
       <template #node-add="{ data }">
-        <add-block-menu v-if="data.kind === 'block'" @add="op => emit('add-block', op)">
+        <add-block-menu v-if="data.kind === 'block'" @add="op => emit('add-block', newBlock(op))">
           <template #activator="{ props: menuProps }">
             <v-btn-secondary
               data-test="graph-add-block"
@@ -184,7 +188,7 @@
           :data-test="addButtons[data.kind as AddKind].test"
           :prepend-icon="addButtons[data.kind as AddKind].icon"
           :text="addButtons[data.kind as AddKind].text"
-          :width="data.kind === 'transformation' ? blockWidth : nodeWidth"
+          :width="nodeWidth"
           @click.stop="emit('add', data.kind)"
         />
       </template>
@@ -202,12 +206,89 @@
         <handle :connectable="false" :position="Position.Right" type="source" />
       </template>
     </vue-flow>
+
+    <!-- A right-click's actions, at the pointer: the keys' actions, for the mouse. -->
+    <v-menu v-model="menuOpen" :target="menu?.at">
+      <v-list v-if="menu" data-test="graph-menu">
+        <v-list-item
+          v-if="menu.id"
+          data-test="menu-open"
+          prepend-icon="mdi-tune-variant"
+          :title="t('blocks.details')"
+          @click="emit('select', menu.id)"
+        />
+
+        <template v-if="blockId(menu.id)">
+          <v-list-item data-test="menu-copy" prepend-icon="mdi-content-copy" :title="t('blocks.copy')" @click="copy(menu.id!)" />
+
+          <template v-if="connectable">
+            <v-list-item data-test="menu-cut" prepend-icon="mdi-content-cut" :title="t('blocks.cut')" @click="copy(menu.id!) && remove(menu.id!)" />
+            <v-list-item data-test="menu-duplicate" prepend-icon="mdi-content-duplicate" :title="t('blocks.duplicate')" @click="copy(menu.id!) && paste()" />
+            <v-divider />
+
+            <v-list-item
+              base-color="error"
+              data-test="menu-remove"
+              prepend-icon="mdi-delete-outline"
+              :title="t('blocks.remove')"
+              @click="remove(menu.id!)"
+            />
+          </template>
+        </template>
+
+        <template v-else-if="connectable && /^(wire|pair):/.test(menu.id ?? '')">
+          <add-block-menu location="end" @add="op => insert(menu!.id!, newBlock(op))">
+            <template #activator="{ props: menuProps }">
+              <v-list-item
+                append-icon="mdi-menu-right"
+                data-test="menu-insert"
+                prepend-icon="mdi-plus"
+                :title="t('blocks.insert')"
+                v-bind="menuProps"
+              />
+            </template>
+          </add-block-menu>
+
+          <v-list-item data-test="menu-disconnect" prepend-icon="mdi-link-variant-off" :title="t('mapping.disconnect')" @click="remove(menu.id!)" />
+        </template>
+
+        <template v-else-if="!menu.id && connectable">
+          <add-block-menu location="end" @add="op => emit('add-block', newBlock(op), menu!.point)">
+            <template #activator="{ props: menuProps }">
+              <v-list-item
+                append-icon="mdi-menu-right"
+                data-test="menu-add-block"
+                prepend-icon="mdi-plus"
+                :title="t('blocks.add')"
+                v-bind="menuProps"
+              />
+            </template>
+          </add-block-menu>
+
+          <v-list-item
+            data-test="menu-paste"
+            :disabled="!blockClipboard.block"
+            prepend-icon="mdi-content-paste"
+            :title="t('blocks.paste')"
+            @click="paste(menu.point)"
+          />
+
+          <v-list-item
+            v-if="flow"
+            data-test="menu-arrange"
+            prepend-icon="mdi-view-column-outline"
+            :title="t('blocks.arrange')"
+            @click="emit('flow', unplaced(flow))"
+          />
+        </template>
+      </v-list>
+    </v-menu>
   </v-sheet>
 </template>
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
-  import type { BlockOp, FlowGraph, FlowNode, Ref } from '../model/flow'
+  import type { Block, BlockOp, FlowGraph, FlowNode, Ref } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
@@ -219,9 +300,10 @@
   import { useTheme } from 'vuetify'
   import { VChip } from 'vuetify/components/VChip'
   import { useI18n } from '../i18n'
-  import { blockKinds, depths, inputCount, moveNode, readFlow, wireInput, wireOutput, wouldCycle } from '../model/flow'
+  import { clone } from '../model/elements'
+  import { blockKinds, depths, inputCount, moveNode, readFlow, removeNode, unplaced, wireInput, wireOutput, wouldCycle } from '../model/flow'
   import AddBlockMenu from './AddBlockMenu.vue'
-  import { blockSummary, blockTitle, inputLabels, missingInputs } from './blocks'
+  import { blockClipboard, blockSummary, blockTitle, inputLabels, insertOn, missingInputs } from './blocks'
   import { describeEndpoint } from './presentation'
   import { traceText } from './test-inputs'
   import '@vue-flow/core/dist/style.css'
@@ -252,17 +334,19 @@
     'select': [id: string | null]
     'connect': [sourcePosition: number, sinkPosition: number]
     'add': [kind: AddKind]
-    'add-block': [op: BlockOp]
+    'add-block': [block: Block, position?: { x: number, y: number }]
     'flow': [graph: FlowGraph]
+    'disconnect': [sinkPosition: number]
   }>()
   const { t } = useI18n()
 
-  type AddKind = 'source' | 'transformation' | 'sink'
+  type AddKind = 'source' | 'sink'
   const addButtons = computed<Record<AddKind, { test: string, icon: string, text: string }>>(() => ({
     source: { test: 'add-sources', icon: 'mdi-plus', text: t('mapping.addSources') },
-    transformation: { test: 'graph-add-transformation', icon: 'mdi-puzzle-outline', text: t('mapping.addTransformation') },
     sink: { test: 'add-targets', icon: 'mdi-plus', text: t('mapping.addTargets') },
   }))
+
+  const newBlock = (op: BlockOp) => blockKinds[op].create()
 
   /** A value of the test, at the foot of a node. */
   const TestValue = defineComponent({
@@ -271,7 +355,7 @@
   })
 
   const flowId = computed(() => `mapping-${props.configuration.index}`)
-  const { fitView } = useVueFlow(flowId.value)
+  const { project, setViewport } = useVueFlow(flowId.value)
   const nodeWidth = 300
   const rowHeight = 84
   const blockWidth = 240
@@ -388,8 +472,9 @@
       const add = (kind: string, x: number, y: number) => nodes.push({ id: `add:${kind}`, type: 'add', position: { x, y }, data: { kind }, selectable: false, connectable: false, draggable: false })
       add('source', columns.value.source, bottom(props.configuration.sources.length))
       add('sink', columns.value.sink, bottom(props.configuration.sinks.length))
+      // The first block starts the transformation, with each pair as a wire.
       if (mode.value === 'pairs') {
-        add('transformation', columns.value.transformation, (rows.value - 1) * endpointHeight.value)
+        add('block', columns.value.transformation, (rows.value - 1) * endpointHeight.value)
       } else if (mode.value === 'flow') {
         add('block', columns.value.transformation, blocksBottom.value)
       }
@@ -506,9 +591,153 @@
     }
   }
 
+  // The keyboard, on the focused or selected node or wire: Enter or Space
+  // selects, Escape clears the selection, Delete or Backspace removes a
+  // block or a wire (or unpairs), the arrow keys move a block (with Shift
+  // farther), and Ctrl or Cmd with C, X, V or D copies, cuts, pastes or
+  // duplicates a block. Keys typed in a field are the field's.
+
+  /** The graph node or wire a key acts on. */
+  function keyTarget (event: KeyboardEvent): string | null {
+    const focused = (event.target as HTMLElement).closest<HTMLElement>('.vue-flow__node, .vue-flow__edge')?.dataset.id
+    // An add button's node is not a target: after its menu, the keys act on what it added.
+    return focused && !focused.startsWith('add:') ? focused : props.selected
+  }
+
+  const blockId = (id: string | null) => /^node:(.+)$/.exec(id ?? '')?.[1]
+
+  /** Removes a block or a wire, or unpairs a pair; `false` for what the key does not remove. */
+  function remove (id: string): boolean {
+    const pair = /^pair:\d+:(\d+)$/.exec(id)
+    if (pair) {
+      emit('disconnect', Number(pair[1]))
+      emit('select', null)
+      return true
+    }
+    if (!flow.value) {
+      return false
+    }
+    const toNode = /^wire:node:(.+):(\d+)$/.exec(id)
+    const toSink = /^wire:sink:(.+)$/.exec(id)
+    const node = blockId(id)
+    if (node) {
+      emit('flow', removeNode(flow.value, node))
+    } else if (toNode) {
+      emit('flow', wireInput(flow.value, toNode[1]!, Number(toNode[2]), null))
+    } else if (toSink) {
+      emit('flow', wireOutput(flow.value, toSink[1]!, null))
+    } else {
+      return false
+    }
+    emit('select', null)
+    return true
+  }
+
+  /** Keeps a copy of a block's settings (not its wires) to paste, in this mapping or another. */
+  function copy (id: string): boolean {
+    const node = flow.value?.nodes.find(candidate => candidate.id === blockId(id))
+    if (!node) {
+      return false
+    }
+    blockClipboard.block = clone(node.block)
+    blockClipboard.position = placed.value.get(node.id)
+    return true
+  }
+
+  /** Adds the copied block where the pointer was, or a little below and right of the copy before. */
+  function paste (at?: { x: number, y: number }): boolean {
+    if (!blockClipboard.block || !connectable.value) {
+      return false
+    }
+    const position = at ?? (blockClipboard.position && { x: blockClipboard.position.x + 32, y: blockClipboard.position.y + 32 })
+    blockClipboard.position = position
+    emit('add-block', clone(blockClipboard.block), position)
+    return true
+  }
+
+  /** A block on a wire, or on a pair's line, which starts the transformation. */
+  function insert (id: string, block: Block) {
+    const inserted = insertOn(props.configuration, flow.value, id, block)
+    if (inserted) {
+      emit('flow', inserted.graph)
+      emit('select', `node:${inserted.id}`)
+    }
+  }
+
+  // A right-click opens the actions of a block, a wire or a pair, or of the
+  // empty graph (a block added there stands where the pointer was).
+  const menu = ref<{ at: [number, number], id: string | null, point: { x: number, y: number } }>()
+  const menuOpen = ref(false)
+  function openMenu (event: MouseEvent | TouchEvent, id: string | null) {
+    event.preventDefault()
+    if (!('clientX' in event)) {
+      return
+    }
+    const bounds = sheet.value?.$el.getBoundingClientRect()
+    const point = project({ x: event.clientX - (bounds?.left ?? 0), y: event.clientY - (bounds?.top ?? 0) })
+    menu.value = { at: [event.clientX, event.clientY], id, point: { x: Math.round(point.x), y: Math.round(point.y) } }
+    menuOpen.value = true
+  }
+
+  function nudge (id: string, key: string, far: boolean): boolean {
+    const node = blockId(id)
+    const at = node ? placed.value.get(node) : undefined
+    const step = far ? 40 : 8
+    const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key]
+    if (!flow.value || !node || !at || !by) {
+      return false
+    }
+    emit('flow', moveNode(flow.value, node, at.x + by[0]!, at.y + by[1]!))
+    return true
+  }
+
+  function onKey (event: KeyboardEvent) {
+    const target = event.target as HTMLElement
+    // Keys reach the graph while focus is in it or nowhere, as after a click on its background or a menu.
+    const inGraph = target === document.body || !!sheet.value?.$el.contains(target)
+    const typing = target.closest('input, textarea, [contenteditable="true"]') || (target.closest('button') && (event.key === 'Enter' || event.key === ' '))
+    if (!inGraph || typing) {
+      return
+    }
+    const id = keyTarget(event)
+    const command = event.metaKey || event.ctrlKey
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+    let handled = false
+    if (key === 'Escape') {
+      emit('select', null)
+      handled = true
+    } else if (command && key === 'c') {
+      handled = !!id && copy(id)
+    } else if (command && key === 'v') {
+      handled = paste()
+    } else if (!props.canEdit && !(key === 'Enter' || key === ' ')) {
+      return
+    } else if (!id) {
+      return
+    } else if (key === 'Enter' || key === ' ') {
+      emit('select', id)
+      handled = true
+    } else if (key === 'Delete' || key === 'Backspace') {
+      handled = remove(id)
+    } else if (command && key === 'x') {
+      handled = copy(id) && remove(id)
+    } else if (command && key === 'd') {
+      handled = copy(id) && paste()
+    } else if (key.startsWith('Arrow')) {
+      handled = nudge(id, key, event.shiftKey)
+    }
+    if (handled) {
+      event.preventDefault()
+    }
+  }
+
+  /** As Node-RED shows a flow: at full size from the top, centred, smaller only where it is wider than the graph. */
   async function fit () {
     await nextTick()
-    await fitView({ padding: 0.1, maxZoom: 1 })
+    const width = sheet.value?.$el.clientWidth ?? 0
+    const content = columns.value.sink + nodeWidth
+    const zoom = Math.max(0.4, Math.min(1, (width - 48) / content))
+    await setViewport({ x: Math.max(24, (width - content * zoom) / 2), y: 24, zoom })
   }
 
   // New sources, targets or blocks change the graph's size, and the details
@@ -516,6 +745,14 @@
   watch(() => graph.value.nodes.length, fit)
   const sheet = ref<{ $el: HTMLElement } | null>(null)
   const observer = new ResizeObserver(() => void fit())
-  onMounted(() => sheet.value && observer.observe(sheet.value.$el))
-  onBeforeUnmount(() => observer.disconnect())
+  onMounted(() => {
+    if (sheet.value) {
+      observer.observe(sheet.value.$el)
+    }
+    window.addEventListener('keydown', onKey)
+  })
+  onBeforeUnmount(() => {
+    observer.disconnect()
+    window.removeEventListener('keydown', onKey)
+  })
 </script>

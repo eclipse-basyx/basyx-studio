@@ -376,8 +376,6 @@
     "sourcesOfLua": "脚本读取的源",
     "targetsOfLua": "脚本写入的目标",
     "hasWarnings": "此映射有警告",
-    "addTransformation": "添加转换",
-    "addTransformationHint": "用积木或 Lua 计算目标",
     "removeTransformationHint": "重新按 ID 配对源和目标"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "类型",
     "wordOrder": "字序",
     "orderHint": "用于 32 位类型：哪个寄存器存放高位字",
-    "bit": "位（0 为最低位）"
+    "bit": "位（0 为最低位）",
+    "details": "详细信息",
+    "copy": "复制",
+    "cut": "剪切",
+    "paste": "粘贴",
+    "duplicate": "创建副本"
   },
   "test": {
     "open": "测试",

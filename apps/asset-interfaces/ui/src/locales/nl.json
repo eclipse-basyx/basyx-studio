@@ -376,8 +376,6 @@
     "sourcesOfLua": "Bronnen die het script leest",
     "targetsOfLua": "Doelen die het script schrijft",
     "hasWarnings": "Deze koppeling heeft waarschuwingen",
-    "addTransformation": "Transformatie toevoegen",
-    "addTransformationHint": "Doelen berekenen met blokken of Lua",
     "removeTransformationHint": "Bronnen en doelen weer op ID koppelen"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "Type",
     "wordOrder": "Woordvolgorde",
     "orderHint": "Voor 32-bit-typen: welk register het hoge woord bevat",
-    "bit": "Bit (0 is de laagste)"
+    "bit": "Bit (0 is de laagste)",
+    "details": "Details",
+    "copy": "Kopiëren",
+    "cut": "Knippen",
+    "paste": "Plakken",
+    "duplicate": "Dupliceren"
   },
   "test": {
     "open": "Testen",

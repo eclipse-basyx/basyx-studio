@@ -376,8 +376,6 @@
     "sourcesOfLua": "Quellen, die das Skript liest",
     "targetsOfLua": "Ziele, die das Skript schreibt",
     "hasWarnings": "Diese Abbildung hat Warnungen",
-    "addTransformation": "Transformation hinzufügen",
-    "addTransformationHint": "Ziele mit Blöcken oder Lua berechnen",
     "removeTransformationHint": "Quellen und Ziele wieder nach ID paaren"
   },
   "targets": {
@@ -605,7 +603,12 @@
     "registerType": "Typ",
     "wordOrder": "Wortreihenfolge",
     "orderHint": "Für 32-Bit-Typen: welches Register das höherwertige Wort enthält",
-    "bit": "Bit (0 ist das niedrigste)"
+    "bit": "Bit (0 ist das niedrigste)",
+    "details": "Details",
+    "copy": "Kopieren",
+    "cut": "Ausschneiden",
+    "paste": "Einfügen",
+    "duplicate": "Duplizieren"
   },
   "test": {
     "open": "Testen",

@@ -25,6 +25,7 @@
             :subtitle="listSubtitle(configuration)"
             :title="t('aimc.mapping', { number: configuration.index + 1 })"
             @click="selectMapping(configuration.index)"
+            @contextmenu="openListMenu($event, configuration.index)"
           >
             <template #prepend>
               <v-avatar
@@ -51,6 +52,32 @@
             </template>
           </v-list-item>
         </v-list>
+
+        <!-- A mapping's actions at the pointer, as on Studio's lists -->
+        <v-menu v-model="listMenuOpen" :target="listMenuAt">
+          <v-list>
+            <v-list-item data-test="list-duplicate-mapping" prepend-icon="mdi-content-copy" :title="t('mapping.duplicate')" @click="duplicateMapping" />
+
+            <v-list-item
+              v-if="selectedConfiguration?.transformation !== undefined"
+              data-test="list-remove-transformation"
+              prepend-icon="mdi-equal"
+              :subtitle="t('mapping.removeTransformationHint')"
+              :title="t('mapping.removeTransformation')"
+              @click="change(submodel => setTransformation(submodel, selectedIndex, undefined))"
+            />
+
+            <v-divider />
+
+            <v-list-item
+              base-color="error"
+              data-test="list-remove-mapping"
+              prepend-icon="mdi-delete-outline"
+              :title="t('mapping.remove')"
+              @click="removeMapping"
+            />
+          </v-list>
+        </v-menu>
       </div>
     </v-navigation-drawer>
 
@@ -169,10 +196,10 @@
     </v-navigation-drawer>
 
     <v-main class="bg-background">
-      <div class="h-100 overflow-y-auto">
+      <div class="h-100 overflow-y-auto d-flex flex-column">
         <v-progress-linear v-if="loading" />
 
-        <div class="pa-6 d-flex flex-column ga-4">
+        <div class="flex-grow-1 pa-6 d-flex flex-column ga-4">
           <v-alert v-if="loadError" :text="loadError" type="error" />
 
           <v-alert
@@ -187,6 +214,7 @@
             v-if="selectedConfiguration"
             :key="selectedConfiguration.path"
             :can-edit="canEditMappings"
+            class="flex-grow-1"
             :configuration="selectedConfiguration"
             :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
             :resolve="resolve"
@@ -195,6 +223,7 @@
             @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
             @create-targets="createTargets = true"
             @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
+            @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
             @duplicate="duplicateMapping"
             @pick-many="kind => (picker = { kind, position: null })"
             @remove="removeMapping"
@@ -293,12 +322,13 @@
   import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
   import { bindingOf } from '../model/bindings'
   import { clone } from '../model/elements'
-  import { blockKinds, insertNode, passThrough, readFlow } from '../model/flow'
+  import { blockKinds, readFlow } from '../model/flow'
   import { compileFlow } from '../model/flow-lua'
   import { referenceTo } from '../model/references'
   import { resolvedFor, resolveReferences } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
   import { validateAimcResolved } from '../model/validate'
+  import { insertOn } from './blocks'
   import { createCatalog } from './catalog'
   import ConflictDialog from './ConflictDialog.vue'
   import CreateTargetsDialog from './CreateTargetsDialog.vue'
@@ -437,17 +467,11 @@
   /** A block on a pair's line: the pairs become blocks, with the new block between the pair's source and target. */
   function insertOnPair (op: BlockOp) {
     const configuration = selectedConfiguration.value
-    const pair = /^pair:(\d+):(\d+)$/.exec(selection.value ?? '')
-    const source = configuration?.sources[Number(pair?.[1])]
-    const sink = configuration?.sinks[Number(pair?.[2])]
-    if (!configuration || !source?.sourceId || !sink?.sinkId) {
-      return
+    const inserted = configuration && selection.value ? insertOn(configuration, undefined, selection.value, blockKinds[op].create()) : undefined
+    if (inserted) {
+      setFlow(inserted.graph)
+      selection.value = `node:${inserted.id}`
     }
-    const pairs = configuration.sources.map(entry => ({ sourceId: entry.sourceId, sinkId: entry.sourceId }))
-    const start = passThrough(pairs, configuration.sinks.map(entry => entry.sinkId).filter(Boolean))
-    const inserted = insertNode(start, blockKinds[op].create(), { source: source.sourceId }, { sinkId: sink.sinkId })
-    setFlow(inserted.graph)
-    selection.value = `node:${inserted.id}`
   }
 
   function selectMapping (index: number) {
@@ -469,6 +493,19 @@
       index = duplicateConfiguration(submodel, selectedIndex.value)
     })
     selectMapping(index)
+  }
+
+  const listMenuOpen = ref(false)
+  const listMenuAt = ref<[number, number]>([0, 0])
+
+  function openListMenu (event: MouseEvent, index: number) {
+    if (!canEditMappings.value) {
+      return
+    }
+    event.preventDefault()
+    selectMapping(index)
+    listMenuAt.value = [event.clientX, event.clientY]
+    listMenuOpen.value = true
   }
 
   function removeMapping () {

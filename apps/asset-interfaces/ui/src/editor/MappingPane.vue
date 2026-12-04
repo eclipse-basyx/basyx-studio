@@ -26,16 +26,7 @@
           <v-list-item data-test="duplicate-mapping" prepend-icon="mdi-content-copy" :title="t('mapping.duplicate')" @click="emit('duplicate')" />
 
           <v-list-item
-            v-if="!lua"
-            data-test="add-transformation"
-            prepend-icon="mdi-language-lua"
-            :subtitle="t('mapping.addTransformationHint')"
-            :title="t('mapping.addTransformation')"
-            @click="addTransformation"
-          />
-
-          <v-list-item
-            v-else
+            v-if="lua"
             data-test="remove-transformation"
             prepend-icon="mdi-equal"
             :subtitle="t('mapping.removeTransformationHint')"
@@ -56,7 +47,7 @@
       </v-menu>
     </div>
 
-    <v-card>
+    <v-card :class="layout === 'graph' ? 'flex-grow-1 d-flex flex-column' : undefined">
       <div class="d-flex align-center flex-wrap ga-2 pa-3">
         <v-btn-toggle v-model="layout" mandatory>
           <v-btn data-test="layout-graph" prepend-icon="mdi-graph-outline" :text="t('mapping.graph')" value="graph" />
@@ -138,9 +129,10 @@
         :resolve="resolve"
         :selected="selection"
         :trace="trace"
-        @add="kind => kind === 'transformation' ? addTransformation() : emit('pick-many', kind)"
+        @add="kind => emit('pick-many', kind)"
         @add-block="addBlock"
         @connect="(source, sink) => emit('connect', source, sink)"
+        @disconnect="sink => emit('disconnect', sink)"
         @flow="setFlow"
         @select="id => emit('select', id)"
       />
@@ -320,7 +312,7 @@
 
                 <tr v-if="canEdit">
                   <td class="py-2" colspan="3">
-                    <add-block-menu @add="addBlock">
+                    <add-block-menu @add="op => addBlock(newBlock(op))">
                       <template #activator="{ props: menuProps }">
                         <v-btn-secondary data-test="table-add-block" prepend-icon="mdi-plus" :text="t('blocks.add')" v-bind="menuProps" />
                       </template>
@@ -338,7 +330,7 @@
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
-  import type { BlockOp, FlowGraph } from '../model/flow'
+  import type { Block, BlockOp, FlowGraph } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
@@ -352,10 +344,10 @@
   import { useI18n } from '../i18n'
   import { runLua } from '../lua-runner'
   import { bindingOf } from '../model/bindings'
-  import { addNode, blockKinds, passThrough, readFlow, unplaced, wireInput, wireOutput } from '../model/flow'
+  import { addNode, blockKinds, readFlow, unplaced, wireInput, wireOutput } from '../model/flow'
   import { compileFlow, flowToLua } from '../model/flow-lua'
   import AddBlockMenu from './AddBlockMenu.vue'
-  import { blockSummary, blockTitle, inputLabels, missingInputs, parseRefKey, refItems, refKey } from './blocks'
+  import { blockSummary, blockTitle, inputLabels, missingInputs, pairsAsFlow, parseRefKey, refItems, refKey } from './blocks'
   import MappingGraph from './MappingGraph.vue'
   import PollingSelector from './PollingSelector.vue'
   import { describeEndpoint } from './presentation'
@@ -383,6 +375,7 @@
     'create-targets': []
     'default-polling': [seconds: number | undefined]
     'transformation': [script: string | undefined]
+    'disconnect': [sinkPosition: number]
     'duplicate': []
     'remove': []
   }>()
@@ -439,16 +432,11 @@
   /** The blocks write the transformation. */
   const setFlow = (graph: FlowGraph) => emit('transformation', compileFlow(graph))
 
-  /** Blocks that pass each source to the target with its ID: where a transformation starts. */
-  const pairsAsFlow = () => passThrough(props.configuration.sources.map(source => ({ sourceId: source.sourceId, sinkId: source.sourceId })), props.configuration.sinks.map(sink => sink.sinkId).filter(Boolean))
+  const newBlock = (op: BlockOp) => blockKinds[op].create()
 
-  function addTransformation () {
-    setFlow(pairsAsFlow())
-  }
-
-  /** A new block, not wired yet, opened in the details drawer; the first one starts the transformation. */
-  function addBlock (op: BlockOp) {
-    const added = addNode(flowGraph.value ?? pairsAsFlow(), blockKinds[op].create())
+  /** A new block, not wired yet, opened in the details drawer; the first one starts the transformation, with each pair as a wire. */
+  function addBlock (block: Block, position?: { x: number, y: number }) {
+    const added = addNode(flowGraph.value ?? pairsAsFlow(props.configuration), block, position)
     setFlow(added.graph)
     emit('select', `node:${added.id}`)
   }

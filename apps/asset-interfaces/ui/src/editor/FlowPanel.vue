@@ -90,13 +90,13 @@
 </template>
 
 <script lang="ts" setup>
-  import type { BlockOp, FlowGraph, Ref } from '../model/flow'
+  import type { BlockOp, FlowGraph } from '../model/flow'
   import { computed } from 'vue'
   import { useI18n } from '../i18n'
-  import { blockKinds, insertNode, removeNode, resizeInputs, setBlock, wireInput, wireOutput } from '../model/flow'
+  import { blockKinds, removeNode, resizeInputs, setBlock, wireInput, wireOutput } from '../model/flow'
   import AddBlockMenu from './AddBlockMenu.vue'
   import BlockFields from './BlockFields.vue'
-  import { blockSummary, blockTitle, inputLabels, missingInputs, parseRefKey, refItems, refKey } from './blocks'
+  import { blockSummary, blockTitle, inputLabels, insertOn, missingInputs, parseRefKey, refItems, refKey, wireEnds } from './blocks'
   import FormSection from './FormSection.vue'
 
   // A block or a wire of a transformation's graph, in the editor's details
@@ -132,36 +132,26 @@
     emit('select', null)
   }
 
-  /** The wire's ends: what feeds it, and the input or target it feeds. */
+  /** The wire's ends, and how they read. */
   const wire = computed(() => {
-    const toNode = /^wire:node:(.+):(\d+)$/.exec(props.selection)
-    const toSink = /^wire:sink:(.+)$/.exec(props.selection)
-    let from: Ref | null | undefined
-    let to: { node: string, input: number } | { sinkId: string } | undefined
-    let toText = ''
-    if (toNode) {
-      const target = props.graph.nodes.find(candidate => candidate.id === toNode[1])
-      from = target?.inputs[Number(toNode[2])]
-      to = { node: toNode[1]!, input: Number(toNode[2]) }
-      toText = target ? `${blockTitle(t, target.block.op)} · ${inputLabels(t, target)[to.input] ?? ''}` : ''
-    } else if (toSink) {
-      from = props.graph.outputs.find(output => output.sinkId === toSink[1])?.from
-      to = { sinkId: toSink[1]! }
-      toText = toSink[1]!
-    }
-    if (!from || !to) {
+    const ends = wireEnds(props.graph, props.selection)
+    if (!ends) {
       return undefined
     }
+    const { from, to } = ends
+    const target = 'node' in to ? props.graph.nodes.find(candidate => candidate.id === to.node) : undefined
+    const toText = target && 'node' in to ? `${blockTitle(t, target.block.op)} · ${inputLabels(t, target)[to.input] ?? ''}` : ('sinkId' in to ? to.sinkId : '')
     const fromNode = 'node' in from ? props.graph.nodes.find(candidate => candidate.id === from.node) : undefined
     const fromText = 'source' in from ? from.source : (fromNode ? `${blockTitle(t, fromNode.block.op)} (${blockSummary(t, fromNode)})` : from.node)
-    return { from, to, fromText, toText }
+    return { to, fromText, toText }
   })
 
   function insert (op: BlockOp) {
-    const { from, to } = wire.value!
-    const inserted = insertNode(props.graph, blockKinds[op].create(), from, to)
-    update(inserted.graph)
-    emit('select', `node:${inserted.id}`)
+    const inserted = insertOn({ sources: [], sinks: [] }, props.graph, props.selection, blockKinds[op].create())
+    if (inserted) {
+      update(inserted.graph)
+      emit('select', `node:${inserted.id}`)
+    }
   }
 
   function disconnect () {
