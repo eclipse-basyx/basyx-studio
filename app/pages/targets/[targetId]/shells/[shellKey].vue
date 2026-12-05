@@ -309,6 +309,15 @@
          window below the header, edge to edge; another sits in a card on
          the page, as a module page shows it (ADR 0045). -->
       <template v-if="headerShown">
+        <!-- An app tab from a link, for an app that is not installed (anymore). -->
+        <v-container v-if="appTabShown && !openApp" data-test="shell-app-unavailable">
+          <ProblemAlert v-if="contributions.error.value" :error="contributions.error.value" retry @retry="contributions.refetch()" />
+
+          <v-progress-linear v-else-if="contributions.isPending.value" />
+
+          <v-alert v-else :text="t('apps.notInstalled')" type="info" />
+        </v-container>
+
         <template v-for="app in appTabs" :key="`${shellKey}:${app.key}`">
           <div
             v-if="visitedApps.includes(app.key) && app.module.layout === 'fullPage'"
@@ -365,6 +374,7 @@
   import { noCapabilities } from '#shared/contract'
   import { provideElementTree, useElementTree } from '~/composables/useElementTree'
   import { StudioApiError } from '~/composables/useStudioApi'
+  import { keepsPath } from '~/stores/unsaved'
   import { langText } from '~/utils/aas'
 
   const { t } = useI18n()
@@ -497,9 +507,12 @@
   const semanticIds = computed(() => new Set(submodelRefs.value.map(ref => ref.semanticId)))
   /** Tabs the user added on this shell, for apps whose data it has not yet. */
   const addedApps = ref<string[]>([])
+  /** App tabs opened so far on this shell: they stay tabs, and their frames with what they have not saved. */
+  const visitedApps = ref<string[]>([])
   const appTabs = computed(() => shellModules.value.filter(app => app.module.submodels === null
     || app.module.submodels.some(id => semanticIds.value.has(id))
     || addedApps.value.includes(app.key)
+    || visitedApps.value.includes(app.key)
     || tab.value === app.key))
   const addableApps = computed(() => shellModules.value.filter(app => !appTabs.value.includes(app)))
   const addTabShown = computed(() => addableApps.value.length > 0 || session.isAdmin)
@@ -517,8 +530,6 @@
   })))
   /** Each app tab's sub-path; the open one's is `path` in the URL, so back and forward reach it. */
   const appPaths = ref<Record<string, string>>({})
-  /** App tabs opened so far: their frames stay. */
-  const visitedApps = ref<string[]>([])
   const appUnsaved = ref<Record<string, { changes: UnsavedChange[], canSave: boolean }>>({})
   const appFrames = new Map<string, { act: (action: UnsavedAction) => Promise<boolean> }>()
   const activeUnsaved = computed(() => {
@@ -534,8 +545,10 @@
   })
   /** An app's tab is open: Studio's own tabs and their content step aside. */
   const appTabShown = computed(() => headerShown.value && tab.value.startsWith('app:'))
+  /** The open app tab's app, if it is installed. */
+  const openApp = computed(() => appTabs.value.find(app => app.key === tab.value))
   /** The open app fills the window below the header (`layout: fullPage`). */
-  const appFills = computed(() => appTabShown.value && appTabs.value.find(app => app.key === tab.value)?.module.layout === 'fullPage')
+  const appFills = computed(() => appTabShown.value && openApp.value?.module.layout === 'fullPage')
   const jsonShown = computed(() => headerShown.value && tab.value === 'json')
   const fills = computed(() => appFills.value || jsonShown.value)
   // Slim once the content scrolls, and where a view fills the height.
@@ -549,6 +562,10 @@
       subPath: appPaths.value[key] ?? '',
       target: target.data.value ?? null,
       unsavedControl: true,
+      // Not in a view of the past, as the Overview's widgets (ShellOverview).
+      editable: !asOfIso.value,
+      // The page keeps the frames of opened tabs while the shell stays.
+      keeps: keepsPath,
       onNavigate: (subPath: string, history: 'push' | 'replace') => navigateApp(key, subPath, history),
       onUnsaved: (changes: UnsavedChange[], canSave: boolean) => (appUnsaved.value = { ...appUnsaved.value, [key]: { changes, canSave } }),
     }

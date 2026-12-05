@@ -1,5 +1,5 @@
 import type { MethodName, Methods } from '@basyx/studio-sdk/protocol'
-import { describeConceptsMaxIds, editModeMethods, permissions, protocolVersion, putAttachmentMaxBytes, sandboxOriginKinds, stackFileKinds } from '@basyx/studio-sdk/protocol'
+import { describeConceptsMaxIds, editModeMethods, permissions, protocolVersion, putAttachmentMaxBytes, sandboxOriginKinds, stackFileKinds, unsavedChangesMax } from '@basyx/studio-sdk/protocol'
 import { z } from 'zod'
 import { displayBreakpoints } from '../overview'
 import { connectionCallParamsSchema } from './connections'
@@ -379,7 +379,7 @@ export const appMethodParamsSchemas = {
   'studio.ui.closeFullscreen': z.object({}).strict(),
   'studio.ui.setViewState': z.object({ state: z.string().max(4000) }).strict(),
   'studio.ui.setUnsavedChanges': z.object({
-    changes: z.array(z.object({ title: z.string().min(1).max(200), detail: z.string().max(500).optional() }).strict()).max(50),
+    changes: z.array(z.object({ title: z.string().min(1).max(200), detail: z.string().max(500).optional() }).strict()).max(unsavedChangesMax),
     canSave: z.boolean().optional(),
   }).strict(),
   'studio.aas.listShells': listQuerySchema.strict(),
@@ -518,4 +518,4 @@ export const appCallResultSchema = z.object({
 })
 export type AppCallResult = z.infer<typeof appCallResultSchema>
 
-export { type AppContext, type MethodName as AppMethodName, protocolVersion as appProtocol, editModeMethods, embedTokenParameter, methodPermissions, putAttachmentMaxBytes, readFileMaxBytes, type UnsavedAction, type UnsavedChange } from '@basyx/studio-sdk/protocol'
+export { type AppContext, type MethodName as AppMethodName, protocolVersion as appProtocol, editModeMethods, embedTokenParameter, methodPermissions, putAttachmentMaxBytes, readFileMaxBytes, type UnsavedAction, unsavedActionTimeoutMs, type UnsavedChange, unsavedChangesMax } from '@basyx/studio-sdk/protocol'

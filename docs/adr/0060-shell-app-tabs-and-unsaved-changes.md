@@ -106,13 +106,22 @@ problem, but nothing told Studio that an app had changes.
   find *Find more apps* there. A module without `submodels` shows on every
   shell, as before.
 - A tab's frame stays once it was opened, so switching between tabs keeps
-  what the app shows and what it has not saved. Another shell starts with
-  its own tabs.
+  what the app shows and what it has not saved; so does the tab, also for
+  an app opened from a link on a shell without its submodels. Another
+  shell starts with its own tabs. A link to an app that is not installed
+  shows that, in place of the app.
 - An app reports its unsaved changes with `ui.setUnsavedChanges` (no
   permission, frames only). Studio marks the tab and, before a navigation
   that leaves the page, asks: *Discard and leave*, *Stay*, or *Save and
-  leave* when every app with changes can save. A navigation that keeps the
-  page (another tab, another sub-path of the same module) does not ask.
+  leave* when every app with changes can save. It asks only about the
+  frames the navigation removes: a shell's app tabs stay while the shell
+  does, a module page's frame across its sub-paths, and any other frame,
+  e.g. an Overview widget or a view in the details pane, only while the
+  route's path and query stay. A newer question replaces an open one. An
+  app's report holds at most 50 changes; Studio refuses a longer one, so it
+  never lets the user leave unasked. An app that does not answer *Save* or
+  *Discard* within 30 seconds counts as failed. An app in view mode, e.g.
+  with a date in the past chosen, cannot change anything here.
 - An app that registers `ui.onUnsavedAction` lets Studio save or discard
   for it: Studio sends an `action` message on the app's port and the app
   answers with `actionResult`. Where Studio shows *Save* and *Discard* for
@@ -126,7 +135,8 @@ problem, but nothing told Studio that an app had changes.
   the app reports that it did not save or discard, Studio says so.
 - Closing or reloading the window asks the browser's own question while an
   app or one of Studio's editors has unsaved changes. The desktop app asks
-  it in a native dialog.
+  it in a native dialog; after *Stay*, the next close asks about unsaved
+  packages again.
 - The app keeps one layout at every width. Only the shell list beside the
   page folds, by its toggle.
 

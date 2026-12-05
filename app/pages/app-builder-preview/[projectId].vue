@@ -17,6 +17,10 @@
 
           <v-progress-linear v-else />
         </v-card-fullscreen>
+
+        <!-- The default layout's, as this window has none: the leave guard
+             (plugins/unsaved-changes.client.ts) asks here too (ADR 0060). -->
+        <UnsavedLeaveDialog />
       </v-theme-provider>
     </v-main>
   </v-app>

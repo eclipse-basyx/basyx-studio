@@ -16,6 +16,7 @@
     ref="bar"
     class="d-flex"
     color="transparent"
+    data-tab-bar
     :min-width="minimum"
     :width="minimum"
   >

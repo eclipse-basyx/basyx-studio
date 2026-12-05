@@ -272,6 +272,9 @@ function guardUnsavedChanges (win: BrowserWindow) {
     })
     if (response === 1) {
       event.preventDefault()
+    } else {
+      // Staying ends a quit that this close was part of.
+      isQuitting = false
     }
   })
 }
@@ -538,9 +541,12 @@ interface StudioFileGrantResult {
 
 /** Asks before a window with unsaved workspace changes closes. */
 function guardUnsavedWorkspaces (win: BrowserWindow): void {
+  // Holds for the one close that follows the question; if the page then
+  // keeps the window open (its own unsaved changes), the next close asks again.
   let confirmed = false
   win.on('close', event => {
     if (confirmed) {
+      confirmed = false
       return
     }
     event.preventDefault()

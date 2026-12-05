@@ -1,7 +1,7 @@
 import type { AppCallResult, AppContext, AppContributionInfo, AppContributions, AppMethodName, AppTargetContext, ConnectionCallWireResult, ElementDetail, EmbeddedView, OpenedView, Problem, UnsavedAction, UnsavedChange } from '#shared/contract'
 import type { Ref } from 'vue'
 import { useQueryCache } from '@pinia/colada'
-import { appActionResultSchema, appHelloSchema, appMethodNameSchema, appMethodParamsSchemas, appProtocol, appRequestMessageSchema, decodeConnectionResult, embeddedViewSchema, encodeConnectionCall, externalFileUrl, openedViewSchema, readFileMaxBytes, studioAppWriteMethods } from '#shared/contract'
+import { appActionResultSchema, appHelloSchema, appMethodNameSchema, appMethodParamsSchemas, appProtocol, appRequestMessageSchema, decodeConnectionResult, embeddedViewSchema, encodeConnectionCall, externalFileUrl, openedViewSchema, readFileMaxBytes, studioAppWriteMethods, unsavedActionTimeoutMs, unsavedChangesMax } from '#shared/contract'
 import { StudioApiError } from '~/composables/useStudioApi'
 import { resourceKey } from '~/utils/aas'
 
@@ -234,7 +234,7 @@ export function useAppBridge (frame: Ref<HTMLIFrameElement | null>, options: App
    * Answers what only changes how Studio shows the frame's own view: no
    * permission, no round trip. `false` for every other method.
    */
-  function answerFrame (method: AppMethodName, params: unknown): boolean {
+  function answerFrame (method: AppMethodName, params: unknown): boolean | Problem {
     switch (method) {
       case 'studio.ui.setHeight': {
         const parsed = appMethodParamsSchemas['studio.ui.setHeight'].safeParse(params)
@@ -255,10 +255,12 @@ export function useAppBridge (frame: Ref<HTMLIFrameElement | null>, options: App
         return true
       }
       case 'studio.ui.setUnsavedChanges': {
+        // Refused, not ignored: Studio would not know of the changes and let the user leave.
         const parsed = appMethodParamsSchemas['studio.ui.setUnsavedChanges'].safeParse(params)
-        if (parsed.success) {
-          options.onUnsavedChanges?.(parsed.data.changes, parsed.data.canSave ?? false)
+        if (!parsed.success) {
+          return { ...problemOf(null), title: `Report at most ${unsavedChangesMax} changes, each with a title of up to 200 characters.`, code: 'validation_failed', status: 422, retryable: false }
         }
+        options.onUnsavedChanges?.(parsed.data.changes, parsed.data.canSave ?? false)
         return true
       }
       case 'studio.ui.setViewState': {
@@ -306,8 +308,9 @@ export function useAppBridge (frame: Ref<HTMLIFrameElement | null>, options: App
         return
       }
     }
-    if (answerFrame(method.data, params)) {
-      respond({ type: 'response', id, result: null })
+    const answered = answerFrame(method.data, params)
+    if (answered) {
+      respond(answered === true ? { type: 'response', id, result: null } : { type: 'error', id, problem: answered })
       return
     }
     // A click in the frame also activates Studio's page (user activation
@@ -562,7 +565,15 @@ export function useAppBridge (frame: Ref<HTMLIFrameElement | null>, options: App
     const id = nextAction++
     const port = main.port
     return new Promise(resolve => {
-      actions.set(id, resolve)
+      // An app that never answers fails the action, so the user can still choose.
+      const timer = setTimeout(() => {
+        actions.delete(id)
+        resolve(false)
+      }, unsavedActionTimeoutMs)
+      actions.set(id, ok => {
+        clearTimeout(timer)
+        resolve(ok)
+      })
       port.postMessage({ type: 'action', id, action })
     })
   }

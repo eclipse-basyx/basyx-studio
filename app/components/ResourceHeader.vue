@@ -104,9 +104,11 @@
         </div>
       </v-fade-transition>
 
-      <!-- Set apart from the tabs where no actions stand before it; collapsed,
-           it belongs to the actions' group, behind their divider. -->
-      <v-divider-tabs v-if="!collapsed || phone" />
+      <!-- Set apart from what the page puts after the tabs (an app's Save,
+           the Overview's widgets), where no actions stand before it, and
+           only then; collapsed, it belongs to the actions' group, behind
+           their divider. -->
+      <v-divider-tabs v-if="(!collapsed || phone) && trailing" />
 
       <v-btn
         v-tooltip="toggleLabel"
@@ -231,14 +233,23 @@
     heroLabelsNeed.value = 0
   })
 
+  // Whether the page puts something after the tab bar (PageViewTabs), which
+  // grows to the row's end otherwise; the bar narrows when it does.
+  const trailing = ref(false)
+  function checkTrailing () {
+    const bar = tabs.value?.querySelector('[data-tab-bar]')
+    trailing.value = Boolean(bar && tabs.value && bar.getBoundingClientRect().right < tabs.value.getBoundingClientRect().right - 1)
+  }
+
   // The row's width follows the window; the tabs' follows what they need.
   let observer: ResizeObserver | undefined
   onMounted(() => {
     observer = new ResizeObserver(() => {
       checkRoom()
       checkHero()
+      checkTrailing()
     })
-    for (const element of [row.value, tabs.value]) {
+    for (const element of [row.value, tabs.value, tabs.value?.querySelector('[data-tab-bar]')]) {
       if (element) {
         observer.observe(element)
       }

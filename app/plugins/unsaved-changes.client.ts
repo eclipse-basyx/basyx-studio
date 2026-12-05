@@ -12,11 +12,10 @@ export default defineNuxtPlugin({
     const drafts = useDraftStore()
     const fileDrafts = useFileDraftStore()
 
+    // Only about what the navigation drops: a frame the page keeps stays.
     router.beforeEach(async (to, from) => {
-      if (unsaved.pending.length === 0 || keepsPage(from, to)) {
-        return true
-      }
-      return await unsaved.ask()
+      const lost = unsaved.lost(from, to)
+      return lost.length === 0 || await unsaved.ask(lost)
     })
 
     window.addEventListener('beforeunload', event => {

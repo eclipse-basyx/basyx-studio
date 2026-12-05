@@ -110,11 +110,13 @@
 
 <script lang="ts" setup>
   import type { AppContext, AppContributionInfo, AppTargetContext, OpenedView, Target, UnsavedAction, UnsavedChange } from '#shared/contract'
+  import type { RouteLocationNormalized } from 'vue-router'
   import type { AppStartProblem } from '~/utils/app-start'
   import { useQuery } from '@pinia/colada'
   import { useTheme } from 'vuetify'
   import { appBrandFontUrl } from '#shared/branding'
   import { appProtocol } from '#shared/contract'
+  import { keepsRoute } from '~/stores/unsaved'
 
   // A sandboxed app frame (ADR 0017): no popups, forms or top navigation, and
   // an opaque origin, unless the installation has an origin of its own
@@ -150,8 +152,15 @@
     editable?: boolean
     /** Studio shows Save and Discard for the app's unsaved changes, e.g. on a shell's tab (`context.unsavedControl`, app API 0.1.19). */
     unsavedControl?: boolean
+    /**
+     * Whether the frame stays across a navigation, so Studio need not ask
+     * about its unsaved changes (ADR 0060). By default only while the route's
+     * path and query stay, as a tab or a selection usually holds the frame.
+     */
+    keeps?: (from: RouteLocationNormalized, to: RouteLocationNormalized) => boolean
   }>(), {
     editable: true,
+    keeps: keepsRoute,
     // Absent stays absent, not false: the app then shows its own list toggle.
     listOpen: undefined,
   })
@@ -304,7 +313,7 @@
   const unsaved = useUnsavedStore()
   const unsavedId = useId()
   function reportUnsaved (changes: UnsavedChange[], canSave: boolean) {
-    unsaved.set(unsavedId, { title: label(props.contribution.title), changes, canSave, act: action => requestAction(action) })
+    unsaved.set(unsavedId, { title: label(props.contribution.title), changes, canSave, act: action => requestAction(action), keeps: (from, to) => props.keeps(from, to) })
     emit('unsaved', changes, canSave)
   }
 

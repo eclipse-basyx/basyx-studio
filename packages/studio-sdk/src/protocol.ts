@@ -8,6 +8,12 @@ export const protocolVersion = 'studio-sdk/0'
 /** Version of the Studio app API that manifests name in `studioApi`. */
 export const studioAppApiVersion = '0.1.19'
 
+/** The most changes `studio.ui.setUnsavedChanges` takes; Studio refuses a longer list (Studio app API 0.1.19). */
+export const unsavedChangesMax = 50
+
+/** How long Studio waits for an app to save or discard when asked, in milliseconds; then it counts as failed (Studio app API 0.1.19). */
+export const unsavedActionTimeoutMs = 30_000
+
 /** The largest file `studio.ui.readFile` hands to an app (200 MiB). */
 export const readFileMaxBytes = 200 * 1024 * 1024
 

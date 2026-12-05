@@ -327,11 +327,14 @@ const { url } = await client.ui.embedView(timeSeries.id, { shellId })
 
 A page that edits keeps what the user has not saved yet. Report it with
 `ui.setUnsavedChanges(changes)` whenever it changes, one entry per change
-with a `title` and an optional `detail`, and an empty list once it is saved
-or discarded (Studio app API 0.1.19). Studio then marks the app's tab and
+with a `title` (up to 200 characters) and an optional `detail` (up to 500),
+and an empty list once it is saved or discarded (Studio app API 0.1.19).
+Studio takes at most 50 entries (`unsavedChangesMax`) and refuses a longer
+list with `validation_failed`; summarise the rest in one entry. Studio then marks the app's tab and
 asks before the user leaves the page, also when the window is closed. With
 `ui.onUnsavedAction(handler)`, Studio can also save or discard for the app:
-the handler gets `'save'` or `'discard'` and returns whether it did. Where
+the handler gets `'save'` or `'discard'` and returns whether it did, within
+30 seconds (`unsavedActionTimeoutMs`), after which Studio treats it as failed. Where
 `context.unsavedControl` is `true`, Studio shows *Save* and *Discard* for
 the changes next to the shell's tabs, and the app does not need buttons of
 its own:

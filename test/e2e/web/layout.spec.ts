@@ -181,11 +181,13 @@ test('shows one tab named after the open view on phones, with all views in its m
   await expect(header.getByRole('tab', { name: 'Submodels' })).toBeVisible()
 
   await page.locator('[data-test="tab-more"]').click()
-  await page.locator('.v-overlay--active').getByText('Overview', { exact: true }).click()
-  await expect(page).toHaveURL(/tab=overview/)
+  const menu = page.locator('.v-overlay--active').filter({ has: page.getByText('Overview', { exact: true }) })
+  await menu.getByText('Overview', { exact: true }).click()
+  // Once the menu has closed and the Overview shows, the selection still holds.
+  await expect(menu).toHaveCount(0)
+  await expect(page.locator('[data-test="overview-widget-view"]').filter({ hasText: 'Digital Nameplate' }).first()).toBeVisible()
   await expect(header.getByRole('tab')).toHaveCount(1)
   await expect(header.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
-  await page.waitForTimeout(1000)
   await expect(page).toHaveURL(/tab=overview/)
 })
 

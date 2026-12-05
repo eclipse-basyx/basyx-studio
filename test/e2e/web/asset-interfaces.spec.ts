@@ -113,3 +113,29 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="transformation-view"]')).toHaveCount(0)
   await expect(app.locator('[data-test="mapping-pane"]')).toContainText('Pairs by ID')
 })
+
+test('keeps an app tab opened from a link on a shell without its submodels, with its frame (ADR 0060)', async ({ page }) => {
+  // The tab's address, from the power meter, which has an AID.
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  await expect(page).toHaveURL(/tab=app/)
+  const tab = new URL(page.url()).searchParams.get('tab')!
+
+  // Opened directly on the motor, which has none: a state of the frame's
+  // document stands in for edits the app has not saved.
+  const motor = 'urn:fraunhofer:iese:dte:aas:drivemotor-dm3000:001'
+  await page.goto(`/targets/${targetId}/shells/${key(motor)}?tab=${encodeURIComponent(tab)}`)
+  const iframe = page.locator('iframe[title="App: Asset Interfaces"]').first()
+  await expect(page.frameLocator('iframe[title="App: Asset Interfaces"]').first().locator('body')).toBeVisible({ timeout: 30_000 })
+  await (await (await iframe.elementHandle())!.contentFrame())!.evaluate(() => {
+    (window as unknown as { e2eEdit: string }).e2eEdit = 'kept'
+  })
+
+  await page.getByRole('tab', { name: 'Submodels', exact: true }).click()
+  await expect(page).not.toHaveURL(/tab=app/)
+  await expect(page.getByRole('tab', { name: 'Asset Interfaces', exact: true })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  await expect(iframe).toBeVisible()
+  expect(await (await (await iframe.elementHandle())!.contentFrame())!.evaluate(() => (window as unknown as { e2eEdit?: string }).e2eEdit)).toBe('kept')
+})
