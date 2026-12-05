@@ -6,7 +6,13 @@
 export const protocolVersion = 'studio-sdk/0'
 
 /** Version of the Studio app API that manifests name in `studioApi`. */
-export const studioAppApiVersion = '0.1.18'
+export const studioAppApiVersion = '0.1.19'
+
+/** The most changes `studio.ui.setUnsavedChanges` takes; Studio refuses a longer list (Studio app API 0.1.19). */
+export const unsavedChangesMax = 50
+
+/** How long Studio waits for an app to save or discard when asked, in milliseconds; then it counts as failed (Studio app API 0.1.19). */
+export const unsavedActionTimeoutMs = 30_000
 
 /** The largest file `studio.ui.readFile` hands to an app (200 MiB). */
 export const readFileMaxBytes = 200 * 1024 * 1024
@@ -201,6 +207,13 @@ export interface ModuleContribution {
    * `context.listOpen` (Studio app API 0.1.17).
    */
   list?: boolean
+  /**
+   * For a `shell` module: the semantic IDs of the submodels it works on.
+   * Studio shows the module as a tab of every shell that has such a
+   * submodel and offers it under the shell's Add a tab on the others.
+   * Without it, the tab shows on every shell (Studio app API 0.1.19).
+   */
+  submodels?: string[]
 }
 
 export type JsonObject = Record<string, unknown>
@@ -278,6 +291,14 @@ export interface AppContext {
    * click (Studio app API 0.1.11; absent before).
    */
   embedded?: boolean
+  /**
+   * True where Studio shows Save and Discard for the frame's unsaved
+   * changes, e.g. a module on a shell's tab (Studio app API 0.1.19; absent
+   * before). The app reports them with `studio.ui.setUnsavedChanges`, saves
+   * or discards them when Studio asks (`ui.onUnsavedAction`), and shows no
+   * buttons of its own for them.
+   */
+  unsavedControl?: boolean
   /**
    * In that dialog, the `state` the view passed to `openFullscreen`, e.g.
    * what the user had selected; `''` otherwise (Studio app API 0.1.1).
@@ -643,6 +664,17 @@ export interface ConnectionCallResult {
 /** The largest request body `studio.connections.call` sends (8 MiB). */
 export const connectionCallMaxBodyBytes = 8 * 1024 * 1024
 
+/** A change the app has not saved, as Studio lists it before the user leaves (Studio app API 0.1.19). */
+export interface UnsavedChange {
+  /** What changed, e.g. the submodel's name (up to 200 characters). */
+  title: string
+  /** More about it, e.g. what was added (up to 500 characters). */
+  detail?: string
+}
+
+/** What Studio asks an app with unsaved changes to do (Studio app API 0.1.19). */
+export type UnsavedAction = 'save' | 'discard'
+
 export interface PickedFile {
   handle: string
   fileName: string
@@ -710,6 +742,15 @@ export interface Methods {
    * changes; the last one counts (Studio app API 0.1.13).
    */
   'studio.ui.setViewState': { params: { state: string }, result: null }
+  /**
+   * What the app has not saved yet, e.g. one entry per edited submodel, and
+   * `[]` once it is saved or discarded; the last report counts. Studio asks
+   * before the user leaves the page with unsaved changes and, where
+   * `context.unsavedControl` is true, shows Save and Discard for them.
+   * `canSave`: the app saves and discards when Studio asks
+   * (`ui.onUnsavedAction`) (Studio app API 0.1.19).
+   */
+  'studio.ui.setUnsavedChanges': { params: { changes: UnsavedChange[], canSave?: boolean }, result: null }
   'studio.aas.listShells': { params: { limit?: number, cursor?: string }, result: Page<ShellSummary> }
   'studio.aas.getShell': { params: { shellId: string }, result: JsonObject }
   'studio.aas.listSubmodels': { params: { shellId: string }, result: { items: SubmodelSummary[] } }
@@ -884,6 +925,7 @@ export const methodPermissions: Record<MethodName, Permission | null> = {
   'studio.ui.openFullscreen': null,
   'studio.ui.closeFullscreen': null,
   'studio.ui.setViewState': null,
+  'studio.ui.setUnsavedChanges': null,
   'studio.aas.listShells': 'studio.aas.read',
   'studio.aas.getShell': 'studio.aas.read',
   'studio.aas.listSubmodels': 'studio.aas.read',
@@ -986,6 +1028,13 @@ export interface ConnectMessage {
   context: AppContext
 }
 
+/** The app's answer to an `action`: whether the changes are now saved or discarded (Studio app API 0.1.19). */
+export interface ActionResultMessage {
+  type: 'actionResult'
+  id: number
+  ok: boolean
+}
+
 export interface RequestMessage {
   type: 'request'
   id: number
@@ -997,3 +1046,5 @@ export type HostMessage
   = | { type: 'response', id: number, result: unknown }
     | { type: 'error', id: number, problem: Problem }
     | { type: 'context', context: AppContext }
+    /** Save or discard the unsaved changes; answer with an `ActionResultMessage` of the same `id` (Studio app API 0.1.19). */
+    | { type: 'action', id: number, action: UnsavedAction }

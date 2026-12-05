@@ -109,12 +109,14 @@
 </template>
 
 <script lang="ts" setup>
-  import type { AppContext, AppContributionInfo, AppTargetContext, OpenedView, Target } from '#shared/contract'
+  import type { AppContext, AppContributionInfo, AppTargetContext, OpenedView, Target, UnsavedAction, UnsavedChange } from '#shared/contract'
+  import type { RouteLocationNormalized } from 'vue-router'
   import type { AppStartProblem } from '~/utils/app-start'
   import { useQuery } from '@pinia/colada'
   import { useTheme } from 'vuetify'
   import { appBrandFontUrl } from '#shared/branding'
   import { appProtocol } from '#shared/contract'
+  import { keepsRoute } from '~/stores/unsaved'
 
   // A sandboxed app frame (ADR 0017): no popups, forms or top navigation, and
   // an opaque origin, unless the installation has an origin of its own
@@ -148,13 +150,28 @@
      * (a default, since Vue reads a missing boolean prop as false).
      */
     editable?: boolean
-  }>(), { editable: true })
+    /** Studio shows Save and Discard for the app's unsaved changes, e.g. on a shell's tab (`context.unsavedControl`, app API 0.1.19). */
+    unsavedControl?: boolean
+    /**
+     * Whether the frame stays across a navigation, so Studio need not ask
+     * about its unsaved changes (ADR 0060). By default only while the route's
+     * path and query stay, as a tab or a selection usually holds the frame.
+     */
+    keeps?: (from: RouteLocationNormalized, to: RouteLocationNormalized) => boolean
+  }>(), {
+    editable: true,
+    keeps: keepsRoute,
+    // Absent stays absent, not false: the app then shows its own list toggle.
+    listOpen: undefined,
+  })
   const emit = defineEmits<{
     'navigate': [subPath: string, history: 'push' | 'replace']
     /** The app's content height (`studio.ui.setHeight`), for a container that sizes itself to it. */
     'content-height': [height: number]
     /** The app closed the full-screen dialog it runs in (`studio.ui.closeFullscreen`). */
     'close-fullscreen': []
+    /** What the app has not saved (`studio.ui.setUnsavedChanges`), and whether it saves when asked. */
+    'unsaved': [changes: UnsavedChange[], canSave: boolean]
   }>()
 
   const { t, locale } = useI18n()
@@ -201,6 +218,7 @@
     fills: !props.fit,
     fullscreenOpen: fullscreenOpen.value || viewOpen.value,
     fullscreenControl: props.fullscreenControl ?? false,
+    ...(props.unsavedControl ? { unsavedControl: true } : {}),
     viewState: props.viewState ?? '',
     locale: locale.value,
     theme: {
@@ -290,7 +308,16 @@
   })
   onBeforeUnmount(() => clearTimeout(startTimer))
 
-  const { connected, height, onLoad } = useAppBridge(frame, {
+  // Unsaved changes of the app (app API 0.1.19): Studio asks before the
+  // user leaves the page with them (ADR 0060).
+  const unsaved = useUnsavedStore()
+  const unsavedId = useId()
+  function reportUnsaved (changes: UnsavedChange[], canSave: boolean) {
+    unsaved.set(unsavedId, { title: label(props.contribution.title), changes, canSave, act: action => requestAction(action), keeps: (from, to) => props.keeps(from, to) })
+    emit('unsaved', changes, canSave)
+  }
+
+  const { connected, height, onLoad, requestAction } = useAppBridge(frame, {
     contribution: () => props.contribution,
     targetId: props.target?.id ?? null,
     context: () => context.value,
@@ -302,7 +329,9 @@
     },
     onOpenView: props.fullscreen ? undefined : openView,
     shownView: () => viewOpen.value ? openedView.value : null,
+    onUnsavedChanges: reportUnsaved,
   })
+  onBeforeUnmount(() => unsaved.set(unsavedId, null))
   const loadSequence = ref(0)
   function load () {
     loadSequence.value++
@@ -313,7 +342,11 @@
       emit('content-height', value)
     }
   })
-  defineExpose({ openFullscreen: () => openFullscreen(reportedState.value) })
+  defineExpose({
+    openFullscreen: () => openFullscreen(reportedState.value),
+    /** Asks the app to save or discard its unsaved changes; `true` once done. */
+    act: (action: UnsavedAction) => requestAction(action),
+  })
   watch(connected, value => {
     if (value) {
       clearTimeout(startTimer)

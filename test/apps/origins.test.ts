@@ -208,6 +208,12 @@ describe('origins in the manifest', () => {
     ])
   })
 
+  it('needs Studio app API 0.1.19 for the submodels of a shell module (ADR 0060)', () => {
+    const tab = manifestOf({ studioApi: '^0.1.18', contributes: { modules: [{ id: 'm', title: { en: 'M' }, entry: 'ui/index.html', route: 'm', context: 'shell', submodels: ['urn:example:sm'] }] } })
+    expect(findings(tab)).toEqual([expect.objectContaining({ message: expect.stringContaining('contributes.modules[0].submodels needs 0.1.19') })])
+    expect(findings({ ...tab, studioApi: '^0.1.19' })).toEqual([])
+  })
+
   it('needs Studio app API 0.1.17 for a module list (ADR 0057)', () => {
     const page = manifestOf({ studioApi: '^0.1.16', contributes: { modules: [{ id: 'm', title: { en: 'M' }, entry: 'ui/index.html', route: 'm', context: 'global', layout: 'fullPage', list: true }] } })
     expect(findings(page)).toEqual([expect.objectContaining({ message: expect.stringContaining('contributes.modules[0].list needs 0.1.17') })])

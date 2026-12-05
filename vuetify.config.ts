@@ -10,6 +10,11 @@ import { themeColors, withOnColors } from './shared/appearance.ts'
 // brand colours, small radii, outlined fields, borders instead of shadows.
 
 // Vuetify's status colours, listed so they get on-colours below.
+// The height of the headers above the list and the details pane: that of
+// the page's expanded header beside them (96 px, the tabs' 44 px and its
+// border), so that their lower borders line up (ADR 0060).
+const paneHeaderHeight = 141
+
 const status = {
   light: { error: '#B00020', info: '#2196F3', success: '#4CAF50', warning: '#FB8C00' },
   dark: { error: '#CF6679', info: '#2196F3', success: '#4CAF50', warning: '#FB8C00' },
@@ -141,6 +146,15 @@ export default defineVuetifyConfiguration({
     VSheetAppBuilder: 'VSheet',
     // The inline and detached App Builder preview headers.
     VSheetPreviewToolbar: 'VSheet',
+    // A page's header above its content, in the drawers' colour, with the
+    // page's tabs on its lower edge (shells and submodels, ADR 0060).
+    VSheetPageHeader: 'VSheet',
+    // The header of a drawer (the shell list's search, the details' title and
+    // tabs), as high as the page's header beside it.
+    VSheetPaneHeader: 'VSheet',
+    // The divider between groups of tabs (a page's views and its apps),
+    // shared with the apps (@basyx/studio-app-kit/vuetify-defaults).
+    VDividerTabs: 'VDivider',
   },
 
   defaults: {
@@ -150,6 +164,8 @@ export default defineVuetifyConfiguration({
     // The app bar's icons are smaller than the page's, as in a title bar.
     VAppBar: { ...layoutDefaults.VAppBar, VIcon: { size: 'small' } },
     VAvatar: { rounded: 'lg' },
+    // A dot (a tab's unsaved changes) small beside the text, not a bullet.
+    VBadge: { dotSize: 6 },
     VBtn: { variant: 'text', rounded: 'lg', class: 'text-none' },
     VBtnPrimary: { color: 'primary', variant: 'flat', rounded: 'lg', class: 'text-none' },
     VBtnSecondary: { color: 'surface-light', variant: 'flat', border: true, rounded: 'lg', class: 'text-none' },
@@ -244,6 +260,22 @@ export default defineVuetifyConfiguration({
       VTextarea: { density: 'compact' },
       VRadioGroup: { density: 'compact' },
       VRadio: { density: 'compact' },
+    },
+    VSheetPageHeader: {
+      color: 'surface',
+      rounded: 0,
+      class: 'd-flex flex-column flex-shrink-0 border-b px-4',
+      // Its actions are a size smaller than the page's, as in a toolbar,
+      // and slim, so that a row of them keeps room for the title.
+      VBtn: { density: 'comfortable' },
+      VBtnPrimary: { density: 'comfortable', slim: true },
+      VBtnSecondary: { density: 'comfortable', slim: true },
+    },
+    VSheetPaneHeader: {
+      color: 'transparent',
+      rounded: 0,
+      minHeight: paneHeaderHeight,
+      class: 'd-flex flex-column flex-shrink-0 border-b',
     },
     VSheetPreviewToolbar: {
       color: 'transparent',

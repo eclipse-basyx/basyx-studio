@@ -102,8 +102,6 @@
     "assetKind": "アセットの種別"
   },
   "shell": {
-    "showIdentifiers": "識別子を表示",
-    "hideIdentifiers": "識別子を非表示",
     "submodels": "サブモデル",
     "elements": "要素",
     "details": "詳細",
@@ -124,7 +122,6 @@
     "delete": "管理シェルを削除",
     "deleteTitle": "管理シェルを削除しますか？",
     "deleted": "{name} を削除しました",
-    "assetKind": "アセットの種別: {kind}",
     "assetType": "アセットタイプ",
     "submodelCount": "サブモデルなし | {count} 件のサブモデル | {count} 件のサブモデル",
     "identifier": "AAS 識別子",
@@ -133,7 +130,8 @@
       "submodels": "サブモデル",
       "overview": "概要",
       "changes": "変更履歴",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "その他"
     },
     "filterElements": "要素を絞り込む",
     "autoRefresh": "自動更新",
@@ -155,7 +153,12 @@
       "error": "サブモデルを読み込めませんでした。",
       "absent": "この時点では存在しません。"
     },
-    "deletedSyncFailed": "{name} を削除しました。レジストリまたはディスカバリーのエントリ {count} 件を削除できませんでした。"
+    "deletedSyncFailed": "{name} を削除しました。レジストリまたはディスカバリーのエントリ {count} 件を削除できませんでした。",
+    "addTab": "タブを追加",
+    "addTabTitle": "タブを追加",
+    "moreApps": "ほかのアプリを探す",
+    "collapseHeader": "ヘッダーを折りたたむ",
+    "expandHeader": "ヘッダーを展開"
   },
   "editor": {
     "title": "値",
@@ -1219,6 +1222,7 @@
     "semanticId": "セマンティック ID",
     "templateId": "テンプレート ID",
     "referencedBy": "参照元",
+    "inShells": "{n} 個の管理シェルで使用",
     "ownersFailed": "参照している管理シェルを読み込めませんでした。",
     "scannedAll": "{count} 個すべての管理シェルを読み込んで特定",
     "scannedFirst": "最初の {count} 個の管理シェルのみ確認しました",
@@ -1460,5 +1464,20 @@
     "uploaded": "ファイルをアップロードしました",
     "removed": "ファイルを削除しました",
     "imported": "ブランディングをインポートしました"
+  },
+  "unsaved": {
+    "leaveTitle": "保存せずに移動しますか？",
+    "leaveText": "これらの変更はまだ保存されていません。移動すると失われます。",
+    "stay": "とどまる",
+    "discardAndLeave": "破棄して移動",
+    "saveAndLeave": "保存して移動",
+    "chip": "未保存の変更 {n} 件",
+    "save": "保存",
+    "discard": "破棄",
+    "discardTitle": "{n} 件の変更を破棄しますか？",
+    "discardText": "{app} は保存されていない内容を破棄します。元に戻せません。",
+    "keepEditing": "編集を続ける",
+    "saveFailed": "{app} は変更を保存できませんでした。",
+    "discardFailed": "{app} は変更を破棄できませんでした。"
   }
 }

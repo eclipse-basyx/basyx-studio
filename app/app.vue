@@ -102,7 +102,10 @@
   const shapeDefaults = ref<typeof roundedDefaults | undefined>(session.context?.branding.shape === 'rounded' ? roundedDefaults : undefined)
   // On phones every dialog fills the screen; DialogCard then drops its radius and border.
   const { xs } = useDisplay()
-  const defaults = computed(() => ({ ...shapeDefaults.value, ...(xs.value ? { VDialog: { fullscreen: true } } : {}) }))
+  const defaults = computed(() => ({
+    ...shapeDefaults.value,
+    ...(xs.value ? { VDialog: { fullscreen: true } } : {}),
+  }))
   function refreshBranding () {
     // A temporary network failure leaves the last context in place.
     void session.reloadContext().catch(() => {})

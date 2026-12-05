@@ -89,8 +89,6 @@
     "assetKind": "Asset-Sort"
   },
   "shell": {
-    "showIdentifiers": "Identifikatore zeiche",
-    "hideIdentifiers": "Identifikatore verstecke",
     "submodels": "Teilmodelle",
     "elements": "Elemente",
     "details": "Genaueres",
@@ -111,7 +109,6 @@
     "delete": "Verwaltungsschal fortschmeiße",
     "deleteTitle": "Verwaltungsschal fortschmeiße?",
     "deleted": "{name} is fort",
-    "assetKind": "Asset-Sort: {kind}",
     "assetType": "Asset-Typ",
     "submodelCount": "kenn Teilmodelle | {count} Teilmodell | {count} Teilmodelle",
     "identifier": "AAS-Identifikator",

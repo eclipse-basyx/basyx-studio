@@ -49,6 +49,7 @@ export function contributionsFor (installations: AppInstallationRecord[], baseUr
         context: module.context,
         layout: module.layout ?? 'standard',
         list: module.list ?? false,
+        submodels: module.submodels ?? null,
         entryUrl: appFileUrl(baseUrl, installation.id, module.entry),
       })
     }

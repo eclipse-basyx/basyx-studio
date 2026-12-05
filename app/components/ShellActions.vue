@@ -141,7 +141,6 @@
         title: t('shell.export'),
         icon: 'mdi-download',
         rank: 2,
-        primary: true,
         items: exportFormats.value.map(format => ({ ...format, href: studioUrl.api(`/targets/${props.targetId}/shells/${props.shellKey}/export?format=${format.value}`) })),
       }]
       : []),
@@ -149,7 +148,7 @@
     ...(props.globalAssetId ? [{ id: 'qr', title: t('qr.showShort'), icon: 'mdi-qrcode', rank: 5, narrowOnly: true, onClick: () => (qrOpen.value = true) }] : []),
     ...(canDelete.value ? [{ id: 'delete', title: t('shell.delete'), icon: 'mdi-delete-outline', rank: 6, danger: true, onClick: openDelete }] : []),
   ])
-  /** Runs an action by its ID, e.g. the QR code beside the header's identifiers. */
+  /** Runs an action by its ID, e.g. the QR code from the header's button. */
   function open (id: string) {
     actions.value.find(action => action.id === id)?.onClick?.()
   }

@@ -102,8 +102,6 @@
     "assetKind": "Clase de activo"
   },
   "shell": {
-    "showIdentifiers": "Mostrar identificadores",
-    "hideIdentifiers": "Ocultar identificadores",
     "submodels": "Submodelos",
     "elements": "Elementos",
     "details": "Detalles",
@@ -124,7 +122,6 @@
     "delete": "Eliminar AAS",
     "deleteTitle": "¿Eliminar la AAS?",
     "deleted": "{name} eliminada",
-    "assetKind": "Clase de activo: {kind}",
     "assetType": "Tipo de activo",
     "submodelCount": "ningún submodelo | {count} submodelo | {count} submodelos",
     "identifier": "Identificador de la AAS",
@@ -133,7 +130,8 @@
       "submodels": "Submodelos",
       "overview": "Resumen",
       "changes": "Cambios",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "Más"
     },
     "filterElements": "Filtrar elementos",
     "autoRefresh": "Actualización automática",
@@ -155,7 +153,12 @@
       "error": "No se pudo cargar el submodelo.",
       "absent": "No existía en ese momento."
     },
-    "deletedSyncFailed": "{name} se eliminó; no se pudo quitar {count} entrada de registro o descubrimiento. | {name} se eliminó; no se pudieron quitar {count} entradas de registro o descubrimiento."
+    "deletedSyncFailed": "{name} se eliminó; no se pudo quitar {count} entrada de registro o descubrimiento. | {name} se eliminó; no se pudieron quitar {count} entradas de registro o descubrimiento.",
+    "addTab": "Añadir una pestaña",
+    "addTabTitle": "Añadir una pestaña para",
+    "moreApps": "Buscar más aplicaciones",
+    "collapseHeader": "Contraer encabezado",
+    "expandHeader": "Expandir encabezado"
   },
   "editor": {
     "title": "Valor",
@@ -1219,6 +1222,7 @@
     "semanticId": "ID semántico",
     "templateId": "ID de plantilla",
     "referencedBy": "Referenciado por",
+    "inShells": "En {n} AAS | En {n} AAS",
     "ownersFailed": "No se pudieron leer las AAS que lo referencian.",
     "scannedAll": "Encontrado leyendo las {count} AAS",
     "scannedFirst": "Solo se comprobaron las primeras {count} AAS",
@@ -1460,5 +1464,20 @@
     "uploaded": "Archivo subido",
     "removed": "Archivo quitado",
     "imported": "Imagen de marca importada"
+  },
+  "unsaved": {
+    "leaveTitle": "¿Salir sin guardar?",
+    "leaveText": "Estos cambios aún no se han guardado y se pierden si sale.",
+    "stay": "Quedarse",
+    "discardAndLeave": "Descartar y salir",
+    "saveAndLeave": "Guardar y salir",
+    "chip": "{n} cambio sin guardar | {n} cambios sin guardar",
+    "save": "Guardar",
+    "discard": "Descartar",
+    "discardTitle": "¿Descartar {n} cambio? | ¿Descartar {n} cambios?",
+    "discardText": "{app} descarta lo que no ha guardado. No se puede deshacer.",
+    "keepEditing": "Seguir editando",
+    "saveFailed": "{app} no ha guardado los cambios.",
+    "discardFailed": "{app} no ha descartado los cambios."
   }
 }

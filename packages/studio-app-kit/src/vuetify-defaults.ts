@@ -99,6 +99,9 @@ export const layoutDefaults = {
   VNavigationDrawer: { border: 'e' },
   VToolbar: { color: 'transparent', density: 'compact' },
   VTabs: { color: 'primary', density: 'comfortable' },
+  // <v-divider-tabs> (alias of VDivider) between groups of tabs: as high as
+  // the tabs' text, not the tabs, and centred.
+  VDividerTabs: { vertical: true, length: 16, class: 'mx-2 align-self-center' },
 } as const
 
 /*

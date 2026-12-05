@@ -593,6 +593,9 @@
     <!-- The one full-screen file viewer: from the details pane and from apps (ADR 0052). -->
     <FileViewerDialog />
 
+    <!-- Asked before leaving a page whose apps have unsaved changes (ADR 0060). -->
+    <UnsavedLeaveDialog />
+
     <!-- One import dialog for the current target: the dashboard, the shell list,
          drops and the command palette open it through the UI store. -->
     <UploadDialog
@@ -736,19 +739,17 @@
   }
 
   // Modules of installed apps, for the current context (MVP-3): global ones
-  // always, target ones inside a target, shell ones while a shell is open.
+  // always, target ones inside a target. Shell ones are tabs of the shell's
+  // page (ADR 0060), so the rail stays the same whichever shell is open.
   const contributions = useAppContributions()
   const moduleItems = computed<Array<NavItem & { group: RailGroup }>>(() => {
-    const shellKey = typeof route.params.shellKey === 'string'
-      ? route.params.shellKey
-      : (typeof route.query.shell === 'string' ? route.query.shell : null)
     return (contributions.data.value?.modules ?? []).flatMap(module => {
       const path = `apps/${module.installationId}/${module.route}`
       let to: NavItem['to']
       if (module.context === 'global') {
         to = `/${path}`
-      } else if (activeTargetId.value && (module.context === 'target' || shellKey)) {
-        to = module.context === 'shell' ? { path: `/targets/${activeTargetId.value}/${path}`, query: { shell: shellKey! } } : `/targets/${activeTargetId.value}/${path}`
+      } else if (activeTargetId.value && module.context === 'target') {
+        to = `/targets/${activeTargetId.value}/${path}`
       } else {
         return []
       }

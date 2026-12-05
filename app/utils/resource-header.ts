@@ -1,3 +1,5 @@
+import type { ComputedRef, InjectionKey, Ref } from 'vue'
+
 /** A part of the muted line under a resource's title (`ResourceHeader`). */
 export interface HeaderMeta {
   text: string
@@ -33,8 +35,6 @@ export interface HeaderAction {
   onClick?: () => void
   /** A menu of links (the export formats): inline a button with a menu, in ⋮ a section. */
   items?: HeaderActionItem[]
-  /** The view mode's own action (Export): tonal in the primary color. */
-  primary?: boolean
   /** Only in the ⋮ menu, e.g. a second way to an action of the page. */
   menuOnly?: boolean
   /** In the ⋮ menu of the narrow layout only, where the header hides what offers it otherwise (the QR code). */
@@ -46,8 +46,11 @@ export interface HeaderAction {
 /** The header's layouts by the width of the content area (H2). */
 export type HeaderLayout = 'wide' | 'medium' | 'narrow'
 
-/** Widths of the content area, in px, from which the header is medium or wide. */
-export const headerBreakpoints = { medium: 600, wide: 1000 } as const
+/**
+ * Widths of the content area, in px, from which the header is medium or
+ * wide, and from which the collapsed header's row keeps the actions' labels.
+ */
+export const headerBreakpoints = { medium: 600, wide: 1000, slimLabels: 1400 } as const
 
 /** How many actions stay inline in each layout. */
 export const inlineActions: Record<HeaderLayout, number> = { wide: 3, medium: 2, narrow: 0 }
@@ -73,3 +76,38 @@ export function splitActions (actions: readonly HeaderAction[], layout: HeaderLa
     menu: available.filter(action => !shown.has(action.id)),
   }
 }
+
+/**
+ * The tabs of a page's tab bar that fit into `room` px (ADR 0060), as the
+ * rail folds its items: the last ones go into the "More" menu first, the
+ * open tab always stays. The More tab takes `more.width` where it shows:
+ * always, or once a tab is folded.
+ */
+export function fitTabs (
+  tabs: readonly string[],
+  widths: ReadonlyMap<string, number>,
+  room: number,
+  open: string,
+  more: { width: number, always: boolean },
+): Set<string> {
+  for (let count = tabs.length; count > 0; count--) {
+    const shown = tabs.slice(0, count)
+    if (tabs.includes(open) && !shown.includes(open)) {
+      shown[count - 1] = open
+    }
+    const width = shown.reduce((sum, tab) => sum + (widths.get(tab) ?? 0), 0)
+    if (width + (more.always || count < tabs.length ? more.width : 0) <= room) {
+      return new Set(shown)
+    }
+  }
+  return new Set(tabs.includes(open) ? [open] : [])
+}
+
+/** What the header (ResourceHeader) tells its tabs (PageViewTabs). */
+export interface HeaderTabs {
+  /** The tabs show only their icons, as the row has no room for their labels. */
+  icons: ComputedRef<boolean>
+  /** Set by the tabs: how much wider the bar must be for none to fold into More. */
+  shortfall: Ref<number>
+}
+export const headerTabsKey: InjectionKey<HeaderTabs> = Symbol('header-tabs')

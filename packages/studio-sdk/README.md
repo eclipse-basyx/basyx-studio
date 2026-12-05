@@ -62,6 +62,7 @@ ranges on the packages to use what they added.
 | 0.1.16 | `shape` and the optional deployment `font` URL in `context.theme`. The app kit's `mountApp` applies both. |
 | 0.1.17 | Module `list` in the manifest and `context.listOpen`: Studio shows the toggle of a module's list in its app bar (ADR 0057) |
 | 0.1.18 | `aas.findSubmodels`: the target's submodels with a semantic ID, with the shells that reference them; `findSubmodels` in `memoryAas` |
+| 0.1.19 | Module `submodels` in the manifest: shell modules are tabs of a shell's page (ADR 0060); `ui.setUnsavedChanges`, `ui.onUnsavedAction` and `context.unsavedControl`, so Studio warns before the user leaves and saves for the app; `unsavedChanges` and `requestAction` in `testing` |
 
 While the app API is `0.x`, additions that existing apps do not need (new
 optional methods or manifest fields) are app API patch versions, so that a
@@ -107,7 +108,13 @@ The schema is [`app-manifest.schema.json`](app-manifest.schema.json).
 | `submodelViews` | On a shell's *Overview* tab and in the details drawer's *Visualization* mode, for submodels whose semantic ID equals one of `semanticIds` | target, shell, submodel |
 | `modules` with `context: global` | Always, in the navigation rail, at `/apps/<installation>/<route>` | — |
 | `modules` with `context: target` | While a target is open, at `/targets/<target>/apps/<installation>/<route>` | target |
-| `modules` with `context: shell` | While a shell is open | target, shell |
+| `modules` with `context: shell` | As a tab of a shell's page, next to *Overview*, on shells with a submodel whose semantic ID is one of `submodels`; on other shells under the tab bar's *Add a tab* | target, shell |
+
+A shell module works across the submodels of one shell (ADR 0060). It
+lists their semantic IDs in `submodels` (Studio app API 0.1.19), and Studio
+shows it as a tab where the shell has one of them. On other shells the user
+adds the tab with *Add a tab*, e.g. to create the first such submodel.
+Without `submodels`, the tab shows on every shell.
 
 A module is shown in a card below a header with breadcrumbs. With
 `"layout": "fullPage"` (Studio app API 0.1.3) it fills the page instead, from
@@ -120,9 +127,9 @@ theirs, declares `"list": true` (Studio app API 0.1.17). Studio then shows
 the list's toggle in its own app bar, at the place of the shell list's
 toggle, and keeps one open state for the lists of all pages. The app reads
 it from `context.listOpen` and shows or hides its list. Where
-`context.listOpen` is absent (in a full-screen dialog, when the app runs on
-its own or in `createTestStudio`, or on an older Studio), the app shows a
-toggle of its own, first in its bar:
+`context.listOpen` is absent (in a full-screen dialog, in a tab of the
+shell's page, when the app runs on its own or in `createTestStudio`, or on
+an older Studio), the app shows a toggle of its own, first in its bar:
 
 ```ts
 const hostList = computed(() => context.value.listOpen !== undefined)
@@ -317,6 +324,26 @@ const { url } = await client.ui.embedView(timeSeries.id, { shellId })
   declares `"studioApi": "^0.1.11"` or later, since only those were built
   with an SDK that connects from inside another app's page.
 - No click is needed, as on the Overview.
+
+A page that edits keeps what the user has not saved yet. Report it with
+`ui.setUnsavedChanges(changes)` whenever it changes, one entry per change
+with a `title` (up to 200 characters) and an optional `detail` (up to 500),
+and an empty list once it is saved or discarded (Studio app API 0.1.19).
+Studio takes at most 50 entries (`unsavedChangesMax`) and refuses a longer
+list with `validation_failed`; summarise the rest in one entry. Studio then marks the app's tab and
+asks before the user leaves the page, also when the window is closed. With
+`ui.onUnsavedAction(handler)`, Studio can also save or discard for the app:
+the handler gets `'save'` or `'discard'` and returns whether it did, within
+30 seconds (`unsavedActionTimeoutMs`), after which Studio treats it as failed. Where
+`context.unsavedControl` is `true`, Studio shows *Save* and *Discard* for
+the changes next to the shell's tabs, and the app does not need buttons of
+its own:
+
+```ts
+studio.ui.onUnsavedAction(async action => action === 'save' ? await save() : (discard(), true))
+watch(changes, list => void studio.ui.setUnsavedChanges(list.map(item => ({ title: item.name }))))
+// <v-btn v-if="!context.unsavedControl" @click="save" … />
+```
 
 `ui.openFullscreen(state?)` opens the view again in a full-screen dialog,
 as a new frame. Pass what the user has selected as `state` (a string, up to

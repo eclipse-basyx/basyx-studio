@@ -89,8 +89,6 @@
     "assetKind": "Asset-Sorte"
   },
   "shell": {
-    "showIdentifiers": "Identifikatoren zeigen",
-    "hideIdentifiers": "Identifikatoren verstecken",
     "submodels": "Teilmodelle",
     "elements": "Elemente",
     "details": "Jenaueret",
@@ -111,7 +109,6 @@
     "delete": "Verwaltungsschale wegschmeißen",
     "deleteTitle": "Verwaltungsschale wegschmeißen?",
     "deleted": "{name} is weg",
-    "assetKind": "Asset-Sorte: {kind}",
     "assetType": "Asset-Typ",
     "submodelCount": "keene Teilmodelle | {count} Teilmodell | {count} Teilmodelle",
     "identifier": "AAS-Identifikator",

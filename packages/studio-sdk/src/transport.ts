@@ -1,4 +1,4 @@
-import type { AppContext, HostMessage, Problem, RequestMessage } from './protocol.ts'
+import type { ActionResultMessage, AppContext, HostMessage, Problem, RequestMessage, UnsavedAction } from './protocol.ts'
 
 /** A capability call that Studio refused or that failed. */
 export class StudioError extends Error {
@@ -25,6 +25,11 @@ export interface Transport {
   call: (method: string, params: unknown) => Promise<unknown>
   /** Called with every context Studio sends after the first. Returns an unsubscribe function. */
   onContext: (listener: (context: AppContext) => void) => () => void
+  /**
+   * Sets what answers Studio's `save` and `discard` actions; `undefined`
+   * answers each with failure. Absent on transports without actions.
+   */
+  onAction?: (handler: ((action: UnsavedAction) => Promise<boolean>) | undefined) => void
   /** Ends the connection; pending calls are rejected. */
   close: () => void
 }
@@ -35,6 +40,7 @@ export function portTransport (port: MessagePort): Transport {
   let closed = false
   const pending = new Map<number, { resolve: (value: unknown) => void, reject: (error: Error) => void }>()
   const listeners = new Set<(context: AppContext) => void>()
+  let actionHandler: ((action: UnsavedAction) => Promise<boolean>) | undefined
 
   port.addEventListener('message', event => {
     const message = event.data as HostMessage
@@ -42,6 +48,15 @@ export function portTransport (port: MessagePort): Transport {
       for (const listener of listeners) {
         listener(message.context)
       }
+      return
+    }
+    if (message.type === 'action') {
+      const answer = (ok: boolean) => port.postMessage({ type: 'actionResult', id: message.id, ok } satisfies ActionResultMessage)
+      if (!actionHandler) {
+        answer(false)
+        return
+      }
+      actionHandler(message.action).then(ok => answer(ok === true), () => answer(false))
       return
     }
     const entry = pending.get(message.id)
@@ -74,6 +89,9 @@ export function portTransport (port: MessagePort): Transport {
       return () => {
         listeners.delete(listener)
       }
+    },
+    onAction (handler) {
+      actionHandler = handler
     },
     close () {
       closed = true

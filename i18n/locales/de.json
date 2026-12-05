@@ -103,8 +103,6 @@
     "assetKind": "Asset-Art"
   },
   "shell": {
-    "showIdentifiers": "Identifikatoren anzeigen",
-    "hideIdentifiers": "Identifikatoren ausblenden",
     "submodels": "Teilmodelle",
     "elements": "Elemente",
     "details": "Details",
@@ -126,7 +124,6 @@
     "deleteTitle": "Verwaltungsschale löschen?",
     "deleteText": "{name} wird aus der Infrastruktur entfernt. Die Submodelle bleiben, außer Sie löschen sie mit.",
     "deleted": "{name} gelöscht",
-    "assetKind": "Asset-Art: {kind}",
     "assetType": "Asset-Typ",
     "submodelCount": "keine Teilmodelle | {count} Teilmodell | {count} Teilmodelle",
     "identifier": "AAS-Identifikator",
@@ -135,7 +132,8 @@
       "submodels": "Teilmodelle",
       "overview": "Übersicht",
       "changes": "Änderungen",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "Mehr"
     },
     "filterElements": "Elemente filtern",
     "autoRefresh": "Automatisch aktualisieren",
@@ -173,7 +171,12 @@
     "affectedSubmodels": "Diese Submodelle werden gelöscht",
     "sharedWarning": "Andere Shells, die diese Submodelle referenzieren, verlieren sie.",
     "assetHint": "Was die Shell beschreibt: eine Produktinstanz, einen Produkttyp oder keins von beiden.",
-    "derivedHint": "Die Typ-Shell, von der diese Shell abgeleitet wurde."
+    "derivedHint": "Die Typ-Shell, von der diese Shell abgeleitet wurde.",
+    "addTab": "Tab hinzufügen",
+    "addTabTitle": "Tab hinzufügen für",
+    "moreApps": "Weitere Apps finden",
+    "collapseHeader": "Kopfbereich einklappen",
+    "expandHeader": "Kopfbereich ausklappen"
   },
   "editor": {
     "title": "Wert",
@@ -1498,6 +1501,7 @@
     "semanticId": "Semantische ID",
     "templateId": "Template-ID",
     "referencedBy": "Referenziert von",
+    "inShells": "In {n} Verwaltungsschale | In {n} Verwaltungsschalen",
     "ownersFailed": "Die referenzierenden Verwaltungsschalen konnten nicht gelesen werden.",
     "scannedAll": "Gefunden durch Lesen aller {count} Verwaltungsschalen",
     "scannedFirst": "Nur die ersten {count} Verwaltungsschalen wurden geprüft",
@@ -1739,5 +1743,20 @@
     "uploaded": "Datei hochgeladen",
     "removed": "Datei entfernt",
     "imported": "Branding importiert"
+  },
+  "unsaved": {
+    "leaveTitle": "Ohne Speichern verlassen?",
+    "leaveText": "Diese Änderungen sind noch nicht gespeichert und gehen beim Verlassen verloren.",
+    "stay": "Bleiben",
+    "discardAndLeave": "Verwerfen und verlassen",
+    "saveAndLeave": "Speichern und verlassen",
+    "chip": "{n} ungespeicherte Änderung | {n} ungespeicherte Änderungen",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "discardTitle": "{n} Änderung verwerfen? | {n} Änderungen verwerfen?",
+    "discardText": "{app} verwirft, was noch nicht gespeichert ist. Das lässt sich nicht rückgängig machen.",
+    "keepEditing": "Weiter bearbeiten",
+    "saveFailed": "{app} hat die Änderungen nicht gespeichert.",
+    "discardFailed": "{app} hat die Änderungen nicht verworfen."
   }
 }

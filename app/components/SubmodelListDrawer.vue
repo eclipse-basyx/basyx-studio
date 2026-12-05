@@ -2,7 +2,8 @@
   <!-- The content of the submodel list's drawer, which the layout renders
        (default.vue), for the same reason as the shell list's. -->
   <div class="d-flex flex-column h-100">
-    <div class="px-3 pt-3 pb-1">
+    <!-- As high as the page's header beside it, so their borders line up. -->
+    <v-sheet-pane-header class="px-3 pt-3 pb-1">
       <SearchExpressionField
         v-model="search"
         :advanced-enabled="queryable"
@@ -33,11 +34,11 @@
         @text="jsonOpen = true"
       />
 
-      <!-- Registry descriptors do not carry the kind, so it cannot be filtered. -->
-      <div v-tooltip="kindUnknown ? t('submodels.kindUnknown') : undefined">
+      <!-- Registry descriptors do not carry the kind, so it cannot be
+           filtered. On the header's lower edge, as the page's tabs beside it. -->
+      <div v-tooltip="kindUnknown ? t('submodels.kindUnknown') : undefined" class="mt-auto">
         <v-chip-group
           v-model="filter"
-          class="mt-1"
           :disabled="kindUnknown"
           mandatory
           selected-class="text-primary"
@@ -47,9 +48,7 @@
           <v-chip filter :text="t('submodels.templates')" value="Template" />
         </v-chip-group>
       </div>
-    </div>
-
-    <v-divider />
+    </v-sheet-pane-header>
 
     <!-- Several open packages: one group each (package editing plan, M1). -->
     <PackageListGroups

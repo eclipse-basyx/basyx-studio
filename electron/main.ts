@@ -257,6 +257,29 @@ function insideAppFrame (frame: Electron.WebFrameMain | null | undefined): boole
 }
 
 /**
+ * The page asks before it unloads while an app or Studio has unsaved changes
+ * (ADR 0060); a browser shows its own question, Electron needs this one.
+ */
+function guardUnsavedChanges (win: BrowserWindow) {
+  win.webContents.on('will-prevent-unload', event => {
+    const response = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      buttons: ['Stay', 'Leave without saving'],
+      defaultId: 0,
+      cancelId: 0,
+      message: 'Some changes are not saved.',
+      detail: 'They are lost if you leave.',
+    })
+    if (response === 1) {
+      event.preventDefault()
+    } else {
+      // Staying ends a quit that this close was part of.
+      isQuitting = false
+    }
+  })
+}
+
+/**
  * Subframes may load app entries and stay within their installation. Pages
  * an app embeds (ADR 0045) may load http(s) URLs: the app's `frame-src`
  * decides which, and Chromium checks it before the request is sent.
@@ -337,6 +360,7 @@ async function createWindow (url: string, launchSecret?: string, preview?: Previ
     win.once('closed', () => previewSelections.delete(contentsId))
   }
   guardUnsavedWorkspaces(win)
+  guardUnsavedChanges(win)
   guardFrameNavigation(win, url)
 
   const allowedOrigin = new URL(url).origin
@@ -517,9 +541,12 @@ interface StudioFileGrantResult {
 
 /** Asks before a window with unsaved workspace changes closes. */
 function guardUnsavedWorkspaces (win: BrowserWindow): void {
+  // Holds for the one close that follows the question; if the page then
+  // keeps the window open (its own unsaved changes), the next close asks again.
   let confirmed = false
   win.on('close', event => {
     if (confirmed) {
+      confirmed = false
       return
     }
     event.preventDefault()

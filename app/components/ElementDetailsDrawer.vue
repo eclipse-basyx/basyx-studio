@@ -56,76 +56,57 @@
     </div>
 
     <div v-else-if="item" class="d-flex flex-column h-100">
-      <!-- Where the selection is, on one line: up to the parent, or jump to
+      <!-- The toolbar, the title and the tabs, as high as the page's header
+           beside them, so their borders line up. -->
+      <v-sheet-pane-header>
+        <!-- Where the selection is, on one line: up to the parent, or jump to
            any level from the path menu. The title below names the selection. -->
-      <v-toolbar class="px-1">
-        <template v-if="trail.length > 0">
-          <v-btn
-            v-tooltip="t('details.up', { name: trail.at(-1)!.title })"
-            :aria-label="t('details.up', { name: trail.at(-1)!.title })"
-            icon="mdi-arrow-up"
-            size="small"
-            @click="emit('select', trail.at(-1)!.id)"
-          />
+        <v-toolbar class="px-1">
+          <template v-if="trail.length > 0">
+            <v-btn
+              v-tooltip="t('details.up', { name: trail.at(-1)!.title })"
+              :aria-label="t('details.up', { name: trail.at(-1)!.title })"
+              icon="mdi-arrow-up"
+              size="small"
+              @click="emit('select', trail.at(-1)!.id)"
+            />
 
-          <v-menu>
-            <template #activator="{ props: activator }">
-              <!-- A list item, as its title truncates: a long path stays on one line. -->
-              <v-list-item
-                v-bind="activator"
-                append-icon="mdi-chevron-down"
-                :aria-label="t('details.pathMenu')"
-                class="flex-shrink-1 px-2"
-                min-height="32"
-              >
-                <template #title>
-                  <span class="text-body-small text-medium-emphasis">{{ trail.map(segment => segment.title).join(' › ') }}</span>
-                </template>
-              </v-list-item>
-            </template>
-
-            <v-card max-width="360">
-              <v-list>
+            <v-menu>
+              <template #activator="{ props: activator }">
+                <!-- A list item, as its title truncates: a long path stays on one line. -->
                 <v-list-item
-                  v-for="segment in trail"
-                  :key="segment.id"
-                  :prepend-icon="segment.icon"
-                  :title="segment.title"
-                  @click="emit('select', segment.id)"
-                />
+                  v-bind="activator"
+                  append-icon="mdi-chevron-down"
+                  :aria-label="t('details.pathMenu')"
+                  class="flex-shrink-1 px-2"
+                  min-height="32"
+                >
+                  <template #title>
+                    <span class="text-body-small text-medium-emphasis">{{ trail.map(segment => segment.title).join(' › ') }}</span>
+                  </template>
+                </v-list-item>
+              </template>
 
-                <v-list-item active :prepend-icon="modelTypeIcon(item.modelType)" :title="title" />
-              </v-list>
-            </v-card>
-          </v-menu>
-        </template>
+              <v-card max-width="360">
+                <v-list>
+                  <v-list-item
+                    v-for="segment in trail"
+                    :key="segment.id"
+                    :prepend-icon="segment.icon"
+                    :title="segment.title"
+                    @click="emit('select', segment.id)"
+                  />
 
-        <v-spacer />
+                  <v-list-item active :prepend-icon="modelTypeIcon(item.modelType)" :title="title" />
+                </v-list>
+              </v-card>
+            </v-menu>
+          </template>
 
-        <v-btn
-          v-if="lgAndUp"
-          v-tooltip="wide ? t('details.narrow') : t('details.widen')"
-          :aria-label="wide ? t('details.narrow') : t('details.widen')"
-          :icon="wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'"
-          size="small"
-          @click="wide = !wide"
-        />
+          <v-spacer />
 
-        <v-btn :aria-label="t('common.close')" icon="mdi-close" size="small" @click="ui.detailsDrawer = false" />
-      </v-toolbar>
-
-      <v-card-item class="pt-2">
-        <template #prepend>
-          <v-avatar color="primary" size="48" variant="tonal">
-            <v-icon :icon="modelTypeIcon(item.modelType)" />
-          </v-avatar>
-        </template>
-
-        <v-card-title class="text-title-large text-wrap text-break">{{ title }}</v-card-title>
-        <v-card-subtitle>{{ item.variableGroup ? t('details.variableGroup') : item.modelType }}</v-card-subtitle>
-
-        <template v-if="path || pinnable || editable" #append>
-          <!-- Pins the value to the shell's Overview (ADR 0032). -->
+          <!-- Pins the value to the shell's Overview (ADR 0032). Up here with
+               Copy path, so the title's row keeps its width for the name. -->
           <v-btn
             v-if="pinnable"
             v-tooltip="pinLabel"
@@ -147,39 +128,63 @@
             @click="copy(path, t('details.path'))"
           />
 
-          <!-- The readable view, or the form (ADR 0059). -->
-          <v-btn-toggle v-if="editable" v-model="editing" :aria-label="t('details.viewOrEdit')" mandatory>
-            <v-btn-toggle-icon v-tooltip="t('details.view')" :aria-label="t('details.view')" icon="mdi-eye-outline" :value="false" />
+          <v-btn
+            v-if="lgAndUp"
+            v-tooltip="wide ? t('details.narrow') : t('details.widen')"
+            :aria-label="wide ? t('details.narrow') : t('details.widen')"
+            :icon="wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'"
+            size="small"
+            @click="wide = !wide"
+          />
 
-            <v-btn-toggle-icon
-              v-tooltip="t('details.edit')"
-              :aria-label="t('details.edit')"
-              data-test="details-edit"
-              icon="mdi-pencil-outline"
-              :value="true"
-            />
-          </v-btn-toggle>
-        </template>
-      </v-card-item>
+          <v-btn :aria-label="t('common.close')" icon="mdi-close" size="small" @click="ui.detailsDrawer = false" />
+        </v-toolbar>
 
-      <!-- Not mandatory: a mode from the URL may wait for its tab (app views load later). -->
-      <v-tabs
-        v-model="mode"
-        class="flex-shrink-0"
-        density="compact"
-        :mandatory="false"
-        show-arrows
-      >
-        <v-tab
-          v-for="entry in modes"
-          :key="entry.value"
-          :prepend-icon="entry.icon"
-          :text="entry.title"
-          :value="entry.value"
-        />
-      </v-tabs>
+        <v-card-item class="flex-grow-1 py-0">
+          <template #prepend>
+            <v-avatar color="primary" size="48" variant="tonal">
+              <v-icon :icon="modelTypeIcon(item.modelType)" />
+            </v-avatar>
+          </template>
 
-      <v-divider />
+          <!-- One line, as the page header's title: a wrapped name would push
+               the tabs below the page's. -->
+          <v-card-title v-tooltip="{ text: title, openDelay: 500 }" class="text-title-large">{{ title }}</v-card-title>
+          <v-card-subtitle>{{ item.variableGroup ? t('details.variableGroup') : item.modelType }}</v-card-subtitle>
+
+          <template v-if="editable" #append>
+            <!-- The readable view, or the form (ADR 0059). -->
+            <v-btn-toggle v-if="editable" v-model="editing" :aria-label="t('details.viewOrEdit')" mandatory>
+              <v-btn-toggle-icon v-tooltip="t('details.view')" :aria-label="t('details.view')" icon="mdi-eye-outline" :value="false" />
+
+              <v-btn-toggle-icon
+                v-tooltip="t('details.edit')"
+                :aria-label="t('details.edit')"
+                data-test="details-edit"
+                icon="mdi-pencil-outline"
+                :value="true"
+              />
+            </v-btn-toggle>
+          </template>
+        </v-card-item>
+
+        <!-- Not mandatory: a mode from the URL may wait for its tab (app views load later). -->
+        <v-tabs
+          v-model="mode"
+          class="flex-shrink-0"
+          density="compact"
+          :mandatory="false"
+          show-arrows
+        >
+          <v-tab
+            v-for="entry in modes"
+            :key="entry.value"
+            :prepend-icon="entry.icon"
+            :text="entry.title"
+            :value="entry.value"
+          />
+        </v-tabs>
+      </v-sheet-pane-header>
 
       <ProblemAlert
         v-if="activeQuery.error.value"

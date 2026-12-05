@@ -230,7 +230,7 @@
       }
     },
     "module": {
-      "description": "A page with its own route and navigation entry. context: global (always), target (a target is open), shell (a shell is selected).",
+      "description": "A page with its own route. context: global (always) and target (a target is open) get a navigation entry; shell modules are tabs of a shell's page (Studio app API 0.1.19; before, a navigation entry while a shell is selected).",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "title", "entry", "route", "context"],
@@ -248,6 +248,14 @@
         "list": {
           "description": "The module shows a list beside its page. Studio shows the list's toggle in its bar and sends whether the list is open in context.listOpen. Needs Studio app API 0.1.17.",
           "type": "boolean"
+        },
+        "submodels": {
+          "description": "For a shell module: the semantic IDs of the submodels it works on. Studio shows the module as a tab of every shell that has such a submodel and offers it under the shell's Add a tab on the others. Without it, the tab shows on every shell. Needs Studio app API 0.1.19.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 2048 }
         }
       }
     }

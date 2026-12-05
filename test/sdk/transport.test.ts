@@ -38,6 +38,33 @@ describe('portTransport', () => {
     client.close()
   })
 
+  it('saves or discards when Studio asks, and answers false without a handler (app API 0.1.19)', async () => {
+    const { client, host } = connected(request => ({ type: 'response', id: request.id, result: null }))
+    const results: unknown[] = []
+    host.addEventListener('message', event => {
+      if ((event.data as { type: string }).type === 'actionResult') {
+        results.push(event.data)
+      }
+    })
+    const answered = (count: number) => new Promise<void>(resolve => {
+      const check = () => (results.length >= count ? resolve() : setTimeout(check, 1))
+      check()
+    })
+    host.postMessage({ type: 'action', id: 1, action: 'save' } satisfies HostMessage)
+    await answered(1)
+    const actions: string[] = []
+    client.ui.onUnsavedAction(action => {
+      actions.push(action)
+      return action === 'save'
+    })
+    host.postMessage({ type: 'action', id: 2, action: 'save' } satisfies HostMessage)
+    host.postMessage({ type: 'action', id: 3, action: 'discard' } satisfies HostMessage)
+    await answered(3)
+    expect(results).toEqual([{ type: 'actionResult', id: 1, ok: false }, { type: 'actionResult', id: 2, ok: true }, { type: 'actionResult', id: 3, ok: false }])
+    expect(actions).toEqual(['save', 'discard'])
+    client.close()
+  })
+
   it('rejects calls after close', async () => {
     const { client } = connected(request => ({ type: 'response', id: request.id, result: null }))
     client.close()
@@ -62,6 +89,18 @@ describe('createTestStudio', () => {
     page.items.pop()
     expect(items).toHaveLength(1)
     await expect(studio.client.call('studio.ui.notify', { message: 'x', level: 'info', extra: () => 1 } as never)).rejects.toThrow()
+  })
+
+  it('records unsaved changes and lets a test ask the app to save (app API 0.1.19)', async () => {
+    const studio = createTestStudio()
+    await studio.client.ui.setUnsavedChanges([{ title: 'Interface HTTP' }])
+    expect(studio.unsavedChanges).toEqual([{ title: 'Interface HTTP' }])
+    expect(studio.canSave).toBe(false)
+    await expect(studio.requestAction('save')).resolves.toBe(false)
+    studio.client.ui.onUnsavedAction(() => true)
+    await studio.client.ui.setUnsavedChanges([{ title: 'Interface HTTP' }])
+    expect(studio.canSave).toBe(true)
+    await expect(studio.requestAction('save')).resolves.toBe(true)
   })
 
   it('answers Studio’s UI methods and moves the sub-path on navigate', async () => {

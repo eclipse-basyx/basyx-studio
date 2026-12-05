@@ -102,8 +102,6 @@
     "assetKind": "资产类别"
   },
   "shell": {
-    "showIdentifiers": "显示标识符",
-    "hideIdentifiers": "隐藏标识符",
     "submodels": "子模型",
     "elements": "元素",
     "details": "详情",
@@ -124,7 +122,6 @@
     "delete": "删除管理壳",
     "deleteTitle": "删除管理壳？",
     "deleted": "已删除 {name}",
-    "assetKind": "资产类别：{kind}",
     "assetType": "资产类型",
     "submodelCount": "没有子模型 | {count} 个子模型 | {count} 个子模型",
     "identifier": "AAS 标识符",
@@ -133,7 +130,8 @@
       "submodels": "子模型",
       "overview": "概览",
       "changes": "变更",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "更多"
     },
     "filterElements": "筛选元素",
     "autoRefresh": "自动刷新",
@@ -155,7 +153,12 @@
       "error": "无法加载子模型。",
       "absent": "该时间点不存在。"
     },
-    "deletedSyncFailed": "已删除 {name}；有 {count} 个注册中心或发现服务条目无法移除。"
+    "deletedSyncFailed": "已删除 {name}；有 {count} 个注册中心或发现服务条目无法移除。",
+    "addTab": "添加标签页",
+    "addTabTitle": "添加标签页",
+    "moreApps": "查找更多应用",
+    "collapseHeader": "折叠页头",
+    "expandHeader": "展开页头"
   },
   "editor": {
     "title": "值",
@@ -1219,6 +1222,7 @@
     "semanticId": "语义 ID",
     "templateId": "模板 ID",
     "referencedBy": "引用者",
+    "inShells": "用于 {n} 个管理壳",
     "ownersFailed": "无法读取引用它的管理壳。",
     "scannedAll": "通过读取全部 {count} 个管理壳找到",
     "scannedFirst": "仅检查了前 {count} 个管理壳",
@@ -1460,5 +1464,20 @@
     "uploaded": "文件已上传",
     "removed": "文件已移除",
     "imported": "品牌已导入"
+  },
+  "unsaved": {
+    "leaveTitle": "不保存就离开？",
+    "leaveText": "这些更改尚未保存，离开后将丢失。",
+    "stay": "留下",
+    "discardAndLeave": "放弃并离开",
+    "saveAndLeave": "保存并离开",
+    "chip": "{n} 项未保存的更改",
+    "save": "保存",
+    "discard": "放弃",
+    "discardTitle": "放弃 {n} 项更改？",
+    "discardText": "{app} 将放弃尚未保存的内容。此操作无法撤销。",
+    "keepEditing": "继续编辑",
+    "saveFailed": "{app} 未保存更改。",
+    "discardFailed": "{app} 未放弃更改。"
   }
 }

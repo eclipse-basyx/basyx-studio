@@ -102,8 +102,6 @@
     "assetKind": "Nature de l'actif"
   },
   "shell": {
-    "showIdentifiers": "Afficher les identifiants",
-    "hideIdentifiers": "Masquer les identifiants",
     "submodels": "Sous-modèles",
     "elements": "Éléments",
     "details": "Détails",
@@ -124,7 +122,6 @@
     "delete": "Supprimer l'AAS",
     "deleteTitle": "Supprimer l'AAS ?",
     "deleted": "{name} supprimée",
-    "assetKind": "Nature de l'actif : {kind}",
     "assetType": "Type d'actif",
     "submodelCount": "aucun sous-modèle | {count} sous-modèle | {count} sous-modèles",
     "identifier": "Identifiant de l'AAS",
@@ -133,7 +130,8 @@
       "submodels": "Sous-modèles",
       "overview": "Vue d'ensemble",
       "changes": "Modifications",
-      "json": "JSON"
+      "json": "JSON",
+      "more": "Plus"
     },
     "filterElements": "Filtrer les éléments",
     "autoRefresh": "Actualisation automatique",
@@ -155,7 +153,12 @@
       "error": "Le sous-modèle n'a pas pu être chargé.",
       "absent": "Absent à ce moment-là."
     },
-    "deletedSyncFailed": "{name} a été supprimée ; {count} entrée de registre ou de découverte n'a pas pu être retirée. | {name} a été supprimée ; {count} entrées de registre ou de découverte n'ont pas pu être retirées."
+    "deletedSyncFailed": "{name} a été supprimée ; {count} entrée de registre ou de découverte n'a pas pu être retirée. | {name} a été supprimée ; {count} entrées de registre ou de découverte n'ont pas pu être retirées.",
+    "addTab": "Ajouter un onglet",
+    "addTabTitle": "Ajouter un onglet pour",
+    "moreApps": "Trouver d’autres applications",
+    "collapseHeader": "Réduire l'en-tête",
+    "expandHeader": "Développer l'en-tête"
   },
   "editor": {
     "title": "Valeur",
@@ -1219,6 +1222,7 @@
     "semanticId": "ID sémantique",
     "templateId": "ID du modèle",
     "referencedBy": "Référencé par",
+    "inShells": "Dans {n} AAS | Dans {n} AAS",
     "ownersFailed": "Les AAS référentes n’ont pas pu être lues.",
     "scannedAll": "Trouvé en lisant les {count} AAS",
     "scannedFirst": "Seules les {count} premières AAS ont été vérifiées",
@@ -1460,5 +1464,20 @@
     "uploaded": "Fichier téléversé",
     "removed": "Fichier supprimé",
     "imported": "Image de marque importée"
+  },
+  "unsaved": {
+    "leaveTitle": "Quitter sans enregistrer ?",
+    "leaveText": "Ces modifications ne sont pas encore enregistrées et seront perdues si vous quittez.",
+    "stay": "Rester",
+    "discardAndLeave": "Abandonner et quitter",
+    "saveAndLeave": "Enregistrer et quitter",
+    "chip": "{n} modification non enregistrée | {n} modifications non enregistrées",
+    "save": "Enregistrer",
+    "discard": "Abandonner",
+    "discardTitle": "Abandonner {n} modification ? | Abandonner {n} modifications ?",
+    "discardText": "{app} abandonne ce qui n’est pas enregistré. Cette action est irréversible.",
+    "keepEditing": "Continuer la modification",
+    "saveFailed": "{app} n’a pas enregistré les modifications.",
+    "discardFailed": "{app} n’a pas abandonné les modifications."
   }
 }

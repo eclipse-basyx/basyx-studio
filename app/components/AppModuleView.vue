@@ -5,6 +5,7 @@
     <AppFrame
       :key="`${targetId ?? ''}:${shellKey ?? ''}:${module.installationId}:${module.id}`"
       :contribution="module"
+      :keeps="keepsModule"
       :list-open="listOpen"
       :shell-id="shellId"
       :sub-path="subPath"
@@ -39,6 +40,7 @@
         <AppFrame
           :key="`${targetId}:${shellKey ?? ''}:${module.installationId}:${module.id}`"
           :contribution="module"
+          :keeps="keepsModule"
           :list-open="listOpen"
           :shell-id="shellId"
           :sub-path="subPath"
@@ -52,6 +54,7 @@
       <AppFrame
         :key="`${module.installationId}:${module.id}`"
         :contribution="module"
+        :keeps="keepsModule"
         :list-open="listOpen"
         :sub-path="subPath"
         :target="null"
@@ -62,7 +65,9 @@
 </template>
 
 <script lang="ts" setup>
+  import type { RouteLocationNormalized } from 'vue-router'
   import { useDisplay } from 'vuetify'
+  import { keepsPage } from '~/stores/unsaved'
   import { decodeResourceKey } from '~/utils/aas'
 
   // An app module page (MVP-3). Global modules live under /apps, target and
@@ -86,6 +91,8 @@
     .find(item => item.installationId === props.installationId && item.route === props.route) ?? null)
   const target = props.targetId ? useTarget(() => props.targetId!) : null
   const shellId = computed(() => props.shellKey ? decodeResourceKey(props.shellKey) : null)
+  // Its frame stays while only the module's sub-path changes, not its shell (ADR 0060).
+  const keepsModule = (from: RouteLocationNormalized, to: RouteLocationNormalized) => keepsPage(from, to) && from.query.shell === to.query.shell
 
   /** The frame can be shown: the module is installed, and its target is open, authorized and has the shell it needs. */
   const frameReady = computed(() => {
@@ -108,6 +115,17 @@
   const listOpen = computed(() => hasList.value ? (ui.listDrawer ?? mdAndUp.value) : undefined)
   watchEffect(() => (ui.moduleList = hasList.value))
   onScopeDispose(() => (ui.moduleList = false))
+
+  // A shell module is a tab of the shell's page (ADR 0060); links to its
+  // own page, from before, open that tab with the same sub-path.
+  watchEffect(() => {
+    if (module.value?.context === 'shell' && props.targetId && props.shellKey) {
+      void router.replace({
+        path: `/targets/${props.targetId}/shells/${props.shellKey}`,
+        query: { tab: `app:${module.value.installationId}:${module.value.route}`, ...(props.subPath ? { path: props.subPath } : {}) },
+      })
+    }
+  })
 
   const title = computed(() => module.value ? label(module.value.title) : t('app.apps'))
   const trail = computed(() => [{ title: title.value }])

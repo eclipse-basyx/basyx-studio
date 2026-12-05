@@ -13,7 +13,8 @@
       @file="ui.openUpload($event)"
     >
       <!-- The search of the Web UI: suggestions for filters, the advanced query in its menu. -->
-      <div class="px-3 pt-3 pb-1">
+      <!-- As high as the page's header beside it, so their borders line up. -->
+      <v-sheet-pane-header class="px-3 pt-3 pb-1">
         <SearchExpressionField
           v-model="search"
           :advanced-enabled="Boolean(queryTarget)"
@@ -41,14 +42,13 @@
           @text="textOpen = true"
         />
 
-        <v-chip-group v-model="filter" class="mt-1" mandatory selected-class="text-primary">
+        <!-- On the header's lower edge, as the page's tabs beside it. -->
+        <v-chip-group v-model="filter" class="mt-auto" mandatory selected-class="text-primary">
           <v-chip filter :text="t('shells.all')" value="all" />
           <v-chip filter :text="t('shells.instances')" value="Instance" />
           <v-chip filter :text="t('shells.types')" value="Type" />
         </v-chip-group>
-      </div>
-
-      <v-divider />
+      </v-sheet-pane-header>
 
       <!-- Several open packages: one group each (package editing plan, M1). -->
       <PackageListGroups

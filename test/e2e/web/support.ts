@@ -181,7 +181,7 @@ export async function editDetails (page: Page): Promise<void> {
  * area is wide enough, else from its menu (package editing plan, H3).
  */
 export async function headerAction (page: Page, name: string): Promise<void> {
-  const header = page.getByRole('main').locator('.v-card').first()
+  const header = page.locator('[data-test="resource-header"]')
   const inline = header.getByRole('button', { name, exact: true })
   const more = header.getByRole('button', { name: 'More actions' })
   await expect(inline.or(more).first()).toBeVisible()

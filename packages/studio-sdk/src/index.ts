@@ -8,6 +8,8 @@ import type {
   StackFileKind,
   StackSpec,
   ThemeTokens,
+  UnsavedAction,
+  UnsavedChange,
 } from './protocol.ts'
 import type { Transport } from './transport.ts'
 import { embedTokenParameter, protocolVersion } from './protocol.ts'
@@ -104,6 +106,31 @@ export class StudioClient {
      * the view there reads it from `context.viewState` (Studio ≥ 0.1.13).
      */
     setViewState: (state: string) => this.call('studio.ui.setViewState', { state }),
+    /**
+     * Tells Studio what is not saved yet, e.g. one entry per edited
+     * submodel, and `[]` once it is saved or discarded. Studio asks before
+     * the user leaves the page with unsaved changes and, where
+     * `context.unsavedControl` is true, shows Save and Discard for them
+     * (Studio ≥ 0.1.19; rejects before). Register `onUnsavedAction` first.
+     */
+    setUnsavedChanges: (changes: UnsavedChange[]) => this.call('studio.ui.setUnsavedChanges', { changes, canSave: this.#actionHandler !== undefined }),
+    /**
+     * Saves or discards when Studio asks, from its Save and Discard buttons
+     * or before the user leaves. Resolve `true` once it is done, `false` if
+     * not, e.g. for a conflict the user settles first. Returns an
+     * unsubscribe function (Studio ≥ 0.1.19).
+     */
+    onUnsavedAction: (handler: (action: UnsavedAction) => boolean | Promise<boolean>): (() => void) => {
+      const wrapped = async (action: UnsavedAction) => handler(action)
+      this.#actionHandler = wrapped
+      this.#transport.onAction?.(wrapped)
+      return () => {
+        if (this.#actionHandler === wrapped) {
+          this.#actionHandler = undefined
+          this.#transport.onAction?.(undefined)
+        }
+      }
+    },
     /** Opens a target in Studio (needs studio.ui.navigation). */
     openTarget: (targetId: string) => this.call('studio.ui.openTarget', { targetId }),
     /**
@@ -204,6 +231,7 @@ export class StudioClient {
   }
 
   #transport: Transport
+  #actionHandler: ((action: UnsavedAction) => Promise<boolean>) | undefined
   #context: AppContext
   #listeners = new Set<(context: AppContext) => void>()
 
