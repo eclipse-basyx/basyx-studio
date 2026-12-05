@@ -39,7 +39,10 @@ export function useHeaderCollapse (view: () => string, fills: () => boolean) {
     } else if (chosen.has(key.value)) {
       return
     } else if (up) {
-      if (top < expandRoom) {
+      // Not where the content only moved up as it ends: collapsing gave it
+      // the header's height, and expanding again would start a loop.
+      const atEnd = top >= content.scrollHeight - content.clientHeight - 1
+      if (top < expandRoom && !atEnd) {
         states.value[key.value] = false
       }
     } else if (top > 24 && content.scrollHeight - content.clientHeight > collapseRoom) {
