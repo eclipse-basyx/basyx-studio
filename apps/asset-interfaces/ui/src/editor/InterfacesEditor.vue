@@ -1,6 +1,6 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
-    <list-drawer :folded="sheetFolds" :list="list">
+    <list-drawer :folded="sheet.foldsList.value" :list="list" :narrow="sheet.narrow.value">
       <template #top="{ rail }">
         <!-- On the page: Interfaces and Mappings. -->
         <slot v-if="!dialog" name="switch" :rail="rail" />
@@ -154,7 +154,17 @@
 
     <!-- The side sheet: the selected property, or the interface's
          connection or security, as Studio's details drawer shows an element. -->
-    <v-navigation-drawer v-if="sheetOpen" location="end" permanent width="420">
+    <v-navigation-drawer
+      v-if="sheetOpen"
+      location="end"
+      :model-value="true"
+      :order="sheet.over.value ? -1 : 0"
+      :permanent="!sheet.over.value"
+      :scrim="false"
+      :temporary="sheet.over.value"
+      :width="sheet.sheetWidth(420)"
+      @update:model-value="closeSheet"
+    >
       <property-panel
         v-if="panel && selected"
         :key="panelKey"
@@ -279,8 +289,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { useDisplay } from 'vuetify'
-  import { useListToggle, useStudioContext, useUnsavedChanges } from '../context'
+  import { useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
@@ -339,7 +348,6 @@
 
   const context = useStudioContext(props.client)
   const list = useListToggle(context)
-  const { xlAndUp } = useDisplay()
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AidModel>(() => {
@@ -368,8 +376,7 @@
   /** The editor's own bar, where Studio shows no Save and Discard for it. */
   const bar = computed(() => props.dialog === true || !context.value.unsavedControl)
   const sheetOpen = computed(() => selected.value !== undefined && (panel.value !== null || section.value !== null))
-  /** Below 1920 px the list folds while the sheet is open, so the table keeps its width. */
-  const sheetFolds = computed(() => sheetOpen.value && !xlAndUp.value)
+  const sheet = useSideSheet(() => sheetOpen.value)
 
   // What changed against the saved submodel: dots in the list, markers on
   // the rows, and what Studio lists before the user leaves.
@@ -414,6 +421,15 @@
 
   function selectInterface (path: string) {
     selectedPath.value = path
+    panel.value = null
+    section.value = null
+  }
+
+  /** Esc closes the sheet laid over the page, unless a property has unapplied edits. */
+  function closeSheet () {
+    if (panel.value && panelDirty.value) {
+      return
+    }
     panel.value = null
     section.value = null
   }

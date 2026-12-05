@@ -1,6 +1,7 @@
 import type { AppContext, StudioClient, UnsavedChange } from '@basyx/studio-sdk'
 import type { Ref } from 'vue'
 import { computed, onScopeDispose, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 // Studio's context (target, mode, shell, sub-path) as a ref, and listeners
 // that end with the component: editors are mounted again for every tab and
@@ -25,6 +26,28 @@ export function onStudioContext (client: StudioClient, listener: (context: AppCo
  * dialog, the app on its own) the app has its own toggle, which folds the
  * list to a rail of icons rather than hiding it.
  */
+/** Below this app width a side sheet lies over the page instead of narrowing it to under 500 px. */
+export const sheetOverWidth = 1000
+/** Below this app width the list is a rail that expands over the page on hover. */
+export const railWidth = 800
+
+/**
+ * How an editor's list and side sheet share the app's width. On a wide app
+ * the sheet pushes the page, and below 1920 px the list folds to its rail
+ * meanwhile. On a narrow one, e.g. next to Studio's shell list in a small
+ * window, the sheet lies over the page instead, without a scrim, so the page
+ * stays usable (a graph's wires, the table's rows); it is never wider than
+ * the app beside the rail. On a narrower one still, the list is a rail.
+ */
+export function useSideSheet (open: () => boolean) {
+  const { width, xlAndUp } = useDisplay()
+  const over = computed(() => width.value < sheetOverWidth)
+  const narrow = computed(() => width.value < railWidth)
+  const foldsList = computed(() => open() && !over.value && !xlAndUp.value)
+  const sheetWidth = (preferred: number) => Math.min(preferred, width.value - 64)
+  return { over, narrow, foldsList, sheetWidth }
+}
+
 export function useListToggle (context: Ref<AppContext>) {
   const ownOpen = ref(true)
   const ownToggle = computed(() => context.value.listOpen === undefined)

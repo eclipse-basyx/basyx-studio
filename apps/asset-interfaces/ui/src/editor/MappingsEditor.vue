@@ -1,6 +1,6 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <list-drawer :folded="sheetFolds" :list="list">
+    <list-drawer :folded="sheet.foldsList.value" :list="list" :narrow="sheet.narrow.value">
       <template #top="{ rail }">
         <!-- On the page: Interfaces and Mappings. -->
         <slot v-if="!dialog" name="switch" :rail="rail" />
@@ -177,7 +177,17 @@
     </v-app-bar>
 
     <!-- What is selected in the graph, as Studio's details drawer shows an element. -->
-    <v-navigation-drawer v-if="selectedConfiguration && selection" location="end" permanent width="400">
+    <v-navigation-drawer
+      v-if="selectedConfiguration && selection"
+      location="end"
+      :model-value="true"
+      :order="sheet.over.value ? -1 : 0"
+      :permanent="!sheet.over.value"
+      :scrim="false"
+      :temporary="sheet.over.value"
+      :width="sheet.sheetWidth(400)"
+      @update:model-value="selection = null"
+    >
       <transformation-test
         v-if="selection === 'transformation' && selectedConfiguration.transformation !== undefined"
         :key="selectedConfiguration.path"
@@ -346,8 +356,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { useDisplay } from 'vuetify'
-  import { useListToggle, useStudioContext, useUnsavedChanges } from '../context'
+  import { useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
@@ -420,7 +429,6 @@
 
   const context = useStudioContext(props.client)
   const list = useListToggle(context)
-  const { xlAndUp } = useDisplay()
   /** The editor's own bar, where Studio shows no Save and Discard for it. */
   const bar = computed(() => props.dialog === true || !context.value.unsavedControl)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
@@ -443,8 +451,7 @@
     }
   })
   const submodelName = computed(() => String(draft.value?.idShort ?? ''))
-  /** Below 1920 px the list folds while the side sheet is open, so the graph keeps its width. */
-  const sheetFolds = computed(() => selectedConfiguration.value !== undefined && selection.value !== null && !xlAndUp.value)
+  const sheet = useSideSheet(() => selectedConfiguration.value !== undefined && selection.value !== null)
 
   // What changed against the saved submodel, by mapping: dots in the list
   // and what Studio lists before the user leaves.

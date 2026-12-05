@@ -30,8 +30,11 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
   top of the list chooses *Interfaces* or *Mappings*. The button at the foot
   of the list switches between the shell's descriptions or configurations
   and creates a new one from the IDTA template; the button next to it folds
-  the list to a rail of icons. The list also folds while a side sheet is
-  open on a narrow window.
+  the list to a rail of icons. Details open in a side sheet on the right;
+  while it is open, the list folds on windows narrower than 1920 px. When
+  the app is narrow, e.g. next to the shell list in a small window, the
+  sheet lies over the page instead, and in a narrower one still the list
+  is a rail that expands when you point at it.
 
 Changes go to a draft. A dot in the list marks the interfaces and mappings
 you changed, and a chip marks new and changed properties. *Save* writes the

@@ -54,6 +54,8 @@ test('shows the power meter\'s interfaces and mappings and exports them as a Nod
 })
 
 test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'s page', async ({ page }) => {
+  // Wide enough that the side sheet narrows the page instead of lying over it.
+  await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
   // A tab of the shell's page, as the shell has an AID (ADR 0060).
   await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
@@ -143,6 +145,26 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
   await clickInFrame(frame, app.locator('[data-test="page-interfaces"]'))
   await expect(interfaces).toHaveCount(4)
+})
+
+test('keeps the list a rail and lays the side sheet over the page in a narrow window', async ({ page }) => {
+  // Next to Studio's shell list the app is about 600 px wide.
+  await page.setViewportSize({ width: 1000, height: 700 })
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+  const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+  await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+
+  const interfaces = app.locator('[data-test="interface-item"]')
+  await expect(interfaces).toHaveCount(4)
+  await expect(interfaces.first()).not.toContainText('PM-200')
+  await expect(app.locator('[data-test="toggle-list"]')).toHaveCount(0)
+
+  await clickInFrame(frame, app.locator('[data-test="edit-connection"]'))
+  await expect(app.locator('.v-navigation-drawer--temporary [data-test="section-sheet"]')).toBeVisible()
+  await clickInFrame(frame, app.locator('[data-test="section-close"]'))
+  await expect(app.locator('[data-test="section-sheet"]')).toHaveCount(0)
 })
 
 test('keeps an app tab opened from a link on a shell without its submodels, with its frame (ADR 0060)', async ({ page }) => {
