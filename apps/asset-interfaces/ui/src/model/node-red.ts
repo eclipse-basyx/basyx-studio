@@ -5,9 +5,10 @@ import type { Resolved } from './resolve'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { resolveHref, termValue } from './aid'
 import { bindingOf } from './bindings'
+import { readFlow } from './flow'
+import { flowToJs } from './flow-js'
 import { payloadTypeOf } from './imports'
-import { compileBlocksToJs } from './js-blocks'
-import { codeHash, commentText, readBlocks } from './lua-blocks'
+import { codeHash, commentText } from './lua-blocks'
 import { formatNodeId, nodeIdOfHref } from './opcua'
 
 // An AIMC as a Node-RED flow (ADR 0056): a tab per mapping configuration,
@@ -572,7 +573,7 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
   const mapping = configuration.index + 1
   const tab = idFor(`tab:${configuration.path}`)
   const lua = configuration.transformation
-  const blocks = lua === undefined ? undefined : readBlocks(lua)
+  const blocks = lua === undefined ? undefined : readFlow(lua)
   const rows = Math.max(configuration.sources.length, configuration.sinks.length, 1)
   builder.add({
     id: tab,
@@ -655,7 +656,7 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
       '// The transformation\'s blocks, as JavaScript (BaSyx Studio).',
       'const sources = msg.payload;',
       'const result = (function (sources) {',
-      ...compileBlocksToJs(blocks.graph).split('\n').map(line => `  ${line}`),
+      ...flowToJs(blocks.graph).split('\n').map(line => `  ${line}`),
       '})(sources);',
       `return [${outputs.join(', ')}];`,
     ]

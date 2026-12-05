@@ -26,21 +26,28 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
   allows changes, *Edit* opens the editor in full screen.
 - **As a tab of the shell**: *Asset Interfaces* next to *Overview* on a
   shell with an AID or AIMC. On other shells, the *+* button next to the
-  tabs adds it, e.g. to create the first description. The editor has the
-  tabs *Interfaces* and *Mappings*. The button beside
-  the tabs switches between the shell's descriptions or configurations and
-  creates a new one from the IDTA template. The button at the start of the
-  editor's bar shows or hides the list of interfaces or mappings.
+  tabs adds it, e.g. to create the first description. The switch at the
+  top of the list chooses *Interfaces* or *Mappings*. The button at the foot
+  of the list switches between the shell's descriptions or configurations
+  and creates a new one from the IDTA template; the button next to it folds
+  the list to a rail of icons. The list also folds while a side sheet is
+  open on a narrow window.
 
-Changes go to a draft. *Save* writes the submodel; if someone changed it in
-the meantime, Studio asks whether to reload. *Discard* drops the draft.
+Changes go to a draft. A dot in the list marks the interfaces and mappings
+you changed, and a chip marks new and changed properties. *Save* writes the
+submodel; if someone changed it in the meantime, Studio asks whether to
+reload. *Discard* drops the draft. On the shell's tab, *Save* and *Discard*
+are in Studio's bar, which also counts the changes; in the full-screen
+editor they are in the editor's bar.
 Saving with findings is allowed: a draft may be incomplete.
 Before you leave the shell's page with unsaved changes, Studio asks whether
 to leave them; closing the window asks too.
 
 ## Describing interfaces
 
-1. Choose *Add interface* and the protocol. HTTP, MQTT, Modbus and OPC UA have
+1. Choose *Add interface* and the protocol. A dialog asks in three steps for
+   the protocol and title, the connection and the security; *Create* adds the
+   interface to the draft. HTTP, MQTT, Modbus and OPC UA have
    forms of their own; the other protocols of AID 1.2 (BACnet, IO-Link, SNMP,
    CAN) get a form from their binding's terms.
 2. On *Connection*, enter the endpoint (`http://device:8080/api/`,
@@ -49,7 +56,9 @@ to leave them; closing the window asks too.
 3. On *Security*, define the schemes the endpoint needs (basic, bearer, API
    key, …) and choose the ones it requires. Passwords and tokens never go into
    an AID; it only says which kind of credential a client needs.
-4. On *Properties*, add the values the asset offers. Each has a name, a type,
+   Later, the interface's page shows both as summaries; *Edit* opens them in
+   a side sheet.
+4. Under *Properties*, add the values the asset offers. Each has a name, a type,
    a unit (UN/CEFACT codes such as `V`, `Cel`, `kWh`) and *Where the value
    is*:
    - **HTTP**: the path below the endpoint and the method;
@@ -72,14 +81,14 @@ to leave them; closing the window asks too.
 - a W3C WoT **Thing Description** (JSON or JSON-LD): *Import a Thing
   Description* at the end of the *Add interface* menu adds one interface per
   protocol its forms use;
-- a **Modbus register list**: *Import* on the *Properties* tab of a Modbus
+- a **Modbus register list**: *Import* in the *Properties* of a Modbus
   interface reads a CSV with a header row naming at least `name` and
   `address` (also `register`, `offset`), and optionally `quantity`, `type`,
   `unit`, `title` and `function`, separated by `,`, `;` or tabs. Types such
   as `float32`, `uint16`, `int64` or `DINT` are written as XML Schema types
   (`xsd:float`, `xsd:unsignedShort`, `xsd:long`, `xsd:int`), and without a
   `quantity` column a property gets as many registers as its type needs;
-- **MQTT topics**: *Import* on the *Properties* tab of an MQTT interface
+- **MQTT topics**: *Import* in the *Properties* of an MQTT interface
   reads one topic per line.
 
 Each import shows what it will add, and which lines it left out, before it
@@ -91,11 +100,12 @@ as they are when you save.
 
 ## Mapping values to the shell
 
-On the *Mappings* tab, each mapping has **sources** (properties of an AID, or
+Under *Mappings*, each mapping has **sources** (properties of an AID, or
 any element of any shell) and **targets** (elements of any shell that hold a
 value), shown as a graph or as a table.
 
-- *Add sources* and *Add targets* open a picker that lists the shell's AID
+- *Add sources* and *Add targets*, at the top right of the graph or in its
+  right-click menu, open a picker that lists the shell's AID
   properties first and lets you browse other shells and their submodels.
 - Targets are a Property, Range, MultiLanguageProperty, Blob, File or
   ReferenceElement.
@@ -112,36 +122,82 @@ value), shown as a graph or as a table.
 - AIMC 1.0 content opens read-only; *Convert to 2.0* converts it in the
   draft.
 
+Drag the empty graph to move it. Scroll with Ctrl held, or pinch on a
+trackpad, to zoom it.
+
 The table is the graph's keyboard alternative: rows are reached with Tab and
 selected with Enter or Space.
 
 ## Transformations
 
 A mapping can compute its targets from all its sources, for example an
-average of three phases, a unit conversion or a status text from a code.
-Choose *Add transformation* in the mapping's menu; the view switch gets a
-third view, *Transformation*, and its test opens on the right.
+average of three phases, a unit conversion, a value read from a JSON
+message, or a status text from a code. Add a block with *Add block* at the
+top right of the graph or in its right-click menu, or put one on a line
+between a source and its target with *Insert block*. The mapping then gets a
+transformation: each source is wired to the target with its ID, and the
+blocks go between them. *Remove transformation* in the mapping's menu goes
+back to pairs by ID.
 
-- **Blocks**: per target, where its value starts (a source, sources
-  combined by sum, average, minimum, maximum, all, any or number true, or a
-  fixed value), then steps from top to bottom: scale, calculate, convert
-  unit, round, limit, absolute value, compare, invert, map values, change
-  type. A target is written only while the sources it reads have values.
+- **Blocks** are nodes in the graph, with a port per input on the left and
+  their result on the right; ports are dots. Drag a wire from the dot on
+  the right of a source or a block to the dot of an input or a target (it
+  snaps to a dot nearby), or click one dot and then the other. Let a wire go
+  on the empty graph to pick a block there, wired to where the wire
+  started. Select a
+  wire and choose *Insert block* to put a block on it, or add one with
+  *Add block* and wire it. Selecting a block opens its settings on the
+  right, with what each input reads; *Remove block* connects what it read
+  to what it fed. Blocks can be moved; *Arrange* puts them in columns again.
+- A right click on a block, a wire or the empty graph opens its actions:
+  details, copy, cut, duplicate and remove for a block, insert block and
+  disconnect for a wire, and add block, add sources, add targets, paste and
+  arrange on the graph. A block added or pasted from there goes where you
+  clicked.
+  A right click on a mapping in the list duplicates or removes it.
+- Keys in the graph act on the selected block or wire: Delete or Backspace
+  removes it, Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D (Cmd on macOS) copy, cut,
+  paste and duplicate a block, the arrow keys move it (with Shift further),
+  and Escape clears the selection. Ctrl+V pastes at the pointer.
+- The blocks by family:
+  - Values: fixed value, map values, change type.
+  - Math: combine (sum, average, minimum, maximum, all, any, number true),
+    scale, calculate, convert unit, round, limit, absolute value.
+  - Logic: compare, invert, if then else, fallback.
+  - Text: template (`{1} °C`), part of text, split, trim, upper or lower
+    case, contains, starts or ends with, replace, length.
+  - JSON: read JSON, get a value by its path (`data.values[0]`), build an
+    object, write JSON. A target that receives an object or array gets its
+    JSON text.
+  - Registers and bytes: one or two Modbus registers as int16, uint16,
+    int32, uint32 or float32 in either word order, a bit of an integer, hex
+    text as a number.
+- A block computes only while its inputs have values; an input it needs that
+  is not wired is marked on the block and listed as a warning. Calculate,
+  compare, contains and fallback use the number or text in their settings
+  where their second input is not wired.
+- The table lists the blocks between the sources and the targets, with a
+  field per input and per target for what it reads: the graph's keyboard
+  alternative.
 - **Lua**: the blocks write Lua, the language the AIMC standard uses, and a
-  Data Mapping Processor runs only the Lua. Under *Lua* you see and can edit
-  it. Lines that use something a transformation may not (files, the
-  operating system, loading code) are errors; features of Lua 5.2 and later
-  (`//`, bitwise operators, `goto`, `utf8`, `<const>`) are warnings, because a
-  processor may run Lua 5.1. Once you change the Lua by hand, the blocks no
+  Data Mapping Processor runs only the Lua. The view switch's third view,
+  *Transformation*, shows it, and you can edit it there. Lines that use
+  something a transformation may not (files, the operating system, loading
+  code) are errors; features of Lua 5.2 and later (`//`, bitwise operators,
+  `goto`, `utf8`, `<const>`) are warnings, because a processor may run Lua
+  5.1. Once you change the Lua by hand, the blocks no
   longer match it: *Back to blocks* writes the Lua again from them and drops
-  your change, or you keep the Lua.
-- **Test**: enter a value per source (a number, `true` or `false`, text, or
-  empty for a source without a value) or take the current values of AAS
+  your change, or you keep the Lua, which the graph then shows as one node.
+- **Test**: *Test* opens it on the right. Enter a value per source (a
+  number, `true` or `false`, text, or empty for a source without a value)
+  or take the current values of AAS
   sources. The test runs again as you type and shows each target's value,
   targets the script did not write, values without a target, errors with
   their line, and global variables a script keeps between runs (a processor
   may start each run afresh). It runs in Lua 5.4 in your browser, without
   files, the operating system or loading code, and stops after one second.
+  With blocks, the graph and the table also show each source's, block's and
+  target's value for these inputs, after the test is closed too.
 
 ## Running mappings with Node-RED
 

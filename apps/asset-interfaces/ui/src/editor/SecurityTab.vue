@@ -1,105 +1,104 @@
 <template>
-  <v-card data-test="security">
-    <v-card-text class="py-0">
-      <form-section :hint="t('editor.endpointSecurityHint')" :title="t('editor.endpointSecurity')">
-        <v-select
-          chips
-          data-test="endpoint-security"
-          :items="item.securitySchemes.map(scheme => ({ title: schemeLabel(scheme.scheme), subtitle: scheme.name, value: scheme.name }))"
-          :label="t('editor.schemes')"
-          :model-value="item.security.filter(Boolean)"
-          multiple
-          :readonly="!canEdit"
-          @update:model-value="(names: string[]) => emit('change', submodel => setEndpointSecurity(submodel, item.path, names))"
-        />
-      </form-section>
+  <!-- In the side sheet, beside the interface's page. -->
+  <div class="px-4" data-test="security">
+    <form-section :hint="t('editor.endpointSecurityHint')" :title="t('editor.endpointSecurity')">
+      <v-select
+        chips
+        data-test="endpoint-security"
+        :items="item.securitySchemes.map(scheme => ({ title: schemeLabel(scheme.scheme), subtitle: scheme.name, value: scheme.name }))"
+        :label="t('editor.schemes')"
+        :model-value="item.security.filter(Boolean)"
+        multiple
+        :readonly="!canEdit"
+        @update:model-value="(names: string[]) => emit('change', submodel => setEndpointSecurity(submodel, item.path, names))"
+      />
+    </form-section>
 
-      <form-section :badge="item.securitySchemes.length" last :title="t('editor.definedSchemes')">
-        <template v-if="canEdit && available.length > 0" #actions>
-          <v-menu>
-            <template #activator="{ props: menuProps }">
-              <v-btn
-                append-icon="mdi-chevron-down"
-                data-test="add-scheme"
-                prepend-icon="mdi-plus"
-                :text="t('editor.addScheme')"
-                v-bind="menuProps"
-              />
-            </template>
+    <form-section :badge="item.securitySchemes.length" last :title="t('editor.definedSchemes')">
+      <template v-if="canEdit && available.length > 0" #actions>
+        <v-menu>
+          <template #activator="{ props: menuProps }">
+            <v-btn
+              append-icon="mdi-chevron-down"
+              data-test="add-scheme"
+              prepend-icon="mdi-plus"
+              :text="t('editor.addScheme')"
+              v-bind="menuProps"
+            />
+          </template>
 
-            <v-list>
-              <v-list-item
-                v-for="scheme in available"
-                :key="scheme.name"
-                :data-test="`add-scheme-${scheme.name}`"
-                :prepend-icon="schemeIcon(scheme.scheme)"
-                :subtitle="scheme.name"
-                :title="schemeLabel(scheme.scheme)"
-                @click="add(scheme.name)"
-              />
-            </v-list>
-          </v-menu>
-        </template>
+          <v-list>
+            <v-list-item
+              v-for="scheme in available"
+              :key="scheme.name"
+              :data-test="`add-scheme-${scheme.name}`"
+              :prepend-icon="schemeIcon(scheme.scheme)"
+              :subtitle="scheme.name"
+              :title="schemeLabel(scheme.scheme)"
+              @click="add(scheme.name)"
+            />
+          </v-list>
+        </v-menu>
+      </template>
 
-        <v-expansion-panels multiple>
-          <v-expansion-panel v-for="scheme in item.securitySchemes" :key="scheme.name" data-test="scheme" :value="scheme.name">
-            <v-expansion-panel-title>
-              <div class="d-flex align-center ga-3 flex-grow-1 me-2">
-                <v-avatar :color="item.security.includes(scheme.name) ? 'primary' : undefined" rounded="lg" size="32" variant="tonal">
-                  <v-icon :icon="schemeIcon(scheme.scheme)" size="18" />
-                </v-avatar>
+      <v-expansion-panels multiple>
+        <v-expansion-panel v-for="scheme in item.securitySchemes" :key="scheme.name" data-test="scheme" :value="scheme.name">
+          <v-expansion-panel-title>
+            <div class="d-flex align-center ga-3 flex-grow-1 me-2">
+              <v-avatar :color="item.security.includes(scheme.name) ? 'primary' : undefined" rounded="lg" size="32" variant="tonal">
+                <v-icon :icon="schemeIcon(scheme.scheme)" size="18" />
+              </v-avatar>
 
-                <div class="flex-grow-1">
-                  <div class="text-body-medium font-weight-medium">{{ schemeLabel(scheme.scheme) }}</div>
-                  <div class="text-body-small text-medium-emphasis text-mono">{{ scheme.name }}</div>
-                </div>
-
-                <v-chip v-if="item.security.includes(scheme.name)" color="primary" :text="t('editor.inUse')" />
+              <div class="flex-grow-1">
+                <div class="text-body-medium font-weight-medium">{{ schemeLabel(scheme.scheme) }}</div>
+                <div class="text-body-small text-medium-emphasis text-mono">{{ scheme.name }}</div>
               </div>
-            </v-expansion-panel-title>
 
-            <v-expansion-panel-text>
-              <div class="d-flex flex-column ga-3">
-                <div v-if="fieldsOf(scheme.name).length === 0" class="text-body-medium text-medium-emphasis">{{ t('editor.schemeNoFields') }}</div>
+              <v-chip v-if="item.security.includes(scheme.name)" color="primary" :text="t('editor.inUse')" />
+            </div>
+          </v-expansion-panel-title>
 
-                <template v-for="field in fieldsOf(scheme.name)" :key="field">
-                  <v-combobox
-                    v-if="field === 'in'"
-                    clearable
-                    :items="['header', 'query', 'body', 'cookie', 'uri', 'auto']"
-                    :label="t(`schemeField.${field}`)"
-                    :model-value="valueOf(scheme.name, field) ?? null"
-                    :readonly="!canEdit"
-                    @update:model-value="(value: string | null) => emit('change', submodel => setSchemeField(submodel, item.path, scheme.name, field, value ?? undefined))"
-                  />
+          <v-expansion-panel-text>
+            <div class="d-flex flex-column ga-3">
+              <div v-if="fieldsOf(scheme.name).length === 0" class="text-body-medium text-medium-emphasis">{{ t('editor.schemeNoFields') }}</div>
 
-                  <v-text-field
-                    v-else
-                    :label="t(`schemeField.${field}`)"
-                    :model-value="valueOf(scheme.name, field) ?? ''"
-                    :readonly="!canEdit"
-                    @update:model-value="value => emit('change', submodel => setSchemeField(submodel, item.path, scheme.name, field, value))"
-                  />
-                </template>
+              <template v-for="field in fieldsOf(scheme.name)" :key="field">
+                <v-combobox
+                  v-if="field === 'in'"
+                  clearable
+                  :items="['header', 'query', 'body', 'cookie', 'uri', 'auto']"
+                  :label="t(`schemeField.${field}`)"
+                  :model-value="valueOf(scheme.name, field) ?? null"
+                  :readonly="!canEdit"
+                  @update:model-value="(value: string | null) => emit('change', submodel => setSchemeField(submodel, item.path, scheme.name, field, value ?? undefined))"
+                />
 
-                <div v-if="canEdit" class="d-flex justify-end">
-                  <v-btn
-                    base-color="error"
-                    :data-test="`remove-scheme-${scheme.name}`"
-                    prepend-icon="mdi-delete-outline"
-                    :text="t('editor.removeScheme')"
-                    @click="emit('change', submodel => removeSecurityScheme(submodel, item.path, scheme.name))"
-                  />
-                </div>
+                <v-text-field
+                  v-else
+                  :label="t(`schemeField.${field}`)"
+                  :model-value="valueOf(scheme.name, field) ?? ''"
+                  :readonly="!canEdit"
+                  @update:model-value="value => emit('change', submodel => setSchemeField(submodel, item.path, scheme.name, field, value))"
+                />
+              </template>
+
+              <div v-if="canEdit" class="d-flex justify-end">
+                <v-btn
+                  base-color="error"
+                  :data-test="`remove-scheme-${scheme.name}`"
+                  prepend-icon="mdi-delete-outline"
+                  :text="t('editor.removeScheme')"
+                  @click="emit('change', submodel => removeSecurityScheme(submodel, item.path, scheme.name))"
+                />
               </div>
-            </v-expansion-panel-text>
-          </v-expansion-panel>
-        </v-expansion-panels>
+            </div>
+          </v-expansion-panel-text>
+        </v-expansion-panel>
+      </v-expansion-panels>
 
-        <v-alert density="compact" :text="t('editor.noSecrets')" type="info" />
-      </form-section>
-    </v-card-text>
-  </v-card>
+      <v-alert density="compact" :text="t('editor.noSecrets')" type="info" />
+    </form-section>
+  </div>
 </template>
 
 <script lang="ts" setup>

@@ -88,7 +88,8 @@
     "blocksUnknownSource": "积木读取了映射中不存在的源 {id}。",
     "sinkNotWritten": "转换没有写入目标 {id}。",
     "blocksUnknownSink": "积木写入了 {id}，但它不是映射的目标。",
-    "opcuaNodeId": "{name}：地址不是 OPC UA 节点 ID，例如 ?id=ns=2;s=Name。"
+    "opcuaNodeId": "{name}：地址不是 OPC UA 节点 ID，例如 ?id=ns=2;s=Name。",
+    "blockInputMissing": "积木 {id} 有一个需要值但未连接的输入。"
   },
   "editor": {
     "pageTitle": "资产接口",
@@ -202,7 +203,12 @@
     "noDescriptionTitle": "尚无资产接口",
     "conflictTitle": "已被他人更改",
     "hasWarnings": "此接口有警告",
-    "toggleList": "显示或隐藏列表"
+    "showList": "显示列表",
+    "foldList": "折叠列表",
+    "edit": "编辑",
+    "show": "查看",
+    "noScheme": "无",
+    "setOnce": "为接口设置一次，适用于每个属性。"
   },
   "import": {
     "td": "导入 Thing Description",
@@ -298,7 +304,9 @@
     "switchText": "您在此编辑器中的更改尚未保存。切换将放弃这些更改。",
     "discardAndSwitch": "放弃并切换",
     "descriptions": "此壳的描述",
-    "configurations": "此壳的映射配置"
+    "configurations": "此壳的映射配置",
+    "label": "页面",
+    "submodel": "子模型：{name}"
   },
   "picker": {
     "sourceTitle": "添加源",
@@ -375,8 +383,6 @@
     "sourcesOfLua": "脚本读取的源",
     "targetsOfLua": "脚本写入的目标",
     "hasWarnings": "此映射有警告",
-    "addTransformation": "添加转换",
-    "addTransformationHint": "用积木或 Lua 计算目标",
     "removeTransformationHint": "重新按 ID 配对源和目标"
   },
   "targets": {
@@ -423,7 +429,11 @@
   },
   "blocks": {
     "blocks": "积木",
-    "lua": "Lua",
+    "add": "添加积木",
+    "insert": "插入积木",
+    "insertHint": "在源和目标之间放入一个积木；之后映射用积木计算",
+    "arrange": "排列",
+    "arrangeHint": "将积木重新按列从源到目标排列",
     "state": {
       "blocks": "由积木生成",
       "blocksHint": "积木生成 Lua 代码；在此修改积木，或在 Lua 中修改代码。",
@@ -432,29 +442,106 @@
       "lua": "Lua 代码",
       "luaHint": "该转换是用 Lua 编写的，而不是用积木。"
     },
-    "editedTitle": "Lua 代码已被手动修改",
     "editedText": "积木与代码不再一致。“返回积木”会根据积木重新生成代码并放弃修改。",
-    "keepLua": "保留 Lua",
     "backToBlocks": "返回积木",
-    "noneTitle": "用 Lua 编写",
-    "noneText": "该转换是没有积木的 Lua 代码。",
     "noneEdit": "该转换是没有积木的 Lua 代码。用积木重新开始会替换代码。",
     "startOver": "用积木重新开始",
-    "unwritten": "没有积木的目标：",
-    "noTargets": "还没有目标",
-    "noTargetsText": "向映射添加目标；每个目标都会在此获得自己的积木。",
     "portable": "代码可在所有 Data Mapping Processor（Lua 5.1 至 5.4）中运行。",
-    "noTarget": "没有此 ID 的目标",
-    "removeOutput": "删除积木",
-    "start": "起始值",
-    "startKind": {
-      "source": "源",
-      "aggregate": "组合源",
-      "constant": "固定值"
+    "block": "积木",
+    "wire": "连线",
+    "wireText": "{from} 连接到 {to}。",
+    "portOut": "拖到输入或目标以连接",
+    "portIn": "从源或积木拖到这里以连接",
+    "inputs": "输入",
+    "inputsHint": "为每个输入选择一个源或另一个积木；在图中画连线效果相同",
+    "inputMissing": "未连接：连接之前积木不会计算任何内容",
+    "inputCount": "输入数量",
+    "settings": "设置",
+    "remove": "删除积木",
+    "reads": "读取",
+    "testValue": "测试中",
+    "family": {
+      "value": "值",
+      "math": "数学",
+      "logic": "逻辑",
+      "text": "文本",
+      "json": "JSON",
+      "bytes": "寄存器和字节"
     },
-    "source": "源",
-    "sources": "源",
-    "function": "函数",
+    "op": {
+      "constant": "固定值",
+      "aggregate": "汇总",
+      "linear": "缩放",
+      "arithmetic": "计算",
+      "unit": "单位换算",
+      "round": "取整",
+      "clamp": "限制",
+      "abs": "绝对值",
+      "compare": "比较",
+      "not": "取反",
+      "ifElse": "如果 … 则 … 否则",
+      "default": "后备值",
+      "map": "值映射",
+      "convert": "更改类型",
+      "jsonParse": "读取 JSON",
+      "jsonGet": "从 JSON 获取",
+      "jsonObject": "构建 JSON 对象",
+      "jsonWrite": "写出 JSON",
+      "format": "文本模板",
+      "substring": "截取文本",
+      "split": "拆分文本",
+      "trim": "去除空格",
+      "case": "大写或小写",
+      "textTest": "文本判断",
+      "replace": "替换文本",
+      "length": "长度",
+      "registers": "寄存器转数字",
+      "bit": "位",
+      "hex": "hex 转数字"
+    },
+    "about": {
+      "constant": "不变的数字、true 或 false，或文本",
+      "aggregate": "多个输入的总和、平均值、最小值、最大值或计数",
+      "linear": "乘以系数并加上偏移量",
+      "arithmetic": "与数字或第二个输入相加、相减、相乘或相除",
+      "unit": "换算为同一物理量的另一单位",
+      "round": "保留指定的小数位数",
+      "clamp": "保持在最小值和最大值之间",
+      "abs": "去掉符号",
+      "compare": "与数字或第二个输入比较，得到真或假",
+      "not": "真变为假，假变为真",
+      "ifElse": "条件为真时取第二个输入，否则取第三个",
+      "default": "该值；没有值时取后备值",
+      "map": "替换值，例如将状态码替换为名称",
+      "convert": "转换为数字、文本或真/假",
+      "jsonParse": "将 JSON 文本转换为对象、数组或值",
+      "jsonGet": "按路径从 JSON 中取值，例如 data.values[0]",
+      "jsonObject": "每个输入对应一个键的 JSON 对象",
+      "jsonWrite": "将对象、数组或值写成 JSON 文本",
+      "format": "包含输入的文本，例如“{1} °C”",
+      "substring": "从起始位置开始的字符",
+      "split": "按分隔符拆分后的一部分文本",
+      "trim": "去掉开头和结尾的空格",
+      "case": "将所有字母转为大写或小写",
+      "textTest": "真或假：包含、以某文本开头或以某文本结尾",
+      "replace": "替换文本的每一处出现",
+      "length": "字符数",
+      "registers": "将一个或两个 16 位 Modbus 寄存器转换为整数或浮点数",
+      "bit": "整数中的一位，结果为真或假",
+      "hex": "将十六进制文本（例如 0x1F）转换为数字"
+    },
+    "input": {
+      "value": "值",
+      "operand": "第二个值",
+      "condition": "条件",
+      "then": "则",
+      "else": "否则",
+      "fallback": "后备值",
+      "text": "文本",
+      "search": "查找文本",
+      "first": "第一个寄存器",
+      "second": "第二个寄存器"
+    },
     "aggregate": {
       "sum": "求和",
       "mean": "平均值",
@@ -464,36 +551,34 @@
       "any": "任一为真",
       "countTrue": "为真的数量"
     },
+    "type": {
+      "number": "数字",
+      "string": "文本",
+      "boolean": "真/假"
+    },
+    "case": {
+      "upper": "大写",
+      "lower": "小写"
+    },
+    "textTest": {
+      "contains": "包含",
+      "startsWith": "开头是",
+      "endsWith": "结尾是"
+    },
+    "order": {
+      "high": "高位字在前",
+      "low": "低位字在前"
+    },
+    "digitsCount": "{digits} 位小数",
+    "noEntries": "无值",
+    "bitNumber": "第 {bit} 位",
     "value": "值",
     "constantHint": "数字、true 或 false，或文本",
-    "step": {
-      "linear": "缩放",
-      "arithmetic": "计算",
-      "unit": "单位换算",
-      "round": "取整",
-      "clamp": "限制",
-      "abs": "绝对值",
-      "compare": "比较",
-      "not": "取反",
-      "map": "值映射",
-      "convert": "更改类型"
-    },
-    "about": {
-      "linear": "乘以系数并加上偏移量",
-      "arithmetic": "与数字或源相加、相减、相乘或相除",
-      "unit": "换算为同一物理量的另一单位",
-      "round": "保留指定的小数位数",
-      "clamp": "保持在最小值和最大值之间",
-      "abs": "去掉符号",
-      "compare": "与数字或源比较，得到真或假",
-      "not": "真变为假，假变为真",
-      "map": "替换值，例如将状态码替换为名称",
-      "convert": "转换为数字、文本或真/假"
-    },
+    "defaultHint": "值缺失时使用；数字、true 或 false，或文本",
+    "function": "函数",
     "factor": "系数",
     "offset": "偏移量",
     "operator": "运算符",
-    "with": "与",
     "number": "数字",
     "from": "从",
     "to": "到",
@@ -506,15 +591,31 @@
     "otherwiseHint": "留空则保留原值",
     "addEntry": "添加值",
     "removeEntry": "删除值",
-    "type": {
-      "number": "数字",
-      "string": "文本",
-      "boolean": "真/假"
-    },
-    "addStep": "添加步骤",
-    "moveUp": "上移",
-    "moveDown": "下移",
-    "removeStep": "删除步骤"
+    "path": "路径",
+    "pathHint": "键和位置，例如 data.values[0]；位置从 0 开始计数",
+    "pathInvalid": "不是路径：键用点分隔，位置放在方括号中",
+    "key": "键 {number}",
+    "addKey": "添加键",
+    "removeKey": "删除键",
+    "template": "模板",
+    "templateHint": "{1}、{2} 等代表各个输入",
+    "start": "起始位置",
+    "length": "长度",
+    "separator": "分隔符",
+    "part": "部分",
+    "test": "判断",
+    "text": "文本",
+    "find": "查找",
+    "replaceWith": "替换为",
+    "registerType": "类型",
+    "wordOrder": "字序",
+    "orderHint": "用于 32 位类型：哪个寄存器存放高位字",
+    "bit": "位（0 为最低位）",
+    "details": "详细信息",
+    "copy": "复制",
+    "cut": "剪切",
+    "paste": "粘贴",
+    "duplicate": "创建副本"
   },
   "test": {
     "open": "测试",
@@ -585,5 +686,20 @@
   "severity": {
     "error": "错误",
     "warning": "警告"
+  },
+  "changes": {
+    "added": "新增",
+    "changed": "已更改",
+    "removed": "已删除"
+  },
+  "newInterface": {
+    "title": "新建接口",
+    "protocol": "协议",
+    "protocolHint": "协议决定连接的设置以及每个属性如何指定其地址。",
+    "afterHint": "之后接口会打开其属性：逐个添加或导入列表。连接和安全性仍可在其页面上编辑。",
+    "back": "返回",
+    "toConnection": "下一步：连接",
+    "toSecurity": "下一步：安全性",
+    "create": "创建接口"
   }
 }

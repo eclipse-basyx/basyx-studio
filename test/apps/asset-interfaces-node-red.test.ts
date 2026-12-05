@@ -1,9 +1,9 @@
-import type { BlockGraph } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import type { FlowGraph } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
-import { compileBlocks } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import { compileFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { encodeIdentifier, exportNodeRed, valuePath } from '../../apps/asset-interfaces/ui/src/model/node-red'
 import { resolvedFor, resolveReferences } from '../../apps/asset-interfaces/ui/src/model/resolve'
 
@@ -83,10 +83,15 @@ describe('Node-RED export', () => {
   })
 
   it('runs block transformations as JavaScript', () => {
-    const graph: BlockGraph = { version: 1, outputs: [
-      { sinkId: 'voltage_average', start: { kind: 'aggregate', fn: 'mean', ids: ['voltage_l1', 'voltage_l2', 'voltage_l3'] }, steps: [{ op: 'round', digits: 1 }] },
-    ] }
-    const changed = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileBlocks(graph) } : configuration) }
+    const graph: FlowGraph = {
+      version: 2,
+      nodes: [
+        { id: 'n1', block: { op: 'aggregate', fn: 'mean' }, inputs: [{ source: 'voltage_l1' }, { source: 'voltage_l2' }, { source: 'voltage_l3' }] },
+        { id: 'n2', block: { op: 'round', digits: 1 }, inputs: [{ node: 'n1' }] },
+      ],
+      outputs: [{ sinkId: 'voltage_average', from: { node: 'n2' } }],
+    }
+    const changed = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileFlow(graph) } : configuration) }
     const result = exportNodeRed(changed, resolve, 'PM-200')
     expect(result.notes.filter(note => note.code === 'luaKept').map(note => note.mapping)).toEqual([4])
     const transform = (result.flow as Node[]).find(node => node.name === 'transformation' && node.z === tabs[1]!.id)!

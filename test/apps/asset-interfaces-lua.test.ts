@@ -1,210 +1,19 @@
-import type { BlockGraph, OutputBlock } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import type { FlowGraph } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LuaFactory } from 'wasmoon'
 import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
-import { compileBlocksToJs } from '../../apps/asset-interfaces/ui/src/model/js-blocks'
-import { codeHash, compileBlocks, conversion, luaNumber, luaString, passThrough, readBlocks, renameInBlocks, unitsLike } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import { compileFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { checkLua, stripLua } from '../../apps/asset-interfaces/ui/src/model/lua-check'
 import { runTransformation } from '../../apps/asset-interfaces/ui/src/model/lua-run'
 import { definesEntryPoint, validateAimc } from '../../apps/asset-interfaces/ui/src/model/validate'
 
-// Transformations: blocks compiled to portable Lua, run in real Lua 5.4
-// (wasmoon, as the editor's test does), the static checks for Lua 5.1 and
-// the sandbox, and the runner's limits.
+// Transformations: the static checks for Lua 5.1 and the sandbox, the
+// runner's limits (wasmoon, Lua 5.4, as the editor's test runs it), and the
+// findings. The blocks are tested in asset-interfaces-flow.test.ts.
 
 const factory = new LuaFactory()
-
-async function run (graph: BlockGraph, sources: Record<string, number | string | boolean | null>) {
-  const result = await runTransformation(factory, compileBlocks(graph), sources)
-  if (!result.ok) {
-    throw new Error(result.error)
-  }
-  return result.outputs
-}
-
-function single (output: Omit<OutputBlock, 'sinkId'>): BlockGraph {
-  return { version: 1, outputs: [{ sinkId: 'out', ...output }] }
-}
-
-/** Each step and start, with sources and the value the target gets. */
-const cases: Array<[Omit<OutputBlock, 'sinkId'>, Record<string, number | string | boolean>, unknown]> = [
-  [{ start: { kind: 'source', id: 'x' }, steps: [] }, { x: 4 }, 4],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'linear', factor: 0.1, offset: -5 }] }, { x: 100 }, 5],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'y' } }] }, { x: 230, y: 2 }, 460],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '-', operand: { kind: 'number', value: -2 } }] }, { x: 1 }, 3],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'FAH', to: 'Cel' }, { op: 'round', digits: 1 }] }, { x: 212 }, 100],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'Cel', to: 'K' }] }, { x: 0 }, 273.15],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'Wh', to: 'kWh' }] }, { x: 1500 }, 1.5],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'round', digits: 2 }] }, { x: 3.14159 }, 3.14],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'clamp', min: 0, max: 10 }] }, { x: 12 }, 10],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'clamp', min: 0 }] }, { x: -3 }, 0],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'abs' }] }, { x: -3 }, 3],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '>', operand: { kind: 'number', value: 70 } }] }, { x: 71 }, true],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '~=', operand: { kind: 'source', id: 'y' } }, { op: 'not' }] }, { x: 1, y: 1 }, true],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'running' }, { from: '2', to: 'stopped' }], fallback: 'unknown' }] }, { x: 2 }, 'stopped'],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'running' }], fallback: 'unknown' }] }, { x: 9 }, 'unknown'],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: '42.5' }, 42.5],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'boolean' }] }, { x: 1 }, true],
-  [{ start: { kind: 'aggregate', fn: 'mean', ids: ['a', 'b', 'c'] }, steps: [] }, { a: 1, b: 2, c: 6 }, 3],
-  [{ start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [] }, { a: 1, b: 2 }, 3],
-  [{ start: { kind: 'aggregate', fn: 'max', ids: ['a', 'b'] }, steps: [] }, { a: 1, b: 2 }, 2],
-  [{ start: { kind: 'aggregate', fn: 'all', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, false],
-  [{ start: { kind: 'aggregate', fn: 'any', ids: ['a', 'b'] }, steps: [] }, { a: true, b: false }, true],
-  [{ start: { kind: 'aggregate', fn: 'countTrue', ids: ['a', 'b', 'c'] }, steps: [] }, { a: true, b: false, c: true }, 2],
-  [{ start: { kind: 'constant', value: 'ok' }, steps: [] }, {}, 'ok'],
-  // Whole numbers are text without the ".0" of Lua 5.3 and later, after any step that makes a float.
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'round', digits: 0 }, { op: 'map', entries: [{ from: '1', to: 'on' }], fallback: 'off' }] }, { x: 1.2 }, 'on'],
-  [{ start: { kind: 'aggregate', fn: 'mean', ids: ['a', 'b'] }, steps: [{ op: 'map', entries: [{ from: '2', to: 'two' }], fallback: 'no' }] }, { a: 1, b: 3 }, 'two'],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '/', operand: { kind: 'number', value: 2 } }, { op: 'convert', to: 'string' }] }, { x: 10 }, '5'],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'mm', to: 'm' }, { op: 'convert', to: 'string' }] }, { x: 1000 }, '1'],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'string' }] }, { x: 0.1 }, '0.1'],
-  // Numbers from text, as Lua's arithmetic takes them.
-  [{ start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [] }, { a: '1', b: '2' }, 3],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '+', operand: { kind: 'number', value: 1 } }] }, { x: '1' }, 2],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'compare', operator: '>', operand: { kind: 'number', value: 3 } }] }, { x: '5' }, true],
-  [{ start: { kind: 'aggregate', fn: 'max', ids: ['a', 'b'] }, steps: [] }, { a: '10', b: '9' }, 10],
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: '0x10' }, 16],
-  // A map without entries still gives its fallback.
-  [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [], fallback: 'none' }] }, { x: 1 }, 'none'],
-]
-
-describe('blocks', () => {
-  it('compiles each step to Lua that computes it', async () => {
-    for (const [output, sources, expected] of cases) {
-      const outputs = await run(single(output), sources)
-      if (typeof expected === 'number') {
-        expect(outputs.out as number, JSON.stringify(output)).toBeCloseTo(expected, 9)
-      } else {
-        expect(outputs.out, JSON.stringify(output)).toBe(expected)
-      }
-    }
-  })
-
-  it('compiles each step to JavaScript that computes what the Lua computes', async () => {
-    const extra: typeof cases = [
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'not' }] }, { x: 0 }, false],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'convert', to: 'number' }] }, { x: 'abc' }, undefined],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: 'true', to: 'on' }] }] }, { x: true }, 'on'],
-      [{ start: { kind: 'source', id: 'x' }, steps: [{ op: 'map', entries: [{ from: '1', to: 'a' }] }, { op: 'map', entries: [{ from: 'a', to: 'b' }] }] }, { x: 1 }, 'b'],
-    ]
-    for (const [output, sources, expected] of [...cases, ...extra]) {
-      const graph = single(output)
-
-      const js = new Function('sources', compileBlocksToJs(graph)) as (sources: Record<string, unknown>) => Record<string, unknown>
-      const fromJs = js(sources).out
-      const fromLua = (await run(graph, sources)).out
-      if (typeof expected === 'number') {
-        expect(fromJs as number, JSON.stringify(output)).toBeCloseTo(fromLua as number, 9)
-      } else {
-        expect(fromJs, JSON.stringify(output)).toBe(fromLua ?? undefined)
-        expect(fromJs, JSON.stringify(output)).toBe(expected)
-      }
-    }
-
-    const partial = new Function('sources', compileBlocksToJs({ version: 1, outputs: [{ sinkId: 'a', start: { kind: 'source', id: 'x' }, steps: [] }, { sinkId: 'b', start: { kind: 'source', id: 'y' }, steps: [] }] })) as (sources: Record<string, unknown>) => Record<string, unknown>
-    expect(partial({ x: 1 })).toEqual({ a: 1 })
-  })
-
-  it('leaves a target out while a source it needs has no value', async () => {
-    const graph: BlockGraph = {
-      version: 1,
-      outputs: [
-        { sinkId: 'a', start: { kind: 'source', id: 'x' }, steps: [] },
-        { sinkId: 'b', start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '+', operand: { kind: 'source', id: 'y' } }] },
-      ],
-    }
-    expect(await run(graph, { x: 1, y: null })).toEqual({ a: 1 })
-  })
-
-  it('writes Lua that Lua 5.1 runs too and that keeps no state', async () => {
-    const graph: BlockGraph = {
-      version: 1,
-      outputs: [
-        { sinkId: 'power kW', start: { kind: 'source', id: 'p' }, steps: [{ op: 'unit', from: 'W', to: 'kW' }, { op: 'round', digits: 3 }, { op: 'clamp', min: 0, max: 1e6 }] },
-        { sinkId: 'state', start: { kind: 'source', id: 's' }, steps: [{ op: 'map', entries: [{ from: '0', to: 'off "quoted"\n' }] }] },
-        { sinkId: 'hot', start: { kind: 'aggregate', fn: 'countTrue', ids: ['a', 'b'] }, steps: [{ op: 'compare', operator: '>=', operand: { kind: 'number', value: 1 } }] },
-      ],
-    }
-    const script = compileBlocks(graph)
-    expect(checkLua(script)).toEqual([])
-    const result = await runTransformation(factory, script, { p: 1234, s: 0, a: true, b: false })
-    expect(result).toMatchObject({ ok: true, outputs: { 'power kW': 1.234, 'state': 'off "quoted"\n', 'hot': true }, globals: [] })
-  })
-
-  it('reads its blocks back and notices code edited by hand', () => {
-    const graph = single({ start: { kind: 'source', id: 'x' }, steps: [{ op: 'abs' }] })
-    const script = compileBlocks(graph)
-    expect(script.startsWith('--[=[ basyx-studio-blocks/1 hash=')).toBe(true)
-    expect(readBlocks(script)).toEqual({ graph, edited: false })
-    expect(readBlocks(script.replace('math.abs(num(value))', 'math.abs(num(value)) * 2'))).toEqual({ graph, edited: true })
-    expect(readBlocks('function aimc_main(s) return {} end')).toBeUndefined()
-    // JSON that contains the comment's closing bracket gets a longer one.
-    const tricky = single({ start: { kind: 'constant', value: ']=]' }, steps: [] })
-    expect(readBlocks(compileBlocks(tricky))?.graph).toEqual(tricky)
-  })
-
-  it('takes blocks only as this editor writes them, so their text never becomes code', () => {
-    const graph = single({ start: { kind: 'source', id: 'x' }, steps: [{ op: 'abs' }] })
-    const script = compileBlocks(graph)
-    // The blocks are the header's second line.
-    const tamper = (change: (graph: Record<string, unknown>) => void) => {
-      const lines = script.split('\n')
-      const json = JSON.parse(lines[1]!) as Record<string, unknown>
-      change(json)
-      lines[1] = JSON.stringify(json)
-      return lines.join('\n')
-    }
-    const step = (value: unknown) => (json: Record<string, unknown>) => {
-      (json.outputs as Array<{ steps: unknown[] }>)[0]!.steps = [value]
-    }
-    // An operator or unit that carries code, a broken output, a key of Object.prototype.
-    expect(readBlocks(tamper(step({ op: 'arithmetic', operator: '+ 0; globalThis.PWNED = 1; value = value +', operand: { kind: 'number', value: 1 } })))).toBeUndefined()
-    expect(readBlocks(tamper(step({ op: 'unit', from: 'x\nINJECTED()', to: 'kW' })))).toBeUndefined()
-    expect(readBlocks(tamper(step({ op: 'unit', from: '__proto__', to: 'constructor' })))).toBeUndefined()
-    expect(readBlocks(tamper(json => {
-      json.outputs = [{ sinkId: 'o' }]
-    }))).toBeUndefined()
-    expect(readBlocks(script.replaceAll('\n', '\r\n'))).toEqual({ graph, edited: false })
-    expect(conversion('__proto__', 'constructor')).toBeUndefined()
-    // Comments in the generated code keep to one line.
-    const sinkWithBreak = compileBlocksToJs({ version: 1, outputs: [{ sinkId: 'a\nINJECTED()', start: { kind: 'constant', value: 1 }, steps: [] }] })
-    expect(sinkWithBreak).not.toMatch(/^INJECTED/m)
-    expect(() => compileBlocksToJs(single({ start: { kind: 'source', id: 'x' }, steps: [{ op: 'arithmetic', operator: '%' as '+', operand: { kind: 'number', value: 1 } }] }))).toThrow(/no operator/)
-  })
-
-  it('renames IDs in the blocks', () => {
-    const graph: BlockGraph = { version: 1, outputs: [
-      { sinkId: 'out', start: { kind: 'aggregate', fn: 'sum', ids: ['a', 'b'] }, steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'a' } }] },
-    ] }
-    expect(renameInBlocks(graph, 'source', 'a', 'c').outputs[0]).toEqual({
-      sinkId: 'out',
-      start: { kind: 'aggregate', fn: 'sum', ids: ['c', 'b'] },
-      steps: [{ op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'c' } }],
-    })
-    expect(renameInBlocks(graph, 'sink', 'out', 'total').outputs[0]!.sinkId).toBe('total')
-  })
-
-  it('starts a transformation from the pairs of a mapping', () => {
-    expect(passThrough([{ sourceId: 'a', sinkId: 'a' }], ['a', 'b']).outputs.map(output => output.start)).toEqual([{ kind: 'source', id: 'a' }, { kind: 'constant', value: 0 }])
-  })
-
-  it('converts units of one quantity only', () => {
-    expect(conversion('Cel', 'FAH')?.factor).toBeCloseTo(1.8)
-    expect(conversion('Cel', 'FAH')?.offset).toBeCloseTo(32)
-    expect(conversion('V', 'A')).toBeUndefined()
-    expect(unitsLike('kWh')).toEqual(['Wh', 'MWh', 'J', 'kJ'])
-  })
-
-  it('writes literals every Lua version reads', () => {
-    expect(luaNumber(-1.5)).toBe('(-1.5)')
-    expect(luaNumber(0.1 + 0.2)).toBe('0.3')
-    expect(() => luaNumber(Number.NaN)).toThrow()
-    expect(luaString('a"\\\tb')).toBe(String.raw`"a\"\\\009b"`)
-    expect(codeHash('x')).toMatch(/^[\da-f]{8}$/)
-  })
-})
 
 describe('checks', () => {
   it('finds what Lua 5.1 lacks and what the sandbox forbids, outside strings and comments', () => {
@@ -307,12 +116,18 @@ describe('findings', () => {
   })
 
   it('reports blocks that read missing sources and targets they leave out', () => {
-    const graph: BlockGraph = { version: 1, outputs: [
-      { sinkId: 'voltage_average', start: { kind: 'aggregate', fn: 'mean', ids: ['voltage_l1', 'nope'] }, steps: [] },
-      { sinkId: 'extra', start: { kind: 'constant', value: 1 }, steps: [] },
-    ] }
-    expect(findingsFor(compileBlocks(graph))).toEqual([
+    const graph: FlowGraph = {
+      version: 2,
+      nodes: [
+        { id: 'n1', block: { op: 'aggregate', fn: 'mean' }, inputs: [{ source: 'voltage_l1' }, { source: 'nope' }] },
+        { id: 'n2', block: { op: 'constant', value: 1 }, inputs: [] },
+        { id: 'n3', block: { op: 'abs' }, inputs: [null] },
+      ],
+      outputs: [{ sinkId: 'voltage_average', from: { node: 'n1' } }, { sinkId: 'extra', from: { node: 'n2' } }],
+    }
+    expect(findingsFor(compileFlow(graph))).toEqual([
       ['error', 'blocksUnknownSource', 'nope'],
+      ['warning', 'blockInputMissing', 'n3'],
       ['warning', 'sinkNotWritten', 'voltage_imbalance'],
       ['warning', 'blocksUnknownSink', 'extra'],
     ])

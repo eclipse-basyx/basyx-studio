@@ -1,6 +1,6 @@
 <template>
-  <div class="d-flex flex-column ga-4" data-test="mapping-pane">
-    <div class="d-flex align-center ga-3">
+  <div class="d-flex flex-column overflow-hidden" data-test="mapping-pane">
+    <div class="d-flex align-center ga-3 px-6 pt-4 pb-3">
       <v-avatar color="primary" rounded="lg" size="40" variant="tonal">
         <v-icon :icon="lua ? 'mdi-language-lua' : 'mdi-transit-connection-variant'" size="22" />
       </v-avatar>
@@ -8,7 +8,8 @@
       <div class="flex-grow-1 overflow-hidden">
         <div class="d-flex align-center ga-2">
           <span class="text-title-large" data-test="mapping-title">{{ t('aimc.mapping', { number: configuration.index + 1 }) }}</span>
-          <v-chip :prepend-icon="lua ? 'mdi-language-lua' : 'mdi-equal'" :text="lua ? t('mapping.byLua') : t('mapping.byId')" />
+          <v-chip v-if="flowGraph" prepend-icon="mdi-puzzle-outline" :text="t('blocks.blocks')" />
+          <v-chip v-else :prepend-icon="lua ? 'mdi-language-lua' : 'mdi-equal'" :text="lua ? t('mapping.byLua') : t('mapping.byId')" />
         </div>
 
         <div class="text-body-medium text-medium-emphasis text-truncate">{{ summary || t('mapping.nothingYet') }}</div>
@@ -25,16 +26,7 @@
           <v-list-item data-test="duplicate-mapping" prepend-icon="mdi-content-copy" :title="t('mapping.duplicate')" @click="emit('duplicate')" />
 
           <v-list-item
-            v-if="!lua"
-            data-test="add-transformation"
-            prepend-icon="mdi-language-lua"
-            :subtitle="t('mapping.addTransformationHint')"
-            :title="t('mapping.addTransformation')"
-            @click="addTransformation"
-          />
-
-          <v-list-item
-            v-else
+            v-if="lua"
             data-test="remove-transformation"
             prepend-icon="mdi-equal"
             :subtitle="t('mapping.removeTransformationHint')"
@@ -55,8 +47,9 @@
       </v-menu>
     </div>
 
-    <v-card>
-      <div class="d-flex align-center flex-wrap ga-2 pa-3">
+    <!-- One row of controls, then the mapping edge to edge below it. -->
+    <div class="flex-grow-1 d-flex flex-column overflow-hidden">
+      <div class="d-flex align-center flex-wrap ga-2 px-6 pb-3">
         <v-btn-toggle v-model="layout" mandatory>
           <v-btn data-test="layout-graph" prepend-icon="mdi-graph-outline" :text="t('mapping.graph')" value="graph" />
           <v-btn data-test="layout-table" prepend-icon="mdi-table" :text="t('mapping.table')" value="table" />
@@ -79,6 +72,23 @@
         />
 
         <v-spacer />
+
+        <v-btn
+          v-if="flowGraph && canEdit && layout === 'graph'"
+          v-tooltip="t('blocks.arrangeHint')"
+          data-test="arrange"
+          prepend-icon="mdi-view-column-outline"
+          :text="t('blocks.arrange')"
+          @click="setFlow(unplaced(flowGraph))"
+        />
+
+        <v-btn
+          v-if="lua && selection !== 'transformation'"
+          data-test="open-test"
+          prepend-icon="mdi-play-outline"
+          :text="t('test.open')"
+          @click="emit('select', 'transformation')"
+        />
 
         <v-btn-primary
           v-if="canEdit && !lua && unpaired > 0"
@@ -108,9 +118,6 @@
         v-else-if="layout === 'transformation' && lua"
         :can-edit="canEdit"
         :configuration="configuration"
-        :resolve="resolve"
-        :test-open="selection === 'transformation'"
-        @test="emit('select', 'transformation')"
         @update="script => emit('transformation', script)"
       />
 
@@ -122,125 +129,234 @@
         :problems="problems"
         :resolve="resolve"
         :selected="selection"
+        :trace="trace"
         @add="kind => emit('pick-many', kind)"
+        @add-block="addBlock"
         @connect="(source, sink) => emit('connect', source, sink)"
+        @disconnect="sink => emit('disconnect', sink)"
+        @flow="setFlow"
         @select="id => emit('select', id)"
       />
 
       <!-- The same as a table: for the keyboard and screen readers, and to compare at a glance.
            Pairs by ID: a row is a pair. With Lua: sources and targets are no pairs, so each has a block. -->
-      <v-table v-else-if="!lua" data-test="mapping-table" hover>
-        <thead>
-          <tr>
-            <th>{{ t('aimc.source') }}</th>
-            <th>{{ t('aimc.id') }}</th>
-            <th />
-            <th>{{ t('aimc.sink') }}</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr
-            v-for="row in rows"
-            :key="row.key"
-            :aria-selected="row.selects.includes(selection ?? '')"
-            class="cursor-pointer"
-            :class="row.selects.includes(selection ?? '') ? 'bg-surface-light' : undefined"
-            data-test="mapping-row"
-            tabindex="0"
-            @click="emit('select', row.selects[0]!)"
-            @keydown.enter.self.prevent="emit('select', row.selects[0]!)"
-            @keydown.space.self.prevent="emit('select', row.selects[0]!)"
-          >
-            <td class="py-2 w-50">
-              <endpoint-cell v-if="row.source" :problem="row.sourceProblem" :selected="row.selects.includes(selection ?? '')" :text="row.source" />
-              <span v-else class="text-medium-emphasis">—</span>
-            </td>
-
-            <td class="text-mono text-body-medium text-no-wrap">{{ row.id }}</td>
-            <td><v-icon icon="mdi-arrow-right" size="small" /></td>
-
-            <td class="py-2 w-50">
-              <endpoint-cell v-if="row.sink" :problem="row.sinkProblem" :selected="row.selects.includes(selection ?? '')" :text="row.sink" />
-              <span v-else class="text-medium-emphasis">—</span>
-            </td>
-          </tr>
-
-          <tr v-if="canEdit">
-            <td class="py-2" colspan="4">
-              <v-btn-secondary data-test="add-pair" prepend-icon="mdi-plus" :text="t('mapping.addPair')" @click="emit('add-pair')" />
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
-
-      <div v-else class="d-flex flex-column" data-test="mapping-table">
-        <template v-for="block in luaBlocks" :key="block.kind">
-          <v-divider v-if="block.kind === 'sink'" />
-
-          <v-table hover>
+      <div v-else class="flex-grow-1 overflow-y-auto pa-6">
+        <v-card>
+          <v-table v-if="!lua" data-test="mapping-table" hover>
             <thead>
               <tr>
-                <th>{{ block.kind === 'source' ? t('mapping.sourcesOfLua') : t('mapping.targetsOfLua') }}</th>
+                <th>{{ t('aimc.source') }}</th>
                 <th>{{ t('aimc.id') }}</th>
+                <th />
+                <th>{{ t('aimc.sink') }}</th>
               </tr>
             </thead>
 
             <tbody>
               <tr
-                v-for="entry in block.entries"
-                :key="entry.select"
-                :aria-selected="entry.select === selection"
+                v-for="row in rows"
+                :key="row.key"
+                :aria-selected="row.selects.includes(selection ?? '')"
                 class="cursor-pointer"
-                :class="entry.select === selection ? 'bg-surface-light' : undefined"
+                :class="row.selects.includes(selection ?? '') ? 'bg-surface-light' : undefined"
                 data-test="mapping-row"
                 tabindex="0"
-                @click="emit('select', entry.select)"
-                @keydown.enter.self.prevent="emit('select', entry.select)"
-                @keydown.space.self.prevent="emit('select', entry.select)"
+                @click="emit('select', row.selects[0]!)"
+                @keydown.enter.self.prevent="emit('select', row.selects[0]!)"
+                @keydown.space.self.prevent="emit('select', row.selects[0]!)"
               >
-                <td class="py-2 w-75">
-                  <endpoint-cell :problem="entry.problem" :selected="entry.select === selection" :text="entry.text" />
+                <td class="py-2 w-50">
+                  <endpoint-cell v-if="row.source" :problem="row.sourceProblem" :selected="row.selects.includes(selection ?? '')" :text="row.source" />
+                  <span v-else class="text-medium-emphasis">—</span>
                 </td>
 
-                <td class="text-mono text-body-medium text-no-wrap">{{ entry.id }}</td>
+                <td class="text-mono text-body-medium text-no-wrap">{{ row.id }}</td>
+                <td><v-icon icon="mdi-arrow-right" size="small" /></td>
+
+                <td class="py-2 w-50">
+                  <endpoint-cell v-if="row.sink" :problem="row.sinkProblem" :selected="row.selects.includes(selection ?? '')" :text="row.sink" />
+                  <span v-else class="text-medium-emphasis">—</span>
+                </td>
               </tr>
 
               <tr v-if="canEdit">
-                <td class="py-2" colspan="2">
-                  <v-btn-secondary
-                    :data-test="block.kind === 'source' ? 'add-sources' : 'add-targets'"
-                    prepend-icon="mdi-plus"
-                    :text="block.kind === 'source' ? t('mapping.addSources') : t('mapping.addTargets')"
-                    @click="emit('pick-many', block.kind)"
-                  />
+                <td class="py-2" colspan="4">
+                  <v-btn-secondary data-test="add-pair" prepend-icon="mdi-plus" :text="t('mapping.addPair')" @click="emit('add-pair')" />
                 </td>
               </tr>
             </tbody>
           </v-table>
-        </template>
+
+          <div v-else class="d-flex flex-column" data-test="mapping-table">
+            <template v-for="block in luaBlocks" :key="block.kind">
+              <v-divider v-if="block.kind !== 'source'" />
+
+              <v-table hover>
+                <thead>
+                  <tr>
+                    <th>{{ block.kind === 'source' ? t('mapping.sourcesOfLua') : t('mapping.targetsOfLua') }}</th>
+                    <th>{{ t('aimc.id') }}</th>
+                    <th v-if="flowGraph && block.kind === 'sink'">{{ t('blocks.reads') }}</th>
+                    <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <tr
+                    v-for="entry in block.entries"
+                    :key="entry.select"
+                    :aria-selected="entry.select === selection"
+                    class="cursor-pointer"
+                    :class="entry.select === selection ? 'bg-surface-light' : undefined"
+                    data-test="mapping-row"
+                    tabindex="0"
+                    @click="emit('select', entry.select)"
+                    @keydown.enter.self.prevent="emit('select', entry.select)"
+                    @keydown.space.self.prevent="emit('select', entry.select)"
+                  >
+                    <td class="py-2 w-50">
+                      <endpoint-cell :problem="entry.problem" :selected="entry.select === selection" :text="entry.text" />
+                    </td>
+
+                    <td class="text-mono text-body-medium text-no-wrap">{{ entry.id }}</td>
+
+                    <td v-if="flowGraph && block.kind === 'sink'" class="py-2">
+                      <v-select
+                        :aria-label="t('blocks.reads')"
+                        clearable
+                        data-test="target-reads"
+                        item-props
+                        :items="refItems(t, flowGraph, sourceIds)"
+                        min-width="200"
+                        :model-value="refKey(flowGraph.outputs.find(output => output.sinkId === entry.id)?.from)"
+                        :readonly="!canEdit"
+                        @click.stop
+                        @update:model-value="key => setFlow(wireOutput(flowGraph!, entry.id, parseRefKey(key)))"
+                      />
+                    </td>
+
+                    <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`${block.kind}:${entry.id}`)) }}</td>
+                  </tr>
+
+                  <tr v-if="canEdit">
+                    <td class="py-2" colspan="4">
+                      <v-btn-secondary
+                        :data-test="block.kind === 'source' ? 'add-sources' : 'add-targets'"
+                        prepend-icon="mdi-plus"
+                        :text="block.kind === 'source' ? t('mapping.addSources') : t('mapping.addTargets')"
+                        @click="emit('pick-many', block.kind)"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </v-table>
+
+              <!-- With blocks: each block between the sources and targets, with what its inputs read. -->
+              <template v-if="flowGraph && block.kind === 'source'">
+                <v-divider />
+
+                <v-table data-test="blocks-table" hover>
+                  <thead>
+                    <tr>
+                      <th>{{ t('blocks.blocks') }}</th>
+                      <th>{{ t('blocks.inputs') }}</th>
+                      <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    <tr
+                      v-for="node in flowGraph.nodes"
+                      :key="node.id"
+                      :aria-selected="`node:${node.id}` === selection"
+                      class="cursor-pointer"
+                      :class="`node:${node.id}` === selection ? 'bg-surface-light' : undefined"
+                      data-test="block-row"
+                      tabindex="0"
+                      @click="emit('select', `node:${node.id}`)"
+                      @keydown.enter.self.prevent="emit('select', `node:${node.id}`)"
+                      @keydown.space.self.prevent="emit('select', `node:${node.id}`)"
+                    >
+                      <td class="py-2 w-50">
+                        <div class="d-flex align-center ga-2">
+                          <v-avatar color="secondary" rounded="lg" size="28" variant="tonal">
+                            <v-icon :icon="blockKinds[node.block.op].icon" size="16" />
+                          </v-avatar>
+
+                          <div class="flex-grow-1 overflow-hidden">
+                            <div class="text-body-medium" :class="`node:${node.id}` === selection ? 'text-primary' : undefined">{{ blockTitle(t, node.block.op) }} · {{ node.id }}</div>
+                            <div class="text-body-small text-medium-emphasis text-mono text-truncate">{{ blockSummary(t, node) }}</div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td class="py-2">
+                        <div class="d-flex flex-column ga-2 py-1">
+                          <v-select
+                            v-for="(label, position) in inputLabels(t, node)"
+                            :key="position"
+                            clearable
+                            data-test="block-row-input"
+                            :error-messages="missingInputs(node).includes(position) ? [t('blocks.inputMissing')] : []"
+                            item-props
+                            :items="refItems(t, flowGraph, sourceIds, node.id)"
+                            :label="label"
+                            min-width="200"
+                            :model-value="refKey(node.inputs[position])"
+                            :readonly="!canEdit"
+                            @click.stop
+                            @update:model-value="key => setFlow(wireInput(flowGraph!, node.id, position, parseRefKey(key)))"
+                          />
+                        </div>
+                      </td>
+
+                      <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`node:${node.id}`)) }}</td>
+                    </tr>
+
+                    <tr v-if="canEdit">
+                      <td class="py-2" colspan="3">
+                        <add-block-menu @add="op => addBlock(newBlock(op))">
+                          <template #activator="{ props: menuProps }">
+                            <v-btn-secondary data-test="table-add-block" prepend-icon="mdi-plus" :text="t('blocks.add')" v-bind="menuProps" />
+                          </template>
+                        </add-block-menu>
+                      </td>
+                    </tr>
+                  </tbody>
+                </v-table>
+              </template>
+            </template>
+          </div>
+        </v-card>
       </div>
-    </v-card>
+    </div>
   </div>
 </template>
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
+  import type { Block, BlockOp, FlowGraph } from '../model/flow'
+  import type { LuaValue } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { Finding } from '../model/validate'
   import type { EndpointText } from './presentation'
   import type { PropType } from 'vue'
-  import { computed, defineComponent, h, ref, watch } from 'vue'
+  import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
+  import { runLua } from '../lua-runner'
   import { bindingOf } from '../model/bindings'
-  import { compileBlocks, passThrough } from '../model/lua-blocks'
+  import { addNode, blockKinds, readFlow, unplaced, wireInput, wireOutput } from '../model/flow'
+  import { compileFlow, flowToLua } from '../model/flow-lua'
+  import AddBlockMenu from './AddBlockMenu.vue'
+  import { blockSummary, blockTitle, inputLabels, missingInputs, pairsAsFlow, parseRefKey, refItems, refKey } from './blocks'
   import MappingGraph from './MappingGraph.vue'
   import PollingSelector from './PollingSelector.vue'
   import { describeEndpoint } from './presentation'
+  import { parseInput, testInputs, traceText } from './test-inputs'
   import TransformationView from './TransformationView.vue'
 
   // One mapping: a header with what it reads and writes and its findings,
@@ -264,6 +380,7 @@
     'create-targets': []
     'default-polling': [seconds: number | undefined]
     'transformation': [script: string | undefined]
+    'disconnect': [sinkPosition: number]
     'duplicate': []
     'remove': []
   }>()
@@ -289,10 +406,18 @@
   const lua = computed(() => props.configuration.transformation !== undefined)
   const layout = ref<'graph' | 'table' | 'transformation'>('graph')
 
-  // The transformation's view goes with its test in the details drawer:
-  // choosing the Lua node in the graph opens both, leaving the view closes it.
+  /** The transformation's blocks, while the code is theirs. */
+  const flowGraph = computed(() => {
+    const read = props.configuration.transformation === undefined ? undefined : readFlow(props.configuration.transformation)
+    return read && !read.edited ? read.graph : undefined
+  })
+  const sourceIds = computed(() => props.configuration.sources.map(source => source.sourceId).filter(Boolean))
+
+  // Lua's view goes with its test in the details drawer: choosing the Lua
+  // node in the graph opens both, leaving the view closes it. Blocks are
+  // tested in the graph, which shows each block's value.
   watch(() => props.selection, selection => {
-    if (selection === 'transformation') {
+    if (selection === 'transformation' && !flowGraph.value) {
       layout.value = 'transformation'
     }
   })
@@ -303,13 +428,55 @@
       emit('select', null)
     }
   })
-  watch(lua, value => (layout.value = value ? 'transformation' : 'graph'))
+  watch(lua, value => {
+    if (!value || !flowGraph.value) {
+      layout.value = value ? 'transformation' : 'graph'
+    }
+  })
 
-  /** A transformation that starts as each pair: blocks that pass each source to its target. */
-  function addTransformation () {
-    const pairs = props.configuration.sources.map(source => ({ sourceId: source.sourceId, sinkId: source.sourceId }))
-    emit('transformation', compileBlocks(passThrough(pairs, props.configuration.sinks.map(sink => sink.sinkId).filter(Boolean))))
+  /** The blocks write the transformation. */
+  const setFlow = (graph: FlowGraph) => emit('transformation', compileFlow(graph))
+
+  const newBlock = (op: BlockOp) => blockKinds[op].create()
+
+  /** A new block, not wired yet, opened in the details drawer; the first one starts the transformation, with each pair as a wire. */
+  function addBlock (block: Block, position?: { x: number, y: number }) {
+    const added = addNode(flowGraph.value ?? pairsAsFlow(props.configuration), block, position)
+    setFlow(added.graph)
+    emit('select', `node:${added.id}`)
   }
+
+  // The test's values on the graph and in the table: the blocks run with the
+  // test's inputs a moment after either changes, in the same worker as the test.
+  const trace = ref<Map<string, LuaValue>>()
+  let latest = 0
+  async function runTrace () {
+    const id = ++latest
+    const inputs = testInputs.get(props.configuration.path)
+    const values = Object.fromEntries(sourceIds.value.map(sourceId => [sourceId, parseInput(inputs?.[sourceId])]))
+    if (!flowGraph.value || Object.values(values).every(value => value === null)) {
+      trace.value = undefined
+      return
+    }
+    const result = await runLua(flowToLua(flowGraph.value, { trace: true }), values).catch(() => undefined)
+    if (id !== latest) {
+      return
+    }
+    trace.value = result?.ok
+      ? new Map<string, LuaValue>([
+        ...Object.entries(values).map(([key, value]) => [`source:${key}`, value] as const),
+        ...Object.entries(result.trace ?? {}).map(([key, value]) => [`node:${key}`, value] as const),
+        ...Object.entries(result.outputs).map(([key, value]) => [`sink:${key}`, value] as const),
+      ])
+      : undefined
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  watch([flowGraph, () => ({ ...testInputs.get(props.configuration.path) })], () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => void runTrace(), 400)
+  }, { deep: true, immediate: true })
+  onBeforeUnmount(() => clearTimeout(timer))
+
   /** The graph is drawn again when sources or targets change, so it fits them. */
   const graphKey = computed(() => `${props.configuration.sources.length}:${props.configuration.sinks.length}`)
 

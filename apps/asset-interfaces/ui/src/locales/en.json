@@ -88,7 +88,8 @@
     "blocksUnknownSource": "The blocks read the source {id}, which the mapping does not have.",
     "sinkNotWritten": "The transformation does not write the target {id}.",
     "blocksUnknownSink": "The blocks write {id}, which is no target of the mapping.",
-    "opcuaNodeId": "{name}: the address is no OPC UA node ID such as ?id=ns=2;s=Name."
+    "opcuaNodeId": "{name}: the address is no OPC UA node ID such as ?id=ns=2;s=Name.",
+    "blockInputMissing": "The block {id} has an input that needs a value and is not wired."
   },
   "editor": {
     "pageTitle": "Asset Interfaces",
@@ -202,7 +203,12 @@
     "noDescriptionTitle": "No asset interfaces yet",
     "conflictTitle": "Changed by someone else",
     "hasWarnings": "This interface has warnings",
-    "toggleList": "Show or hide the list"
+    "showList": "Show the list",
+    "foldList": "Fold the list",
+    "edit": "Edit",
+    "show": "Show",
+    "noScheme": "None",
+    "setOnce": "Set once for the interface. Applies to every property."
   },
   "import": {
     "td": "Import a Thing Description",
@@ -298,7 +304,9 @@
     "switchText": "Your changes in this editor are not saved. Switching discards them.",
     "discardAndSwitch": "Discard and switch",
     "descriptions": "Descriptions of this shell",
-    "configurations": "Mapping configurations of this shell"
+    "configurations": "Mapping configurations of this shell",
+    "label": "Page",
+    "submodel": "Submodel: {name}"
   },
   "picker": {
     "sourceTitle": "Add sources",
@@ -375,8 +383,6 @@
     "sourcesOfLua": "Sources the script reads",
     "targetsOfLua": "Targets the script writes",
     "hasWarnings": "This mapping has warnings",
-    "addTransformation": "Add transformation",
-    "addTransformationHint": "Compute the targets with blocks or Lua",
     "removeTransformationHint": "Pair sources and targets by ID again"
   },
   "targets": {
@@ -423,7 +429,11 @@
   },
   "blocks": {
     "blocks": "Blocks",
-    "lua": "Lua",
+    "add": "Add block",
+    "insert": "Insert block",
+    "insertHint": "Puts a block between the source and the target; the mapping then computes with blocks",
+    "arrange": "Arrange",
+    "arrangeHint": "Put the blocks in columns from the sources to the targets again",
     "state": {
       "blocks": "Written by blocks",
       "blocksHint": "The blocks write the Lua code; change them here, or the code in Lua.",
@@ -432,29 +442,106 @@
       "lua": "Lua code",
       "luaHint": "The transformation was written in Lua, not with blocks."
     },
-    "editedTitle": "The Lua code was changed by hand",
     "editedText": "The blocks no longer match the code. Back to blocks writes the code again from them and drops the change.",
-    "keepLua": "Keep Lua",
     "backToBlocks": "Back to blocks",
-    "noneTitle": "Written in Lua",
-    "noneText": "This transformation is Lua code without blocks.",
     "noneEdit": "This transformation is Lua code without blocks. Starting over with blocks replaces the code.",
     "startOver": "Start over with blocks",
-    "unwritten": "Targets without blocks:",
-    "noTargets": "No targets yet",
-    "noTargetsText": "Add targets to the mapping; each gets its blocks here.",
     "portable": "The code runs in every Data Mapping Processor (Lua 5.1 to 5.4).",
-    "noTarget": "No target with this ID",
-    "removeOutput": "Remove blocks",
-    "start": "Start with",
-    "startKind": {
-      "source": "Source",
-      "aggregate": "Combined sources",
-      "constant": "Fixed value"
+    "block": "Block",
+    "wire": "Wire",
+    "wireText": "{from} goes to {to}.",
+    "portOut": "Drag to an input or a target to connect",
+    "portIn": "Drag here from a source or a block to connect",
+    "inputs": "Inputs",
+    "inputsHint": "A source or another block for each input; drawing a wire in the graph does the same",
+    "inputMissing": "Not wired: the block computes nothing until it is",
+    "inputCount": "Number of inputs",
+    "settings": "Settings",
+    "remove": "Remove block",
+    "reads": "Reads",
+    "testValue": "In the test",
+    "family": {
+      "value": "Values",
+      "math": "Math",
+      "logic": "Logic",
+      "text": "Text",
+      "json": "JSON",
+      "bytes": "Registers and bytes"
     },
-    "source": "Source",
-    "sources": "Sources",
-    "function": "Function",
+    "op": {
+      "constant": "Fixed value",
+      "aggregate": "Combine",
+      "linear": "Scale",
+      "arithmetic": "Calculate",
+      "unit": "Convert unit",
+      "round": "Round",
+      "clamp": "Limit",
+      "abs": "Absolute value",
+      "compare": "Compare",
+      "not": "Invert",
+      "ifElse": "If … then … else",
+      "default": "Fallback",
+      "map": "Map values",
+      "convert": "Change type",
+      "jsonParse": "Read JSON",
+      "jsonGet": "Get from JSON",
+      "jsonObject": "Build JSON object",
+      "jsonWrite": "Write JSON",
+      "format": "Text template",
+      "substring": "Part of text",
+      "split": "Split text",
+      "trim": "Trim spaces",
+      "case": "Upper or lower case",
+      "textTest": "Text test",
+      "replace": "Replace text",
+      "length": "Length",
+      "registers": "Registers to number",
+      "bit": "Bit",
+      "hex": "Hex to number"
+    },
+    "about": {
+      "constant": "A number, true or false, or text that does not change",
+      "aggregate": "Sum, average, minimum, maximum or a count of several inputs",
+      "linear": "Multiply by a factor and add an offset",
+      "arithmetic": "Add, subtract, multiply or divide by a number or a second input",
+      "unit": "From one unit to another of the same quantity",
+      "round": "To a number of decimal places",
+      "clamp": "Keep between a minimum and a maximum",
+      "abs": "Drop the sign",
+      "compare": "True or false, compared with a number or a second input",
+      "not": "True becomes false and false true",
+      "ifElse": "The second input where the condition is true, otherwise the third",
+      "default": "The value, or a fallback where it has none",
+      "map": "Replace values, such as status codes with names",
+      "convert": "To a number, text or true/false",
+      "jsonParse": "JSON text to an object, an array or a value",
+      "jsonGet": "A value from JSON by its path, such as data.values[0]",
+      "jsonObject": "A JSON object with a key per input",
+      "jsonWrite": "An object, array or value as JSON text",
+      "format": "Text with the inputs in it, such as \"{1} °C\"",
+      "substring": "The characters from a start position on",
+      "split": "One part of text split at a separator",
+      "trim": "Drop spaces at the start and end",
+      "case": "All letters in upper or lower case",
+      "textTest": "True or false: contains, starts with or ends with a text",
+      "replace": "Replace every occurrence of a text",
+      "length": "The number of characters",
+      "registers": "One or two 16-bit Modbus registers as an integer or a float",
+      "bit": "One bit of an integer, as true or false",
+      "hex": "Hexadecimal text, such as 0x1F, as a number"
+    },
+    "input": {
+      "value": "Value",
+      "operand": "Second value",
+      "condition": "Condition",
+      "then": "Then",
+      "else": "Else",
+      "fallback": "Fallback",
+      "text": "Text",
+      "search": "Search text",
+      "first": "First register",
+      "second": "Second register"
+    },
     "aggregate": {
       "sum": "Sum",
       "mean": "Average",
@@ -464,36 +551,34 @@
       "any": "Any true",
       "countTrue": "Number true"
     },
+    "type": {
+      "number": "Number",
+      "string": "Text",
+      "boolean": "True/false"
+    },
+    "case": {
+      "upper": "Upper case",
+      "lower": "Lower case"
+    },
+    "textTest": {
+      "contains": "Contains",
+      "startsWith": "Starts with",
+      "endsWith": "Ends with"
+    },
+    "order": {
+      "high": "High word first",
+      "low": "Low word first"
+    },
+    "digitsCount": "{digits} decimal places",
+    "noEntries": "No values",
+    "bitNumber": "Bit {bit}",
     "value": "Value",
     "constantHint": "A number, true or false, or text",
-    "step": {
-      "linear": "Scale",
-      "arithmetic": "Calculate",
-      "unit": "Convert unit",
-      "round": "Round",
-      "clamp": "Limit",
-      "abs": "Absolute value",
-      "compare": "Compare",
-      "not": "Invert",
-      "map": "Map values",
-      "convert": "Change type"
-    },
-    "about": {
-      "linear": "Multiply by a factor and add an offset",
-      "arithmetic": "Add, subtract, multiply or divide by a number or source",
-      "unit": "From one unit to another of the same quantity",
-      "round": "To a number of decimal places",
-      "clamp": "Keep between a minimum and a maximum",
-      "abs": "Drop the sign",
-      "compare": "True or false, compared with a number or source",
-      "not": "True becomes false and false true",
-      "map": "Replace values, such as status codes with names",
-      "convert": "To a number, text or true/false"
-    },
+    "defaultHint": "Where the value is missing; a number, true or false, or text",
+    "function": "Function",
     "factor": "Factor",
     "offset": "Offset",
     "operator": "Operator",
-    "with": "With",
     "number": "Number",
     "from": "From",
     "to": "To",
@@ -506,15 +591,31 @@
     "otherwiseHint": "Empty keeps the value",
     "addEntry": "Add value",
     "removeEntry": "Remove value",
-    "type": {
-      "number": "Number",
-      "string": "Text",
-      "boolean": "True/false"
-    },
-    "addStep": "Add step",
-    "moveUp": "Move up",
-    "moveDown": "Move down",
-    "removeStep": "Remove step"
+    "path": "Path",
+    "pathHint": "Keys and positions, such as data.values[0]; positions count from 0",
+    "pathInvalid": "Not a path: use keys separated by dots and positions in brackets",
+    "key": "Key {number}",
+    "addKey": "Add key",
+    "removeKey": "Remove key",
+    "template": "Template",
+    "templateHint": "{1}, {2} and so on stand for the inputs",
+    "start": "Start",
+    "length": "Length",
+    "separator": "Separator",
+    "part": "Part",
+    "test": "Test",
+    "text": "Text",
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "registerType": "Type",
+    "wordOrder": "Word order",
+    "orderHint": "For 32-bit types: which register holds the high word",
+    "bit": "Bit (0 is the lowest)",
+    "details": "Details",
+    "copy": "Copy",
+    "cut": "Cut",
+    "paste": "Paste",
+    "duplicate": "Duplicate"
   },
   "test": {
     "open": "Test",
@@ -585,5 +686,20 @@
   "severity": {
     "error": "Error",
     "warning": "Warning"
+  },
+  "changes": {
+    "added": "New",
+    "changed": "Changed",
+    "removed": "Removed"
+  },
+  "newInterface": {
+    "title": "New interface",
+    "protocol": "Protocol",
+    "protocolHint": "The protocol decides the connection's settings and how each property names its address.",
+    "afterHint": "Then the interface opens on its properties: add them one by one or import a list. Connection and security stay editable on its page.",
+    "back": "Back",
+    "toConnection": "Next: Connection",
+    "toSecurity": "Next: Security",
+    "create": "Create interface"
   }
 }

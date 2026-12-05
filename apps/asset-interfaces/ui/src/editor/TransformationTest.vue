@@ -99,16 +99,16 @@
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
-  import type { LuaValue, RunResult } from '../model/lua-run'
+  import type { RunResult } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
-  import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from '../i18n'
   import { runLua } from '../lua-runner'
   import { runTimeoutMs } from '../model/lua-run'
   import FormSection from './FormSection.vue'
   import { describeEndpoint } from './presentation'
-  import { testInputs } from './test-inputs'
+  import { formatValue, parseInput, testInputs } from './test-inputs'
 
   // Tries a transformation in the details drawer: a value per source in,
   // the values by target out, run again a moment after the script or an
@@ -123,8 +123,10 @@
   const emit = defineEmits<{ close: [] }>()
   const { t } = useI18n()
 
-  const inputs = reactive<Record<string, string>>(testInputs.get(props.configuration.path) ?? {})
-  testInputs.set(props.configuration.path, inputs)
+  if (!testInputs.has(props.configuration.path)) {
+    testInputs.set(props.configuration.path, {})
+  }
+  const inputs = testInputs.get(props.configuration.path)!
 
   const sources = computed(() => props.configuration.sources.filter(source => source.sourceId).map(source => {
     const resolved = props.resolve(source.reference)
@@ -151,29 +153,6 @@
     }
   }
 
-  /** An input as Lua gets it. */
-  function parse (text: string | undefined): LuaValue {
-    const trimmed = (text ?? '').trim()
-    if (trimmed === '' || trimmed === 'nil') {
-      return null
-    }
-    if (trimmed === 'true' || trimmed === 'false') {
-      return trimmed === 'true'
-    }
-    if (/^".*"$/.test(trimmed)) {
-      return trimmed.slice(1, -1)
-    }
-    return Number.isFinite(Number(trimmed)) ? Number(trimmed) : trimmed
-  }
-
-  /** Text quoted, numbers to ten significant digits. */
-  function formatValue (value: LuaValue): string {
-    if (typeof value === 'number') {
-      return String(Number(value.toPrecision(10)))
-    }
-    return typeof value === 'string' ? JSON.stringify(value) : String(value)
-  }
-
   const result = ref<RunResult | null>(null)
   const running = ref(false)
   let latest = 0
@@ -185,7 +164,7 @@
     }
     const id = ++latest
     running.value = true
-    const values = Object.fromEntries(sources.value.map(source => [source.id, parse(inputs[source.id])]))
+    const values = Object.fromEntries(sources.value.map(source => [source.id, parseInput(inputs[source.id])]))
     // Until a source has a value there is nothing to compute.
     if (sources.value.length > 0 && Object.values(values).every(value => value === null)) {
       latest++
