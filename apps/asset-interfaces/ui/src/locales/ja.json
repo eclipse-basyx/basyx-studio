@@ -203,7 +203,12 @@
     "noDescriptionTitle": "アセットインターフェースはまだありません",
     "conflictTitle": "他の人が変更しました",
     "hasWarnings": "このインターフェースには警告があります",
-    "toggleList": "リストを表示または非表示"
+    "showList": "一覧を表示",
+    "foldList": "一覧を折りたたむ",
+    "edit": "編集",
+    "show": "表示",
+    "noScheme": "なし",
+    "setOnce": "インターフェースごとに一度設定し、すべてのプロパティに適用されます。"
   },
   "import": {
     "td": "Thing Description をインポート",
@@ -299,7 +304,9 @@
     "switchText": "このエディターでの変更は保存されていません。切り替えると破棄されます。",
     "discardAndSwitch": "破棄して切り替え",
     "descriptions": "このシェルの記述",
-    "configurations": "このシェルのマッピング構成"
+    "configurations": "このシェルのマッピング構成",
+    "label": "ページ",
+    "submodel": "サブモデル: {name}"
   },
   "picker": {
     "sourceTitle": "ソースを追加",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "エラー",
     "warning": "警告"
+  },
+  "changes": {
+    "added": "新規",
+    "changed": "変更",
+    "removed": "削除"
+  },
+  "newInterface": {
+    "title": "新しいインターフェース",
+    "protocol": "プロトコル",
+    "protocolHint": "プロトコルによって接続の設定と、各プロパティのアドレスの書き方が決まります。",
+    "afterHint": "作成後、インターフェースはプロパティの画面で開きます。1 つずつ追加するか一覧をインポートしてください。接続とセキュリティはそのページで編集できます。",
+    "back": "戻る",
+    "toConnection": "次へ: 接続",
+    "toSecurity": "次へ: セキュリティ",
+    "create": "インターフェースを作成"
   }
 }

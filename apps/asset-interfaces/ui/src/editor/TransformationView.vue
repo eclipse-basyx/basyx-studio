@@ -1,38 +1,40 @@
 <template>
   <div class="d-flex flex-column flex-grow-1" data-test="transformation-view">
-    <div class="d-flex align-center flex-wrap ga-2 pa-3">
-      <v-chip
-        v-tooltip="t(`blocks.state.${state}Hint`)"
-        data-test="transformation-state"
-        :prepend-icon="state === 'blocks' ? 'mdi-puzzle-check-outline' : 'mdi-code-braces'"
-        :text="t(`blocks.state.${state}`)"
-      />
+    <!-- Who wrote the code, and the way back to blocks. -->
+    <v-alert
+      class="mx-6 mt-4"
+      density="compact"
+      :icon="state === 'blocks' ? 'mdi-puzzle-check-outline' : 'mdi-code-braces'"
+      :text="t(`blocks.state.${state}Hint`)"
+      type="info"
+    >
+      <template #title>
+        <span data-test="transformation-state">{{ t(`blocks.state.${state}`) }}</span>
+      </template>
 
-      <v-spacer />
+      <template v-if="canEdit && state !== 'blocks'" #append>
+        <v-btn
+          v-if="state === 'edited'"
+          v-tooltip="t('blocks.editedText')"
+          data-test="back-to-blocks"
+          prepend-icon="mdi-undo"
+          :text="t('blocks.backToBlocks')"
+          @click="backToBlocks"
+        />
 
-      <v-btn-secondary
-        v-if="canEdit && state === 'edited'"
-        v-tooltip="t('blocks.editedText')"
-        data-test="back-to-blocks"
-        prepend-icon="mdi-undo"
-        :text="t('blocks.backToBlocks')"
-        @click="backToBlocks"
-      />
-
-      <v-btn-secondary
-        v-if="canEdit && state === 'lua'"
-        v-tooltip="t('blocks.noneEdit')"
-        data-test="start-blocks"
-        prepend-icon="mdi-puzzle-outline"
-        :text="t('blocks.startOver')"
-        @click="startOver"
-      />
-    </div>
-
-    <v-divider />
+        <v-btn
+          v-else
+          v-tooltip="t('blocks.noneEdit')"
+          data-test="start-blocks"
+          prepend-icon="mdi-puzzle-outline"
+          :text="t('blocks.startOver')"
+          @click="startOver"
+        />
+      </template>
+    </v-alert>
 
     <!-- Lua: the script, with what the checks find underlined and listed. -->
-    <div class="d-flex flex-column flex-grow-1 ga-3 pa-3">
+    <div class="d-flex flex-column flex-grow-1 ga-3 px-6 py-4">
       <lua-code
         v-model="code"
         :editable="canEdit"

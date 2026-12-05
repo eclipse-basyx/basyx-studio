@@ -203,7 +203,12 @@
     "noDescriptionTitle": "No asset interfaces yet",
     "conflictTitle": "Changed by someone else",
     "hasWarnings": "This interface has warnings",
-    "toggleList": "Show or hide the list"
+    "showList": "Show the list",
+    "foldList": "Fold the list",
+    "edit": "Edit",
+    "show": "Show",
+    "noScheme": "None",
+    "setOnce": "Set once for the interface. Applies to every property."
   },
   "import": {
     "td": "Import a Thing Description",
@@ -299,7 +304,9 @@
     "switchText": "Your changes in this editor are not saved. Switching discards them.",
     "discardAndSwitch": "Discard and switch",
     "descriptions": "Descriptions of this shell",
-    "configurations": "Mapping configurations of this shell"
+    "configurations": "Mapping configurations of this shell",
+    "label": "Page",
+    "submodel": "Submodel: {name}"
   },
   "picker": {
     "sourceTitle": "Add sources",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "Error",
     "warning": "Warning"
+  },
+  "changes": {
+    "added": "New",
+    "changed": "Changed",
+    "removed": "Removed"
+  },
+  "newInterface": {
+    "title": "New interface",
+    "protocol": "Protocol",
+    "protocolHint": "The protocol decides the connection's settings and how each property names its address.",
+    "afterHint": "Then the interface opens on its properties: add them one by one or import a list. Connection and security stay editable on its page.",
+    "back": "Back",
+    "toConnection": "Next: Connection",
+    "toSecurity": "Next: Security",
+    "create": "Create interface"
   }
 }

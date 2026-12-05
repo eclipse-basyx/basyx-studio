@@ -203,7 +203,12 @@
     "noDescriptionTitle": "Nog geen asset-interfaces",
     "conflictTitle": "Door iemand anders gewijzigd",
     "hasWarnings": "Deze interface heeft waarschuwingen",
-    "toggleList": "Lijst tonen of verbergen"
+    "showList": "Lijst tonen",
+    "foldList": "Lijst inklappen",
+    "edit": "Bewerken",
+    "show": "Tonen",
+    "noScheme": "Geen",
+    "setOnce": "Eén keer ingesteld voor de interface. Geldt voor elke eigenschap."
   },
   "import": {
     "td": "Thing Description importeren",
@@ -299,7 +304,9 @@
     "switchText": "Uw wijzigingen in deze editor zijn niet opgeslagen. Wisselen verwerpt ze.",
     "discardAndSwitch": "Verwerpen en wisselen",
     "descriptions": "Beschrijvingen van deze shell",
-    "configurations": "Mappingconfiguraties van deze shell"
+    "configurations": "Mappingconfiguraties van deze shell",
+    "label": "Pagina",
+    "submodel": "Submodel: {name}"
   },
   "picker": {
     "sourceTitle": "Bronnen toevoegen",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "Fout",
     "warning": "Waarschuwing"
+  },
+  "changes": {
+    "added": "Nieuw",
+    "changed": "Gewijzigd",
+    "removed": "Verwijderd"
+  },
+  "newInterface": {
+    "title": "Nieuwe interface",
+    "protocol": "Protocol",
+    "protocolHint": "Het protocol bepaalt de instellingen van de verbinding en hoe elke eigenschap haar adres noemt.",
+    "afterHint": "Daarna opent de interface op haar eigenschappen: voeg ze een voor een toe of importeer een lijst. Verbinding en beveiliging blijven op haar pagina bewerkbaar.",
+    "back": "Terug",
+    "toConnection": "Volgende: verbinding",
+    "toSecurity": "Volgende: beveiliging",
+    "create": "Interface aanmaken"
   }
 }

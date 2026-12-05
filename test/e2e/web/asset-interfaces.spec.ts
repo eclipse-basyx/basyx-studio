@@ -63,13 +63,28 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="submodel-select"]')).toContainText('AssetInterfacesDescription')
 
   // On the shell's tab Studio's bar toggles the shell list, so the app
-  // shows the toggle of its own list (ADR 0057, ADR 0060).
+  // folds its own list to a rail of icons (ADR 0057, ADR 0060).
   const interfaces = app.locator('[data-test="interface-item"]')
   const listToggle = app.locator('[data-test="toggle-list"]')
+  await expect(interfaces.first()).toContainText('PM-200')
   await clickInFrame(frame, listToggle)
-  await expect(interfaces.first()).not.toBeInViewport()
+  await expect(interfaces.first()).not.toContainText('PM-200')
   await clickInFrame(frame, listToggle)
-  await expect(interfaces.first()).toBeInViewport()
+  await expect(interfaces.first()).toContainText('PM-200')
+
+  // A new interface in three steps; Studio then counts the change.
+  await clickInFrame(frame, app.locator('[data-test="add-interface"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-mqtt"]'))
+  await app.locator('[data-test="new-interface-name"] input').fill('PM-200 MQTT 2')
+  await clickInFrame(frame, app.locator('[data-test="new-interface-next"]'))
+  await expect(app.locator('[data-test="new-interface-dialog"] [data-test="connection"]')).toBeVisible()
+  await clickInFrame(frame, app.locator('[data-test="new-interface-next"]'))
+  await expect(app.locator('[data-test="new-interface-dialog"] [data-test="security"]')).toBeVisible()
+  await clickInFrame(frame, app.locator('[data-test="new-interface-create"]'))
+  await expect(interfaces).toHaveCount(5)
+  await expect(app.locator('[data-test="interface-title"]')).toHaveText('PM-200 MQTT 2')
+  await expect(interfaces.filter({ hasText: 'PM-200 MQTT 2' }).locator('[data-test="item-unsaved"]')).toHaveCount(1)
+  await expect(page.locator('[data-test="shell-tab-discard"]')).toBeVisible()
 
   // OPC UA: the node ID's parts, the row opened with the keyboard.
   await clickInFrame(frame, app.locator('[data-test="interface-item"]').filter({ hasText: 'PM-200 OPC UA' }))
@@ -86,7 +101,10 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await clickInFrame(frame, app.locator('[data-test="property-cancel"]'))
 
   // Mappings: Add block turns the pairs into a transformation; Delete removes the block again.
+  // Switching to the mappings drops the new interface, after asking.
   await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
+  await clickInFrame(frame, app.locator('[data-test="confirm-switch"]'))
+  await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
   await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
   await clickInFrame(frame, app.locator('[data-test="graph-add-block"]'))
   await clickInFrame(frame, app.locator('[data-test="add-block-abs"]'))
@@ -103,7 +121,8 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(outputs.nth(1)).toContainText('not written')
 
   // A block on the wire into power_total: the graph shows each node's value.
-  await clickInFrame(frame, app.locator('.vue-flow__edge[data-id="wire:sink:power_total"]'))
+  // A level wire has a box 0 px high, which Playwright takes as hidden.
+  await app.locator('.vue-flow__edge[data-id="wire:sink:power_total"]').click({ force: true })
   await clickInFrame(frame, app.locator('[data-test="insert-block"]'))
   await clickInFrame(frame, app.locator('[data-test="add-block-unit"]'))
   await expect(app.locator('[data-test="graph-block"]')).toHaveCount(1)
@@ -116,10 +135,14 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="lua-code"] .monaco-editor')).toBeVisible({ timeout: 30_000 })
   await expect(app.locator('[data-test="lua-code"]')).toContainText('aimc_main')
 
-  // Nothing is saved.
-  await clickInFrame(frame, app.locator('[data-test="discard"]'))
+  // Nothing is saved: Studio's Discard drops the blocks.
+  await page.locator('[data-test="shell-tab-discard"]').click()
+  await page.locator('[data-test="shell-tab-discard-confirm"]').click()
   await expect(app.locator('[data-test="transformation-view"]')).toHaveCount(0)
   await expect(app.locator('[data-test="mapping-pane"]')).toContainText('Pairs by ID')
+  await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
+  await clickInFrame(frame, app.locator('[data-test="page-interfaces"]'))
+  await expect(interfaces).toHaveCount(4)
 })
 
 test('keeps an app tab opened from a link on a shell without its submodels, with its frame (ADR 0060)', async ({ page }) => {

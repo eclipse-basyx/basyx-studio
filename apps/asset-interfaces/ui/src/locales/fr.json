@@ -203,7 +203,12 @@
     "noDescriptionTitle": "Pas encore d'interfaces d'actifs",
     "conflictTitle": "Modifié par quelqu'un d'autre",
     "hasWarnings": "Cette interface comporte des avertissements",
-    "toggleList": "Afficher ou masquer la liste"
+    "showList": "Afficher la liste",
+    "foldList": "Replier la liste",
+    "edit": "Modifier",
+    "show": "Afficher",
+    "noScheme": "Aucun",
+    "setOnce": "Défini une fois pour l'interface. S'applique à chaque propriété."
   },
   "import": {
     "td": "Importer une Thing Description",
@@ -299,7 +304,9 @@
     "switchText": "Vos modifications dans cet éditeur ne sont pas enregistrées. Changer de vue les abandonne.",
     "discardAndSwitch": "Abandonner et changer",
     "descriptions": "Descriptions de ce shell",
-    "configurations": "Configurations de mapping de ce shell"
+    "configurations": "Configurations de mapping de ce shell",
+    "label": "Page",
+    "submodel": "Sous-modèle : {name}"
   },
   "picker": {
     "sourceTitle": "Ajouter des sources",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "Erreur",
     "warning": "Avertissement"
+  },
+  "changes": {
+    "added": "Nouvelle",
+    "changed": "Modifiée",
+    "removed": "Supprimée"
+  },
+  "newInterface": {
+    "title": "Nouvelle interface",
+    "protocol": "Protocole",
+    "protocolHint": "Le protocole détermine les réglages de la connexion et la façon dont chaque propriété indique son adresse.",
+    "afterHint": "L'interface s'ouvre ensuite sur ses propriétés : ajoutez-les une à une ou importez une liste. La connexion et la sécurité restent modifiables sur sa page.",
+    "back": "Retour",
+    "toConnection": "Suivant : connexion",
+    "toSecurity": "Suivant : sécurité",
+    "create": "Créer l'interface"
   }
 }

@@ -1,54 +1,86 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <!-- The list, the whole height of the page; its toggle is at the start of the bar. -->
-    <v-navigation-drawer :model-value="list.open.value" permanent width="300">
-      <div class="d-flex flex-column h-100">
-        <div v-if="canEditMappings" class="px-3 pt-3">
+    <list-drawer :folded="sheetFolds" :list="list">
+      <template #top="{ rail }">
+        <!-- On the page: Interfaces and Mappings. -->
+        <slot v-if="!dialog" name="switch" :rail="rail" />
+
+        <template v-if="canEditMappings">
+          <v-btn
+            v-if="rail"
+            v-tooltip="t('mapping.add')"
+            :aria-label="t('mapping.add')"
+            data-test="add-mapping"
+            icon="mdi-plus"
+            @click="addMapping"
+          />
+
           <v-btn-secondary
+            v-else
             block
             data-test="add-mapping"
             prepend-icon="mdi-plus"
             :text="t('mapping.add')"
             @click="addMapping"
           />
-        </div>
+        </template>
+      </template>
 
-        <v-list class="flex-grow-1 overflow-y-auto" color="primary" nav>
-          <v-list-subheader>{{ t('mapping.mappings') }}</v-list-subheader>
+      <template #default="{ rail }">
+        <v-list color="primary" nav>
+          <v-list-subheader v-if="!rail">{{ t('mapping.mappings') }}</v-list-subheader>
 
           <v-list-item
             v-for="configuration in model.configurations"
             :key="configuration.path"
+            v-tooltip="rail ? t('aimc.mapping', { number: configuration.index + 1 }) : undefined"
             :active="configuration.index === selectedIndex"
+            :aria-label="rail ? t('aimc.mapping', { number: configuration.index + 1 }) : undefined"
             data-test="mapping-item"
             lines="two"
-            :subtitle="listSubtitle(configuration)"
-            :title="t('aimc.mapping', { number: configuration.index + 1 })"
+            :subtitle="rail ? undefined : listSubtitle(configuration)"
+            :title="rail ? undefined : t('aimc.mapping', { number: configuration.index + 1 })"
             @click="selectMapping(configuration.index)"
             @contextmenu="openListMenu($event, configuration.index)"
           >
             <template #prepend>
-              <v-avatar
-                class="me-3"
-                :color="configuration.index === selectedIndex ? 'primary' : undefined"
-                rounded="lg"
-                size="36"
-                variant="tonal"
-              >
-                <v-icon :icon="configuration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua'" size="20" />
-              </v-avatar>
+              <v-badge color="warning" dot :model-value="rail && mappingStates.has(String(configuration.index))">
+                <v-avatar
+                  :class="rail ? undefined : 'me-3'"
+                  :color="configuration.index === selectedIndex ? 'primary' : undefined"
+                  rounded="lg"
+                  size="36"
+                  variant="tonal"
+                >
+                  <v-icon :icon="configuration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua'" size="20" />
+                </v-avatar>
+              </v-badge>
             </template>
 
-            <template v-if="severityOf.has(configuration.index)" #append>
-              <v-icon
-                v-tooltip="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
-                aria-hidden="false"
-                :aria-label="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
-                :color="severityOf.get(configuration.index)"
-                :icon="severityOf.get(configuration.index) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
-                role="img"
-                size="small"
-              />
+            <template v-if="!rail" #append>
+              <div class="d-flex align-center ga-1">
+                <v-badge
+                  v-if="mappingStates.has(String(configuration.index))"
+                  v-tooltip="t('editor.unsaved')"
+                  :aria-label="t('editor.unsaved')"
+                  color="warning"
+                  data-test="item-unsaved"
+                  dot
+                  inline
+                  role="img"
+                />
+
+                <v-icon
+                  v-if="severityOf.has(configuration.index)"
+                  v-tooltip="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
+                  aria-hidden="false"
+                  :aria-label="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
+                  :color="severityOf.get(configuration.index)"
+                  :icon="severityOf.get(configuration.index) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
+                  role="img"
+                  size="small"
+                />
+              </div>
             </template>
           </v-list-item>
         </v-list>
@@ -78,37 +110,38 @@
             />
           </v-list>
         </v-menu>
-      </div>
-    </v-navigation-drawer>
+      </template>
 
-    <!-- Right of the list. On the module's page: its title, tabs and
-         switcher. Opened from the AIMC view without Studio's header: the
-         dialog's header, with a close button. -->
-    <v-app-bar>
-      <!-- The list's toggle comes first, as in Studio's bar (not in #prepend,
-           whose automatic margin would push the title and tabs to the middle).
-           On Studio's page, Studio's bar has it instead (context.listOpen). -->
-      <v-btn
-        v-if="list.ownToggle.value"
-        v-tooltip="t('editor.toggleList')"
-        :aria-label="t('editor.toggleList')"
-        class="ms-1"
-        data-test="toggle-list"
-        :icon="list.open.value ? listOpenIcon : listClosedIcon"
-        @click="list.toggle"
-      />
+      <template #foot="{ rail }">
+        <!-- On the page: the shell's configurations, the Node-RED export of
+             all mappings, and findings about the whole submodel where there
+             is no bar of the editor's own. -->
+        <slot v-if="!dialog" name="submodel" :rail="rail" />
 
-      <v-app-bar-title :class="dialog ? undefined : 'flex-0-0 me-4'">
-        <div v-if="dialog" class="d-flex align-center ga-2">
+        <v-btn
+          v-if="!bar"
+          v-tooltip="t('nodeRed.title')"
+          :aria-label="t('nodeRed.title')"
+          data-test="export-node-red"
+          :disabled="loading || model.configurations.length === 0"
+          icon="mdi-export-variant"
+          @click="nodeRed = true"
+        />
+
+        <findings-button v-if="!bar && !rail" :findings="submodelFindings" @show="show" />
+      </template>
+    </list-drawer>
+
+    <!-- The editor's own bar only where Studio shows no Save and Discard for
+         it: in the full-screen dialog (with its title and a close button)
+         and with an older Studio. -->
+    <v-app-bar v-if="bar">
+      <v-app-bar-title v-if="dialog">
+        <div class="d-flex align-center ga-2">
           <span class="text-title-large text-truncate">{{ submodelName || t('aimc.title') }}</span>
           <v-chip v-if="model.version" v-tooltip="t('aimc.title')" :text="`AIMC ${model.version}`" />
         </div>
-
-        <span v-else class="text-title-large">{{ t('editor.pageTitle') }}</span>
       </v-app-bar-title>
-
-      <!-- On the page: the tabs and the switcher of the shell's submodels. -->
-      <slot v-if="!dialog" name="context" />
 
       <template #append>
         <editor-actions
@@ -129,16 +162,6 @@
             prepend-icon="mdi-export-variant"
             :text="t('nodeRed.button')"
             @click="nodeRed = true"
-          />
-
-          <!-- AIMC 1.0 is read-only until converted; the tooltip says why. -->
-          <v-btn-secondary
-            v-if="version1 && canEdit"
-            v-tooltip="t('mapping.version1Text')"
-            data-test="convert"
-            prepend-icon="mdi-update"
-            :text="t('mapping.convert')"
-            @click="convert"
           />
         </editor-actions>
 
@@ -196,10 +219,10 @@
     </v-navigation-drawer>
 
     <v-main class="bg-background">
-      <div class="h-100 overflow-y-auto d-flex flex-column">
+      <div class="h-100 d-flex flex-column">
         <v-progress-linear v-if="loading" />
 
-        <div class="flex-grow-1 pa-6 d-flex flex-column ga-4">
+        <div v-if="loadError || (!canEdit && !loading) || (version1 && canEdit)" class="pa-4 pb-0 d-flex flex-column ga-3">
           <v-alert v-if="loadError" :text="loadError" type="error" />
 
           <v-alert
@@ -210,41 +233,50 @@
             type="info"
           />
 
-          <mapping-pane
-            v-if="selectedConfiguration"
-            :key="selectedConfiguration.path"
-            :can-edit="canEditMappings"
-            class="flex-grow-1"
-            :configuration="selectedConfiguration"
-            :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
-            :resolve="resolve"
-            :selection="selection"
-            @add-pair="picker = { kind: 'source', position: null, pair: true }"
-            @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
-            @create-targets="createTargets = true"
-            @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
-            @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
-            @duplicate="duplicateMapping"
-            @pick-many="kind => (picker = { kind, position: null })"
-            @remove="removeMapping"
-            @select="id => (selection = id)"
-            @show="show"
-            @transformation="script => change(submodel => setTransformation(submodel, selectedIndex, script))"
-          />
-
-          <v-empty-state
-            v-else-if="!loading && !loadError"
-            data-test="no-mapping"
-            icon="mdi-transit-connection-variant"
-            size="64"
-            :text="canEditMappings ? t('mapping.noneEdit') : t('mapping.noneText')"
-            :title="t('mapping.none')"
-          >
-            <template v-if="canEditMappings" #actions>
-              <v-btn-primary prepend-icon="mdi-plus" :text="t('mapping.add')" @click="addMapping" />
+          <!-- AIMC 1.0 is read-only until converted. -->
+          <v-alert v-if="version1 && canEdit" :text="t('mapping.version1Text')" type="warning">
+            <template #append>
+              <v-btn-secondary data-test="convert" prepend-icon="mdi-update" :text="t('mapping.convert')" @click="convert" />
             </template>
-          </v-empty-state>
+          </v-alert>
         </div>
+
+        <!-- The mapping fills the page: its header, its controls, and the
+             graph edge to edge below them. -->
+        <mapping-pane
+          v-if="selectedConfiguration"
+          :key="selectedConfiguration.path"
+          :can-edit="canEditMappings"
+          class="flex-grow-1"
+          :configuration="selectedConfiguration"
+          :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
+          :resolve="resolve"
+          :selection="selection"
+          @add-pair="picker = { kind: 'source', position: null, pair: true }"
+          @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
+          @create-targets="createTargets = true"
+          @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
+          @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
+          @duplicate="duplicateMapping"
+          @pick-many="kind => (picker = { kind, position: null })"
+          @remove="removeMapping"
+          @select="id => (selection = id)"
+          @show="show"
+          @transformation="script => change(submodel => setTransformation(submodel, selectedIndex, script))"
+        />
+
+        <v-empty-state
+          v-else-if="!loading && !loadError"
+          data-test="no-mapping"
+          icon="mdi-transit-connection-variant"
+          size="64"
+          :text="canEditMappings ? t('mapping.noneEdit') : t('mapping.noneText')"
+          :title="t('mapping.none')"
+        >
+          <template v-if="canEditMappings" #actions>
+            <v-btn-primary prepend-icon="mdi-plus" :text="t('mapping.add')" @click="addMapping" />
+          </template>
+        </v-empty-state>
       </div>
     </v-main>
 
@@ -312,11 +344,12 @@
   import type { TargetRequest } from './CreateTargetsDialog.vue'
   import type { PickedElement } from './ElementPicker.vue'
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
-  import { StudioError } from '@basyx/studio-sdk'
+  import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { useListToggle, useStudioContext } from '../context'
+  import { useDisplay } from 'vuetify'
+  import { useListToggle, useStudioContext, useUnsavedChanges } from '../context'
+  import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
-  import { listClosedIcon, listOpenIcon } from '../icons'
   import { aidVersionOf } from '../model/aid'
   import { aimcVersionOf, fillBlobValues, readAimc } from '../model/aimc'
   import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
@@ -330,11 +363,13 @@
   import { validateAimcResolved } from '../model/validate'
   import { insertOn } from './blocks'
   import { createCatalog } from './catalog'
+  import { changedItems, stateByKey } from './changes'
   import ConflictDialog from './ConflictDialog.vue'
   import CreateTargetsDialog from './CreateTargetsDialog.vue'
   import EditorActions from './EditorActions.vue'
   import ElementPicker from './ElementPicker.vue'
   import FlowPanel from './FlowPanel.vue'
+  import ListDrawer from './ListDrawer.vue'
   import MappingPane from './MappingPane.vue'
   import MappingPanel from './MappingPanel.vue'
   import NodeRedDialog from './NodeRedDialog.vue'
@@ -385,6 +420,9 @@
 
   const context = useStudioContext(props.client)
   const list = useListToggle(context)
+  const { xlAndUp } = useDisplay()
+  /** The editor's own bar, where Studio shows no Save and Discard for it. */
+  const bar = computed(() => props.dialog === true || !context.value.unsavedControl)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AimcModel>(() => {
@@ -405,6 +443,16 @@
     }
   })
   const submodelName = computed(() => String(draft.value?.idShort ?? ''))
+  /** Below 1920 px the list folds while the side sheet is open, so the graph keeps its width. */
+  const sheetFolds = computed(() => selectedConfiguration.value !== undefined && selection.value !== null && !xlAndUp.value)
+
+  // What changed against the saved submodel, by mapping: dots in the list
+  // and what Studio lists before the user leaves.
+  const mappingChanges = computed(() => {
+    const before = saved.value ? readAimc(JSON.parse(saved.value) as JsonObject).configurations : []
+    return changedItems(before, model.value.configurations, configuration => String(configuration.index), configuration => t('aimc.mapping', { number: configuration.index + 1 }))
+  })
+  const mappingStates = computed(() => stateByKey(mappingChanges.value))
 
   function resolve (reference: Reference | null): Resolved {
     return resolvedFor(resolved.value, reference)
@@ -662,9 +710,10 @@
     }
   }
 
-  async function save () {
+  /** Saves the draft; `false` if it was not saved, e.g. for a conflict. */
+  async function save (): Promise<boolean> {
     if (!draft.value) {
-      return
+      return false
     }
     saving.value = true
     try {
@@ -676,6 +725,7 @@
       version.value++
       await props.client.ui.notify(t('mapping.saved'), 'success')
       emit('saved')
+      return true
     } catch (error) {
       if (error instanceof StudioError && error.code === 'revision_conflict') {
         conflict.value = true
@@ -684,6 +734,7 @@
       } else {
         await props.client.ui.notify(error instanceof Error ? error.message : String(error), 'error')
       }
+      return false
     } finally {
       saving.value = false
     }
@@ -694,6 +745,19 @@
     version.value++
     selection.value = null
   }
+
+  useUnsavedChanges(props.client, {
+    active: () => !props.dialog && !context.value.embedded,
+    changes: () => {
+      if (!dirty.value) {
+        return []
+      }
+      const changes = mappingChanges.value.map(item => ({ title: item.title, detail: t(`changes.${item.state}`) }))
+      return changes.length > 0 ? changes.slice(0, unsavedChangesMax) : [{ title: submodelName.value || t('aimc.title') }]
+    },
+    save,
+    discard,
+  })
 
   async function reloadAfterConflict () {
     conflict.value = false

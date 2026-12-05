@@ -1,6 +1,6 @@
 <template>
-  <div class="d-flex flex-column ga-4" data-test="mapping-pane">
-    <div class="d-flex align-center ga-3">
+  <div class="d-flex flex-column overflow-hidden" data-test="mapping-pane">
+    <div class="d-flex align-center ga-3 px-6 pt-4 pb-3">
       <v-avatar color="primary" rounded="lg" size="40" variant="tonal">
         <v-icon :icon="lua ? 'mdi-language-lua' : 'mdi-transit-connection-variant'" size="22" />
       </v-avatar>
@@ -47,8 +47,9 @@
       </v-menu>
     </div>
 
-    <v-card :class="layout === 'graph' || layout === 'transformation' ? 'flex-grow-1 d-flex flex-column' : undefined">
-      <div class="d-flex align-center flex-wrap ga-2 pa-3">
+    <!-- One row of controls, then the mapping edge to edge below it. -->
+    <div class="flex-grow-1 d-flex flex-column overflow-hidden">
+      <div class="d-flex align-center flex-wrap ga-2 px-6 pb-3">
         <v-btn-toggle v-model="layout" mandatory>
           <v-btn data-test="layout-graph" prepend-icon="mdi-graph-outline" :text="t('mapping.graph')" value="graph" />
           <v-btn data-test="layout-table" prepend-icon="mdi-table" :text="t('mapping.table')" value="table" />
@@ -139,192 +140,196 @@
 
       <!-- The same as a table: for the keyboard and screen readers, and to compare at a glance.
            Pairs by ID: a row is a pair. With Lua: sources and targets are no pairs, so each has a block. -->
-      <v-table v-else-if="!lua" data-test="mapping-table" hover>
-        <thead>
-          <tr>
-            <th>{{ t('aimc.source') }}</th>
-            <th>{{ t('aimc.id') }}</th>
-            <th />
-            <th>{{ t('aimc.sink') }}</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr
-            v-for="row in rows"
-            :key="row.key"
-            :aria-selected="row.selects.includes(selection ?? '')"
-            class="cursor-pointer"
-            :class="row.selects.includes(selection ?? '') ? 'bg-surface-light' : undefined"
-            data-test="mapping-row"
-            tabindex="0"
-            @click="emit('select', row.selects[0]!)"
-            @keydown.enter.self.prevent="emit('select', row.selects[0]!)"
-            @keydown.space.self.prevent="emit('select', row.selects[0]!)"
-          >
-            <td class="py-2 w-50">
-              <endpoint-cell v-if="row.source" :problem="row.sourceProblem" :selected="row.selects.includes(selection ?? '')" :text="row.source" />
-              <span v-else class="text-medium-emphasis">—</span>
-            </td>
-
-            <td class="text-mono text-body-medium text-no-wrap">{{ row.id }}</td>
-            <td><v-icon icon="mdi-arrow-right" size="small" /></td>
-
-            <td class="py-2 w-50">
-              <endpoint-cell v-if="row.sink" :problem="row.sinkProblem" :selected="row.selects.includes(selection ?? '')" :text="row.sink" />
-              <span v-else class="text-medium-emphasis">—</span>
-            </td>
-          </tr>
-
-          <tr v-if="canEdit">
-            <td class="py-2" colspan="4">
-              <v-btn-secondary data-test="add-pair" prepend-icon="mdi-plus" :text="t('mapping.addPair')" @click="emit('add-pair')" />
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
-
-      <div v-else class="d-flex flex-column" data-test="mapping-table">
-        <template v-for="block in luaBlocks" :key="block.kind">
-          <v-divider v-if="block.kind !== 'source'" />
-
-          <v-table hover>
+      <div v-else class="flex-grow-1 overflow-y-auto pa-6">
+        <v-card>
+          <v-table v-if="!lua" data-test="mapping-table" hover>
             <thead>
               <tr>
-                <th>{{ block.kind === 'source' ? t('mapping.sourcesOfLua') : t('mapping.targetsOfLua') }}</th>
+                <th>{{ t('aimc.source') }}</th>
                 <th>{{ t('aimc.id') }}</th>
-                <th v-if="flowGraph && block.kind === 'sink'">{{ t('blocks.reads') }}</th>
-                <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                <th />
+                <th>{{ t('aimc.sink') }}</th>
               </tr>
             </thead>
 
             <tbody>
               <tr
-                v-for="entry in block.entries"
-                :key="entry.select"
-                :aria-selected="entry.select === selection"
+                v-for="row in rows"
+                :key="row.key"
+                :aria-selected="row.selects.includes(selection ?? '')"
                 class="cursor-pointer"
-                :class="entry.select === selection ? 'bg-surface-light' : undefined"
+                :class="row.selects.includes(selection ?? '') ? 'bg-surface-light' : undefined"
                 data-test="mapping-row"
                 tabindex="0"
-                @click="emit('select', entry.select)"
-                @keydown.enter.self.prevent="emit('select', entry.select)"
-                @keydown.space.self.prevent="emit('select', entry.select)"
+                @click="emit('select', row.selects[0]!)"
+                @keydown.enter.self.prevent="emit('select', row.selects[0]!)"
+                @keydown.space.self.prevent="emit('select', row.selects[0]!)"
               >
                 <td class="py-2 w-50">
-                  <endpoint-cell :problem="entry.problem" :selected="entry.select === selection" :text="entry.text" />
+                  <endpoint-cell v-if="row.source" :problem="row.sourceProblem" :selected="row.selects.includes(selection ?? '')" :text="row.source" />
+                  <span v-else class="text-medium-emphasis">—</span>
                 </td>
 
-                <td class="text-mono text-body-medium text-no-wrap">{{ entry.id }}</td>
+                <td class="text-mono text-body-medium text-no-wrap">{{ row.id }}</td>
+                <td><v-icon icon="mdi-arrow-right" size="small" /></td>
 
-                <td v-if="flowGraph && block.kind === 'sink'" class="py-2">
-                  <v-select
-                    :aria-label="t('blocks.reads')"
-                    clearable
-                    data-test="target-reads"
-                    item-props
-                    :items="refItems(t, flowGraph, sourceIds)"
-                    min-width="200"
-                    :model-value="refKey(flowGraph.outputs.find(output => output.sinkId === entry.id)?.from)"
-                    :readonly="!canEdit"
-                    @click.stop
-                    @update:model-value="key => setFlow(wireOutput(flowGraph!, entry.id, parseRefKey(key)))"
-                  />
+                <td class="py-2 w-50">
+                  <endpoint-cell v-if="row.sink" :problem="row.sinkProblem" :selected="row.selects.includes(selection ?? '')" :text="row.sink" />
+                  <span v-else class="text-medium-emphasis">—</span>
                 </td>
-
-                <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`${block.kind}:${entry.id}`)) }}</td>
               </tr>
 
               <tr v-if="canEdit">
                 <td class="py-2" colspan="4">
-                  <v-btn-secondary
-                    :data-test="block.kind === 'source' ? 'add-sources' : 'add-targets'"
-                    prepend-icon="mdi-plus"
-                    :text="block.kind === 'source' ? t('mapping.addSources') : t('mapping.addTargets')"
-                    @click="emit('pick-many', block.kind)"
-                  />
+                  <v-btn-secondary data-test="add-pair" prepend-icon="mdi-plus" :text="t('mapping.addPair')" @click="emit('add-pair')" />
                 </td>
               </tr>
             </tbody>
           </v-table>
 
-          <!-- With blocks: each block between the sources and targets, with what its inputs read. -->
-          <template v-if="flowGraph && block.kind === 'source'">
-            <v-divider />
+          <div v-else class="d-flex flex-column" data-test="mapping-table">
+            <template v-for="block in luaBlocks" :key="block.kind">
+              <v-divider v-if="block.kind !== 'source'" />
 
-            <v-table data-test="blocks-table" hover>
-              <thead>
-                <tr>
-                  <th>{{ t('blocks.blocks') }}</th>
-                  <th>{{ t('blocks.inputs') }}</th>
-                  <th v-if="trace">{{ t('blocks.testValue') }}</th>
-                </tr>
-              </thead>
+              <v-table hover>
+                <thead>
+                  <tr>
+                    <th>{{ block.kind === 'source' ? t('mapping.sourcesOfLua') : t('mapping.targetsOfLua') }}</th>
+                    <th>{{ t('aimc.id') }}</th>
+                    <th v-if="flowGraph && block.kind === 'sink'">{{ t('blocks.reads') }}</th>
+                    <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                  </tr>
+                </thead>
 
-              <tbody>
-                <tr
-                  v-for="node in flowGraph.nodes"
-                  :key="node.id"
-                  :aria-selected="`node:${node.id}` === selection"
-                  class="cursor-pointer"
-                  :class="`node:${node.id}` === selection ? 'bg-surface-light' : undefined"
-                  data-test="block-row"
-                  tabindex="0"
-                  @click="emit('select', `node:${node.id}`)"
-                  @keydown.enter.self.prevent="emit('select', `node:${node.id}`)"
-                  @keydown.space.self.prevent="emit('select', `node:${node.id}`)"
-                >
-                  <td class="py-2 w-50">
-                    <div class="d-flex align-center ga-2">
-                      <v-avatar color="secondary" rounded="lg" size="28" variant="tonal">
-                        <v-icon :icon="blockKinds[node.block.op].icon" size="16" />
-                      </v-avatar>
+                <tbody>
+                  <tr
+                    v-for="entry in block.entries"
+                    :key="entry.select"
+                    :aria-selected="entry.select === selection"
+                    class="cursor-pointer"
+                    :class="entry.select === selection ? 'bg-surface-light' : undefined"
+                    data-test="mapping-row"
+                    tabindex="0"
+                    @click="emit('select', entry.select)"
+                    @keydown.enter.self.prevent="emit('select', entry.select)"
+                    @keydown.space.self.prevent="emit('select', entry.select)"
+                  >
+                    <td class="py-2 w-50">
+                      <endpoint-cell :problem="entry.problem" :selected="entry.select === selection" :text="entry.text" />
+                    </td>
 
-                      <div class="flex-grow-1 overflow-hidden">
-                        <div class="text-body-medium" :class="`node:${node.id}` === selection ? 'text-primary' : undefined">{{ blockTitle(t, node.block.op) }} · {{ node.id }}</div>
-                        <div class="text-body-small text-medium-emphasis text-mono text-truncate">{{ blockSummary(t, node) }}</div>
-                      </div>
-                    </div>
-                  </td>
+                    <td class="text-mono text-body-medium text-no-wrap">{{ entry.id }}</td>
 
-                  <td class="py-2">
-                    <div class="d-flex flex-column ga-2 py-1">
+                    <td v-if="flowGraph && block.kind === 'sink'" class="py-2">
                       <v-select
-                        v-for="(label, position) in inputLabels(t, node)"
-                        :key="position"
+                        :aria-label="t('blocks.reads')"
                         clearable
-                        data-test="block-row-input"
-                        :error-messages="missingInputs(node).includes(position) ? [t('blocks.inputMissing')] : []"
+                        data-test="target-reads"
                         item-props
-                        :items="refItems(t, flowGraph, sourceIds, node.id)"
-                        :label="label"
+                        :items="refItems(t, flowGraph, sourceIds)"
                         min-width="200"
-                        :model-value="refKey(node.inputs[position])"
+                        :model-value="refKey(flowGraph.outputs.find(output => output.sinkId === entry.id)?.from)"
                         :readonly="!canEdit"
                         @click.stop
-                        @update:model-value="key => setFlow(wireInput(flowGraph!, node.id, position, parseRefKey(key)))"
+                        @update:model-value="key => setFlow(wireOutput(flowGraph!, entry.id, parseRefKey(key)))"
                       />
-                    </div>
-                  </td>
+                    </td>
 
-                  <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`node:${node.id}`)) }}</td>
-                </tr>
+                    <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`${block.kind}:${entry.id}`)) }}</td>
+                  </tr>
 
-                <tr v-if="canEdit">
-                  <td class="py-2" colspan="3">
-                    <add-block-menu @add="op => addBlock(newBlock(op))">
-                      <template #activator="{ props: menuProps }">
-                        <v-btn-secondary data-test="table-add-block" prepend-icon="mdi-plus" :text="t('blocks.add')" v-bind="menuProps" />
-                      </template>
-                    </add-block-menu>
-                  </td>
-                </tr>
-              </tbody>
-            </v-table>
-          </template>
-        </template>
+                  <tr v-if="canEdit">
+                    <td class="py-2" colspan="4">
+                      <v-btn-secondary
+                        :data-test="block.kind === 'source' ? 'add-sources' : 'add-targets'"
+                        prepend-icon="mdi-plus"
+                        :text="block.kind === 'source' ? t('mapping.addSources') : t('mapping.addTargets')"
+                        @click="emit('pick-many', block.kind)"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </v-table>
+
+              <!-- With blocks: each block between the sources and targets, with what its inputs read. -->
+              <template v-if="flowGraph && block.kind === 'source'">
+                <v-divider />
+
+                <v-table data-test="blocks-table" hover>
+                  <thead>
+                    <tr>
+                      <th>{{ t('blocks.blocks') }}</th>
+                      <th>{{ t('blocks.inputs') }}</th>
+                      <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    <tr
+                      v-for="node in flowGraph.nodes"
+                      :key="node.id"
+                      :aria-selected="`node:${node.id}` === selection"
+                      class="cursor-pointer"
+                      :class="`node:${node.id}` === selection ? 'bg-surface-light' : undefined"
+                      data-test="block-row"
+                      tabindex="0"
+                      @click="emit('select', `node:${node.id}`)"
+                      @keydown.enter.self.prevent="emit('select', `node:${node.id}`)"
+                      @keydown.space.self.prevent="emit('select', `node:${node.id}`)"
+                    >
+                      <td class="py-2 w-50">
+                        <div class="d-flex align-center ga-2">
+                          <v-avatar color="secondary" rounded="lg" size="28" variant="tonal">
+                            <v-icon :icon="blockKinds[node.block.op].icon" size="16" />
+                          </v-avatar>
+
+                          <div class="flex-grow-1 overflow-hidden">
+                            <div class="text-body-medium" :class="`node:${node.id}` === selection ? 'text-primary' : undefined">{{ blockTitle(t, node.block.op) }} · {{ node.id }}</div>
+                            <div class="text-body-small text-medium-emphasis text-mono text-truncate">{{ blockSummary(t, node) }}</div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td class="py-2">
+                        <div class="d-flex flex-column ga-2 py-1">
+                          <v-select
+                            v-for="(label, position) in inputLabels(t, node)"
+                            :key="position"
+                            clearable
+                            data-test="block-row-input"
+                            :error-messages="missingInputs(node).includes(position) ? [t('blocks.inputMissing')] : []"
+                            item-props
+                            :items="refItems(t, flowGraph, sourceIds, node.id)"
+                            :label="label"
+                            min-width="200"
+                            :model-value="refKey(node.inputs[position])"
+                            :readonly="!canEdit"
+                            @click.stop
+                            @update:model-value="key => setFlow(wireInput(flowGraph!, node.id, position, parseRefKey(key)))"
+                          />
+                        </div>
+                      </td>
+
+                      <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`node:${node.id}`)) }}</td>
+                    </tr>
+
+                    <tr v-if="canEdit">
+                      <td class="py-2" colspan="3">
+                        <add-block-menu @add="op => addBlock(newBlock(op))">
+                          <template #activator="{ props: menuProps }">
+                            <v-btn-secondary data-test="table-add-block" prepend-icon="mdi-plus" :text="t('blocks.add')" v-bind="menuProps" />
+                          </template>
+                        </add-block-menu>
+                      </td>
+                    </tr>
+                  </tbody>
+                </v-table>
+              </template>
+            </template>
+          </div>
+        </v-card>
       </div>
-    </v-card>
+    </div>
   </div>
 </template>
 

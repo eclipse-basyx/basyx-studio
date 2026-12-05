@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { useListToggle } from '../../apps/asset-interfaces/ui/src/context'
+import { changedItems } from '../../apps/asset-interfaces/ui/src/editor/changes'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
 import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -123,18 +124,31 @@ describe('accessibility', () => {
 })
 
 describe('the list toggle (ADR 0057)', () => {
-  it('follows Studio where its bar has the toggle, and has its own elsewhere', () => {
+  it('follows Studio where its bar has the toggle, and folds to a rail elsewhere', () => {
     const context = ref({ listOpen: false } as AppContext)
     const list = useListToggle(context)
-    expect([list.ownToggle.value, list.open.value]).toEqual([false, false])
+    expect([list.ownToggle.value, list.shown.value, list.folded.value]).toEqual([false, false, false])
     context.value = { ...context.value, listOpen: true }
-    expect(list.open.value).toBe(true)
+    expect(list.shown.value).toBe(true)
 
-    // The full-screen dialog, the app on its own, an older Studio: no listOpen.
+    // A shell's tab, the full-screen dialog, the app on its own: no listOpen.
     context.value = {} as AppContext
-    expect([list.ownToggle.value, list.open.value]).toEqual([true, true])
+    expect([list.ownToggle.value, list.shown.value, list.folded.value]).toEqual([true, true, false])
     list.toggle()
-    expect(list.open.value).toBe(false)
+    expect([list.shown.value, list.folded.value]).toEqual([true, true])
+  })
+})
+
+describe('unsaved changes by item', () => {
+  it('lists what was added, changed and removed, matched by key', () => {
+    const saved = [{ id: 'a', v: 1 }, { id: 'b', v: 1 }, { id: 'c', v: 1 }]
+    const draft = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }, { id: 'd', v: 1 }]
+    expect(changedItems(saved, draft, item => item.id, item => item.id.toUpperCase())).toEqual([
+      { key: 'b', title: 'B', state: 'changed' },
+      { key: 'd', title: 'D', state: 'added' },
+      { key: 'c', title: 'C', state: 'removed' },
+    ])
+    expect(changedItems(saved, saved, item => item.id, item => item.id)).toEqual([])
   })
 })
 

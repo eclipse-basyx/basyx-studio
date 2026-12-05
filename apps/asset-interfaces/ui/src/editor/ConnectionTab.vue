@@ -1,72 +1,71 @@
 <template>
-  <v-card data-test="connection">
-    <v-card-text class="py-0">
-      <form-section :hint="t('editor.endpointHint')" :title="t('editor.section.endpoint')">
-        <v-text-field
-          data-test="field-base"
-          :hint="t('editor.baseHint')"
-          :label="t('aid.base')"
-          :model-value="item.base ?? ''"
-          persistent-hint
-          :readonly="!canEdit"
-          @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'base', value))"
-        />
+  <!-- In the side sheet, beside the interface's page. -->
+  <div class="px-4" data-test="connection">
+    <form-section :hint="t('editor.endpointHint')" :title="t('editor.section.endpoint')">
+      <v-text-field
+        data-test="field-base"
+        :hint="t('editor.baseHint')"
+        :label="t('aid.base')"
+        :model-value="item.base ?? ''"
+        persistent-hint
+        :readonly="!canEdit"
+        @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'base', value))"
+      />
 
-        <v-row>
-          <v-col cols="12" md="6">
-            <v-combobox
-              :items="contentTypes"
-              :label="t('aid.contentType')"
-              :model-value="item.contentType ?? ''"
-              :readonly="!canEdit"
-              @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'contentType', value ?? ''))"
-            />
-          </v-col>
+      <v-row>
+        <v-col cols="12" md="6">
+          <v-combobox
+            :items="contentTypes"
+            :label="t('aid.contentType')"
+            :model-value="item.contentType ?? ''"
+            :readonly="!canEdit"
+            @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'contentType', value ?? ''))"
+          />
+        </v-col>
 
-          <v-col cols="12" md="6">
-            <v-text-field
-              :label="t('aid.protocolVersion')"
-              :model-value="item.protocolVersion ?? ''"
-              :readonly="!canEdit"
-              @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'protocolVersion', value))"
-            />
-          </v-col>
-        </v-row>
-      </form-section>
+        <v-col cols="12" md="6">
+          <v-text-field
+            :label="t('aid.protocolVersion')"
+            :model-value="item.protocolVersion ?? ''"
+            :readonly="!canEdit"
+            @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'protocolVersion', value))"
+          />
+        </v-col>
+      </v-row>
+    </form-section>
 
-      <form-section v-if="endpointTerms.length > 0" :hint="t('editor.bindingHint', { protocol: bindingOf(item.binding!).label })" :title="t('editor.section.binding')">
-        <v-row>
-          <v-col v-for="term in endpointTerms" :key="term.idShort" cols="12" md="6">
-            <term-field
-              :can-edit="canEdit"
-              :term="term"
-              :value="termValue(item.endpointTerms, term.idShort)"
-              @update="value => emit('change', submodel => setEndpointTerm(submodel, item.path, term.idShort, value))"
-            />
-          </v-col>
-        </v-row>
-      </form-section>
+    <form-section v-if="endpointTerms.length > 0" :hint="t('editor.bindingHint', { protocol: bindingOf(item.binding!).label })" :title="t('editor.section.binding')">
+      <v-row>
+        <v-col v-for="term in endpointTerms" :key="term.idShort" cols="12" md="6">
+          <term-field
+            :can-edit="canEdit"
+            :term="term"
+            :value="termValue(item.endpointTerms, term.idShort)"
+            @update="value => emit('change', submodel => setEndpointTerm(submodel, item.path, term.idShort, value))"
+          />
+        </v-col>
+      </v-row>
+    </form-section>
 
-      <form-section last :title="t('editor.section.about')">
-        <v-text-field
-          data-test="field-title"
-          :label="t('editor.title')"
-          :model-value="item.title ?? ''"
-          :readonly="!canEdit"
-          @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'title', value))"
-        />
+    <form-section last :title="t('editor.section.about')">
+      <v-text-field
+        data-test="field-title"
+        :label="t('editor.title')"
+        :model-value="item.title ?? ''"
+        :readonly="!canEdit"
+        @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'title', value))"
+      />
 
-        <v-text-field
-          :hint="t('editor.supportHint')"
-          :label="t('aid.support')"
-          :model-value="item.support ?? ''"
-          persistent-hint
-          :readonly="!canEdit"
-          @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'support', value))"
-        />
-      </form-section>
-    </v-card-text>
-  </v-card>
+      <v-text-field
+        :hint="t('editor.supportHint')"
+        :label="t('aid.support')"
+        :model-value="item.support ?? ''"
+        persistent-hint
+        :readonly="!canEdit"
+        @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'support', value))"
+      />
+    </form-section>
+  </div>
 </template>
 
 <script lang="ts" setup>

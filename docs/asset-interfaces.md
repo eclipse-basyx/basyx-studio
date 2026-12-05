@@ -26,21 +26,28 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
   allows changes, *Edit* opens the editor in full screen.
 - **As a tab of the shell**: *Asset Interfaces* next to *Overview* on a
   shell with an AID or AIMC. On other shells, the *+* button next to the
-  tabs adds it, e.g. to create the first description. The editor has the
-  tabs *Interfaces* and *Mappings*. The button beside
-  the tabs switches between the shell's descriptions or configurations and
-  creates a new one from the IDTA template. The button at the start of the
-  editor's bar shows or hides the list of interfaces or mappings.
+  tabs adds it, e.g. to create the first description. The switch at the
+  top of the list chooses *Interfaces* or *Mappings*. The button at the foot
+  of the list switches between the shell's descriptions or configurations
+  and creates a new one from the IDTA template; the button next to it folds
+  the list to a rail of icons. The list also folds while a side sheet is
+  open on a narrow window.
 
-Changes go to a draft. *Save* writes the submodel; if someone changed it in
-the meantime, Studio asks whether to reload. *Discard* drops the draft.
+Changes go to a draft. A dot in the list marks the interfaces and mappings
+you changed, and a chip marks new and changed properties. *Save* writes the
+submodel; if someone changed it in the meantime, Studio asks whether to
+reload. *Discard* drops the draft. On the shell's tab, *Save* and *Discard*
+are in Studio's bar, which also counts the changes; in the full-screen
+editor they are in the editor's bar.
 Saving with findings is allowed: a draft may be incomplete.
 Before you leave the shell's page with unsaved changes, Studio asks whether
 to leave them; closing the window asks too.
 
 ## Describing interfaces
 
-1. Choose *Add interface* and the protocol. HTTP, MQTT, Modbus and OPC UA have
+1. Choose *Add interface* and the protocol. A dialog asks in three steps for
+   the protocol and title, the connection and the security; *Create* adds the
+   interface to the draft. HTTP, MQTT, Modbus and OPC UA have
    forms of their own; the other protocols of AID 1.2 (BACnet, IO-Link, SNMP,
    CAN) get a form from their binding's terms.
 2. On *Connection*, enter the endpoint (`http://device:8080/api/`,
@@ -49,7 +56,9 @@ to leave them; closing the window asks too.
 3. On *Security*, define the schemes the endpoint needs (basic, bearer, API
    key, …) and choose the ones it requires. Passwords and tokens never go into
    an AID; it only says which kind of credential a client needs.
-4. On *Properties*, add the values the asset offers. Each has a name, a type,
+   Later, the interface's page shows both as summaries; *Edit* opens them in
+   a side sheet.
+4. Under *Properties*, add the values the asset offers. Each has a name, a type,
    a unit (UN/CEFACT codes such as `V`, `Cel`, `kWh`) and *Where the value
    is*:
    - **HTTP**: the path below the endpoint and the method;
@@ -72,14 +81,14 @@ to leave them; closing the window asks too.
 - a W3C WoT **Thing Description** (JSON or JSON-LD): *Import a Thing
   Description* at the end of the *Add interface* menu adds one interface per
   protocol its forms use;
-- a **Modbus register list**: *Import* on the *Properties* tab of a Modbus
+- a **Modbus register list**: *Import* in the *Properties* of a Modbus
   interface reads a CSV with a header row naming at least `name` and
   `address` (also `register`, `offset`), and optionally `quantity`, `type`,
   `unit`, `title` and `function`, separated by `,`, `;` or tabs. Types such
   as `float32`, `uint16`, `int64` or `DINT` are written as XML Schema types
   (`xsd:float`, `xsd:unsignedShort`, `xsd:long`, `xsd:int`), and without a
   `quantity` column a property gets as many registers as its type needs;
-- **MQTT topics**: *Import* on the *Properties* tab of an MQTT interface
+- **MQTT topics**: *Import* in the *Properties* of an MQTT interface
   reads one topic per line.
 
 Each import shows what it will add, and which lines it left out, before it
@@ -91,7 +100,7 @@ as they are when you save.
 
 ## Mapping values to the shell
 
-On the *Mappings* tab, each mapping has **sources** (properties of an AID, or
+Under *Mappings*, each mapping has **sources** (properties of an AID, or
 any element of any shell) and **targets** (elements of any shell that hold a
 value), shown as a graph or as a table.
 

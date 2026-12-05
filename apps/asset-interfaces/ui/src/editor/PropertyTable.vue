@@ -1,9 +1,12 @@
 <template>
   <v-card data-test="properties">
     <div class="d-flex align-center flex-wrap ga-2 pa-3">
-      <v-text-field-search v-model="search" data-test="property-search" :label="t('editor.searchProperties')" max-width="320" />
+      <span class="text-title-small ps-1">{{ t('aid.properties') }}</span>
+      <v-chip :text="String(count)" />
 
       <v-spacer />
+
+      <v-text-field-search v-model="search" data-test="property-search" :label="t('editor.searchProperties')" max-width="260" />
 
       <template v-if="canEdit">
         <v-menu v-if="item.binding === 'modbus' || item.binding === 'mqtt'">
@@ -93,6 +96,13 @@
                 <div class="text-body-small text-medium-emphasis text-mono">{{ row.property.key ?? row.property.idShort }}</div>
               </div>
 
+              <v-chip
+                v-if="states.has(row.property.path)"
+                color="warning"
+                data-test="property-state"
+                :text="t(`changes.${states.get(row.property.path)}`)"
+              />
+
               <v-icon
                 v-if="row.problem"
                 v-tooltip="row.problem"
@@ -160,10 +170,11 @@
 <script lang="ts" setup>
   import type { AidInterface, AidProperty } from '../model/aid'
   import type { Finding } from '../model/validate'
+  import type { ChangeState } from './changes'
   import type { JsonObject } from '@basyx/studio-sdk'
   import { computed, ref } from 'vue'
   import { useI18n } from '../i18n'
-  import { addressOf } from '../model/aid'
+  import { addressOf, flatProperties } from '../model/aid'
   import { duplicateProperty, moveProperty, removeElement } from '../model/aid-edit'
   import { typeIcon } from './presentation'
 
@@ -173,7 +184,7 @@
   // mode each row's menu adds nested properties to objects, reorders,
   // duplicates and removes (Studio's structure actions sit in row menus).
 
-  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[] }>()
+  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[], states: Map<string, ChangeState> }>()
   const emit = defineEmits<{
     change: [apply: (submodel: JsonObject) => void]
     select: [path: string]
@@ -183,6 +194,7 @@
   const { t } = useI18n()
 
   const search = ref('')
+  const count = computed(() => flatProperties(props.item.properties).length)
 
   function address (property: AidProperty): string {
     if (!property.form) {

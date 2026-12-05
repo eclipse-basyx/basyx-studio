@@ -203,7 +203,12 @@
     "noDescriptionTitle": "尚无资产接口",
     "conflictTitle": "已被他人更改",
     "hasWarnings": "此接口有警告",
-    "toggleList": "显示或隐藏列表"
+    "showList": "显示列表",
+    "foldList": "折叠列表",
+    "edit": "编辑",
+    "show": "查看",
+    "noScheme": "无",
+    "setOnce": "为接口设置一次，适用于每个属性。"
   },
   "import": {
     "td": "导入 Thing Description",
@@ -299,7 +304,9 @@
     "switchText": "您在此编辑器中的更改尚未保存。切换将放弃这些更改。",
     "discardAndSwitch": "放弃并切换",
     "descriptions": "此壳的描述",
-    "configurations": "此壳的映射配置"
+    "configurations": "此壳的映射配置",
+    "label": "页面",
+    "submodel": "子模型：{name}"
   },
   "picker": {
     "sourceTitle": "添加源",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "错误",
     "warning": "警告"
+  },
+  "changes": {
+    "added": "新增",
+    "changed": "已更改",
+    "removed": "已删除"
+  },
+  "newInterface": {
+    "title": "新建接口",
+    "protocol": "协议",
+    "protocolHint": "协议决定连接的设置以及每个属性如何指定其地址。",
+    "afterHint": "之后接口会打开其属性：逐个添加或导入列表。连接和安全性仍可在其页面上编辑。",
+    "back": "返回",
+    "toConnection": "下一步：连接",
+    "toSecurity": "下一步：安全性",
+    "create": "创建接口"
   }
 }

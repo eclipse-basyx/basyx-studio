@@ -203,7 +203,12 @@
     "noDescriptionTitle": "Aún no hay interfaces de activos",
     "conflictTitle": "Cambiado por otra persona",
     "hasWarnings": "Esta interfaz tiene advertencias",
-    "toggleList": "Mostrar u ocultar la lista"
+    "showList": "Mostrar la lista",
+    "foldList": "Plegar la lista",
+    "edit": "Editar",
+    "show": "Mostrar",
+    "noScheme": "Ninguno",
+    "setOnce": "Se define una vez para la interfaz. Vale para cada propiedad."
   },
   "import": {
     "td": "Importar una Thing Description",
@@ -299,7 +304,9 @@
     "switchText": "Sus cambios en este editor no están guardados. Al cambiar se descartan.",
     "discardAndSwitch": "Descartar y cambiar",
     "descriptions": "Descripciones de este shell",
-    "configurations": "Configuraciones de mapeo de este shell"
+    "configurations": "Configuraciones de mapeo de este shell",
+    "label": "Página",
+    "submodel": "Submodelo: {name}"
   },
   "picker": {
     "sourceTitle": "Añadir orígenes",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "Error",
     "warning": "Advertencia"
+  },
+  "changes": {
+    "added": "Nueva",
+    "changed": "Cambiada",
+    "removed": "Eliminada"
+  },
+  "newInterface": {
+    "title": "Nueva interfaz",
+    "protocol": "Protocolo",
+    "protocolHint": "El protocolo determina los ajustes de la conexión y cómo cada propiedad indica su dirección.",
+    "afterHint": "Después la interfaz se abre en sus propiedades: añádalas una a una o importe una lista. La conexión y la seguridad se pueden editar en su página.",
+    "back": "Atrás",
+    "toConnection": "Siguiente: conexión",
+    "toSecurity": "Siguiente: seguridad",
+    "create": "Crear interfaz"
   }
 }

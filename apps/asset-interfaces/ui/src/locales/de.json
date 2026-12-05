@@ -203,7 +203,12 @@
     "noDescriptionTitle": "Noch keine Asset-Schnittstellen",
     "conflictTitle": "Von jemand anderem geändert",
     "hasWarnings": "Diese Schnittstelle hat Warnungen",
-    "toggleList": "Liste ein- oder ausblenden"
+    "showList": "Liste zeigen",
+    "foldList": "Liste einklappen",
+    "edit": "Bearbeiten",
+    "show": "Anzeigen",
+    "noScheme": "Keine",
+    "setOnce": "Einmal für die Schnittstelle festgelegt. Gilt für jede Eigenschaft."
   },
   "import": {
     "td": "Thing Description importieren",
@@ -299,7 +304,9 @@
     "switchText": "Ihre Änderungen in diesem Editor sind nicht gespeichert. Beim Wechseln werden sie verworfen.",
     "discardAndSwitch": "Verwerfen und wechseln",
     "descriptions": "Beschreibungen dieser Verwaltungsschale",
-    "configurations": "Mapping-Konfigurationen dieser Verwaltungsschale"
+    "configurations": "Mapping-Konfigurationen dieser Verwaltungsschale",
+    "label": "Seite",
+    "submodel": "Teilmodell: {name}"
   },
   "picker": {
     "sourceTitle": "Quellen hinzufügen",
@@ -679,5 +686,20 @@
   "severity": {
     "error": "Fehler",
     "warning": "Warnung"
+  },
+  "changes": {
+    "added": "Neu",
+    "changed": "Geändert",
+    "removed": "Entfernt"
+  },
+  "newInterface": {
+    "title": "Neue Schnittstelle",
+    "protocol": "Protokoll",
+    "protocolHint": "Das Protokoll bestimmt die Einstellungen der Verbindung und wie jede Eigenschaft ihre Adresse angibt.",
+    "afterHint": "Danach öffnet sich die Schnittstelle mit ihren Eigenschaften: einzeln hinzufügen oder eine Liste importieren. Verbindung und Sicherheit bleiben auf ihrer Seite bearbeitbar.",
+    "back": "Zurück",
+    "toConnection": "Weiter: Verbindung",
+    "toSecurity": "Weiter: Sicherheit",
+    "create": "Schnittstelle anlegen"
   }
 }
