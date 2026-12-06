@@ -10,7 +10,7 @@
         <v-btn
           ref="title"
           append-icon="mdi-chevron-down"
-          class="text-title-large px-2 ms-n2"
+          class="text-title-large px-2"
           data-test="list-menu"
           max-width="100%"
           min-width="0"
@@ -18,7 +18,8 @@
           <span class="text-truncate" data-test="interface-title">{{ item.title || item.idShort }}</span>
         </v-btn>
 
-        <div class="d-flex align-center ga-2 mt-1">
+        <!-- In line with the title's text, inside its button. -->
+        <div class="d-flex align-center ga-2 mt-1 ps-2">
           <v-chip color="primary" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
           <span class="text-body-medium text-medium-emphasis text-mono text-truncate">{{ item.base || t('editor.noEndpoint') }}</span>
         </div>

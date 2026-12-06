@@ -24,7 +24,8 @@
           :aria-label="t('mapping.add')"
           class="flex-shrink-0"
           data-test="add-mapping"
-          prepend-icon="mdi-plus"
+          :icon="layout.compact.value ? 'mdi-plus' : undefined"
+          :prepend-icon="layout.compact.value ? undefined : 'mdi-plus'"
           :text="layout.compact.value ? undefined : t('mapping.add')"
           @click="addMapping"
         />

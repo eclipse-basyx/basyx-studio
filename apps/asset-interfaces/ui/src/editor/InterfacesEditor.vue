@@ -21,11 +21,12 @@
           <template #activator="{ props: menuProps }">
             <v-btn-secondary
               v-tooltip="{ text: t('editor.addInterface'), disabled: !layout.compact.value }"
-              append-icon="mdi-chevron-down"
+              :append-icon="layout.compact.value ? undefined : 'mdi-chevron-down'"
               :aria-label="t('editor.addInterface')"
               class="flex-shrink-0"
               data-test="add-interface"
-              prepend-icon="mdi-plus"
+              :icon="layout.compact.value ? 'mdi-plus' : undefined"
+              :prepend-icon="layout.compact.value ? undefined : 'mdi-plus'"
               :text="layout.compact.value ? undefined : t('editor.addInterface')"
               v-bind="menuProps"
             />

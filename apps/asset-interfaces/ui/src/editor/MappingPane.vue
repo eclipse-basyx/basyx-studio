@@ -11,7 +11,7 @@
           <v-btn
             ref="title"
             append-icon="mdi-chevron-down"
-            class="text-title-large px-2 ms-n2"
+            class="text-title-large px-2"
             data-test="list-menu"
             min-width="0"
           >
@@ -22,7 +22,8 @@
           <v-chip v-else :prepend-icon="lua ? 'mdi-language-lua' : 'mdi-equal'" :text="lua ? t('mapping.byLua') : t('mapping.byId')" />
         </div>
 
-        <div class="text-body-medium text-medium-emphasis text-truncate">{{ summary || t('mapping.nothingYet') }}</div>
+        <!-- In line with the title's text, inside its button. -->
+        <div class="text-body-medium text-medium-emphasis text-truncate ps-2">{{ summary || t('mapping.nothingYet') }}</div>
       </div>
 
       <findings-button :findings="findings" @show="path => emit('show', path)" />
