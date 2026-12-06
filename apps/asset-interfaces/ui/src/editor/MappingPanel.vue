@@ -115,7 +115,7 @@
         <div class="text-body-medium">{{ t('mapping.pairText', { source: configuration.sources[pairPositions[0]]?.sourceId ?? '', target: describe('sink', pairPositions[1]).title }) }}</div>
 
         <div v-if="canEdit" class="d-flex flex-wrap ga-2">
-          <add-block-menu @add="op => emit('insert', op)">
+          <add-block-menu @add="block => emit('insert', block)">
             <template #activator="{ props: menuProps }">
               <v-btn-primary
                 v-tooltip="t('blocks.insertHint')"
@@ -142,7 +142,7 @@
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
-  import type { BlockOp } from '../model/flow'
+  import type { Block } from '../model/flow'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { TargetCandidate } from '../model/targets'
@@ -176,7 +176,7 @@
     remove: [kind: 'source' | 'sink', position: number]
     suggest: [sourcePosition: number, target: TargetCandidate]
     /** A block on the pair's line: the mapping gets a transformation. */
-    insert: [op: BlockOp]
+    insert: [block: Block]
   }>()
   const { t } = useI18n()
 

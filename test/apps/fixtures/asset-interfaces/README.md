@@ -18,3 +18,8 @@ licensed under
 The unit tests read the app's model against them (`test/apps/asset-interfaces*.test.ts`).
 The app carries trimmed versions of the 1.2.1 and 2.0.1 templates, written by
 `apps/asset-interfaces/scripts/trim-templates.mjs` (see `apps/asset-interfaces/NOTICE.md`).
+
+`blocks-v1-studio-0.3.0.lua` is not from the IDTA: a transformation as
+Studio 0.3.0 saved it, with the blocks in version 1
+(`basyx-studio-blocks/1`), written by 0.3.0's `compileBlocks`. The tests
+read it to check that such content still opens as blocks.

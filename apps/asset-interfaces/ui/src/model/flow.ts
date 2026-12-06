@@ -1,10 +1,11 @@
-import { codeHash, units } from './lua-blocks'
+import { units } from './lua-blocks'
 
 // A transformation as a dataflow graph (`basyx-studio-blocks/2`): block
 // nodes, each with one output and a list of inputs, and the targets. An input
 // or a target reads a source (by SourceId) or a node. The graph travels in a
-// leading long comment of the Lua, with a hash of the code below it
-// (`withHeader`; `readFlow` in `flow-lua.ts` reads it).
+// leading long comment of the Lua, with the revision of the generator that
+// wrote the code below it (`withHeader`; `readFlow` in `flow-lua.ts` reads
+// it). Version 1, a chain per target, is read too (`flow-v1.ts`).
 
 export type Ref = { source: string } | { node: string }
 
@@ -387,7 +388,15 @@ export function passThrough (pairs: Array<{ sourceId: string, sinkId: string }>,
 
 // The header
 
-/** The script: the graph and the code's hash in a leading long comment, then the code. */
+/**
+ * The generator's revision. Raise it whenever `flowToLua` writes different
+ * code for a graph, and keep the old generator in `flow-lua.ts`
+ * (`generators`): a stored graph shows as blocks only while its code is
+ * what the revision it names wrote.
+ */
+export const generatorRevision = 1
+
+/** The script: the graph and the generator's revision in a leading long comment, then the code. */
 export function withHeader (graph: FlowGraph, code: string): string {
   const json = JSON.stringify(graph)
   // A long bracket level the JSON does not contain closes the comment safely.
@@ -395,7 +404,7 @@ export function withHeader (graph: FlowGraph, code: string): string {
   while (json.includes(`]${level}]`)) {
     level += '='
   }
-  return `--[${level}[ basyx-studio-blocks/2 hash=${codeHash(code)}\n${json}\n]${level}]\n${code}`
+  return `--[${level}[ basyx-studio-blocks/2 rev=${generatorRevision}\n${json}\n]${level}]\n${code}`
 }
 
 // Checking a graph read from content, field by field

@@ -1,6 +1,13 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <list-bar v-model:menu-at="titleMenuAt" :count="model.configurations.length">
+    <list-bar
+      :activator="pane?.title"
+      :heading="t('mapping.mappings')"
+      item-test="mapping-item"
+      :items="listItems"
+      @contextmenu="(event, key) => openListMenu(event, Number(key))"
+      @select="key => selectMapping(Number(key))"
+    >
       <template #start>
         <!-- On the page: Interfaces and Mappings. In the full-screen dialog:
              its title. -->
@@ -65,89 +72,33 @@
         />
       </template>
 
-      <template #default="{ query }">
-        <v-list color="primary" nav>
-          <v-list-subheader>{{ t('mapping.mappings') }}</v-list-subheader>
-
-          <v-list-item
-            v-for="configuration in model.configurations.filter(entry => matchesQuery(query, t('aimc.mapping', { number: entry.index + 1 }), listSubtitle(entry)))"
-            :key="configuration.path"
-            :active="configuration.index === selectedIndex"
-            data-test="mapping-item"
-            lines="two"
-            :subtitle="listSubtitle(configuration)"
-            :title="t('aimc.mapping', { number: configuration.index + 1 })"
-            @click="selectMapping(configuration.index)"
-            @contextmenu="openListMenu($event, configuration.index)"
-          >
-            <template #prepend>
-              <v-avatar
-                class="me-3"
-                :color="configuration.index === selectedIndex ? 'primary' : undefined"
-                rounded="lg"
-                size="36"
-                variant="tonal"
-              >
-                <v-icon :icon="configuration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua'" size="20" />
-              </v-avatar>
-            </template>
-
-            <template #append>
-              <div class="d-flex align-center ga-1">
-                <v-badge
-                  v-if="mappingStates.has(String(configuration.index))"
-                  v-tooltip="t('editor.unsaved')"
-                  :aria-label="t('editor.unsaved')"
-                  color="warning"
-                  data-test="item-unsaved"
-                  dot
-                  inline
-                  role="img"
-                />
-
-                <v-icon
-                  v-if="severityOf.has(configuration.index)"
-                  v-tooltip="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
-                  aria-hidden="false"
-                  :aria-label="severityOf.get(configuration.index) === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings')"
-                  :color="severityOf.get(configuration.index)"
-                  :icon="severityOf.get(configuration.index) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
-                  role="img"
-                  size="small"
-                />
-              </div>
-            </template>
-          </v-list-item>
-
-        </v-list>
-
-        <!-- A mapping's actions at the pointer, as on Studio's lists -->
-        <v-menu v-model="listMenuOpen" :target="listMenuAt">
-          <v-list>
-            <v-list-item data-test="list-duplicate-mapping" prepend-icon="mdi-content-copy" :title="t('mapping.duplicate')" @click="duplicateMapping" />
-
-            <v-list-item
-              v-if="selectedConfiguration?.transformation !== undefined"
-              data-test="list-remove-transformation"
-              prepend-icon="mdi-equal"
-              :subtitle="t('mapping.removeTransformationHint')"
-              :title="t('mapping.removeTransformation')"
-              @click="change(submodel => setTransformation(submodel, selectedIndex, undefined))"
-            />
-
-            <v-divider />
-
-            <v-list-item
-              base-color="error"
-              data-test="list-remove-mapping"
-              prepend-icon="mdi-delete-outline"
-              :title="t('mapping.remove')"
-              @click="removeMapping"
-            />
-          </v-list>
-        </v-menu>
-      </template>
     </list-bar>
+
+    <!-- A mapping's actions at the pointer, as on Studio's lists -->
+    <v-menu v-model="listMenuOpen" :target="listMenuAt">
+      <v-list>
+        <v-list-item data-test="list-duplicate-mapping" prepend-icon="mdi-content-copy" :title="t('mapping.duplicate')" @click="duplicateMapping" />
+
+        <v-list-item
+          v-if="selectedConfiguration?.transformation !== undefined"
+          data-test="list-remove-transformation"
+          prepend-icon="mdi-equal"
+          :subtitle="t('mapping.removeTransformationHint')"
+          :title="t('mapping.removeTransformation')"
+          @click="change(submodel => setTransformation(submodel, selectedIndex, undefined))"
+        />
+
+        <v-divider />
+
+        <v-list-item
+          base-color="error"
+          data-test="list-remove-mapping"
+          prepend-icon="mdi-delete-outline"
+          :title="t('mapping.remove')"
+          @click="removeMapping"
+        />
+      </v-list>
+    </v-menu>
 
     <!-- What is selected in the graph, as Studio's details drawer shows an element. -->
     <v-navigation-drawer
@@ -226,6 +177,7 @@
         <mapping-pane
           v-if="selectedConfiguration"
           :key="selectedConfiguration.path"
+          ref="pane"
           :can-edit="canEditMappings"
           class="flex-grow-1"
           :configuration="selectedConfiguration"
@@ -238,7 +190,6 @@
           @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
           @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
           @duplicate="duplicateMapping"
-          @list="target => (titleMenuAt = target)"
           @pick-many="kind => (picker = { kind, position: null })"
           @remove="removeMapping"
           @select="id => (selection = id)"
@@ -318,16 +269,17 @@
 
 <script lang="ts" setup>
   import type { AimcModel, MappingConfiguration } from '../model/aimc'
-  import type { BlockOp, FlowGraph } from '../model/flow'
+  import type { Block, FlowGraph } from '../model/flow'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { TargetCandidate } from '../model/targets'
   import type { TargetRequest } from './CreateTargetsDialog.vue'
   import type { PickedElement } from './ElementPicker.vue'
+  import type { ListBarItem } from './ListBar.vue'
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
-  import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
-  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { matchesQuery, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { StudioError } from '@basyx/studio-sdk'
+  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+  import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
@@ -335,8 +287,7 @@
   import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
   import { bindingOf } from '../model/bindings'
   import { clone } from '../model/elements'
-  import { blockKinds } from '../model/flow'
-  import { compileFlow, readFlow } from '../model/flow-lua'
+  import { blocksOf, compileFlow } from '../model/flow-lua'
   import { referenceTo } from '../model/references'
   import { resolvedFor, resolveReferences } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
@@ -369,7 +320,6 @@
   keepTestInputsOf(props.submodelId)
   const emit = defineEmits<{ saved: [], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
-  /** Whether the list drawer is shown. */
 
   const catalog = createCatalog(props.client)
   const loading = ref(true)
@@ -422,8 +372,7 @@
   })
   const submodelName = computed(() => String(draft.value?.idShort ?? ''))
   const layout = useEditorLayout()
-  /** The title the list's menu opens at, where the list is not beside the page. */
-  const titleMenuAt = ref<HTMLElement | null>(null)
+  const pane = useTemplateRef('pane')
 
   // What changed against the saved submodel, by mapping: dots in the list
   // and what Studio lists before the user leaves.
@@ -456,6 +405,19 @@
     return draft.value !== null && JSON.stringify(draft.value) !== saved.value
   })
 
+  const listItems = computed(() => model.value.configurations.map((configuration): ListBarItem => {
+    const severity = severityOf.value.get(configuration.index)
+    return {
+      key: String(configuration.index),
+      title: t('aimc.mapping', { number: configuration.index + 1 }),
+      subtitle: listSubtitle(configuration),
+      icon: configuration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua',
+      active: configuration.index === selectedIndex.value,
+      unsaved: mappingStates.value.has(String(configuration.index)),
+      severity: severity && { level: severity, text: severity === 'error' ? t('mapping.hasErrors') : t('mapping.hasWarnings') },
+    }
+  }))
+
   function listSubtitle (configuration: MappingConfiguration): string {
     const protocols = new Set(configuration.sources.map(source => resolve(source.reference).aid?.item.binding).filter(Boolean).map(binding => bindingOf(binding!).label))
     return [t('aimc.flow', { sources: configuration.sources.length, sinks: configuration.sinks.length }), configuration.transformation === undefined ? undefined : t('aimc.lua'), ...protocols].filter(Boolean).join(' · ')
@@ -481,20 +443,16 @@
   }
 
   /** The selected mapping's blocks, while the code is theirs. */
-  const selectedFlow = computed(() => {
-    const script = selectedConfiguration.value?.transformation
-    const read = script === undefined ? undefined : readFlow(script)
-    return read && !read.edited ? read.graph : undefined
-  })
+  const selectedFlow = computed(() => blocksOf(selectedConfiguration.value?.transformation))
 
   function setFlow (graph: FlowGraph) {
     change(submodel => setTransformation(submodel, selectedIndex.value, compileFlow(graph)))
   }
 
   /** A block on a pair's line: the pairs become blocks, with the new block between the pair's source and target. */
-  function insertOnPairLine (op: BlockOp) {
+  function insertOnPairLine (block: Block) {
     const configuration = selectedConfiguration.value
-    const inserted = configuration && selection.value ? insertOnPair(configuration, selection.value, blockKinds[op].create()) : undefined
+    const inserted = configuration && selection.value ? insertOnPair(configuration, selection.value, block) : undefined
     if (inserted) {
       setFlow(inserted.graph)
       selection.value = `node:${inserted.id}`
@@ -727,13 +685,9 @@
 
   useUnsavedChanges(props.client, {
     active: () => !props.dialog && !context.value.embedded,
-    changes: () => {
-      if (!dirty.value) {
-        return []
-      }
-      const changes = mappingChanges.value.map(item => ({ title: item.title, detail: t(`changes.${item.state}`) }))
-      return changes.length > 0 ? changes.slice(0, unsavedChangesMax) : [{ title: submodelName.value || t('aimc.title') }]
-    },
+    dirty: () => dirty.value,
+    items: () => mappingChanges.value,
+    title: () => submodelName.value || t('aimc.title'),
     save,
     discard,
   })

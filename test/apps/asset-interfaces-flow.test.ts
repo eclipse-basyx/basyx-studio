@@ -1,9 +1,10 @@
 import type { Block, FlowGraph, Ref } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { LuaValue } from '../../apps/asset-interfaces/ui/src/model/lua-run'
+import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { LuaFactory } from 'wasmoon'
-import { addAtWireEnd, insertOnPair, insertOnWire, nodeIdOf, parseConstant, refItems, removeById, wireEnds } from '../../apps/asset-interfaces/ui/src/editor/blocks'
+import { addAtWireEnd, dropEnd, insertOnPair, insertOnWire, keyAction, nodeIdOf, parseConstant, refItems, removeById, wireEnds } from '../../apps/asset-interfaces/ui/src/editor/blocks'
 import { addNode, blockKinds, depths, insertNode, isFlowGraph, maxInputs, maxNodes, missingInputs, moveNode, passThrough, removeInput, removeNode, renameInFlow, resizeInputs, setBlock, sourcesRead, unplaced, wireInput, wireOutput, withHeader, wouldCycle } from '../../apps/asset-interfaces/ui/src/model/flow'
 import { flowToJs } from '../../apps/asset-interfaces/ui/src/model/flow-js'
 import { compileFlow, flowToLua, parsePath, readFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
@@ -179,7 +180,7 @@ describe('blocks', () => {
     await expectBoth(chain([{ op: 'textTest', test: 'endsWith', text: '' }, y]), { x: 'hello', y: 'lo' }, true)
     await expectBoth(chain({ op: 'replace', find: '%-', with: '%1' }), { x: 'a%-b%-c' }, 'a%1b%1c')
     await expectBoth(chain({ op: 'replace', find: '', with: 'x' }), { x: 'ab' }, 'ab')
-    await expectBoth(chain({ op: 'length' }), { x: 'é1' }, 3)
+    await expectBoth(chain({ op: 'length' }), { x: 'é1' }, 2)
     await expectBoth(chain({ op: 'length' }), { x: 12.5 }, 4)
 
     const format: FlowGraph = {
@@ -221,6 +222,40 @@ describe('blocks', () => {
   it('rounds large whole numbers without overflowing the integers of Lua 5.3 and later', async () => {
     await expectBoth(chain({ op: 'round', digits: 10 }), { x: 1_000_000_000 }, 1e9)
     await expectBoth(chain({ op: 'round', digits: 0 }), { x: 2.5 }, 3)
+  })
+
+  it('writes JSON objects and arrays as their JSON where text is wanted', async () => {
+    await expectBoth(chain([{ op: 'jsonObject', keys: ['a'] }], { op: 'convert', to: 'string' }), { x: 1 }, '{"a":1}')
+    await expectBoth(chain({ op: 'jsonParse' }, { op: 'convert', to: 'string' }), { x: '[1,2]' }, '[1,2]')
+    await expectBoth(chain({ op: 'jsonParse' }, { op: 'format', template: 'v={1}' }), { x: '{"a":1}' }, 'v={"a":1}')
+    await expectBoth(chain({ op: 'jsonParse' }, { op: 'length' }), { x: '{"a":1}' }, 7)
+    await expectBoth(chain({ op: 'jsonParse' }, { op: 'registers', type: 'uint16', order: 'high' }), { x: '{"a":1}' }, undefined)
+  })
+
+  it('counts characters in part of text and length, and writes numbers as Lua 5.1 does', async () => {
+    await expectBoth(chain({ op: 'substring', start: 1, length: 3 }), { x: 'Größe' }, 'Grö')
+    await expectBoth(chain({ op: 'substring', start: 4 }), { x: 'Größe' }, 'ße')
+    await expectBoth(chain({ op: 'substring', start: 9, length: 2 }), { x: 'Größe' }, '')
+    await expectBoth(chain({ op: 'length' }), { x: 'Größe 🙂' }, 7)
+    await expectBoth(chain({ op: 'convert', to: 'string' }), { x: 1e15 }, '1e+15')
+    await expectBoth(chain({ op: 'convert', to: 'string' }), { x: 0.1 }, '0.1')
+    await expectBoth(chain({ op: 'convert', to: 'string' }), { x: 12 }, '12')
+  })
+
+  it('passes a template\'s inputs as a table, so more than 60 load in Lua 5.1', async () => {
+    const inputs = Array.from({ length: 70 }, (_, index): Ref => ({ source: `s${index + 1}` }))
+    const graph: FlowGraph = { version: 2, nodes: [{ id: 'n1', block: { op: 'format', template: '{1}-{70}-{71}' }, inputs }], outputs: [{ sinkId: 'out', from: { node: 'n1' } }] }
+    const sources = Object.fromEntries(inputs.map((_, index) => [`s${index + 1}`, index + 1]))
+    await expectBoth(graph, sources, '1-70-{71}')
+    expect(flowToLua(graph)).not.toMatch(/function\(k\)[^\n]*in70/)
+  })
+
+  it('writes a lone UTF-16 surrogate as U+FFFD, so it cannot end a Lua string', async () => {
+    expect(luaString('a\uD800b')).toBe('"a\uFFFDb"')
+    expect(luaString('🙂')).toBe('"🙂"')
+    const graph: FlowGraph = { version: 2, nodes: [{ id: 'n1', block: { op: 'aggregate', fn: 'sum' }, inputs: [{ source: '\uD800' }, { source: '] error(4242, 0) --\uD800' }] }], outputs: [{ sinkId: 'out', from: { node: 'n1' } }] }
+    const result = await runTransformation(factory, compileFlow(graph), { x: 1 })
+    expect(result).toMatchObject({ ok: true, globals: [] })
   })
 
   it('reads and builds JSON objects by their own keys only', async () => {
@@ -284,7 +319,7 @@ describe('the graph', () => {
   it('reads its header back, notices code edited by hand and takes only graphs of this editor', () => {
     const graph = chain({ op: 'abs' })
     const script = compileFlow(graph)
-    expect(script.startsWith('--[=[ basyx-studio-blocks/2 hash=')).toBe(true)
+    expect(script.startsWith('--[=[ basyx-studio-blocks/2 rev=1\n')).toBe(true)
     expect(readFlow(script)).toEqual({ graph, edited: false })
     expect(readFlow(script.replace('math.abs(num(value))', 'math.abs(num(value)) * 2'))).toEqual({ graph, edited: true })
     expect(readFlow(script.replaceAll('\n', '\r\n'))).toEqual({ graph, edited: false })
@@ -292,8 +327,8 @@ describe('the graph', () => {
     // The hash proves nothing: code other than the graph's is shown as Lua, whatever hash the header has.
     const forged = 'function aimc_main(sources) return { out = 9999 } end\n'
     expect(readFlow(withHeader(graph, forged))?.edited).toBe(true)
-    // Version 1 headers were never released; such a script is Lua.
-    expect(readFlow(`--[=[ basyx-studio-blocks/1 hash=${codeHash('')}\n{"version":1,"outputs":[]}\n]=]\n`)).toBeUndefined()
+    // A revision of the generator this Studio does not know (a newer one) is Lua.
+    expect(readFlow(script.replace('rev=1', 'rev=2'))).toBeUndefined()
     // A graph too large to show is Lua too, and reading it does not fail.
     const large: FlowGraph = { version: 2, nodes: [], outputs: [] }
     for (let index = maxNodes + 1; index > 0; index--) {
@@ -336,6 +371,22 @@ describe('the graph', () => {
     expect(flowToJs({ version: 2, nodes: [], outputs: [{ sinkId: 'a\nINJECTED()', from: { source: 'x' } }] })).not.toMatch(/^INJECTED/m)
     expect(flowToLua({ version: 2, nodes: [], outputs: [{ sinkId: 'a\nINJECTED()', from: { source: 'x' } }] })).not.toMatch(/^INJECTED/m)
     expect(() => flowToJs(chain({ op: 'arithmetic', operator: '%' as '+', value: 1 }))).toThrow(/no operator/)
+  })
+
+  it('reads the blocks Studio 0.3.0 saved (version 1) as nodes that compute the same', async () => {
+    const script = readFileSync(new URL('fixtures/asset-interfaces/blocks-v1-studio-0.3.0.lua', import.meta.url), 'utf8')
+    const read = readFlow(script)!
+    expect(read.edited).toBe(false)
+    expect(read.graph.nodes.map(node => node.block.op)).toEqual(['unit', 'arithmetic', 'aggregate', 'compare', 'map', 'constant', 'unit', 'round', 'linear'])
+    const sources = { x: 2000, y: 3 }
+    const stored = await runTransformation(factory, script, sources)
+    expect(stored).toMatchObject({ ok: true, outputs: { a: 6, b: 'high', c: 'on' } })
+    expect(await runLua(read.graph, sources)).toEqual((stored as { outputs: unknown }).outputs)
+    expect(runJs(read.graph, sources)).toEqual((stored as { outputs: unknown }).outputs)
+    expect(readFlow(script.replace('local result = {}', 'local result = { 1 }'))?.edited).toBe(true)
+    expect(readFlow(script.replace('"steps":[]', '"steps":[{"op":"nope"}]'))).toBeUndefined()
+    // Saved again, it is version 2.
+    expect(compileFlow(read.graph)).toMatch(/^--\[=\[ basyx-studio-blocks\/2 rev=1\n/)
   })
 
   it('edits the graph: insert on a wire, wire, remove, rename, and refuses cycles', () => {
@@ -387,6 +438,36 @@ describe('the graph', () => {
 })
 
 describe('editing in the graph', () => {
+  it('decides what a key does, by where it was pressed and whether the graph can be edited', () => {
+    const edit = { command: false, canEdit: true, selected: true, focus: 'graph' as const }
+    const ctrl = { ...edit, command: true }
+    expect(['Delete', 'Backspace', 'Enter', ' ', 'Escape', 'ArrowLeft', 'q'].map(key => keyAction(key, edit))).toEqual(['remove', 'remove', 'open', 'open', 'deselect', 'nudge', undefined])
+    expect(['c', 'X', 'v', 'd', 'z'].map(key => keyAction(key, ctrl))).toEqual(['copy', 'cut', 'paste', 'duplicate', undefined])
+    // Read-only: copy, open and Escape only.
+    const read = { ...edit, canEdit: false }
+    expect(['Delete', 'Enter', 'Escape', 'ArrowUp'].map(key => keyAction(key, read))).toEqual([undefined, 'open', 'deselect', undefined])
+    expect(['c', 'x', 'v', 'd'].map(key => keyAction(key, { ...read, command: true }))).toEqual(['copy', undefined, undefined, undefined])
+    // Nothing selected: Escape and paste.
+    expect(['Delete', 'Enter', 'Escape'].map(key => keyAction(key, { ...edit, selected: false }))).toEqual([undefined, undefined, 'deselect'])
+    expect(['c', 'v'].map(key => keyAction(key, { ...ctrl, selected: false }))).toEqual([undefined, 'paste'])
+    // Typing in a field, or elsewhere in the app, the graph takes no keys; a button keeps Enter and Space.
+    expect(['Delete', 'Escape', 'c'].map(key => keyAction(key, { ...ctrl, focus: 'field' }))).toEqual([undefined, undefined, undefined])
+    expect(keyAction('Delete', { ...edit, focus: 'outside' })).toBeUndefined()
+    expect(['Enter', ' ', 'Delete'].map(key => keyAction(key, { ...edit, focus: 'button' }))).toEqual([undefined, undefined, 'remove'])
+  })
+
+  it('wires a block added at a wire let go on the empty graph to where the wire started', () => {
+    const configuration = { sources: [{ sourceId: 'x' }, { sourceId: '' }], sinks: [{ sinkId: 'out' }] } as Parameters<typeof dropEnd>[0]
+    expect(dropEnd(configuration, { nodeId: 'source:0', type: 'source' })).toEqual({ from: { source: 'x' } })
+    expect(dropEnd(configuration, { nodeId: 'node:n1', handleId: 'out', type: 'source' })).toEqual({ from: { node: 'n1' } })
+    expect(dropEnd(configuration, { nodeId: 'sink:0', type: 'target' })).toEqual({ to: { sinkId: 'out' } })
+    expect(dropEnd(configuration, { nodeId: 'node:n2', handleId: 'in:1', type: 'target' })).toEqual({ to: { node: 'n2', input: 1 } })
+    // A source without an ID, a target out of range, or a block without an input handle: the block stands alone.
+    expect(dropEnd(configuration, { nodeId: 'source:1', type: 'source' })).toBeUndefined()
+    expect(dropEnd(configuration, { nodeId: 'sink:4', type: 'target' })).toBeUndefined()
+    expect(dropEnd(configuration, { nodeId: 'node:n2', handleId: null, type: 'target' })).toBeUndefined()
+  })
+
   const t = (key: string) => key
   const configuration = { sources: [{ sourceId: 'x' }, { sourceId: 'y' }], sinks: [{ sinkId: 'x' }, { sinkId: 'out' }] } as Parameters<typeof insertOnPair>[0]
 

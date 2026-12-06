@@ -298,7 +298,7 @@ that is edited in the mapping graph itself.
   blocks there and wires the chosen one to the wire's start.
 - **Table**: the keyboard alternative lists the blocks with a select per
   input and the targets with a select for what they read.
-- **Lua view**: the code and the state chip. Hand-written Lua is still a
+- **Lua view**: the code and the state banner. Hand-written Lua is still a
   single Lua node in the graph.
 - **Test**: every node shows the value it computed for the test's inputs,
   also after the test is closed.
@@ -570,7 +570,7 @@ version 1.3.0 declares `sandbox.webAssembly` for the test.
   ended two seconds after the limit when a call outside Lua's instructions
   takes longer; where no worker starts, the test reports that and does not
   run.
-- The module's page has the list drawer at full height and the bar to its
+- (Replaced in phase G, see its review fixes.) The module's page has the list drawer at full height and the bar to its
   right. The module declares `list` (ADR 0057), so Studio's bar shows the
   list's toggle, as for the AAS list; in the full-screen dialog and when the
   app runs on its own, the editor's bar starts with its own toggle. The bar
@@ -648,12 +648,12 @@ accessibility pass, the user guide and the end-to-end tests.
 - `model/flow.ts` holds the graph (`basyx-studio-blocks/2`): block nodes with
   inputs that read a source or another node, and the targets with what they
   read. Editing returns new graphs (add, insert on a wire, remove, wire,
-  move, arrange); a wire that would close a cycle is refused. Version 1 (a
-  chain per target) was in no release and is no longer read: such a script
-  shows as Lua. `readFlow` (`model/flow-lua.ts`) shows the blocks only while
-  the code below the header is what the graph compiles to, as the hash is no
-  proof; a graph of more than 1,000 blocks, or a block with more than 100
-  inputs, is read as Lua.
+  move, arrange); a wire that would close a cycle is refused. `readFlow`
+  (`model/flow-lua.ts`) shows the blocks only while the code below the
+  header is what the graph compiles to, as a hash is no proof; a graph of
+  more than 1,000 blocks, or a block with more than 100 inputs, is read as
+  Lua. Version 1 (a chain per target, Studio 0.3.0) is still read and
+  becomes a chain of nodes (`model/flow-v1.ts`, see the review fixes).
 - `model/flow-lua.ts` writes the Lua, in the subset that Lua 5.1 to 5.4 run
   alike, with helpers only for the blocks used: JSON decoding and encoding
   (sorted keys, `null` as nil), plain split and replace, Modbus registers
@@ -676,7 +676,42 @@ accessibility pass, the user guide and the end-to-end tests.
   and in the table.
 - The Transformation view is the Lua code with its state; the per-target
   block editor of phase D (`BlockOutput.vue`) is gone.
-- Known limits: text blocks count bytes, so substring, length and case are
+- Known limits (before the review fixes below): text blocks count bytes, so substring, length and case are
   exact for ASCII only; JSON keys are sorted by byte (Lua) or UTF-16 unit
   (JavaScript), which agree within the Basic Multilingual Plane; hex reads
   at most 13 digits.
+
+**Phase G review fixes (2026-12-06).** The page, the stored format and the
+equivalence of Lua and JavaScript after two reviews.
+
+- The page fits the shell's tab: the rail and the list drawer are gone, and
+  the module no longer declares `list`. The title of the interface or
+  mapping opens the list as a menu (`ListBar.vue`, a plain list with a
+  search from seven entries); details, connection and security open in a
+  side sheet over the page; *Add interface* opens a dialog in three steps
+  (protocol and name, connection, security). The editors report their
+  unsaved changes by interface or mapping, for Studio's leave dialog.
+- The header of version 2 names the generator's revision
+  (`basyx-studio-blocks/2 rev=1`, `generatorRevision` in `model/flow.ts`)
+  instead of a hash. A change to the generated code raises it, and the old
+  generator stays in `readFlow`'s table, so stored graphs still open as
+  blocks. Version 1 is read again: `model/flow-v1.ts` is a frozen copy of
+  0.3.0's generator, and `test/apps/fixtures/asset-interfaces/blocks-v1-studio-0.3.0.lua`
+  is a script 0.3.0 wrote.
+- Lua and JavaScript agree where they did not: an object or array where
+  text is wanted is its JSON; part of text and length count characters (UTF-8
+  sequences in Lua, code points in JavaScript); numbers are written as Lua
+  5.1 writes them (`%.14g`, whole numbers below 10^15 as integers); a
+  template's inputs are a table, so more than 60 load in Lua 5.1. A lone
+  UTF-16 surrogate in a string literal is written as U+FFFD.
+- What a key does in the graph and where a dropped wire's block is wired
+  are pure functions in `editor/blocks.ts` (`keyAction`, `dropEnd`), with
+  tests; the end-to-end test copies a block from its menu, pastes it with
+  Ctrl+V and removes it from its menu.
+- The unsaved dot is the shared alias `<v-badge-unsaved>` of the app kit,
+  also on Studio's tabs. App version 1.1.0.
+- Known limits: case is exact for ASCII only; JSON keys are sorted by byte
+  (Lua) or UTF-16 unit (JavaScript), which agree within the Basic
+  Multilingual Plane; hex reads at most 13 digits; in Lua 5.3 and later,
+  scale and calculate on whole numbers near 2^63 wrap, and change type to
+  number reads text such as `0xFFFFFFFFFFFFFFFF` as -1.

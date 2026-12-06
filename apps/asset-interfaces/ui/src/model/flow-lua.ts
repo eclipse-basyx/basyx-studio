@@ -1,5 +1,6 @@
 import type { Block, FlowGraph, FlowNode, Ref } from './flow'
-import { inputCount, inputOptional, isFlowGraph, orderNodes, withHeader } from './flow'
+import { generatorRevision, inputCount, inputOptional, isFlowGraph, orderNodes, withHeader } from './flow'
+import { chainsToLua, fromChains, isBlockGraph } from './flow-v1'
 import { commentText, conversion, luaNumber, luaString } from './lua-blocks'
 
 // A flow as Lua for `aimc_main(sources)`, in the subset Lua 5.1 to 5.4 run
@@ -8,16 +9,25 @@ import { commentText, conversion, luaNumber, luaString } from './lua-blocks'
 // into `v[i]`; a target is written while what it reads has a value. Helpers
 // are written only when a block needs them.
 
-/** `num` fails on what Lua's arithmetic fails on; `text` writes whole numbers without the `.0` of Lua 5.3 and later. */
-const baseHelpers = `local function num(value)
+/**
+ * `num` fails on what Lua's arithmetic fails on. `text` writes numbers alike
+ * in Lua 5.1 to 5.4 and in the JavaScript (whole numbers without the `.0` of
+ * Lua 5.3, others as `%.14g`, which Lua 5.1 writes for any number), and
+ * tables (JSON objects and arrays) as their JSON where the JSON helpers are
+ * there (`json_encode`).
+ */
+const baseHelpers = `local json_encode
+local function num(value)
   local number = tonumber(value)
   if number == nil then error("not a number: " .. tostring(value), 2) end
   return number
 end
 local function text(value)
-  if type(value) == "number" and value == math.floor(value) and value > -1e15 and value < 1e15 then
-    return string.format("%d", value)
+  if type(value) == "number" then
+    if value == math.floor(value) and value > -1e15 and value < 1e15 then return string.format("%d", value) end
+    if value == value and value ~= math.huge and value ~= -math.huge then return string.format("%.14g", value) end
   end
+  if type(value) == "table" and json_encode then return json_encode(value) end
   return tostring(value)
 end`
 
@@ -27,7 +37,7 @@ end`
  * written with sorted keys and numbers as `text` writes them, as the
  * JavaScript of the blocks does. Text that is no JSON decodes to nil.
  */
-const jsonHelpers = String.raw`local json_decode, json_encode, json_get
+const jsonHelpers = String.raw`local json_decode, json_get
 do
   local escapes = { ['"'] = '"', ["\\"] = "\\", ["/"] = "/", b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
   local function skip(s, i)
@@ -212,6 +222,19 @@ const splitHelper = `local function split_part(s, separator, part)
   end
 end`
 
+/** Characters (UTF-8 sequences) of a text: part of text and length count them, as the JavaScript counts code points. */
+const charsHelper = String.raw`local function chars(s)
+  local list = {}
+  for c in string.gmatch(s, "[^\128-\191][\128-\191]*") do list[#list + 1] = c end
+  return list
+end
+local function sub_chars(s, first, last)
+  local list = chars(s)
+  if last == nil or last > #list then last = #list end
+  if first > last then return "" end
+  return table.concat(list, "", first, last)
+end`
+
 const replaceHelper = `local function replace_plain(s, find, replacement)
   if find == "" then return s end
   local parts, start = {}, 1
@@ -324,6 +347,8 @@ function helpersOf (block: Block): string[] {
     case 'jsonObject':
     case 'jsonWrite': { return ['json'] }
     case 'split': { return ['split'] }
+    case 'substring':
+    case 'length': { return ['chars'] }
     case 'replace': { return ['replace'] }
     case 'registers': { return ['registers'] }
     case 'hex': { return ['hex'] }
@@ -418,12 +443,13 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     }
     case 'jsonWrite': { return ['value = json_encode(value)'] }
     case 'format': {
-      const branches = inputs.flatMap((input, index) => (input === undefined ? [] : [`if k == ${index + 1} then return text(${input}) end`]))
-      return [`value = (string.gsub(${luaString(block.template)}, "{(%d+)}", function(k) k = tonumber(k) ${branches.join(' ')} return nil end))`]
+      // The inputs in a table, not as upvalues of the callback: Lua 5.1 allows 60 upvalues.
+      const args = inputs.map(input => input ?? 'nil').join(', ')
+      return [`local args = { ${args} }`, `value = (string.gsub(${luaString(block.template)}, "{(%d+)}", function(k) local arg = args[tonumber(k)] if arg ~= nil then return text(arg) end return nil end))`]
     }
     case 'substring': {
-      const end = block.length === undefined ? '' : `, ${luaNumber(block.start + block.length - 1)}`
-      return [`value = string.sub(text(value), ${luaNumber(block.start)}${end})`]
+      const last = block.length === undefined ? 'nil' : luaNumber(block.start + block.length - 1)
+      return [`value = sub_chars(text(value), ${luaNumber(block.start)}, ${last})`]
     }
     case 'split': { return [`value = split_part(text(value), ${luaString(block.separator)}, ${luaNumber(block.part)})`] }
     case 'trim': { return ['value = string.match(text(value), "^%s*(.-)%s*$")'] }
@@ -438,7 +464,7 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
       return [`local s, needle = text(value), ${needle}`, `value = ${test}`]
     }
     case 'replace': { return [`value = replace_plain(text(value), ${luaString(block.find)}, ${luaString(block.with)})`] }
-    case 'length': { return ['value = #text(value)'] }
+    case 'length': { return ['value = #chars(text(value))'] }
     case 'registers': { return [`value = registers(${luaString(block.type)}, ${block.order === 'high'}, value, ${second ?? 'nil'})`] }
     case 'bit': { return [`value = math.floor(num(value) / 2 ^ ${block.bit}) % 2 == 1`] }
     case 'hex': { return ['value = hex(value)'] }
@@ -512,7 +538,7 @@ export function flowToLua (graph: FlowGraph, options: { trace?: boolean } = {}):
   if (needs.has('json')) {
     lines.push(jsonHelpers)
   }
-  for (const [name, helper] of [['split', splitHelper], ['replace', replaceHelper], ['registers', registerHelper], ['hex', hexHelper]] as const) {
+  for (const [name, helper] of [['split', splitHelper], ['chars', charsHelper], ['replace', replaceHelper], ['registers', registerHelper], ['hex', hexHelper]] as const) {
     if (needs.has(name)) {
       lines.push(helper)
     }
@@ -544,29 +570,49 @@ export function compileFlow (graph: FlowGraph): string {
   return withHeader(graph, flowToLua(graph))
 }
 
+/** The generators by revision (`generatorRevision`), each with the code it writes for a graph. */
+const generators: Record<number, (graph: FlowGraph) => string> = { [generatorRevision]: graph => flowToLua(graph) }
+
 /**
  * The graph of a script with a header, and whether the code below it is
- * still what the graph compiles to (`edited` when not). `undefined` for a
- * script without a header, or with one that is not exactly this editor's.
+ * still what the graph's generator wrote (`edited` when not). Version 2
+ * names its generator's revision; version 1 is Studio 0.3.0's chains. The
+ * code is compared with the generator's output, not with a hash, which
+ * anyone can write: the blocks shown are what runs. `undefined` for a script
+ * without a header, with one that is not exactly this editor's, or from a
+ * newer generator.
  */
 export function readFlow (script: string): { graph: FlowGraph, edited: boolean } | undefined {
   // A script whose line ends were changed to CRLF keeps its blocks.
   const normalized = script.replaceAll('\r\n', '\n')
-  const match = /^--\[(=+)\[ basyx-studio-blocks\/2 hash=[\da-f]{8}\n([\s\S]*?)\n\]\1\]\n/.exec(normalized)
+  const match = /^--\[(=+)\[ basyx-studio-blocks\/(?:1 hash=[\da-f]{8}|2 rev=(\d{1,6}))\n([\s\S]*?)\n\]\1\]\n/.exec(normalized)
   if (!match) {
     return undefined
   }
+  const code = normalized.slice(match[0].length)
   // The comment comes with the content, from anyone: a graph that is not
-  // exactly this editor's counts as Lua, so its text never reaches code. The
-  // code is compared with the graph's, not the hash, which anyone can write:
-  // the blocks shown are what runs.
+  // exactly this editor's counts as Lua, so its text never reaches code.
   try {
-    const graph: unknown = JSON.parse(match[2]!)
-    if (!isFlowGraph(graph)) {
+    const parsed: unknown = JSON.parse(match[3]!)
+    if (match[2] === undefined) {
+      if (!isBlockGraph(parsed)) {
+        return undefined
+      }
+      const graph = fromChains(parsed)
+      return isFlowGraph(graph) ? { graph, edited: code !== chainsToLua(parsed) } : undefined
+    }
+    const generate = generators[Number(match[2])]
+    if (!generate || !isFlowGraph(parsed)) {
       return undefined
     }
-    return { graph, edited: normalized.slice(match[0].length) !== flowToLua(graph) }
+    return { graph: parsed, edited: code !== generate(parsed) }
   } catch {
     return undefined
   }
+}
+
+/** The blocks of a transformation, while its code is what they compile to. */
+export function blocksOf (script: string | undefined): FlowGraph | undefined {
+  const read = script === undefined ? undefined : readFlow(script)
+  return read && !read.edited ? read.graph : undefined
 }

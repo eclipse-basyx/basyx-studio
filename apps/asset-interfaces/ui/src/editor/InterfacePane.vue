@@ -8,13 +8,12 @@
       <div class="flex-grow-1 overflow-hidden">
         <!-- The title opens the list of all interfaces. -->
         <v-btn
+          ref="title"
           append-icon="mdi-chevron-down"
-          aria-haspopup="menu"
           class="text-title-large px-2 ms-n2"
           data-test="list-menu"
           max-width="100%"
           min-width="0"
-          @click="(event: MouseEvent) => emit('list', event.currentTarget as HTMLElement)"
         >
           <span class="text-truncate" data-test="interface-title">{{ item.title || item.idShort }}</span>
         </v-btn>
@@ -131,7 +130,7 @@
   import type { Finding } from '../model/validate'
   import type { ChangeState } from './changes'
   import type { JsonObject } from '@basyx/studio-sdk'
-  import { computed, ref } from 'vue'
+  import { computed, ref, useTemplateRef } from 'vue'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { bindingOf } from '../model/bindings'
@@ -151,9 +150,11 @@
     add: [parentPath: string]
     show: [path: string]
     section: [section: 'connection' | 'security']
-    list: [target: HTMLElement]
   }>()
   const { t } = useI18n()
+  /** The title, which opens the list of all interfaces (ListBar). */
+  const title = useTemplateRef<{ $el: HTMLElement }>('title')
+  defineExpose({ title: computed(() => title.value?.$el) })
 
   const confirmRemove = ref(false)
 

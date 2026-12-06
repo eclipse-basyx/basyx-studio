@@ -1,4 +1,4 @@
-import { buttonGroupDefaults, fieldDefaults, fullscreenDefaults, layoutDefaults, menuDefaults } from './vuetify-defaults.ts'
+import { badgeDefaults, buttonGroupDefaults, fieldDefaults, fullscreenDefaults, layoutDefaults, menuDefaults } from './vuetify-defaults.ts'
 
 // Vuetify defaults of Studio's apps (ADR 0023, ADR 0043). They follow
 // Studio's look: a view renders flat inside the card Studio gives it (an
@@ -40,6 +40,10 @@ export const appDefaults = {
   ...buttonGroupDefaults,
   ...fieldDefaults,
   VChip: { label: true, size: 'small', variant: 'tonal' },
+  // The dot that marks unsaved changes, as in Studio.
+  ...badgeDefaults,
+  // A wizard in a dialog's card (the steps of a new interface): the card is its frame.
+  VStepper: { flat: true },
   VList: { density: 'compact', bgColor: 'transparent' },
   VListItem: { rounded: 'lg' },
   // Menus as in Studio.

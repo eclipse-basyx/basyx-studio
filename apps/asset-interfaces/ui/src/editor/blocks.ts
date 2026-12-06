@@ -113,6 +113,78 @@ export function wireTarget (id: string): WireEnd | undefined {
   return toSink ? { sinkId: toSink[1]! } : undefined
 }
 
+type Ends = Pick<MappingConfiguration, 'sources' | 'sinks'>
+
+/** What a wire starting at a graph node (`source:<position>` or `node:<id>`) reads: a source with an ID, or a block. */
+export function refOf (configuration: Ends, id: string): Ref | undefined {
+  const source = /^source:(\d+)$/.exec(id)
+  if (source) {
+    const sourceId = configuration.sources[Number(source[1])]?.sourceId
+    return sourceId ? { source: sourceId } : undefined
+  }
+  const node = nodeIdOf(id)
+  return node ? { node } : undefined
+}
+
+/** The target ID of a graph node `sink:<position>`. */
+export const sinkIdOf = (configuration: Ends, id: string) => configuration.sinks[Number(/^sink:(\d+)$/.exec(id)?.[1] ?? Number.NaN)]?.sinkId
+
+/**
+ * Where a block added at a wire let go on the empty graph is wired: from
+ * an output (a source or block) to its first input, or from its output to
+ * the input or target the wire was dragged from.
+ */
+export function dropEnd (configuration: Ends, from: { nodeId: string, handleId?: string | null, type: 'source' | 'target' }): { from: Ref } | { to: WireEnd } | undefined {
+  if (from.type === 'source') {
+    const start = refOf(configuration, from.nodeId)
+    return start && { from: start }
+  }
+  const sinkId = sinkIdOf(configuration, from.nodeId)
+  if (sinkId) {
+    return { to: { sinkId } }
+  }
+  const node = nodeIdOf(from.nodeId)
+  const input = /^in:(\d+)$/.exec(from.handleId ?? '')?.[1]
+  return node && input !== undefined ? { to: { node, input: Number(input) } } : undefined
+}
+
+export type KeyAction = 'deselect' | 'copy' | 'paste' | 'open' | 'remove' | 'cut' | 'duplicate' | 'nudge'
+
+/**
+ * What a key does in the graph. `focus` is where it was pressed: in the
+ * graph (or nowhere), in a text field, on a button, or elsewhere in the app.
+ * Read-only, only Escape, copy and opening the selection's details work.
+ */
+export function keyAction (key: string, state: { command: boolean, canEdit: boolean, selected: boolean, focus: 'graph' | 'field' | 'button' | 'outside' }): KeyAction | undefined {
+  const name = key.length === 1 ? key.toLowerCase() : key
+  const open = name === 'Enter' || name === ' '
+  if (state.focus === 'outside' || state.focus === 'field' || (state.focus === 'button' && open)) {
+    return undefined
+  }
+  if (name === 'Escape') {
+    return 'deselect'
+  }
+  if (state.command && name === 'c') {
+    return state.selected ? 'copy' : undefined
+  }
+  if (state.command && name === 'v') {
+    return state.canEdit ? 'paste' : undefined
+  }
+  if (!state.selected || (!state.canEdit && !open)) {
+    return undefined
+  }
+  if (open) {
+    return 'open'
+  }
+  if (name === 'Delete' || name === 'Backspace') {
+    return 'remove'
+  }
+  if (state.command && (name === 'x' || name === 'd')) {
+    return name === 'x' ? 'cut' : 'duplicate'
+  }
+  return name.startsWith('Arrow') ? 'nudge' : undefined
+}
+
 /** What feeds a wire and what it feeds. */
 export function wireEnds (graph: FlowGraph, id: string): { from: Ref, to: WireEnd } | undefined {
   const to = wireTarget(id)

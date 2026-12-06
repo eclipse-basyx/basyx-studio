@@ -95,7 +95,7 @@
 </template>
 
 <script lang="ts" setup>
-  import type { BlockOp, FlowGraph } from '../model/flow'
+  import type { Block, FlowGraph } from '../model/flow'
   import { computed } from 'vue'
   import { useI18n } from '../i18n'
   import { blockKinds, maxInputs, missingInputs, removeInput, removeNode, resizeInputs, setBlock, wireInput, wireOutput } from '../model/flow'
@@ -151,8 +151,8 @@
     return { to, fromText, toText }
   })
 
-  function insert (op: BlockOp) {
-    const inserted = insertOnWire(props.graph, props.selection, blockKinds[op].create())
+  function insert (block: Block) {
+    const inserted = insertOnWire(props.graph, props.selection, block)
     if (inserted) {
       update(inserted.graph)
       emit('select', `node:${inserted.id}`)

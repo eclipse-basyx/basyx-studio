@@ -1,7 +1,10 @@
+import type { ChangedItem } from './editor/changes'
 import type { AppContext, StudioClient, UnsavedChange } from '@basyx/studio-sdk'
 import type { Ref } from 'vue'
+import { unsavedChangesMax } from '@basyx/studio-sdk'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useI18n } from './i18n'
 
 // Studio's context (target, mode, shell, sub-path) as a ref, and listeners
 // that end with the component: editors are mounted again for every tab and
@@ -20,7 +23,7 @@ export function onStudioContext (client: StudioClient, listener: (context: AppCo
 }
 
 /** Below this app width the bar's buttons show their icons only. */
-export const compactWidth = 1000
+const compactWidth = 1000
 
 /**
  * The editors' layout: a bar on top (ListBar), the page, and side sheets
@@ -46,16 +49,27 @@ export function matchesQuery (query: string, ...texts: (string | undefined)[]): 
  * when Studio asks (Studio app API 0.1.19). Where Studio shows Save and
  * Discard for the frame (`context.unsavedControl`, a shell's tab), the
  * editor shows none of its own. The full-screen dialog keeps its own buttons
- * and reports nothing: it asks before it closes.
+ * and reports nothing: it asks before it closes. Studio lists the changed
+ * `items`, or the submodel (`title`) where none of them changed.
  */
 export function useUnsavedChanges (client: StudioClient, options: {
   active: () => boolean
-  changes: () => UnsavedChange[]
+  dirty: () => boolean
+  items: () => ChangedItem[]
+  title: () => string
   save: () => Promise<boolean>
   discard: () => void
 }): void {
   if (!options.active()) {
     return
+  }
+  const { t } = useI18n()
+  const changes = (): UnsavedChange[] => {
+    if (!options.dirty()) {
+      return []
+    }
+    const items = options.items().map(item => ({ title: item.title, detail: t(`changes.${item.state}`) }))
+    return items.length > 0 ? items.slice(0, unsavedChangesMax) : [{ title: options.title() }]
   }
   onScopeDispose(client.ui.onUnsavedAction(async action => {
     if (action === 'save') {
@@ -65,12 +79,12 @@ export function useUnsavedChanges (client: StudioClient, options: {
     return true
   }))
   let last = '[]'
-  watch(options.changes, changes => {
-    const next = JSON.stringify(changes)
+  watch(changes, list => {
+    const next = JSON.stringify(list)
     if (next !== last) {
       last = next
       // An older Studio rejects the call: its own leave dialog is not there either.
-      client.ui.setUnsavedChanges(changes).catch(() => undefined)
+      client.ui.setUnsavedChanges(list).catch(() => undefined)
     }
   }, { immediate: true })
   onScopeDispose(() => {

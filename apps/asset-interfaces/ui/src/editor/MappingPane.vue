@@ -9,12 +9,11 @@
         <div class="d-flex align-center ga-2">
           <!-- The title opens the list of all mappings. -->
           <v-btn
+            ref="title"
             append-icon="mdi-chevron-down"
-            aria-haspopup="menu"
             class="text-title-large px-2 ms-n2"
             data-test="list-menu"
             min-width="0"
-            @click="(event: MouseEvent) => emit('list', event.currentTarget as HTMLElement)"
           >
             <span data-test="mapping-title">{{ t('aimc.mapping', { number: configuration.index + 1 }) }}</span>
           </v-btn>
@@ -326,7 +325,7 @@
 
                     <tr v-if="canEdit">
                       <td class="py-2" colspan="3">
-                        <add-block-menu @add="op => addBlock(newBlock(op))">
+                        <add-block-menu @add="addBlock">
                           <template #activator="{ props: menuProps }">
                             <v-btn-secondary data-test="table-add-block" prepend-icon="mdi-plus" :text="t('blocks.add')" v-bind="menuProps" />
                           </template>
@@ -346,14 +345,14 @@
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
-  import type { Block, BlockOp, FlowGraph } from '../model/flow'
+  import type { Block, FlowGraph } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { Finding } from '../model/validate'
   import type { EndpointText } from './presentation'
   import type { PropType } from 'vue'
-  import { computed, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
+  import { computed, defineComponent, h, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
   import FindingsButton from '../FindingsButton.vue'
@@ -361,7 +360,7 @@
   import { runLua } from '../lua-runner'
   import { bindingOf } from '../model/bindings'
   import { addNode, blockKinds, missingInputs, unplaced, wireInput, wireOutput } from '../model/flow'
-  import { compileFlow, flowToLua, readFlow } from '../model/flow-lua'
+  import { blocksOf, compileFlow, flowToLua } from '../model/flow-lua'
   import AddBlockMenu from './AddBlockMenu.vue'
   import { blockSummary, blockTitle, inputLabels, pairsAsFlow, parseRefKey, refItems, refKey } from './blocks'
   import MappingGraph from './MappingGraph.vue'
@@ -394,9 +393,11 @@
     'disconnect': [sinkPosition: number]
     'duplicate': []
     'remove': []
-    'list': [target: HTMLElement]
   }>()
   const { t } = useI18n()
+  /** The title, which opens the list of all mappings (ListBar). */
+  const title = useTemplateRef<{ $el: HTMLElement }>('title')
+  defineExpose({ title: computed(() => title.value?.$el) })
 
   /** A source or target in a table cell, with its finding if it has one. */
   const EndpointCell = defineComponent({
@@ -419,10 +420,7 @@
   const layout = ref<'graph' | 'table' | 'transformation'>('graph')
 
   /** The transformation's blocks, while the code is theirs. */
-  const flowGraph = computed(() => {
-    const read = props.configuration.transformation === undefined ? undefined : readFlow(props.configuration.transformation)
-    return read && !read.edited ? read.graph : undefined
-  })
+  const flowGraph = computed(() => blocksOf(props.configuration.transformation))
   const sourceIds = computed(() => props.configuration.sources.map(source => source.sourceId).filter(Boolean))
 
   // Lua's view goes with its test in the details drawer: choosing the Lua
@@ -448,8 +446,6 @@
 
   /** The blocks write the transformation. */
   const setFlow = (graph: FlowGraph) => emit('transformation', compileFlow(graph))
-
-  const newBlock = (op: BlockOp) => blockKinds[op].create()
 
   /** A new block, not wired yet, opened in the details drawer; the first one starts the transformation, with each pair as a wire. */
   function addBlock (block: Block, position?: { x: number, y: number }) {

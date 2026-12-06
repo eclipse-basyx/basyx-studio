@@ -75,16 +75,25 @@ describe('translations', () => {
     }
   })
 
+  const files = (directory: string): string[] => readdirSync(directory).flatMap(name => {
+    const path = join(directory, name)
+    return statSync(path).isDirectory() ? files(path) : (/\.(?:vue|ts)$/.test(name) ? [path] : [])
+  })
+
   it('has the texts the templates and scripts ask for', () => {
-    const files = (directory: string): string[] => readdirSync(directory).flatMap(name => {
-      const path = join(directory, name)
-      return statSync(path).isDirectory() ? files(path) : (/\.(?:vue|ts)$/.test(name) ? [path] : [])
-    })
     const missing = files(source).flatMap(file => [...readFileSync(file, 'utf8').matchAll(/\bt\('([\w.]+)'/g)]
       .map(match => match[1]!)
       .filter(key => !english.has(key))
       .map(key => `${file.slice(source.length)}: ${key}`))
     expect(missing).toEqual([])
+  })
+
+  it('has no text that nothing asks for', () => {
+    const code = files(source).map(file => readFileSync(file, 'utf8')).join('\n')
+    // Keys put together in code (`blocks.op.${op}`) are used by their prefix.
+    const prefixes = [...code.matchAll(/`([\w.]+\.)\$\{/g)].map(match => match[1]!)
+    const unused = [...english.keys()].filter(key => !new RegExp(`['"\`]${key.replaceAll('.', String.raw`\.`)}['"\`]`).test(code) && !prefixes.some(prefix => key.startsWith(prefix)))
+    expect(unused).toEqual([])
   })
 })
 

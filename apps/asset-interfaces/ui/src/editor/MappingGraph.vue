@@ -189,7 +189,7 @@
         <v-btn-group>
           <v-btn data-test="add-sources" prepend-icon="mdi-import" :text="t('mapping.addSources')" @click="emit('add', 'source')" />
 
-          <add-block-menu v-if="connectable" @add="op => emit('add-block', newBlock(op))">
+          <add-block-menu v-if="connectable" @add="block => emit('add-block', block)">
             <template #activator="{ props: menuProps }">
               <v-btn data-test="graph-add-block" prepend-icon="mdi-puzzle-plus-outline" :text="t('blocks.add')" v-bind="menuProps" />
             </template>
@@ -201,7 +201,7 @@
     </vue-flow>
 
     <!-- A wire let go on the empty graph: the block to put there, wired to the port it started from. -->
-    <add-block-menu v-model="dropOpen" data-test="drop-menu" :target="drop?.at" @add="op => addAtDrop(newBlock(op))" />
+    <add-block-menu v-model="dropOpen" data-test="drop-menu" :target="drop?.at" @add="addAtDrop" />
 
     <!-- A right-click's actions, at the pointer: the keys' actions, for the mouse. -->
     <v-menu v-model="menuOpen" :target="menu?.at">
@@ -233,7 +233,7 @@
         </template>
 
         <template v-else-if="connectable && /^(wire|pair):/.test(menu.id ?? '')">
-          <add-block-menu location="end" @add="op => insert(menu!.id!, newBlock(op))">
+          <add-block-menu location="end" @add="block => insert(menu!.id!, block)">
             <template #activator="{ props: menuProps }">
               <v-list-item
                 append-icon="mdi-menu-right"
@@ -254,7 +254,7 @@
           <add-block-menu
             v-if="connectable"
             location="end"
-            @add="op => emit('add-block', newBlock(op), menu!.point)"
+            @add="block => emit('add-block', block, menu!.point)"
           >
             <template #activator="{ props: menuProps }">
               <v-list-item
@@ -295,10 +295,11 @@
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
-  import type { Block, BlockOp, FlowGraph, FlowNode, Ref } from '../model/flow'
+  import type { Block, FlowGraph, FlowNode, Ref } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
+  import type { KeyAction } from './blocks'
   import type { EndpointText } from './presentation'
   import type { Connection, Edge, Node, NodeDragEvent, OnConnectStartParams } from '@vue-flow/core'
   import { Background } from '@vue-flow/background'
@@ -309,9 +310,9 @@
   import { useI18n } from '../i18n'
   import { clone } from '../model/elements'
   import { blockKinds, depths, inputCount, missingInputs, moveNode, unplaced, wireInput, wireOutput, wouldCycle } from '../model/flow'
-  import { readFlow } from '../model/flow-lua'
+  import { blocksOf } from '../model/flow-lua'
   import AddBlockMenu from './AddBlockMenu.vue'
-  import { addAtWireEnd, blockClipboard, blockSummary, blockTitle, inputLabels, insertOnPair, insertOnWire, nodeIdOf, pairsAsFlow, removeById } from './blocks'
+  import { addAtWireEnd, blockClipboard, blockSummary, blockTitle, dropEnd, inputLabels, insertOnPair, insertOnWire, keyAction, nodeIdOf, pairsAsFlow, refOf as refIn, removeById, sinkIdOf as sinkIn } from './blocks'
   import { describeEndpoint } from './presentation'
   import { traceText } from './test-inputs'
   import '@vue-flow/core/dist/style.css'
@@ -325,8 +326,8 @@
   // moved, and Arrange puts them in columns again. Ports are dots, so they
   // can be seen and grabbed, and a wire dropped near a port snaps to it.
   // Lua written or changed by hand is one node that reads every source and
-  // writes every target. The table next to it offers the same for the
-  // keyboard.
+  // writes every target. The table (the mapping's other layout) offers the
+  // same for the keyboard.
 
   const props = defineProps<{
     configuration: MappingConfiguration
@@ -350,8 +351,6 @@
 
   type AddKind = 'source' | 'sink'
 
-  const newBlock = (op: BlockOp) => blockKinds[op].create()
-
   /** A value of the test, at the foot of a node. */
   const TestValue = defineComponent({
     props: { value: { type: [String, Number, Boolean, null], default: null } },
@@ -365,15 +364,14 @@
   const blockWidth = 240
   const gap = 80
 
-  const read = computed(() => (props.configuration.transformation === undefined ? undefined : readFlow(props.configuration.transformation)))
+  const flow = computed(() => blocksOf(props.configuration.transformation))
   /** Pairs by ID; blocks; or Lua, written or changed by hand. */
   const mode = computed<'pairs' | 'flow' | 'lua'>(() => {
     if (props.configuration.transformation === undefined) {
       return 'pairs'
     }
-    return read.value && !read.value.edited ? 'flow' : 'lua'
+    return flow.value ? 'flow' : 'lua'
   })
-  const flow = computed(() => (mode.value === 'flow' ? read.value!.graph : undefined))
   /** Wires can be drawn: pairs, or blocks, where the mapping can be changed. */
   const connectable = computed(() => props.canEdit && mode.value !== 'lua')
   const testRow = computed(() => (props.trace ? 40 : 0))
@@ -534,19 +532,10 @@
     return { nodes, edges }
   })
 
-  /** What a wire starting at a graph node reads: a source with an ID, or a block. */
-  function refOf (id: string): Ref | undefined {
-    const source = /^source:(\d+)$/.exec(id)
-    if (source) {
-      const sourceId = props.configuration.sources[Number(source[1])]?.sourceId
-      return sourceId ? { source: sourceId } : undefined
-    }
-    const node = nodeIdOf(id)
-    return node ? { node } : undefined
-  }
+  const refOf = (id: string) => refIn(props.configuration, id)
 
   /** The SinkId of a target's graph node (`sink:<position>`). */
-  const sinkIdOf = (id: string) => props.configuration.sinks[Number(/^sink:(\d+)$/.exec(id)?.[1] ?? Number.NaN)]?.sinkId
+  const sinkIdOf = (id: string) => sinkIn(props.configuration, id)
 
   /** A wire into a block must not close a cycle. */
   function isValidConnection (connection: Connection): boolean {
@@ -608,21 +597,9 @@
 
   function addAtDrop (block: Block) {
     const { point, from } = drop.value!
-    const start = refOf(from.nodeId)
-    const sinkId = sinkIdOf(from.nodeId)
-    const node = nodeIdOf(from.nodeId)
-    const input = /^in:(\d+)$/.exec(from.handleId ?? '')?.[1]
-    let end: Parameters<typeof addAtWireEnd>[3]
-    if (from.type === 'source') {
-      end = start && { from: start }
-    } else if (sinkId) {
-      end = { to: { sinkId } }
-    } else if (node && input !== undefined) {
-      end = { to: { node, input: Number(input) } }
-    }
     // Dragged from an input or a target, the new block's output ends where the wire did.
     const position = from.type === 'source' ? point : { x: point.x - blockWidth, y: point.y }
-    const added = addAtWireEnd(flow.value ?? pairsAsFlow(props.configuration), block, position, end)
+    const added = addAtWireEnd(flow.value ?? pairsAsFlow(props.configuration), block, position, dropEnd(props.configuration, from))
     emit('flow', added.graph)
     emit('select', `node:${added.id}`)
   }
@@ -734,42 +711,37 @@
     return true
   }
 
+  /** Where a key was pressed. Keys reach the graph while focus is in it or nowhere, as after a click on its background or a menu. */
+  function focusOf (target: HTMLElement) {
+    if (target !== document.body && !sheet.value?.$el.contains(target)) {
+      return 'outside'
+    }
+    if (target.closest('input, textarea, [contenteditable="true"]')) {
+      return 'field'
+    }
+    return target.closest('button') ? 'button' : 'graph'
+  }
+
   function onKey (event: KeyboardEvent) {
-    const target = event.target as HTMLElement
-    // Keys reach the graph while focus is in it or nowhere, as after a click on its background or a menu.
-    const inGraph = target === document.body || !!sheet.value?.$el.contains(target)
-    const typing = target.closest('input, textarea, [contenteditable="true"]') || (target.closest('button') && (event.key === 'Enter' || event.key === ' '))
-    if (!inGraph || typing) {
-      return
-    }
     const id = keyTarget(event)
-    const command = event.metaKey || event.ctrlKey
-    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-    let handled = false
-    if (key === 'Escape') {
-      emit('select', null)
-      handled = true
-    } else if (command && key === 'c') {
-      handled = !!id && copy(id)
-    } else if (command && key === 'v') {
-      handled = paste(pointer.value && toGraph(...pointer.value))
-    } else if (!props.canEdit && !(key === 'Enter' || key === ' ')) {
-      return
-    } else if (!id) {
-      return
-    } else if (key === 'Enter' || key === ' ') {
-      emit('select', id)
-      handled = true
-    } else if (key === 'Delete' || key === 'Backspace') {
-      handled = remove(id)
-    } else if (command && key === 'x') {
-      handled = copy(id) && remove(id)
-    } else if (command && key === 'd') {
-      handled = copy(id) && paste()
-    } else if (key.startsWith('Arrow')) {
-      handled = nudge(id, key, event.shiftKey)
+    const action = keyAction(event.key, { command: event.metaKey || event.ctrlKey, canEdit: props.canEdit, selected: !!id, focus: focusOf(event.target as HTMLElement) })
+    const actions: Record<KeyAction, () => boolean> = {
+      deselect: () => {
+        emit('select', null)
+        return true
+      },
+      copy: () => copy(id!),
+      paste: () => paste(pointer.value && toGraph(...pointer.value)),
+      open: () => {
+        emit('select', id!)
+        return true
+      },
+      remove: () => remove(id!),
+      cut: () => copy(id!) && remove(id!),
+      duplicate: () => copy(id!) && paste(),
+      nudge: () => nudge(id!, event.key, event.shiftKey),
     }
-    if (handled) {
+    if (action && actions[action]()) {
       event.preventDefault()
     }
   }

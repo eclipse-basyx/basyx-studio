@@ -9,7 +9,7 @@
         </template>
       </v-card-header>
 
-      <v-stepper v-model="step" flat hide-actions :items="steps">
+      <v-stepper v-model="step" hide-actions :items="steps">
         <template #[`item.1`]>
           <div class="d-flex flex-column ga-3 pt-2">
             <v-select
@@ -38,7 +38,7 @@
         </template>
 
         <template #[`item.2`]>
-          <connection-tab
+          <connection-section
             v-if="item"
             :key="version"
             can-edit
@@ -48,7 +48,7 @@
         </template>
 
         <template #[`item.3`]>
-          <security-tab
+          <security-section
             v-if="item"
             :key="version"
             can-edit
@@ -97,8 +97,8 @@
   import { addInterface, setInterfaceField } from '../model/aid-edit'
   import { bindingOf, bindings } from '../model/bindings'
   import { clone } from '../model/elements'
-  import ConnectionTab from './ConnectionTab.vue'
-  import SecurityTab from './SecurityTab.vue'
+  import ConnectionSection from './ConnectionSection.vue'
+  import SecuritySection from './SecuritySection.vue'
 
   // A new interface in three steps: its protocol and name, where it is
   // reached, and how a client signs in. The steps edit a copy of the

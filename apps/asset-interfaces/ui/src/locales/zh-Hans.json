@@ -92,11 +92,7 @@
     "blockInputMissing": "积木 {id} 有一个需要值但未连接的输入。"
   },
   "editor": {
-    "pageTitle": "资产接口",
-    "description": "描述",
     "newDescription": "新建描述",
-    "noDescription": "此资产管理壳没有 Asset Interfaces Description。",
-    "noDescriptionEdit": "此资产管理壳还没有 Asset Interfaces Description。请用“新建描述”创建一个。",
     "noShell": "请打开一个资产管理壳以描述其接口。",
     "discard": "放弃",
     "save": "保存",
@@ -200,7 +196,6 @@
     "closeText": "您对接口的更改尚未保存。关闭将放弃这些更改。",
     "keepEditing": "继续编辑",
     "discardAndClose": "放弃并关闭",
-    "noDescriptionTitle": "尚无资产接口",
     "conflictTitle": "已被他人更改",
     "hasWarnings": "此接口有警告",
     "searchList": "搜索列表",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "映射",
     "add": "添加映射",
-    "configuration": "配置",
     "newConfiguration": "新建配置",
     "saved": "映射已保存。",
     "hasErrors": "此映射有错误",
@@ -373,7 +367,6 @@
     "pair": "配对",
     "pairText": "{source} 写入到 {target}。",
     "disconnect": "断开",
-    "transformationHint": "此映射使用 Lua 脚本根据所有源计算其目标。",
     "removeTransformation": "删除转换",
     "nothingYet": "尚无源和目标",
     "addPair": "添加配对",

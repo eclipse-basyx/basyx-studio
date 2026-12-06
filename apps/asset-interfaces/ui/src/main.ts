@@ -6,7 +6,6 @@ import { VApp } from 'vuetify/components/VApp'
 import { VAppBar, VAppBarTitle } from 'vuetify/components/VAppBar'
 import { VAutocomplete } from 'vuetify/components/VAutocomplete'
 import { VAvatar } from 'vuetify/components/VAvatar'
-import { VBadge } from 'vuetify/components/VBadge'
 import { VBtn } from 'vuetify/components/VBtn'
 import { VCard, VCardActions, VCardItem, VCardSubtitle, VCardText, VCardTitle } from 'vuetify/components/VCard'
 import { VCheckboxBtn } from 'vuetify/components/VCheckbox'
@@ -55,7 +54,6 @@ await mountApp(App, {
   VAppBarTitle,
   VAutocomplete,
   VAvatar,
-  VBadge,
   VBtn,
   VCard,
   VCardActions,

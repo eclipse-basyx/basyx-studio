@@ -92,11 +92,7 @@
     "blockInputMissing": "Het blok {id} heeft een ingang die een waarde nodig heeft en niet is verbonden."
   },
   "editor": {
-    "pageTitle": "Asset-interfaces",
-    "description": "Beschrijving",
     "newDescription": "Nieuwe beschrijving",
-    "noDescription": "Deze shell heeft geen Asset Interfaces Description.",
-    "noDescriptionEdit": "Deze shell heeft nog geen Asset Interfaces Description. Maak er een met Nieuwe beschrijving.",
     "noShell": "Open een shell om de interfaces ervan te beschrijven.",
     "discard": "Verwerpen",
     "save": "Opslaan",
@@ -200,7 +196,6 @@
     "closeText": "Uw wijzigingen aan de interfaces zijn niet opgeslagen. Sluiten verwerpt ze.",
     "keepEditing": "Verder bewerken",
     "discardAndClose": "Verwerpen en sluiten",
-    "noDescriptionTitle": "Nog geen asset-interfaces",
     "conflictTitle": "Door iemand anders gewijzigd",
     "hasWarnings": "Deze interface heeft waarschuwingen",
     "searchList": "Lijst doorzoeken",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "Koppelingen",
     "add": "Koppeling toevoegen",
-    "configuration": "Configuratie",
     "newConfiguration": "Nieuwe configuratie",
     "saved": "De koppelingen zijn opgeslagen.",
     "hasErrors": "Deze koppeling bevat fouten",
@@ -373,7 +367,6 @@
     "pair": "Paar",
     "pairText": "{source} wordt naar {target} geschreven.",
     "disconnect": "Ontkoppelen",
-    "transformationHint": "Deze koppeling berekent haar doelen met een Lua-script uit al haar bronnen.",
     "removeTransformation": "Transformatie verwijderen",
     "nothingYet": "Nog geen bronnen en doelen",
     "addPair": "Paar toevoegen",

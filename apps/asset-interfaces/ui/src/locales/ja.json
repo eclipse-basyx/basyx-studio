@@ -92,11 +92,7 @@
     "blockInputMissing": "ブロック {id} に、値が必要なのに接続されていない入力があります。"
   },
   "editor": {
-    "pageTitle": "アセットインターフェース",
-    "description": "記述",
     "newDescription": "新しい記述",
-    "noDescription": "このシェルには Asset Interfaces Description がありません。",
-    "noDescriptionEdit": "このシェルにはまだ Asset Interfaces Description がありません。「新しい記述」で作成してください。",
     "noShell": "インターフェースを記述するシェルを開いてください。",
     "discard": "破棄",
     "save": "保存",
@@ -200,7 +196,6 @@
     "closeText": "インターフェースへの変更は保存されていません。閉じると破棄されます。",
     "keepEditing": "編集を続ける",
     "discardAndClose": "破棄して閉じる",
-    "noDescriptionTitle": "アセットインターフェースはまだありません",
     "conflictTitle": "他の人が変更しました",
     "hasWarnings": "このインターフェースには警告があります",
     "searchList": "一覧を検索",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "マッピング",
     "add": "マッピングを追加",
-    "configuration": "構成",
     "newConfiguration": "新しい構成",
     "saved": "マッピングを保存しました。",
     "hasErrors": "このマッピングにはエラーがあります",
@@ -373,7 +367,6 @@
     "pair": "ペア",
     "pairText": "{source} は {target} に書き込まれます。",
     "disconnect": "切断",
-    "transformationHint": "このマッピングは、すべてのソースから Lua スクリプトでターゲットを計算します。",
     "removeTransformation": "変換を削除",
     "nothingYet": "ソースとターゲットはまだありません",
     "addPair": "ペアを追加",

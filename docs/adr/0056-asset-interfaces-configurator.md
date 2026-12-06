@@ -50,9 +50,15 @@ record settles the choices that bind Studio beyond that app.
   - No-code blocks compile to Lua that uses a subset portable across Lua 5.1
     to 5.4, so that a Go DMP on gopher-lua (5.1) and other processors (5.4)
     run it alike.
-  - The block graph is stored in a leading Lua comment with a hash of the
-    generated code. The Blob stays plain Lua, and the standard gets no
-    Studio-specific element. A hash mismatch means a hand edit.
+  - The block graph is stored in a leading Lua comment. The Blob stays plain
+    Lua, and the standard gets no Studio-specific element. The editor shows
+    the blocks only while the code below the comment is what the graph
+    compiles to; other code is a hand edit. The comment first held a hash of
+    the code, which anyone can write. Since the dataflow graph
+    (`basyx-studio-blocks/2`) it names the revision of the generator
+    (`rev=1`), and Studio keeps each revision's generator, so a later
+    generator does not turn stored graphs into Lua. Version 1, which Studio
+    0.3.0 wrote, is compared with a frozen copy of 0.3.0's generator.
   - Hand-written Lua is edited in Monaco, as Studio's other code views are.
 - **Test runs in the app frame.** wasmoon (Lua 5.4 compiled to WebAssembly,
   MIT) runs `aimc_main` in a dedicated worker. `io`, `os`, `package`,

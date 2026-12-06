@@ -170,7 +170,9 @@ back to pairs by ID.
     scale, calculate, convert unit, round, limit, absolute value.
   - Logic: compare, invert, if then else, fallback.
   - Text: template (`{1} °C`), part of text, split, trim, upper or lower
-    case, contains, starts or ends with, replace, length.
+    case, contains, starts or ends with, replace, length. Part of text and
+    length count characters; upper and lower case change ASCII letters
+    only.
   - JSON: read JSON, get a value by its path (`data.values[0]`), build an
     object, write JSON. A target that receives an object or array gets its
     JSON text.

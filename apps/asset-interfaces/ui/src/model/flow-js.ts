@@ -8,7 +8,9 @@ import { commentText, conversion } from './lua-blocks'
 // tests run both on every block): a node computes only while its inputs have
 // values; numbers come from numbers or numeric text and anything else fails,
 // as in the Lua; numbers become text as Lua writes them; truth is Lua's
-// (only false and nil are false); text is handled as Lua's bytes for ASCII.
+// (only false and nil are false); JSON objects and arrays become their JSON
+// as text; part of text and length count characters; upper and lower case
+// change ASCII letters only.
 
 function literal (value: number | boolean | string): string {
   if (typeof value === 'number' && !Number.isFinite(value)) {
@@ -31,9 +33,10 @@ function operator (table: Record<string, string>, value: string): string {
 /**
  * Lua's rules in JavaScript: `tonumber` (decimal and hex text, nothing else),
  * `num` (fails where Lua's arithmetic fails), `text` (Lua's `%.14g` for
- * numbers, whole numbers without `.0`) and `mod` (Lua's `%`).
+ * numbers, whole numbers without `.0`, tables as JSON) and `mod` (Lua's `%`).
  */
-const baseHelpers = String.raw`const tonumber = (value) => {
+const baseHelpers = String.raw`const isTable = (value) => value !== null && typeof value === "object";
+const tonumber = (value) => {
   if (typeof value === "number") return value;
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
@@ -42,6 +45,7 @@ const baseHelpers = String.raw`const tonumber = (value) => {
   return hex ? (hex[1] === "-" ? -1 : 1) * Number.parseInt(hex[2], 16) : null;
 };
 const text = (value) => {
+  if (isTable(value) && typeof jsonEncode === "function") return jsonEncode(value);
   if (typeof value !== "number") return value == null ? "nil" : String(value);
   if (Number.isNaN(value)) return "nan";
   if (!Number.isFinite(value)) return value > 0 ? "inf" : "-inf";
@@ -58,8 +62,7 @@ const num = (value) => {
   if (number === null) throw new TypeError("not a number: " + text(value));
   return number;
 };
-const mod = (a, b) => a - Math.floor(a / b) * b;
-const isTable = (value) => value !== null && typeof value === "object";`
+const mod = (a, b) => a - Math.floor(a / b) * b;`
 
 /** JSON as the Lua of the blocks reads and writes it: `null` is a missing value, keys sorted, numbers as `text`. */
 const jsonHelpers = String.raw`const jsonDecode = (value) => {
@@ -108,7 +111,7 @@ const splitHelper = `const splitPart = (s, separator, part) => {
 };`
 
 const registerHelper = `const registers = (kind, highFirst, a, b) => {
-  if (Array.isArray(a)) { b = a[1]; a = a[0]; }
+  if (Array.isArray(a)) { b = a[1]; a = a[0]; } else if (isTable(a)) return undefined;
   if (a == null) return undefined;
   const first = mod(num(a), 65536);
   if (kind === "uint16") return first;
@@ -251,7 +254,7 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     }
     case 'substring': {
       const end = block.length === undefined ? '' : `, ${block.start - 1 + block.length}`
-      return [`value = text(value).slice(${block.start - 1}${end});`]
+      return [`value = Array.from(text(value)).slice(${block.start - 1}${end}).join("");`]
     }
     case 'split': { return [`value = splitPart(text(value), ${literal(block.separator)}, ${block.part});`] }
     case 'trim': { return [`value = text(value).replace(/^${whitespace}+|${whitespace}+$/g, "");`] }
@@ -268,8 +271,7 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'replace': {
       return block.find === '' ? ['value = text(value);'] : [`value = text(value).split(${literal(block.find)}).join(${literal(block.with)});`]
     }
-    // Node-RED's function nodes have Buffer, not TextEncoder.
-    case 'length': { return ['value = Buffer.byteLength(text(value), "utf8");'] }
+    case 'length': { return ['value = Array.from(text(value)).length;'] }
     case 'registers': { return [`value = registers(${literal(block.type)}, ${block.order === 'high'}, value, ${second ?? 'undefined'});`] }
     case 'bit': { return [`value = mod(Math.floor(num(value) / 2 ** ${block.bit}), 2) === 1;`] }
     case 'hex': { return ['value = hex(value);'] }

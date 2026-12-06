@@ -92,11 +92,7 @@
     "blockInputMissing": "Le bloc {id} a une entrée qui attend une valeur et n’est pas reliée."
   },
   "editor": {
-    "pageTitle": "Interfaces d'actifs",
-    "description": "Description",
     "newDescription": "Nouvelle description",
-    "noDescription": "Cette coque n'a pas d'Asset Interfaces Description.",
-    "noDescriptionEdit": "Cette coque n'a pas encore d'Asset Interfaces Description. Créez-en une avec Nouvelle description.",
     "noShell": "Ouvrez une coque pour décrire ses interfaces.",
     "discard": "Abandonner",
     "save": "Enregistrer",
@@ -200,7 +196,6 @@
     "closeText": "Vos modifications des interfaces ne sont pas enregistrées. Fermer les abandonne.",
     "keepEditing": "Continuer la modification",
     "discardAndClose": "Abandonner et fermer",
-    "noDescriptionTitle": "Pas encore d'interfaces d'actifs",
     "conflictTitle": "Modifié par quelqu'un d'autre",
     "hasWarnings": "Cette interface comporte des avertissements",
     "searchList": "Rechercher dans la liste",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "Associations",
     "add": "Ajouter une association",
-    "configuration": "Configuration",
     "newConfiguration": "Nouvelle configuration",
     "saved": "Les associations sont enregistrées.",
     "hasErrors": "Cette association comporte des erreurs",
@@ -373,7 +367,6 @@
     "pair": "Paire",
     "pairText": "{source} est écrit dans {target}.",
     "disconnect": "Déconnecter",
-    "transformationHint": "Cette association calcule ses cibles avec un script Lua à partir de toutes ses sources.",
     "removeTransformation": "Supprimer la transformation",
     "nothingYet": "Pas encore de sources ni de cibles",
     "addPair": "Ajouter une paire",

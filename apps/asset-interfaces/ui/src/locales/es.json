@@ -92,11 +92,7 @@
     "blockInputMissing": "El bloque {id} tiene una entrada que necesita un valor y no está conectada."
   },
   "editor": {
-    "pageTitle": "Interfaces de activos",
-    "description": "Descripción",
     "newDescription": "Nueva descripción",
-    "noDescription": "Este shell no tiene Asset Interfaces Description.",
-    "noDescriptionEdit": "Este shell aún no tiene Asset Interfaces Description. Cree una con Nueva descripción.",
     "noShell": "Abra un shell para describir sus interfaces.",
     "discard": "Descartar",
     "save": "Guardar",
@@ -200,7 +196,6 @@
     "closeText": "Sus cambios en las interfaces no están guardados. Al cerrar se descartan.",
     "keepEditing": "Seguir editando",
     "discardAndClose": "Descartar y cerrar",
-    "noDescriptionTitle": "Aún no hay interfaces de activos",
     "conflictTitle": "Cambiado por otra persona",
     "hasWarnings": "Esta interfaz tiene advertencias",
     "searchList": "Buscar en la lista",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "Asignaciones",
     "add": "Añadir asignación",
-    "configuration": "Configuración",
     "newConfiguration": "Nueva configuración",
     "saved": "Las asignaciones se han guardado.",
     "hasErrors": "Esta asignación tiene errores",
@@ -373,7 +367,6 @@
     "pair": "Par",
     "pairText": "{source} se escribe en {target}.",
     "disconnect": "Desconectar",
-    "transformationHint": "Esta asignación calcula sus destinos con un script Lua a partir de todos sus orígenes.",
     "removeTransformation": "Quitar transformación",
     "nothingYet": "Aún no hay orígenes ni destinos",
     "addPair": "Añadir par",

@@ -1,4 +1,4 @@
-import { buttonGroupDefaults, fieldDefaults, fullscreenDefaults, layoutDefaults, menuDefaults } from '@basyx/studio-app-kit/vuetify-defaults'
+import { badgeDefaults, buttonGroupDefaults, fieldDefaults, fullscreenDefaults, layoutDefaults, menuDefaults } from '@basyx/studio-app-kit/vuetify-defaults'
 import { defineVuetifyConfiguration } from 'vuetify-nuxt-module/custom-configuration'
 import { themeColors, withOnColors } from './shared/appearance.ts'
 
@@ -155,6 +155,9 @@ export default defineVuetifyConfiguration({
     // The divider between groups of tabs (a page's views and its apps),
     // shared with the apps (@basyx/studio-app-kit/vuetify-defaults).
     VDividerTabs: 'VDivider',
+    // The dot that marks unsaved changes, shared with the apps
+    // (@basyx/studio-app-kit/vuetify-defaults).
+    VBadgeUnsaved: 'VBadge',
   },
 
   defaults: {
@@ -166,6 +169,7 @@ export default defineVuetifyConfiguration({
     VAvatar: { rounded: 'lg' },
     // A dot (a tab's unsaved changes) small beside the text, not a bullet.
     VBadge: { dotSize: 6 },
+    ...badgeDefaults,
     VBtn: { variant: 'text', rounded: 'lg', class: 'text-none' },
     VBtnPrimary: { color: 'primary', variant: 'flat', rounded: 'lg', class: 'text-none' },
     VBtnSecondary: { color: 'surface-light', variant: 'flat', border: true, rounded: 'lg', class: 'text-none' },

@@ -70,8 +70,10 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(interfaces).toHaveCount(0)
   await clickInFrame(frame, listMenu)
   await expect(interfaces).toHaveCount(4)
+  await expect(listMenu).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')
   await expect(interfaces).toHaveCount(0)
+  await expect(listMenu).toHaveAttribute('aria-expanded', 'false')
 
   // A new interface in three steps; Studio then counts the change.
   await clickInFrame(frame, app.locator('[data-test="add-interface"]'))
@@ -134,6 +136,19 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   // The block's details lie over the page; a click beside them closes them.
   await app.locator('.v-navigation-drawer__scrim').click({ position: { x: 20, y: 300 } })
   await expect(app.locator('[data-test="flow-panel"]')).toHaveCount(0)
+
+  // A block's right-click menu copies it; Ctrl+V adds the copy at the pointer, and its menu removes it.
+  const blocks = app.locator('[data-test="graph-block"]')
+  await blocks.first().click({ button: 'right' })
+  await clickInFrame(frame, app.locator('[data-test="menu-copy"]'))
+  // Keys go to the graph once the menu has closed and given the focus back.
+  await expect(app.locator('[data-test="menu-copy"]')).toHaveCount(0)
+  await page.keyboard.press('ControlOrMeta+v')
+  await expect(blocks).toHaveCount(2)
+  await app.locator('.v-navigation-drawer__scrim').click({ position: { x: 20, y: 300 } })
+  await blocks.nth(1).click({ button: 'right' })
+  await clickInFrame(frame, app.locator('[data-test="menu-remove"]'))
+  await expect(blocks).toHaveCount(1)
 
   // The Lua the blocks wrote, in Monaco.
   await clickInFrame(frame, app.locator('[data-test="layout-transformation"]'))

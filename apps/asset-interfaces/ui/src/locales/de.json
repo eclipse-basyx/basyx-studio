@@ -92,11 +92,7 @@
     "blockInputMissing": "Der Block {id} hat einen Eingang, der einen Wert braucht und nicht verbunden ist."
   },
   "editor": {
-    "pageTitle": "Asset-Schnittstellen",
-    "description": "Beschreibung",
     "newDescription": "Neue Beschreibung",
-    "noDescription": "Diese Verwaltungsschale hat keine Asset Interfaces Description.",
-    "noDescriptionEdit": "Diese Verwaltungsschale hat noch keine Asset Interfaces Description. Legen Sie mit „Neue Beschreibung“ eine an.",
     "noShell": "Öffnen Sie eine Verwaltungsschale, um ihre Schnittstellen zu beschreiben.",
     "discard": "Verwerfen",
     "save": "Speichern",
@@ -200,7 +196,6 @@
     "closeText": "Ihre Änderungen an den Schnittstellen sind nicht gespeichert. Beim Schließen werden sie verworfen.",
     "keepEditing": "Weiter bearbeiten",
     "discardAndClose": "Verwerfen und schließen",
-    "noDescriptionTitle": "Noch keine Asset-Schnittstellen",
     "conflictTitle": "Von jemand anderem geändert",
     "hasWarnings": "Diese Schnittstelle hat Warnungen",
     "searchList": "Liste durchsuchen",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "Abbildungen",
     "add": "Abbildung hinzufügen",
-    "configuration": "Konfiguration",
     "newConfiguration": "Neue Konfiguration",
     "saved": "Die Abbildungen sind gespeichert.",
     "hasErrors": "Diese Abbildung hat Fehler",
@@ -373,7 +367,6 @@
     "pair": "Paar",
     "pairText": "{source} wird in {target} geschrieben.",
     "disconnect": "Trennen",
-    "transformationHint": "Diese Abbildung berechnet ihre Ziele mit einem Lua-Skript aus allen Quellen.",
     "removeTransformation": "Transformation entfernen",
     "nothingYet": "Noch keine Quellen und Ziele",
     "addPair": "Paar hinzufügen",

@@ -81,7 +81,11 @@ export function luaNumber (value: number): string {
   return text.startsWith('-') ? `(${text})` : text
 }
 
-/** A string as a Lua literal: quotes and controls escaped the way every Lua version reads them. */
+/**
+ * A string as a Lua literal: quotes and controls escaped the way every Lua
+ * version reads them. A lone UTF-16 surrogate becomes U+FFFD, as UTF-8 has
+ * no form for it: written as it is, it could swallow the closing quote.
+ */
 export function luaString (value: string): string {
   let result = '"'
   for (const character of value) {
@@ -92,6 +96,8 @@ export function luaString (value: string): string {
       result += String.raw`\n`
     } else if (code < 32 || code === 127) {
       result += `\\${String(code).padStart(3, '0')}`
+    } else if (code >= 0xD8_00 && code <= 0xDF_FF) {
+      result += '\uFFFD'
     } else {
       result += character
     }
@@ -104,7 +110,7 @@ export function commentText (text: string): string {
   return text.replaceAll(/\s+/g, ' ')
 }
 
-/** FNV-1a (32 bit) of a text, as eight hex digits: enough to notice an edit. */
+/** FNV-1a (32 bit) of a text, as eight hex digits. */
 export function codeHash (text: string): string {
   let hash = 0x81_1C_9D_C5
   for (const byte of new TextEncoder().encode(text)) {

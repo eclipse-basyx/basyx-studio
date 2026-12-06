@@ -32,6 +32,7 @@ for a search over what a view shows, as Studio's shell list search, `<v-card-hea
 tinted header of a dialog's or section's card, `<v-card-section>` for a part
 of a view in a card of its own, `<v-btn-toggle-icon>` for icon-only choices in a
 `<v-btn-toggle>`, `<v-divider-tabs>` between groups of tabs,
+`<v-badge-unsaved>` for the dot that marks unsaved changes,
 `<v-card-fullscreen>` for a view that fills the window,
 `<v-view-card>`), the `v-tooltip` directive and icons, follows Studio's
 theme, mounts `App` into `#app` with the client as its `client` prop, and

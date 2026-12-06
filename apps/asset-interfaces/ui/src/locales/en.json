@@ -92,11 +92,7 @@
     "blockInputMissing": "The block {id} has an input that needs a value and is not wired."
   },
   "editor": {
-    "pageTitle": "Asset Interfaces",
-    "description": "Description",
     "newDescription": "New description",
-    "noDescription": "This shell has no Asset Interfaces Description.",
-    "noDescriptionEdit": "This shell has no Asset Interfaces Description yet. Create one with New description.",
     "noShell": "Open a shell to describe its interfaces.",
     "discard": "Discard",
     "save": "Save",
@@ -200,7 +196,6 @@
     "closeText": "Your changes to the interfaces are not saved. Closing discards them.",
     "keepEditing": "Keep editing",
     "discardAndClose": "Discard and close",
-    "noDescriptionTitle": "No asset interfaces yet",
     "conflictTitle": "Changed by someone else",
     "hasWarnings": "This interface has warnings",
     "searchList": "Search the list",
@@ -326,7 +321,6 @@
   "mapping": {
     "mappings": "Mappings",
     "add": "Add mapping",
-    "configuration": "Configuration",
     "newConfiguration": "New configuration",
     "saved": "The mappings are saved.",
     "hasErrors": "This mapping has errors",
@@ -373,7 +367,6 @@
     "pair": "Pair",
     "pairText": "{source} is written to {target}.",
     "disconnect": "Disconnect",
-    "transformationHint": "This mapping computes its targets with a Lua script from all its sources.",
     "removeTransformation": "Remove transformation",
     "nothingYet": "No sources or targets yet",
     "addPair": "Add pair",

@@ -1,6 +1,12 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
-    <list-bar v-model:menu-at="titleMenuAt" :count="model.interfaces.length">
+    <list-bar
+      :activator="pane?.title"
+      :heading="t('editor.interfaces')"
+      item-test="interface-item"
+      :items="listItems"
+      @select="selectInterface"
+    >
       <template #start>
         <!-- On the page: Interfaces and Mappings. In the full-screen dialog:
              its title. -->
@@ -78,60 +84,6 @@
         />
       </template>
 
-      <template #default="{ query }">
-        <v-list color="primary" nav>
-          <v-list-subheader>{{ t('editor.interfaces') }}</v-list-subheader>
-
-          <v-list-item
-            v-for="item in model.interfaces.filter(entry => matchesQuery(query, entry.title, entry.idShort, entry.base, entry.binding && bindingOf(entry.binding).label))"
-            :key="item.path"
-            :active="item.path === selectedPath"
-            data-test="interface-item"
-            lines="two"
-            :subtitle="`${item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')} · ${t('aid.propertyCount', { count: flatProperties(item.properties).length })}`"
-            :title="item.title || item.idShort"
-            @click="selectInterface(item.path)"
-          >
-            <template #prepend>
-              <v-avatar
-                class="me-3"
-                :color="item.path === selectedPath ? 'primary' : undefined"
-                rounded="lg"
-                size="36"
-                variant="tonal"
-              >
-                <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" size="20" />
-              </v-avatar>
-            </template>
-
-            <template #append>
-              <div class="d-flex align-center ga-1">
-                <v-badge
-                  v-if="interfaceStates.has(item.idShort)"
-                  v-tooltip="t('editor.unsaved')"
-                  :aria-label="t('editor.unsaved')"
-                  color="warning"
-                  data-test="item-unsaved"
-                  dot
-                  inline
-                  role="img"
-                />
-
-                <v-icon
-                  v-if="severityOf.has(item.path)"
-                  v-tooltip="severityOf.get(item.path) === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings')"
-                  aria-hidden="false"
-                  :aria-label="severityOf.get(item.path) === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings')"
-                  :color="severityOf.get(item.path)"
-                  :icon="severityOf.get(item.path) === 'error' ? 'mdi-alert-circle-outline' : 'mdi-alert-outline'"
-                  role="img"
-                  size="small"
-                />
-              </div>
-            </template>
-          </v-list-item>
-        </v-list>
-      </template>
     </list-bar>
 
     <!-- The side sheet: the selected property, or the interface's
@@ -171,8 +123,8 @@
         <v-divider />
 
         <div class="flex-grow-1 overflow-y-auto">
-          <connection-tab v-if="section === 'connection'" :can-edit="canEdit" :item="selected" @change="change" />
-          <security-tab v-else :can-edit="canEdit" :item="selected" @change="change" />
+          <connection-section v-if="section === 'connection'" :can-edit="canEdit" :item="selected" @change="change" />
+          <security-section v-else :can-edit="canEdit" :item="selected" @change="change" />
         </div>
       </div>
     </v-navigation-drawer>
@@ -195,6 +147,7 @@
           <interface-pane
             v-if="selected"
             :key="selected.path"
+            ref="pane"
             :can-edit="canEdit"
             :findings="findings.filter(finding => finding.path === selected!.path || finding.path.startsWith(`${selected!.path}.`))"
             :item="selected"
@@ -204,7 +157,6 @@
             @change="change"
             @export="exportThingDescription"
             @import="kind => (importKind = kind)"
-            @list="target => (titleMenuAt = target)"
             @remove="removeInterface"
             @section="value => openSection(value)"
             @select="path => openPanel({ mode: 'edit', path })"
@@ -265,11 +217,12 @@
   import type { AidModel } from '../model/aid'
   import type { BindingId } from '../model/bindings'
   import type { ImportKind, ImportPayload } from './ImportDialog.vue'
+  import type { ListBarItem } from './ListBar.vue'
   import type { PanelTarget } from './PropertyPanel.vue'
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
-  import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
-  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { matchesQuery, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { StudioError } from '@basyx/studio-sdk'
+  import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+  import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
@@ -280,14 +233,14 @@
   import { validateAid } from '../model/validate'
   import { changedItems, stateByKey } from './changes'
   import ConflictDialog from './ConflictDialog.vue'
-  import ConnectionTab from './ConnectionTab.vue'
+  import ConnectionSection from './ConnectionSection.vue'
   import EditorActions from './EditorActions.vue'
   import ImportDialog from './ImportDialog.vue'
   import InterfacePane from './InterfacePane.vue'
   import ListBar from './ListBar.vue'
   import NewInterfaceDialog from './NewInterfaceDialog.vue'
   import PropertyPanel from './PropertyPanel.vue'
-  import SecurityTab from './SecurityTab.vue'
+  import SecuritySection from './SecuritySection.vue'
 
   // The editor of an Asset Interfaces Description: a bar on top, the
   // selected interface on the page, whose title opens the list of all of
@@ -302,7 +255,6 @@
   const props = defineProps<{ client: StudioClient, submodelId: string, dialog?: boolean }>()
   const emit = defineEmits<{ saved: [], close: [], dirty: [dirty: boolean] }>()
   const { t } = useI18n()
-  /** Whether the list drawer is shown. */
 
   const loading = ref(true)
   const loadError = ref<string | null>(null)
@@ -357,14 +309,26 @@
   const bar = computed(() => props.dialog === true || !context.value.unsavedControl)
   const sheetOpen = computed(() => selected.value !== undefined && (panel.value !== null || section.value !== null))
   const layout = useEditorLayout()
-  /** The title the list's menu opens at, where the list is not beside the page. */
-  const titleMenuAt = ref<HTMLElement | null>(null)
+  const pane = useTemplateRef('pane')
 
   // What changed against the saved submodel: dots in the list, markers on
   // the rows, and what Studio lists before the user leaves.
   const savedModel = computed<AidModel>(() => saved.value ? readAid(JSON.parse(saved.value) as JsonObject) : { version: undefined, interfaces: [] })
   const interfaceChanges = computed(() => changedItems(savedModel.value.interfaces, model.value.interfaces, item => item.idShort, item => item.title || item.idShort))
   const interfaceStates = computed(() => stateByKey(interfaceChanges.value))
+  const listItems = computed(() => model.value.interfaces.map((item): ListBarItem => {
+    const severity = severityOf.value.get(item.path)
+    return {
+      key: item.path,
+      title: item.title || item.idShort,
+      subtitle: `${item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')} · ${t('aid.propertyCount', { count: flatProperties(item.properties).length })}`,
+      icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
+      active: item.path === selectedPath.value,
+      search: [item.idShort, item.base],
+      unsaved: interfaceStates.value.has(item.idShort),
+      severity: severity && { level: severity, text: severity === 'error' ? t('editor.hasErrors') : t('editor.hasWarnings') },
+    }
+  }))
   const propertyStates = computed(() => {
     const before = savedModel.value.interfaces.find(item => item.idShort === selected.value?.idShort)
     return stateByKey(changedItems(flatProperties(before?.properties ?? []), flatProperties(selected.value?.properties ?? []), property => property.path, property => property.idShort))
@@ -516,13 +480,9 @@
 
   useUnsavedChanges(props.client, {
     active: () => !props.dialog && !context.value.embedded,
-    changes: () => {
-      if (!dirty.value) {
-        return []
-      }
-      const changes = interfaceChanges.value.map(item => ({ title: item.title, detail: t(`changes.${item.state}`) }))
-      return changes.length > 0 ? changes.slice(0, unsavedChangesMax) : [{ title: submodelName.value || t('aid.title') }]
-    },
+    dirty: () => dirty.value,
+    items: () => interfaceChanges.value,
+    title: () => submodelName.value || t('aid.title'),
     save,
     discard,
   })

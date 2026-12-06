@@ -16,7 +16,7 @@
           :prepend-icon="blockKinds[op].icon"
           :subtitle="t(`blocks.about.${op}`)"
           :title="t(`blocks.op.${op}`)"
-          @click="emit('add', op)"
+          @click="emit('add', blockKinds[op].create())"
         />
       </template>
     </v-list>
@@ -24,14 +24,14 @@
 </template>
 
 <script lang="ts" setup>
-  import type { BlockFamily, BlockOp } from '../model/flow'
+  import type { Block, BlockFamily, BlockOp } from '../model/flow'
   import { useI18n } from '../i18n'
   import { blockFamilies, blockKinds } from '../model/flow'
 
   // The blocks by family, to add one to a transformation or to put one on a
   // wire. The activator is the caller's.
 
-  const emit = defineEmits<{ add: [op: BlockOp] }>()
+  const emit = defineEmits<{ add: [block: Block] }>()
   const { t } = useI18n()
 
   const opsOf = (family: BlockFamily) => (Object.keys(blockKinds) as BlockOp[]).filter(op => blockKinds[op].family === family)
