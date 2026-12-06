@@ -1,41 +1,4 @@
-// What the blocks share: units, Lua literals and the hash of the code. And
-// version 1 of the blocks (`basyx-studio-blocks/1`): per target, a value to
-// start from (a source, an aggregate of sources or a constant) and a chain of
-// steps. Version 2 (`flow.ts`) reads such headers as a chain of nodes.
-
-export type Operand = { kind: 'source', id: string } | { kind: 'number', value: number }
-
-export type Start
-  = | { kind: 'source', id: string }
-    | { kind: 'aggregate', fn: AggregateFunction, ids: string[] }
-    | { kind: 'constant', value: number | boolean | string }
-
-export type AggregateFunction = 'sum' | 'mean' | 'min' | 'max' | 'all' | 'any' | 'countTrue'
-
-export type Step
-  = | { op: 'linear', factor: number, offset: number }
-    | { op: 'arithmetic', operator: '+' | '-' | '*' | '/', operand: Operand }
-    | { op: 'unit', from: string, to: string }
-    | { op: 'round', digits: number }
-    | { op: 'clamp', min?: number, max?: number }
-    | { op: 'abs' }
-    | { op: 'compare', operator: '>' | '>=' | '<' | '<=' | '==' | '~=', operand: Operand }
-    | { op: 'not' }
-    | { op: 'map', entries: Array<{ from: string, to: string }>, fallback?: string }
-    | { op: 'convert', to: 'number' | 'string' | 'boolean' }
-
-export type StepOp = Step['op']
-
-export interface OutputBlock {
-  sinkId: string
-  start: Start
-  steps: Step[]
-}
-
-export interface BlockGraph {
-  version: 1
-  outputs: OutputBlock[]
-}
+// What the blocks share: units, Lua literals and the hash of the code.
 
 // Units: a factor (and for temperatures an offset) to a base unit per quantity.
 
@@ -109,12 +72,12 @@ export function conversion (from: string, to: string): { factor: number, offset:
 
 // Lua literals and expressions
 
-/** A number as a Lua literal: finite, with up to 15 significant digits. */
+/** A number as a Lua literal: finite, as JavaScript writes it, which Lua reads as the same number. */
 export function luaNumber (value: number): string {
   if (!Number.isFinite(value)) {
     throw new TypeError(`${value} is not a finite number`)
   }
-  const text = String(Number(value.toPrecision(15)))
+  const text = String(value)
   return text.startsWith('-') ? `(${text})` : text
 }
 
@@ -149,59 +112,4 @@ export function codeHash (text: string): string {
     hash = Math.imul(hash, 0x01_00_01_93) >>> 0
   }
   return hash.toString(16).padStart(8, '0')
-}
-
-const arithmeticOperators: Record<string, string> = { '+': '+', '-': '-', '*': '*', '/': '/' }
-const compareOperators: Record<string, string> = { '>': '>', '>=': '>=', '<': '<', '<=': '<=', '==': '==', '~=': '~=' }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
-const isString = (value: unknown): value is string => typeof value === 'string'
-const isOptionalNumber = (value: unknown) => value === undefined || isFiniteNumber(value)
-const isUnit = (value: unknown) => isString(value) && Object.hasOwn(units, value)
-
-function isOperand (value: unknown): boolean {
-  return isRecord(value) && ((value.kind === 'source' && isString(value.id)) || (value.kind === 'number' && isFiniteNumber(value.value)))
-}
-
-function isStart (value: unknown): boolean {
-  if (!isRecord(value)) {
-    return false
-  }
-  switch (value.kind) {
-    case 'source': { return isString(value.id) }
-    case 'constant': { return isFiniteNumber(value.value) || isString(value.value) || typeof value.value === 'boolean' }
-    case 'aggregate': {
-      return ['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue'].includes(value.fn as string) && Array.isArray(value.ids) && value.ids.every(id => isString(id))
-    }
-    default: { return false }
-  }
-}
-
-function isStep (value: unknown): boolean {
-  if (!isRecord(value)) {
-    return false
-  }
-  switch (value.op) {
-    case 'linear': { return isFiniteNumber(value.factor) && isFiniteNumber(value.offset) }
-    case 'arithmetic': { return Object.hasOwn(arithmeticOperators, value.operator as string) && isOperand(value.operand) }
-    case 'unit': { return isUnit(value.from) && isUnit(value.to) }
-    case 'round': { return isFiniteNumber(value.digits) }
-    case 'clamp': { return isOptionalNumber(value.min) && isOptionalNumber(value.max) }
-    case 'abs':
-    case 'not': { return true }
-    case 'compare': { return Object.hasOwn(compareOperators, value.operator as string) && isOperand(value.operand) }
-    case 'map': {
-      return Array.isArray(value.entries) && value.entries.every(entry => isRecord(entry) && isString(entry.from) && isString(entry.to))
-        && (value.fallback === undefined || isString(value.fallback))
-    }
-    case 'convert': { return ['number', 'string', 'boolean'].includes(value.to as string) }
-    default: { return false }
-  }
-}
-
-/** Whether a parsed value is a block graph of this editor, field by field. */
-export function isBlockGraph (value: unknown): value is BlockGraph {
-  return isRecord(value) && value.version === 1 && Array.isArray(value.outputs) && value.outputs.every(output =>
-    isRecord(output) && isString(output.sinkId) && isStart(output.start) && Array.isArray(output.steps) && output.steps.every(step => isStep(step)))
 }

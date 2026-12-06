@@ -1,6 +1,7 @@
 import type { FlowGraph } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { compileFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
@@ -20,12 +21,24 @@ const resolve = (reference: Parameters<typeof resolvedFor>[1]) => resolvedFor(re
 
 type Node = JsonObject & { id: string, type: string, z?: string, wires?: string[][], func?: string }
 
-/** Runs a function node's code as Node-RED does, with its environment and a node that records errors. */
+/**
+ * Runs a function node's code as Node-RED does: in a sandbox with only its
+ * globals besides JavaScript's own, its environment and a node that records
+ * errors.
+ */
 function runFunction (node: Node, msg: JsonObject, environment: Record<string, string> = {}) {
   const errors: string[] = []
-
-  const fn = new Function('msg', 'env', 'node', 'Buffer', node.func!) as (msg: JsonObject, env: unknown, node: unknown, buffer: unknown) => unknown
-  const result = fn(structuredClone(msg), { get: (name: string) => environment[name] }, { error: (text: string) => errors.push(text), warn: () => {} }, Buffer)
+  const sandbox = {
+    msg: structuredClone(msg),
+    env: { get: (name: string) => environment[name] },
+    node: { error: (text: string) => errors.push(text), warn: () => {} },
+    Buffer,
+    console,
+    Date,
+    setTimeout,
+    clearTimeout,
+  }
+  const result: unknown = runInNewContext(`(function (msg) {\n${node.func!}\n})(msg)`, sandbox)
   return { result, errors }
 }
 

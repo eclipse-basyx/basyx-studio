@@ -2,7 +2,7 @@ import type { MappingConfiguration } from '../model/aimc'
 import type { Block, BlockOp, Constant, FlowGraph, FlowNode, Ref } from '../model/flow'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { reactive } from 'vue'
-import { blockKinds, inputCount, inputOptional, insertNode, passThrough, wouldCycle } from '../model/flow'
+import { addNode, blockKinds, inputCount, insertNode, passThrough, removeNode, wireInput, wireOutput, wouldCycle } from '../model/flow'
 
 // How blocks read in the graph, the table and the details drawer: titles,
 // a line with their settings, the names of their inputs, and what an input
@@ -86,11 +86,6 @@ export function refItems (t: Translate, graph: FlowGraph, sourceIds: string[], t
   ]
 }
 
-/** The inputs a node needs a value at and has none, as validation finds them. */
-export function missingInputs (node: Pick<FlowNode, 'block' | 'inputs'>): number[] {
-  return Array.from({ length: inputCount(node) }, (_, index) => index).filter(index => !node.inputs[index] && !inputOptional(node.block, index, false))
-}
-
 /** The block last copied in a graph, while the editor is open: pasted into this mapping or another. */
 export const blockClipboard = reactive<{ block?: Block, position?: { x: number, y: number } }>({})
 
@@ -99,28 +94,74 @@ export function pairsAsFlow (configuration: Pick<MappingConfiguration, 'sources'
   return passThrough(configuration.sources.map(source => ({ sourceId: source.sourceId, sinkId: source.sourceId })), configuration.sinks.map(sink => sink.sinkId).filter(Boolean))
 }
 
+// Selection IDs of the graph: `node:<id>` for a block, `wire:node:<id>:<input>`
+// or `wire:sink:<SinkId>` for a wire into a block's input or a target, and
+// `pair:<source>:<target>` (positions) for a pair's line.
+
+/** The block of a selection ID (`node:<id>`). */
+export const nodeIdOf = (id: string | null | undefined) => /^node:(.+)$/.exec(id ?? '')?.[1]
+
 export type WireEnd = { node: string, input: number } | { sinkId: string }
 
-/** What feeds a wire (`wire:node:<id>:<input>` or `wire:sink:<SinkId>`) and what it feeds. */
-export function wireEnds (graph: FlowGraph, id: string): { from: Ref, to: WireEnd } | undefined {
+/** What a wire ID leads to: a block's input or a target. */
+export function wireTarget (id: string): WireEnd | undefined {
   const toNode = /^wire:node:(.+):(\d+)$/.exec(id)
-  const toSink = /^wire:sink:(.+)$/.exec(id)
   if (toNode) {
-    const from = graph.nodes.find(node => node.id === toNode[1])?.inputs[Number(toNode[2])]
-    return from ? { from, to: { node: toNode[1]!, input: Number(toNode[2]) } } : undefined
+    return { node: toNode[1]!, input: Number(toNode[2]) }
   }
-  const from = toSink ? graph.outputs.find(output => output.sinkId === toSink[1])?.from : undefined
-  return from ? { from, to: { sinkId: toSink![1]! } } : undefined
+  const toSink = /^wire:sink:(.+)$/.exec(id)
+  return toSink ? { sinkId: toSink[1]! } : undefined
 }
 
-/** A block put on a wire, or on a pair's line (`pair:<source>:<target>`), which starts the transformation. */
-export function insertOn (configuration: Pick<MappingConfiguration, 'sources' | 'sinks'>, graph: FlowGraph | undefined, id: string, block: Block): { graph: FlowGraph, id: string } | undefined {
-  const pair = /^pair:(\d+):(\d+)$/.exec(id)
-  if (pair) {
-    const sourceId = configuration.sources[Number(pair[1])]?.sourceId
-    const sinkId = configuration.sinks[Number(pair[2])]?.sinkId
-    return sourceId && sinkId ? insertNode(pairsAsFlow(configuration), block, { source: sourceId }, { sinkId }) : undefined
+/** What feeds a wire and what it feeds. */
+export function wireEnds (graph: FlowGraph, id: string): { from: Ref, to: WireEnd } | undefined {
+  const to = wireTarget(id)
+  const from = to && ('node' in to ? graph.nodes.find(node => node.id === to.node)?.inputs[to.input] : graph.outputs.find(output => output.sinkId === to.sinkId)?.from)
+  return to && from ? { from, to } : undefined
+}
+
+/** The graph without a block (`node:`) or a wire (`wire:`); `undefined` for other IDs. */
+export function removeById (graph: FlowGraph, id: string): FlowGraph | undefined {
+  const node = nodeIdOf(id)
+  if (node) {
+    return removeNode(graph, node)
   }
-  const ends = graph ? wireEnds(graph, id) : undefined
-  return ends ? insertNode(graph!, block, ends.from, ends.to) : undefined
+  const to = wireTarget(id)
+  if (!to) {
+    return undefined
+  }
+  return 'node' in to ? wireInput(graph, to.node, to.input, null) : wireOutput(graph, to.sinkId, null)
+}
+
+/**
+ * A block added where a wire was let go: dragged from an output (`from`),
+ * the block reads it; dragged from an input or a target (`to`), the block
+ * feeds it; without either, it stands unwired.
+ */
+export function addAtWireEnd (graph: FlowGraph, block: Block, position: { x: number, y: number }, end?: { from: Ref } | { to: WireEnd }): { graph: FlowGraph, id: string } {
+  const added = addNode(graph, block, position)
+  if (!end) {
+    return added
+  }
+  if ('from' in end) {
+    const node = added.graph.nodes.at(-1)!
+    return { graph: node.inputs.length > 0 ? wireInput(added.graph, added.id, 0, end.from) : added.graph, id: added.id }
+  }
+  const { to } = end
+  const wired = 'sinkId' in to ? wireOutput(added.graph, to.sinkId, { node: added.id }) : wireInput(added.graph, to.node, to.input, { node: added.id })
+  return { graph: wired, id: added.id }
+}
+
+/** A block put on a pair's line (`pair:<source>:<target>`), which starts the transformation. */
+export function insertOnPair (configuration: Pick<MappingConfiguration, 'sources' | 'sinks'>, id: string, block: Block): { graph: FlowGraph, id: string } | undefined {
+  const pair = /^pair:(\d+):(\d+)$/.exec(id)
+  const sourceId = pair ? configuration.sources[Number(pair[1])]?.sourceId : undefined
+  const sinkId = pair ? configuration.sinks[Number(pair[2])]?.sinkId : undefined
+  return sourceId && sinkId ? insertNode(pairsAsFlow(configuration), block, { source: sourceId }, { sinkId }) : undefined
+}
+
+/** A block put on a wire of the graph. */
+export function insertOnWire (graph: FlowGraph, id: string, block: Block): { graph: FlowGraph, id: string } | undefined {
+  const ends = wireEnds(graph, id)
+  return ends ? insertNode(graph, block, ends.from, ends.to) : undefined
 }

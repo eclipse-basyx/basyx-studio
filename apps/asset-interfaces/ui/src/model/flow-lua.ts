@@ -1,5 +1,5 @@
 import type { Block, FlowGraph, FlowNode, Ref } from './flow'
-import { inputCount, inputOptional, orderNodes, withHeader } from './flow'
+import { inputCount, inputOptional, isFlowGraph, orderNodes, withHeader } from './flow'
 import { commentText, conversion, luaNumber, luaString } from './lua-blocks'
 
 // A flow as Lua for `aimc_main(sources)`, in the subset Lua 5.1 to 5.4 run
@@ -352,7 +352,8 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
         : [`value = nil -- ${commentText(block.from)} cannot be converted to ${commentText(block.to)}`]
     }
     case 'round': {
-      const scale = luaNumber(10 ** Math.max(0, Math.min(10, Math.trunc(block.digits))))
+      // `1e…` is a float in every Lua, so a large whole value does not overflow the integers of Lua 5.3 and later.
+      const scale = `1e${Math.max(0, Math.min(10, Math.trunc(block.digits)))}`
       return [`value = math.floor(num(value) * ${scale} + 0.5) / ${scale}`]
     }
     case 'clamp': {
@@ -439,7 +440,7 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'replace': { return [`value = replace_plain(text(value), ${luaString(block.find)}, ${luaString(block.with)})`] }
     case 'length': { return ['value = #text(value)'] }
     case 'registers': { return [`value = registers(${luaString(block.type)}, ${block.order === 'high'}, value, ${second ?? 'nil'})`] }
-    case 'bit': { return [`value = math.floor(num(value) / ${luaNumber(2 ** block.bit)}) % 2 == 1`] }
+    case 'bit': { return [`value = math.floor(num(value) / 2 ^ ${block.bit}) % 2 == 1`] }
     case 'hex': { return ['value = hex(value)'] }
     case 'ifElse': { return [`if value ~= false then value = ${second ?? 'nil'} else value = ${inputs[2] ?? 'nil'} end`] }
     case 'default': { return [`if value == nil then value = ${second ?? literal(block.value)} end`] }
@@ -541,4 +542,31 @@ export function flowToLua (graph: FlowGraph, options: { trace?: boolean } = {}):
 /** The script of a flow: the graph in the header, then its Lua. */
 export function compileFlow (graph: FlowGraph): string {
   return withHeader(graph, flowToLua(graph))
+}
+
+/**
+ * The graph of a script with a header, and whether the code below it is
+ * still what the graph compiles to (`edited` when not). `undefined` for a
+ * script without a header, or with one that is not exactly this editor's.
+ */
+export function readFlow (script: string): { graph: FlowGraph, edited: boolean } | undefined {
+  // A script whose line ends were changed to CRLF keeps its blocks.
+  const normalized = script.replaceAll('\r\n', '\n')
+  const match = /^--\[(=+)\[ basyx-studio-blocks\/2 hash=[\da-f]{8}\n([\s\S]*?)\n\]\1\]\n/.exec(normalized)
+  if (!match) {
+    return undefined
+  }
+  // The comment comes with the content, from anyone: a graph that is not
+  // exactly this editor's counts as Lua, so its text never reaches code. The
+  // code is compared with the graph's, not the hash, which anyone can write:
+  // the blocks shown are what runs.
+  try {
+    const graph: unknown = JSON.parse(match[2]!)
+    if (!isFlowGraph(graph)) {
+      return undefined
+    }
+    return { graph, edited: normalized.slice(match[0].length) !== flowToLua(graph) }
+  } catch {
+    return undefined
+  }
 }

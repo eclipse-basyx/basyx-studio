@@ -1,11 +1,12 @@
 import type { Block, FlowGraph, Ref } from '../../apps/asset-interfaces/ui/src/model/flow'
-import type { BlockGraph, OutputBlock } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
 import type { LuaValue } from '../../apps/asset-interfaces/ui/src/model/lua-run'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { LuaFactory } from 'wasmoon'
-import { addNode, blockKinds, depths, fromChains, insertNode, isFlowGraph, passThrough, readFlow, removeNode, renameInFlow, setBlock, sourcesRead, wireInput, wireOutput, wouldCycle } from '../../apps/asset-interfaces/ui/src/model/flow'
+import { addAtWireEnd, insertOnPair, insertOnWire, nodeIdOf, parseConstant, refItems, removeById, wireEnds } from '../../apps/asset-interfaces/ui/src/editor/blocks'
+import { addNode, blockKinds, depths, insertNode, isFlowGraph, maxInputs, maxNodes, missingInputs, moveNode, passThrough, removeInput, removeNode, renameInFlow, resizeInputs, setBlock, sourcesRead, unplaced, wireInput, wireOutput, withHeader, wouldCycle } from '../../apps/asset-interfaces/ui/src/model/flow'
 import { flowToJs } from '../../apps/asset-interfaces/ui/src/model/flow-js'
-import { compileFlow, flowToLua, parsePath } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
+import { compileFlow, flowToLua, parsePath, readFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { codeHash, conversion, luaNumber, luaString, unitsLike } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
 import { checkLua } from '../../apps/asset-interfaces/ui/src/model/lua-check'
 import { runTransformation } from '../../apps/asset-interfaces/ui/src/model/lua-run'
@@ -25,8 +26,13 @@ async function runLua (graph: FlowGraph, sources: Sources) {
   return result.outputs
 }
 
+/** The code as a function of `sources`, with only the globals of a Node-RED function node besides JavaScript's own. */
+function jsFunction<T> (code: string): (sources: Record<string, unknown>) => T {
+  return runInNewContext(`(function (sources) {\n${code}\n})`, { Buffer, console, Date, setTimeout, clearTimeout }) as (sources: Record<string, unknown>) => T
+}
+
 function runJs (graph: FlowGraph, sources: Sources): Record<string, unknown> {
-  const run = new Function('sources', flowToJs(graph)) as (sources: Record<string, unknown>) => Record<string, unknown>
+  const run = jsFunction<Record<string, unknown>>(flowToJs(graph))
   return { ...run(Object.fromEntries(Object.entries(sources).filter(([, value]) => value !== null))) }
 }
 
@@ -206,6 +212,21 @@ describe('blocks', () => {
     await expectBoth(chain({ op: 'hex' }), { x: 'ff' }, 255)
     await expectBoth(chain({ op: 'hex' }), { x: 'zz' }, undefined)
     await expectBoth(chain({ op: 'hex' }), { x: '0x' }, undefined)
+    // Past 15 digits, both write and read the same number.
+    await expectBoth(chain({ op: 'bit', bit: 50 }), { x: 2_251_799_813_685_247 }, true)
+    await expectBoth(chain({ op: 'bit', bit: 51 }), { x: 2_251_799_813_685_247 }, false)
+    await expectBoth(chain({ op: 'arithmetic', operator: '+', value: 2_251_799_813_685_247 }), { x: 0 }, 2_251_799_813_685_247)
+  })
+
+  it('rounds large whole numbers without overflowing the integers of Lua 5.3 and later', async () => {
+    await expectBoth(chain({ op: 'round', digits: 10 }), { x: 1_000_000_000 }, 1e9)
+    await expectBoth(chain({ op: 'round', digits: 0 }), { x: 2.5 }, 3)
+  })
+
+  it('reads and builds JSON objects by their own keys only', async () => {
+    await expectBoth(chain({ op: 'jsonParse' }, { op: 'jsonGet', path: 'constructor' }), { x: '{"a":1}' }, undefined)
+    await expectBoth(chain({ op: 'jsonParse' }, { op: 'jsonGet', path: 'a.toString' }), { x: '{"a":{"b":1}}' }, undefined)
+    await expectBoth(chain([{ op: 'jsonObject', keys: ['__proto__', 'a'] }, y]), { x: 1, y: 2 }, '{"__proto__":1,"a":2}')
   })
 
   it('computes a node only while its inputs have values, and reuses one result for several targets', async () => {
@@ -241,7 +262,7 @@ describe('blocks', () => {
     expect(checkLua(script)).toEqual([])
     const result = await runTransformation(factory, script, { x: 1, y: 2 })
     expect(result).toMatchObject({ ok: true, globals: [] })
-    expect(() => new Function('sources', flowToJs(graph))).not.toThrow()
+    expect(() => jsFunction(flowToJs(graph))).not.toThrow()
   })
 
   it('returns every node\'s value for the test', async () => {
@@ -250,7 +271,7 @@ describe('blocks', () => {
     expect(result).toMatchObject({ ok: false })
     const fine = await runTransformation(factory, withTrace(graph), { x: '{"a":3}' })
     expect(fine).toMatchObject({ ok: true, outputs: { out: 6 }, trace: { n1: '{"a":3}', n2: 3, n3: 6 } })
-    const run = new Function('sources', flowToJs(graph, { trace: true })) as (sources: Record<string, unknown>) => { trace: Record<string, unknown> }
+    const run = jsFunction<{ trace: Record<string, unknown> }>(flowToJs(graph, { trace: true }))
     expect({ ...run({ x: '{"a":3}' }).trace }).toEqual({ n1: '{"a":3}', n2: 3, n3: 6 })
   })
 })
@@ -268,6 +289,18 @@ describe('the graph', () => {
     expect(readFlow(script.replace('math.abs(num(value))', 'math.abs(num(value)) * 2'))).toEqual({ graph, edited: true })
     expect(readFlow(script.replaceAll('\n', '\r\n'))).toEqual({ graph, edited: false })
     expect(readFlow('function aimc_main(s) return {} end')).toBeUndefined()
+    // The hash proves nothing: code other than the graph's is shown as Lua, whatever hash the header has.
+    const forged = 'function aimc_main(sources) return { out = 9999 } end\n'
+    expect(readFlow(withHeader(graph, forged))?.edited).toBe(true)
+    // Version 1 headers were never released; such a script is Lua.
+    expect(readFlow(`--[=[ basyx-studio-blocks/1 hash=${codeHash('')}\n{"version":1,"outputs":[]}\n]=]\n`)).toBeUndefined()
+    // A graph too large to show is Lua too, and reading it does not fail.
+    const large: FlowGraph = { version: 2, nodes: [], outputs: [] }
+    for (let index = maxNodes + 1; index > 0; index--) {
+      large.nodes.push({ id: `n${index}`, block: { op: 'abs' }, inputs: [index > 1 ? { node: `n${index - 1}` } : { source: 'x' }] })
+    }
+    expect(readFlow(withHeader(large, ''))).toBeUndefined()
+    expect(isFlowGraph({ ...large, nodes: large.nodes.slice(0, maxNodes).map((node, index) => ({ ...node, inputs: index === maxNodes - 1 ? [{ source: 'x' }] : node.inputs })) })).toBe(true)
     // JSON that contains the comment's closing bracket gets a longer one.
     const tricky = chain({ op: 'constant', value: ']=]' })
     expect(readFlow(compileFlow(tricky))?.graph).toEqual(tricky)
@@ -305,24 +338,6 @@ describe('the graph', () => {
     expect(() => flowToJs(chain({ op: 'arithmetic', operator: '%' as '+', value: 1 }))).toThrow(/no operator/)
   })
 
-  it('reads version 1 headers as a chain of nodes that computes the same', async () => {
-    const chains: BlockGraph = {
-      version: 1,
-      outputs: [
-        { sinkId: 'a', start: { kind: 'source', id: 'x' }, steps: [{ op: 'unit', from: 'W', to: 'kW' }, { op: 'arithmetic', operator: '*', operand: { kind: 'source', id: 'y' } }] },
-        { sinkId: 'b', start: { kind: 'aggregate', fn: 'mean', ids: ['x', 'y'] }, steps: [{ op: 'compare', operator: '>', operand: { kind: 'number', value: 10 } }] },
-        { sinkId: 'c', start: { kind: 'constant', value: 'on' }, steps: [] },
-      ] satisfies OutputBlock[],
-    }
-    const code = 'function aimc_main(sources) return {} end\n'
-    const script = `--[=[ basyx-studio-blocks/1 hash=${codeHash(code)}\n${JSON.stringify(chains)}\n]=]\n${code}`
-    const read = readFlow(script)!
-    expect(read.edited).toBe(false)
-    expect(read.graph).toEqual(fromChains(chains))
-    expect(await runLua(read.graph, { x: 2000, y: 3 })).toEqual({ a: 6, b: true, c: 'on' })
-    expect(readFlow(script.replace('{}', '{ 1 }'))?.edited).toBe(true)
-  })
-
   it('edits the graph: insert on a wire, wire, remove, rename, and refuses cycles', () => {
     let graph = passThrough([{ sourceId: 'x', sinkId: 'out' }], ['out', 'other'])
     expect(graph.outputs).toEqual([{ sinkId: 'out', from: { source: 'x' } }, { sinkId: 'other', from: null }])
@@ -346,6 +361,87 @@ describe('the graph', () => {
     expect(addNode(graph, { op: 'aggregate', fn: 'sum' }).graph.nodes.at(-1)!.inputs).toEqual([null])
   })
 
+  it('inserts into a block\'s input, sizes, moves and unplaces blocks, and removes one input with its key', () => {
+    let graph = chain({ op: 'abs' })
+    const inserted = insertNode(graph, { op: 'round', digits: 0 }, { source: 'x' }, { node: 'n1', input: 0 })
+    graph = inserted.graph
+    expect(graph.nodes.find(node => node.id === 'n1')!.inputs).toEqual([{ node: inserted.id }])
+    expect(graph.nodes.find(node => node.id === inserted.id)!.inputs).toEqual([{ source: 'x' }])
+
+    const sum = addNode(graph, { op: 'aggregate', fn: 'sum' }, { x: 10, y: 20 })
+    graph = resizeInputs(sum.graph, sum.id, 3)
+    expect(graph.nodes.at(-1)).toMatchObject({ x: 10, y: 20, inputs: [null, null, null] })
+    expect(resizeInputs(graph, sum.id, 500).nodes.at(-1)!.inputs).toHaveLength(maxInputs)
+    expect(resizeInputs(graph, sum.id, 0).nodes.at(-1)!.inputs).toHaveLength(1)
+    graph = moveNode(graph, sum.id, 10.4, 30.6)
+    expect(graph.nodes.at(-1)).toMatchObject({ x: 10, y: 31 })
+    expect(unplaced(graph).nodes.at(-1)).not.toHaveProperty('x')
+    expect(isFlowGraph({ ...graph, nodes: [{ id: 'n', block: { op: 'aggregate', fn: 'sum' }, inputs: Array.from({ length: maxInputs + 1 }, () => null) }] })).toBe(false)
+
+    // Removing the key "unit" keeps "note" wired to what it read.
+    const object: FlowGraph = { version: 2, nodes: [{ id: 'o', block: { op: 'jsonObject', keys: ['temp', 'unit', 'note'] }, inputs: [{ source: 'x' }, { source: 'y' }, { source: 'z' }] }], outputs: [] }
+    expect(removeInput(object, 'o', 1).nodes[0]).toEqual({ id: 'o', block: { op: 'jsonObject', keys: ['temp', 'note'] }, inputs: [{ source: 'x' }, { source: 'z' }] })
+    expect(missingInputs({ block: { op: 'arithmetic', operator: '+', value: 1 }, inputs: [null, null] })).toEqual([0])
+    expect(missingInputs({ block: { op: 'ifElse' }, inputs: [] })).toEqual([0])
+  })
+})
+
+describe('editing in the graph', () => {
+  const t = (key: string) => key
+  const configuration = { sources: [{ sourceId: 'x' }, { sourceId: 'y' }], sinks: [{ sinkId: 'x' }, { sinkId: 'out' }] } as Parameters<typeof insertOnPair>[0]
+
+  it('reads selection IDs of blocks and wires', () => {
+    const graph = chain({ op: 'abs' })
+    expect(nodeIdOf('node:n1')).toBe('n1')
+    expect(nodeIdOf('wire:node:n1:0')).toBeUndefined()
+    expect(wireEnds(graph, 'wire:node:n1:0')).toEqual({ from: { source: 'x' }, to: { node: 'n1', input: 0 } })
+    expect(wireEnds(graph, 'wire:sink:out')).toEqual({ from: { node: 'n1' }, to: { sinkId: 'out' } })
+    expect(wireEnds(graph, 'wire:node:n1:1')).toBeUndefined()
+    expect(wireEnds(graph, 'pair:0:0')).toBeUndefined()
+  })
+
+  it('removes a block or a wire by its ID', () => {
+    const graph = chain({ op: 'abs' }, { op: 'not' })
+    expect(removeById(graph, 'node:n1')!.nodes).toEqual([{ id: 'n2', block: { op: 'not' }, inputs: [{ source: 'x' }] }])
+    expect(removeById(graph, 'wire:node:n2:0')!.nodes[1]!.inputs).toEqual([null])
+    expect(removeById(graph, 'wire:sink:out')!.outputs).toEqual([{ sinkId: 'out', from: null }])
+    expect(removeById(graph, 'pair:0:0')).toBeUndefined()
+  })
+
+  it('puts a block on a pair\'s line or a wire', () => {
+    const fromPair = insertOnPair(configuration, 'pair:0:0', { op: 'abs' })!
+    expect(fromPair.graph.outputs).toEqual([{ sinkId: 'x', from: { node: fromPair.id } }, { sinkId: 'out', from: null }])
+    expect(insertOnPair(configuration, 'pair:5:0', { op: 'abs' })).toBeUndefined()
+    const onWire = insertOnWire(fromPair.graph, `wire:node:${fromPair.id}:0`, { op: 'not' })!
+    expect(onWire.graph.nodes.find(node => node.id === fromPair.id)!.inputs).toEqual([{ node: onWire.id }])
+    expect(insertOnWire(fromPair.graph, 'wire:sink:out', { op: 'not' })).toBeUndefined()
+  })
+
+  it('adds a block where a wire was let go, wired to where it started', () => {
+    const graph = chain({ op: 'abs' })
+    const at = { x: 5, y: 6 }
+    const reading = addAtWireEnd(graph, { op: 'not' }, at, { from: { node: 'n1' } })
+    expect(reading.graph.nodes.at(-1)).toEqual({ id: reading.id, block: { op: 'not' }, inputs: [{ node: 'n1' }], x: 5, y: 6 })
+    const constant = addAtWireEnd(graph, { op: 'constant', value: 1 }, at, { from: { node: 'n1' } })
+    expect(constant.graph.nodes.at(-1)!.inputs).toEqual([])
+    const feedingTarget = addAtWireEnd(graph, { op: 'constant', value: 1 }, at, { to: { sinkId: 'out' } })
+    expect(feedingTarget.graph.outputs).toEqual([{ sinkId: 'out', from: { node: feedingTarget.id } }])
+    const feedingInput = addAtWireEnd(graph, { op: 'constant', value: 1 }, at, { to: { node: 'n1', input: 0 } })
+    expect(feedingInput.graph.nodes[0]!.inputs).toEqual([{ node: feedingInput.id }])
+    expect(addAtWireEnd(graph, { op: 'abs' }, at).graph.nodes.at(-1)!.inputs).toEqual([null])
+  })
+
+  it('offers inputs only what closes no cycle, and reads typed constants', () => {
+    const graph = chain({ op: 'abs' }, { op: 'not' })
+    expect(refItems(t, graph, ['x'], 'n1').map(item => item.value)).toEqual(['source:x'])
+    expect(refItems(t, graph, ['x'], 'n2').map(item => item.value)).toEqual(['source:x', 'node:n1'])
+    expect(refItems(t, graph, ['x']).map(item => item.value)).toEqual(['source:x', 'node:n1', 'node:n2'])
+    expect(parseConstant(' 42 ')).toBe(42)
+    expect(parseConstant('true')).toBe(true)
+    expect(parseConstant('')).toBe('')
+    expect(parseConstant('1e3x')).toBe('1e3x')
+  })
+
   it('reads JSON paths', () => {
     expect(parsePath('a.b[0].c')).toEqual(['a', 'b', 0, 'c'])
     expect(parsePath('[2]')).toEqual([2])
@@ -360,7 +456,8 @@ describe('the graph', () => {
     expect(conversion('__proto__', 'constructor')).toBeUndefined()
     expect(unitsLike('kWh')).toEqual(['Wh', 'MWh', 'J', 'kJ'])
     expect(luaNumber(-1.5)).toBe('(-1.5)')
-    expect(luaNumber(0.1 + 0.2)).toBe('0.3')
+    expect(luaNumber(0.1 + 0.2)).toBe('0.30000000000000004')
+    expect(luaNumber(2 ** 51)).toBe('2251799813685248')
     expect(() => luaNumber(Number.NaN)).toThrow()
     expect(luaString('a"\\\tb')).toBe(String.raw`"a\"\\\009b"`)
     expect(codeHash('x')).toMatch(/^[\da-f]{8}$/)

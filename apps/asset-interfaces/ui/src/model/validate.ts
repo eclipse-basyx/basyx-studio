@@ -6,7 +6,8 @@ import type { Resolved } from './resolve'
 import { flatProperties } from './aid'
 import { bindingOf } from './bindings'
 import { joinPath } from './elements'
-import { inputCount, inputOptional, readFlow, sourcesRead } from './flow'
+import { missingInputs, sourcesRead } from './flow'
+import { readFlow } from './flow-lua'
 import { checkLua, stripLua } from './lua-check'
 import { nodeIdOfHref } from './opcua'
 import { locate } from './references'
@@ -187,8 +188,7 @@ function transformationFindings (script: string, path: string, sourceIds: string
       findings.push({ severity: 'error', code: 'blocksUnknownSource', path, params: { id } })
     }
     for (const node of blocks.graph.nodes) {
-      const count = inputCount(node)
-      if (Array.from({ length: count }, (_, index) => node.inputs[index] ?? null).some((input, index) => !input && !inputOptional(node.block, index, false))) {
+      if (missingInputs(node).length > 0) {
         findings.push({ severity: 'warning', code: 'blockInputMissing', path, params: { id: node.id } })
       }
     }

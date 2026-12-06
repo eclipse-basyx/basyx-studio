@@ -2,8 +2,8 @@ import type { Reference } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { aimcSemanticIds, aimcSubmodelSemanticIds, blobText, configurationElement, configurationsElement, convertAimcToV2, readAimc, sinkElement, sourceElement, uniqueId } from './aimc'
 import { childNamed, children, clone, encodeBase64, globalReference, semanticId } from './elements'
-import { readFlow, renameInFlow } from './flow'
-import { compileFlow } from './flow-lua'
+import { renameInFlow } from './flow'
+import { compileFlow, readFlow } from './flow-lua'
 import { setChildren } from './templates'
 
 // Changes to an AIMC 2.0 draft, for the mapping editor. Like the AID

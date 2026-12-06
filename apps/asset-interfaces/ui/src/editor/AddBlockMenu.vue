@@ -5,7 +5,8 @@
     </template>
 
     <v-list>
-      <template v-for="family in blockFamilies" :key="family">
+      <template v-for="(family, index) in blockFamilies" :key="family">
+        <v-divider v-if="index > 0" />
         <v-list-subheader>{{ t(`blocks.family.${family}`) }}</v-list-subheader>
 
         <v-list-item

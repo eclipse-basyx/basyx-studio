@@ -1,18 +1,33 @@
-import type { AggregateFunction, BlockGraph as ChainGraph, Step } from './lua-blocks'
-import { codeHash, isBlockGraph as isChainGraph, units } from './lua-blocks'
+import { codeHash, units } from './lua-blocks'
 
 // A transformation as a dataflow graph (`basyx-studio-blocks/2`): block
 // nodes, each with one output and a list of inputs, and the targets. An input
 // or a target reads a source (by SourceId) or a node. The graph travels in a
-// leading long comment of the Lua, as version 1's chains do, with a hash of
-// the code below it. Version 1 is still read and becomes a chain of nodes.
+// leading long comment of the Lua, with a hash of the code below it
+// (`withHeader`; `readFlow` in `flow-lua.ts` reads it).
 
 export type Ref = { source: string } | { node: string }
 
-export type CompareOperator = '>' | '>=' | '<' | '<=' | '==' | '~='
-export type ArithmeticOperator = '+' | '-' | '*' | '/'
-export type RegisterType = 'int16' | 'uint16' | 'int32' | 'uint32' | 'float32'
+// The choices of the blocks' settings, which the editor offers and the reader of content accepts.
+export const aggregateFunctions = ['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue'] as const
+export const arithmeticOperators = ['+', '-', '*', '/'] as const
+export const compareOperators = ['>', '>=', '<', '<=', '==', '~='] as const
+export const registerTypes = ['int16', 'uint16', 'int32', 'uint32', 'float32'] as const
+export const registerOrders = ['high', 'low'] as const
+export const convertTargets = ['number', 'string', 'boolean'] as const
+export const caseTargets = ['upper', 'lower'] as const
+export const textTests = ['contains', 'startsWith', 'endsWith'] as const
+
+export type AggregateFunction = typeof aggregateFunctions[number]
+export type ArithmeticOperator = typeof arithmeticOperators[number]
+export type CompareOperator = typeof compareOperators[number]
+export type RegisterType = typeof registerTypes[number]
 export type Constant = number | boolean | string
+
+/** The most inputs a block has (and keys a JSON object), in the editor and in content. */
+export const maxInputs = 100
+/** The most blocks a graph read from content may have. */
+export const maxNodes = 1000
 
 export type Block
   = | { op: 'constant', value: Constant }
@@ -26,7 +41,7 @@ export type Block
     | { op: 'compare', operator: CompareOperator, value: number }
     | { op: 'not' }
     | { op: 'map', entries: Array<{ from: string, to: string }>, fallback?: string }
-    | { op: 'convert', to: 'number' | 'string' | 'boolean' }
+    | { op: 'convert', to: typeof convertTargets[number] }
     | { op: 'jsonParse' }
     | { op: 'jsonGet', path: string }
     | { op: 'jsonObject', keys: string[] }
@@ -35,11 +50,11 @@ export type Block
     | { op: 'substring', start: number, length?: number }
     | { op: 'split', separator: string, part: number }
     | { op: 'trim' }
-    | { op: 'case', to: 'upper' | 'lower' }
-    | { op: 'textTest', test: 'contains' | 'startsWith' | 'endsWith', text: string }
+    | { op: 'case', to: typeof caseTargets[number] }
+    | { op: 'textTest', test: typeof textTests[number], text: string }
     | { op: 'replace', find: string, with: string }
     | { op: 'length' }
-    | { op: 'registers', type: RegisterType, order: 'high' | 'low' }
+    | { op: 'registers', type: RegisterType, order: typeof registerOrders[number] }
     | { op: 'bit', bit: number }
     | { op: 'hex' }
     | { op: 'ifElse' }
@@ -99,7 +114,7 @@ export const blockKinds: Record<BlockOp, BlockKind> = {
   convert: { family: 'value', icon: 'mdi-format-text-variant', inputs: { names: ['value'] }, create: () => ({ op: 'convert', to: 'number' }) },
   jsonParse: { family: 'json', icon: 'mdi-code-json', inputs: { names: ['text'] }, create: () => ({ op: 'jsonParse' }) },
   jsonGet: { family: 'json', icon: 'mdi-file-tree-outline', inputs: { names: ['value'] }, create: () => ({ op: 'jsonGet', path: '' }) },
-  jsonObject: { family: 'json', icon: 'mdi-code-braces', inputs: { variadic: true, min: 1 }, optional: [], create: () => ({ op: 'jsonObject', keys: ['value'] }) },
+  jsonObject: { family: 'json', icon: 'mdi-code-braces', inputs: { variadic: true, min: 1 }, create: () => ({ op: 'jsonObject', keys: ['value'] }) },
   jsonWrite: { family: 'json', icon: 'mdi-code-string', inputs: { names: ['value'] }, create: () => ({ op: 'jsonWrite' }) },
   format: { family: 'text', icon: 'mdi-form-textbox', inputs: { variadic: true, min: 1 }, create: () => ({ op: 'format', template: '{1}' }) },
   substring: { family: 'text', icon: 'mdi-format-text-wrapping-clip', inputs: { names: ['text'] }, create: () => ({ op: 'substring', start: 1, length: undefined }) },
@@ -134,11 +149,12 @@ export function inputOptional (block: Block, index: number, wired: boolean): boo
   return (kind.optional ?? []).includes(index) || (!wired && (kind.fallback ?? []).includes(index))
 }
 
-// The graph's structure
-
-export function sameRef (a: Ref | null | undefined, b: Ref | null | undefined) {
-  return !!a && !!b && ('source' in a ? 'source' in b && a.source === b.source : 'node' in b && a.node === b.node)
+/** The inputs a node needs a value at and has none: validation warns about them, the editor marks them. */
+export function missingInputs (node: Pick<FlowNode, 'block' | 'inputs'>): number[] {
+  return Array.from({ length: inputCount(node) }, (_, index) => index).filter(index => !node.inputs[index] && !inputOptional(node.block, index, false))
 }
+
+// The graph's structure
 
 /** The nodes in an order where each comes after the nodes it reads; `undefined` for a cycle. */
 export function orderNodes (graph: Pick<FlowGraph, 'nodes'>): FlowNode[] | undefined {
@@ -303,9 +319,25 @@ export function setBlock (graph: FlowGraph, id: string, block: Block): FlowGraph
 
 /** Adds or removes the last input of a node with any number of inputs. */
 export function resizeInputs (graph: FlowGraph, id: string, count: number): FlowGraph {
+  const length = Math.max(1, Math.min(maxInputs, count))
   return {
     ...graph,
-    nodes: graph.nodes.map(node => (node.id === id ? { ...node, inputs: Array.from({ length: Math.max(1, count) }, (_, index) => node.inputs[index] ?? null) } : node)),
+    nodes: graph.nodes.map(node => (node.id === id ? { ...node, inputs: Array.from({ length }, (_, index) => node.inputs[index] ?? null) } : node)),
+  }
+}
+
+/** Removes one input of a node, with its key where it builds a JSON object, so the inputs after it keep their wires. */
+export function removeInput (graph: FlowGraph, id: string, position: number): FlowGraph {
+  return {
+    ...graph,
+    nodes: graph.nodes.map(node => {
+      if (node.id !== id) {
+        return node
+      }
+      const inputs = node.inputs.filter((_, index) => index !== position)
+      const block = node.block.op === 'jsonObject' ? { ...node.block, keys: node.block.keys.filter((_, index) => index !== position) } : node.block
+      return { ...node, block, inputs }
+    }),
   }
 }
 
@@ -353,56 +385,7 @@ export function passThrough (pairs: Array<{ sourceId: string, sinkId: string }>,
   }
 }
 
-// Version 1: a chain per target, read as nodes
-
-function stepBlock (step: Step): { block: Block, operand?: Ref } {
-  switch (step.op) {
-    case 'arithmetic':
-    case 'compare': {
-      const block = step.op === 'arithmetic'
-        ? { op: 'arithmetic' as const, operator: step.operator, value: step.operand.kind === 'number' ? step.operand.value : 0 }
-        : { op: 'compare' as const, operator: step.operator, value: step.operand.kind === 'number' ? step.operand.value : 0 }
-      return step.operand.kind === 'source' ? { block, operand: { source: step.operand.id } } : { block }
-    }
-    default: {
-      return { block: step }
-    }
-  }
-}
-
-/** A version 1 graph (a start and steps per target) as nodes, each chain on a row of its own. */
-export function fromChains (chains: ChainGraph): FlowGraph {
-  const graph: FlowGraph = { version: 2, nodes: [], outputs: [] }
-  for (const output of chains.outputs) {
-    let from: Ref | null
-    const start = output.start
-    if (start.kind === 'source') {
-      from = { source: start.id }
-    } else {
-      const id = newNodeId(graph)
-      graph.nodes.push(start.kind === 'constant'
-        ? { id, block: { op: 'constant', value: start.value }, inputs: [] }
-        : { id, block: { op: 'aggregate', fn: start.fn }, inputs: start.ids.map(source => ({ source })) })
-      from = { node: id }
-    }
-    for (const step of output.steps) {
-      const { block, operand } = stepBlock(step)
-      const id = newNodeId(graph)
-      const inputs: Array<Ref | null> = [from]
-      if (block.op === 'arithmetic' || block.op === 'compare') {
-        inputs.push(operand ?? null)
-      }
-      graph.nodes.push({ id, block, inputs })
-      from = { node: id }
-    }
-    graph.outputs.push({ sinkId: output.sinkId, from })
-  }
-  return graph
-}
-
 // The header
-
-const markers = { 1: 'basyx-studio-blocks/1', 2: 'basyx-studio-blocks/2' } as const
 
 /** The script: the graph and the code's hash in a leading long comment, then the code. */
 export function withHeader (graph: FlowGraph, code: string): string {
@@ -412,39 +395,7 @@ export function withHeader (graph: FlowGraph, code: string): string {
   while (json.includes(`]${level}]`)) {
     level += '='
   }
-  return `--[${level}[ ${markers[2]} hash=${codeHash(code)}\n${json}\n]${level}]\n${code}`
-}
-
-/**
- * The graph of a script with a header of version 1 or 2; `edited` when the
- * code below it no longer matches its hash. `undefined` for a script without
- * one, or with one that is not exactly this editor's.
- */
-export function readFlow (script: string): { graph: FlowGraph, edited: boolean } | undefined {
-  // A script whose line ends were changed to CRLF keeps its blocks.
-  const normalized = script.replaceAll('\r\n', '\n')
-  const match = /^--\[(=+)\[ basyx-studio-blocks\/([12]) hash=([\da-f]{8})\n([\s\S]*?)\n\]\1\]\n/.exec(normalized)
-  if (!match) {
-    return undefined
-  }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(match[4]!)
-  } catch {
-    return undefined
-  }
-  // The comment comes with the content, from anyone: a graph that is not
-  // exactly this editor's counts as Lua, so its text never reaches code.
-  let graph: FlowGraph | undefined
-  if (match[2] === '1') {
-    graph = isChainGraph(parsed) ? fromChains(parsed) : undefined
-  } else if (isFlowGraph(parsed)) {
-    graph = parsed
-  }
-  if (!graph) {
-    return undefined
-  }
-  return { graph, edited: codeHash(normalized.slice(match[0].length)) !== match[3] }
+  return `--[${level}[ basyx-studio-blocks/2 hash=${codeHash(code)}\n${json}\n]${level}]\n${code}`
 }
 
 // Checking a graph read from content, field by field
@@ -465,18 +416,18 @@ function isBlock (value: unknown): value is Block {
   switch (value.op as BlockOp) {
     case 'constant':
     case 'default': { return isConstant(value.value) }
-    case 'aggregate': { return oneOf(value.fn, ['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue']) }
+    case 'aggregate': { return oneOf(value.fn, aggregateFunctions) }
     case 'linear': { return isFiniteNumber(value.factor) && isFiniteNumber(value.offset) }
-    case 'arithmetic': { return oneOf(value.operator, ['+', '-', '*', '/']) && isFiniteNumber(value.value) }
+    case 'arithmetic': { return oneOf(value.operator, arithmeticOperators) && isFiniteNumber(value.value) }
     case 'unit': { return isUnit(value.from) && isUnit(value.to) }
     case 'round': { return isFiniteNumber(value.digits) }
     case 'clamp': { return isOptionalNumber(value.min) && isOptionalNumber(value.max) }
-    case 'compare': { return oneOf(value.operator, ['>', '>=', '<', '<=', '==', '~=']) && isFiniteNumber(value.value) }
+    case 'compare': { return oneOf(value.operator, compareOperators) && isFiniteNumber(value.value) }
     case 'map': {
       return Array.isArray(value.entries) && value.entries.every(entry => isRecord(entry) && isString(entry.from) && isString(entry.to))
         && (value.fallback === undefined || isString(value.fallback))
     }
-    case 'convert': { return oneOf(value.to, ['number', 'string', 'boolean']) }
+    case 'convert': { return oneOf(value.to, convertTargets) }
     default: { return isTextBlock(value) }
   }
 }
@@ -485,14 +436,14 @@ function isBlock (value: unknown): value is Block {
 function isTextBlock (value: Record<string, unknown>): boolean {
   switch (value.op as BlockOp) {
     case 'jsonGet': { return isString(value.path) }
-    case 'jsonObject': { return Array.isArray(value.keys) && value.keys.length > 0 && value.keys.every(key => isString(key)) }
+    case 'jsonObject': { return Array.isArray(value.keys) && value.keys.length > 0 && value.keys.length <= maxInputs && value.keys.every(key => isString(key)) }
     case 'format': { return isString(value.template) }
     case 'substring': { return isWhole(value.start, 1, 1e9) && (value.length === undefined || isWhole(value.length, 0, 1e9)) }
     case 'split': { return isString(value.separator) && isWhole(value.part, 1, 1e9) }
-    case 'case': { return oneOf(value.to, ['upper', 'lower']) }
-    case 'textTest': { return oneOf(value.test, ['contains', 'startsWith', 'endsWith']) && isString(value.text) }
+    case 'case': { return oneOf(value.to, caseTargets) }
+    case 'textTest': { return oneOf(value.test, textTests) && isString(value.text) }
     case 'replace': { return isString(value.find) && isString(value.with) }
-    case 'registers': { return oneOf(value.type, ['int16', 'uint16', 'int32', 'uint32', 'float32']) && oneOf(value.order, ['high', 'low']) }
+    case 'registers': { return oneOf(value.type, registerTypes) && oneOf(value.order, registerOrders) }
     case 'bit': { return isWhole(value.bit, 0, 52) }
     default: { return true }
   }
@@ -502,15 +453,15 @@ function isRef (value: unknown): value is Ref {
   return isRecord(value) && Object.keys(value).length === 1 && (isString(value.source) || isString(value.node))
 }
 
-/** Whether a parsed value is a graph of this editor: known blocks, refs to its own nodes, no cycle. */
+/** Whether a parsed value is a graph of this editor: known blocks, refs to its own nodes, no cycle, not too large. */
 export function isFlowGraph (value: unknown): value is FlowGraph {
-  if (!isRecord(value) || value.version !== 2 || !Array.isArray(value.nodes) || !Array.isArray(value.outputs)) {
+  if (!isRecord(value) || value.version !== 2 || !Array.isArray(value.nodes) || value.nodes.length > maxNodes || !Array.isArray(value.outputs)) {
     return false
   }
   const ids = new Set<string>()
   for (const node of value.nodes) {
     if (!isRecord(node) || !isString(node.id) || !/^[\w-]{1,40}$/.test(node.id) || ids.has(node.id) || !isBlock(node.block)
-      || !Array.isArray(node.inputs) || node.inputs.length > 100 || !node.inputs.every(input => input === null || isRef(input))
+      || !Array.isArray(node.inputs) || node.inputs.length > maxInputs || !node.inputs.every(input => input === null || isRef(input))
       || !isOptionalNumber(node.x) || !isOptionalNumber(node.y)) {
       return false
     }

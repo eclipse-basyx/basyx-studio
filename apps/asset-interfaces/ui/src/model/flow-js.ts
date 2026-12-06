@@ -96,7 +96,7 @@ const jsonEncode = (value) => {
 };
 const jsonGet = (value, path) => {
   for (const segment of path) {
-    if (!isTable(value) || Array.isArray(value) !== (typeof segment === "number")) return undefined;
+    if (!isTable(value) || Array.isArray(value) !== (typeof segment === "number") || !Object.hasOwn(value, segment)) return undefined;
     value = value[segment];
   }
   return value;
@@ -182,7 +182,7 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
         : [`value = undefined; // ${commentText(block.from)} cannot be converted to ${commentText(block.to)}`]
     }
     case 'round': {
-      const scale = literal(10 ** Math.max(0, Math.min(10, Math.trunc(block.digits))))
+      const scale = `1e${Math.max(0, Math.min(10, Math.trunc(block.digits)))}`
       return [`value = Math.floor(num(value) * ${scale} + 0.5) / ${scale};`]
     }
     case 'clamp': {
@@ -235,7 +235,8 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
       return path.length === 0 ? [] : [`value = jsonGet(value, ${JSON.stringify(path)});`]
     }
     case 'jsonObject': {
-      const lines = ['value = {};']
+      // Without a prototype, a key such as __proto__ is a key, as in Lua.
+      const lines = ['value = Object.create(null);']
       for (const [index, key] of block.keys.entries()) {
         if (inputs[index] !== undefined) {
           lines.push(`if (${inputs[index]} != null) value[${literal(key)}] = ${inputs[index]};`)
@@ -267,9 +268,10 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'replace': {
       return block.find === '' ? ['value = text(value);'] : [`value = text(value).split(${literal(block.find)}).join(${literal(block.with)});`]
     }
-    case 'length': { return ['value = new TextEncoder().encode(text(value)).length;'] }
+    // Node-RED's function nodes have Buffer, not TextEncoder.
+    case 'length': { return ['value = Buffer.byteLength(text(value), "utf8");'] }
     case 'registers': { return [`value = registers(${literal(block.type)}, ${block.order === 'high'}, value, ${second ?? 'undefined'});`] }
-    case 'bit': { return [`value = mod(Math.floor(num(value) / ${literal(2 ** block.bit)}), 2) === 1;`] }
+    case 'bit': { return [`value = mod(Math.floor(num(value) / 2 ** ${block.bit}), 2) === 1;`] }
     case 'hex': { return ['value = hex(value);'] }
     case 'ifElse': { return [`value = value !== false ? ${second ?? 'undefined'} : ${inputs[2] ?? 'undefined'};`] }
     case 'default': { return [`if (value == null) value = ${second ?? literal(block.value)};`] }

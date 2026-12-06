@@ -300,7 +300,8 @@ that is edited in the mapping graph itself.
   input and the targets with a select for what they read.
 - **Lua view**: the code and the state chip. Hand-written Lua is still a
   single Lua node in the graph.
-- **Test**: while the test is open, every node shows the value it computed.
+- **Test**: every node shows the value it computed for the test's inputs,
+  also after the test is closed.
 
 ### Validation
 
@@ -330,7 +331,7 @@ findings next to *Save*, and the views show their count.
     Modbus and OPC UA contrib nodes, which the export names as requirements;
   - `join` by SourceId;
   - a `function` node: block transformations are also compiled to JavaScript
-    (`model/js-blocks.ts`), 1:1 mappings rename keys, and hand-written Lua is
+    (`model/flow-js.ts`), 1:1 mappings rename keys, and hand-written Lua is
     added as a comment with a node that fails until it is replaced (the export
     dialog says so);
   - one `http request` per sink: `PATCH .../submodels/{id}/submodel-elements/{path}/$value`.
@@ -597,7 +598,7 @@ notification).
 - Pairs go straight from source to sink. With a transformation, a `join`
   builds the object of sources by SourceId (it sends on every update once all
   arrived) and a function node with one output per sink computes them.
-  Blocks run as their JavaScript (`model/js-blocks.ts`), which the tests run
+  Blocks run as their JavaScript (`model/flow-js.ts`), which the tests run
   against the Lua of every block case. Hand-written or hand-edited Lua is
   kept in a comment node; its function node stops with an error until it is
   written in JavaScript.
@@ -647,8 +648,12 @@ accessibility pass, the user guide and the end-to-end tests.
 - `model/flow.ts` holds the graph (`basyx-studio-blocks/2`): block nodes with
   inputs that read a source or another node, and the targets with what they
   read. Editing returns new graphs (add, insert on a wire, remove, wire,
-  move, arrange); a wire that would close a cycle is refused. The header of
-  version 1 (a chain per target) is still read and becomes nodes.
+  move, arrange); a wire that would close a cycle is refused. Version 1 (a
+  chain per target) was in no release and is no longer read: such a script
+  shows as Lua. `readFlow` (`model/flow-lua.ts`) shows the blocks only while
+  the code below the header is what the graph compiles to, as the hash is no
+  proof; a graph of more than 1,000 blocks, or a block with more than 100
+  inputs, is read as Lua.
 - `model/flow-lua.ts` writes the Lua, in the subset that Lua 5.1 to 5.4 run
   alike, with helpers only for the blocks used: JSON decoding and encoding
   (sorted keys, `null` as nil), plain split and replace, Modbus registers

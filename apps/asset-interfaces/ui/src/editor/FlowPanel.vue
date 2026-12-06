@@ -49,7 +49,7 @@
             v-if="variadic && canEdit"
             data-test="block-input-count"
             :label="t('blocks.inputCount')"
-            :max="20"
+            :max="maxInputs"
             :min="variadic.min"
             :model-value="labels.length"
             @update:model-value="count => update(resizeInputs(graph, node!.id, count ?? variadic!.min))"
@@ -57,7 +57,12 @@
         </form-section>
 
         <form-section :title="t('blocks.settings')">
-          <block-fields :can-edit="canEdit" :node="node" @update="block => update(setBlock(graph, node!.id, block))" />
+          <block-fields
+            :can-edit="canEdit"
+            :node="node"
+            @remove-input="position => update(removeInput(graph, node!.id, position))"
+            @update="block => update(setBlock(graph, node!.id, block))"
+          />
         </form-section>
 
         <div v-if="canEdit" class="py-4 border-t">
@@ -93,10 +98,10 @@
   import type { BlockOp, FlowGraph } from '../model/flow'
   import { computed } from 'vue'
   import { useI18n } from '../i18n'
-  import { blockKinds, removeNode, resizeInputs, setBlock, wireInput, wireOutput } from '../model/flow'
+  import { blockKinds, maxInputs, missingInputs, removeInput, removeNode, resizeInputs, setBlock, wireInput, wireOutput } from '../model/flow'
   import AddBlockMenu from './AddBlockMenu.vue'
   import BlockFields from './BlockFields.vue'
-  import { blockSummary, blockTitle, inputLabels, insertOn, missingInputs, parseRefKey, refItems, refKey, wireEnds } from './blocks'
+  import { blockSummary, blockTitle, inputLabels, insertOnWire, nodeIdOf, parseRefKey, refItems, refKey, wireEnds } from './blocks'
   import FormSection from './FormSection.vue'
 
   // A block or a wire of a transformation's graph, in the editor's details
@@ -116,7 +121,7 @@
   const update = (graph: FlowGraph) => emit('update', graph)
 
   const node = computed(() => {
-    const id = /^node:(.+)$/.exec(props.selection)?.[1]
+    const id = nodeIdOf(props.selection)
     return props.graph.nodes.find(candidate => candidate.id === id)
   })
   const labels = computed(() => (node.value ? inputLabels(t, node.value) : []))
@@ -147,7 +152,7 @@
   })
 
   function insert (op: BlockOp) {
-    const inserted = insertOn({ sources: [], sinks: [] }, props.graph, props.selection, blockKinds[op].create())
+    const inserted = insertOnWire(props.graph, props.selection, blockKinds[op].create())
     if (inserted) {
       update(inserted.graph)
       emit('select', `node:${inserted.id}`)

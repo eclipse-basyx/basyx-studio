@@ -158,7 +158,8 @@ back to pairs by ID.
   disconnect for a wire, and add block, add sources, add targets, paste and
   arrange on the graph. A block added or pasted from there goes where you
   clicked.
-  A right click on a mapping in the list duplicates or removes it.
+  Where the mappings can be changed, a right click on a mapping in the
+  list duplicates or removes it, or removes its transformation.
 - Keys in the graph act on the selected block or wire: Delete or Backspace
   removes it, Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D (Cmd on macOS) copy, cut,
   paste and duplicate a block, the arrow keys move it (with Shift further),

@@ -161,12 +161,12 @@
           :aria-label="t('blocks.removeKey')"
           icon="mdi-close"
           size="small"
-          @click="removeKey(position)"
+          @click="emit('remove-input', position)"
         />
       </div>
 
       <v-btn
-        v-if="canEdit"
+        v-if="canEdit && block.keys.length < maxInputs"
         class="align-self-start"
         data-test="add-key"
         prepend-icon="mdi-plus"
@@ -279,6 +279,7 @@
   import type { Block, FlowNode } from '../model/flow'
   import { computed } from 'vue'
   import { useI18n } from '../i18n'
+  import { aggregateFunctions as aggregateValues, arithmeticOperators as arithmeticValues, caseTargets, compareOperators as compareValues, convertTargets, maxInputs, registerOrders, registerTypes, textTests as textTestValues } from '../model/flow'
   import { parsePath } from '../model/flow-lua'
   import { units, unitsLike } from '../model/lua-blocks'
   import { operatorText, parseConstant } from './blocks'
@@ -289,7 +290,8 @@
   // are left out then.
 
   const props = defineProps<{ node: FlowNode, canEdit: boolean }>()
-  const emit = defineEmits<{ update: [block: Block] }>()
+  // Removing a JSON object's key removes its input too (`remove-input`), so the keys after it keep their wires.
+  const emit = defineEmits<{ 'update': [block: Block], 'remove-input': [position: number] }>()
   const { t } = useI18n()
 
   const block = computed(() => props.node.block)
@@ -307,20 +309,18 @@
   const removeEntry = (row: number) => set({ entries: as<'map'>().entries.filter((_, index) => index !== row) })
   const addEntry = () => set({ entries: [...as<'map'>().entries, { from: '', to: '' }] })
   const setKey = (position: number, name: string) => set({ keys: as<'jsonObject'>().keys.map((existing, index) => index === position ? name : existing) })
-  const removeKey = (position: number) => set({ keys: as<'jsonObject'>().keys.filter((_, index) => index !== position) })
   const addKey = () => set({ keys: [...as<'jsonObject'>().keys, `value${as<'jsonObject'>().keys.length + 1}`] })
 
   const unitNames = Object.keys(units)
-  const operators = (values: string[]) => values.map(value => ({ title: operatorText[value]!, value }))
-  const arithmeticOperators = operators(['+', '-', '*', '/'])
-  const compareOperators = operators(['>', '>=', '<', '<=', '==', '~='])
+  const operators = (values: readonly string[]) => values.map(value => ({ title: operatorText[value]!, value }))
+  const arithmeticOperators = operators(arithmeticValues)
+  const compareOperators = operators(compareValues)
   const options = <T extends string>(values: readonly T[], key: string) => computed(() => values.map(value => ({ title: t(`${key}.${value}`), value })))
-  const aggregateFunctions = options(['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue'] as const, 'blocks.aggregate')
-  const conversions = options(['number', 'string', 'boolean'] as const, 'blocks.type')
-  const cases = options(['upper', 'lower'] as const, 'blocks.case')
-  const textTests = options(['contains', 'startsWith', 'endsWith'] as const, 'blocks.textTest')
-  const orders = options(['high', 'low'] as const, 'blocks.order')
-  const registerTypes = ['int16', 'uint16', 'int32', 'uint32', 'float32']
+  const aggregateFunctions = options(aggregateValues, 'blocks.aggregate')
+  const conversions = options(convertTargets, 'blocks.type')
+  const cases = options(caseTargets, 'blocks.case')
+  const textTests = options(textTestValues, 'blocks.textTest')
+  const orders = options(registerOrders, 'blocks.order')
 
   /** A whole number within bounds; the lower bound where none was typed. */
   const whole = (value: number | undefined, min: number, max: number) => Math.max(min, Math.min(max, Math.round(value ?? min)))

@@ -214,7 +214,7 @@
           @click="emit('select', menu.id)"
         />
 
-        <template v-if="blockId(menu.id)">
+        <template v-if="nodeIdOf(menu.id)">
           <v-list-item data-test="menu-copy" prepend-icon="mdi-content-copy" :title="t('blocks.copy')" @click="copy(menu.id!)" />
 
           <template v-if="connectable">
@@ -244,6 +244,8 @@
               />
             </template>
           </add-block-menu>
+
+          <v-divider />
 
           <v-list-item data-test="menu-disconnect" prepend-icon="mdi-link-variant-off" :title="t('mapping.disconnect')" @click="remove(menu.id!)" />
         </template>
@@ -306,9 +308,10 @@
   import { VChip } from 'vuetify/components/VChip'
   import { useI18n } from '../i18n'
   import { clone } from '../model/elements'
-  import { addNode, blockKinds, depths, inputCount, moveNode, readFlow, removeNode, unplaced, wireInput, wireOutput, wouldCycle } from '../model/flow'
+  import { blockKinds, depths, inputCount, missingInputs, moveNode, unplaced, wireInput, wireOutput, wouldCycle } from '../model/flow'
+  import { readFlow } from '../model/flow-lua'
   import AddBlockMenu from './AddBlockMenu.vue'
-  import { blockClipboard, blockSummary, blockTitle, inputLabels, insertOn, missingInputs, pairsAsFlow } from './blocks'
+  import { addAtWireEnd, blockClipboard, blockSummary, blockTitle, inputLabels, insertOnPair, insertOnWire, nodeIdOf, pairsAsFlow, removeById } from './blocks'
   import { describeEndpoint } from './presentation'
   import { traceText } from './test-inputs'
   import '@vue-flow/core/dist/style.css'
@@ -399,13 +402,16 @@
     return positions
   })
 
-  // Where the mapping can be changed, the middle column is kept for the transformation or the button that adds it.
+  // Blocks, or the Lua node, stand between the sources and the targets; pairs only need room for their lines.
   const columns = computed(() => {
     if (mode.value === 'flow') {
-      const right = Math.max(nodeWidth + gap + blockWidth, ...[...placed.value.values()].map(position => position.x + blockWidth))
+      let right = nodeWidth + gap + blockWidth
+      for (const position of placed.value.values()) {
+        right = Math.max(right, position.x + blockWidth)
+      }
       return { source: 0, transformation: nodeWidth + gap, sink: right + gap }
     }
-    return mode.value === 'lua' || props.canEdit
+    return mode.value === 'lua'
       ? { source: 0, transformation: nodeWidth + gap, sink: nodeWidth + blockWidth + 2 * gap }
       : { source: 0, transformation: 0, sink: nodeWidth + 220 }
   })
@@ -413,8 +419,14 @@
   const top0 = computed(() => (props.canEdit ? 72 : 24))
   const endpointHeight = computed(() => rowHeight + testRow.value)
   const rows = computed(() => Math.max(props.configuration.sources.length, props.configuration.sinks.length, 1))
-  /** The foot of the lowest block, where its column's add button goes. */
-  const blocksBottom = computed(() => Math.max(0, ...(flow.value?.nodes ?? []).map(node => placed.value.get(node.id)!.y + blockHeight(node) + 24)))
+  /** The foot of the lowest block, so the graph is tall enough for it. */
+  const blocksBottom = computed(() => {
+    let bottom = 0
+    for (const node of flow.value?.nodes ?? []) {
+      bottom = Math.max(bottom, placed.value.get(node.id)!.y + blockHeight(node) + 24)
+    }
+    return bottom
+  })
   const height = computed(() => Math.max(rows.value * endpointHeight.value, blocksBottom.value) + top0.value + 24)
 
   const theme = useTheme()
@@ -529,9 +541,12 @@
       const sourceId = props.configuration.sources[Number(source[1])]?.sourceId
       return sourceId ? { source: sourceId } : undefined
     }
-    const node = /^node:(.+)$/.exec(id)
-    return node ? { node: node[1]! } : undefined
+    const node = nodeIdOf(id)
+    return node ? { node } : undefined
   }
+
+  /** The SinkId of a target's graph node (`sink:<position>`). */
+  const sinkIdOf = (id: string) => props.configuration.sinks[Number(/^sink:(\d+)$/.exec(id)?.[1] ?? Number.NaN)]?.sinkId
 
   /** A wire into a block must not close a cycle. */
   function isValidConnection (connection: Connection): boolean {
@@ -539,7 +554,7 @@
       return true
     }
     const from = refOf(connection.source)
-    const to = /^node:(.+)$/.exec(connection.target)?.[1]
+    const to = nodeIdOf(connection.target)
     return !!from && !(to && wouldCycle(flow.value!, from, to))
   }
 
@@ -557,8 +572,8 @@
     if (!flow.value || !from) {
       return
     }
-    const sinkId = props.configuration.sinks[Number(/^sink:(\d+)$/.exec(connection.target)?.[1] ?? Number.NaN)]?.sinkId
-    const node = /^node:(.+)$/.exec(connection.target)?.[1]
+    const sinkId = sinkIdOf(connection.target)
+    const node = nodeIdOf(connection.target)
     const input = /^in:(\d+)$/.exec(connection.targetHandle ?? '')?.[1]
     if (sinkId) {
       emit('flow', wireOutput(flow.value, sinkId, from))
@@ -593,20 +608,22 @@
 
   function addAtDrop (block: Block) {
     const { point, from } = drop.value!
-    // Dragged from an input or a target, the new block's output ends where the wire did.
-    const added = addNode(flow.value ?? pairsAsFlow(props.configuration), block, from.type === 'source' ? point : { x: point.x - blockWidth, y: point.y })
     const start = refOf(from.nodeId)
-    const sinkId = props.configuration.sinks[Number(/^sink:(\d+)$/.exec(from.nodeId)?.[1] ?? Number.NaN)]?.sinkId
+    const sinkId = sinkIdOf(from.nodeId)
+    const node = nodeIdOf(from.nodeId)
     const input = /^in:(\d+)$/.exec(from.handleId ?? '')?.[1]
-    let graph = added.graph
+    let end: Parameters<typeof addAtWireEnd>[3]
     if (from.type === 'source') {
-      graph = start && graph.nodes.at(-1)!.inputs.length > 0 ? wireInput(graph, added.id, 0, start) : graph
+      end = start && { from: start }
     } else if (sinkId) {
-      graph = wireOutput(graph, sinkId, { node: added.id })
-    } else if (start && 'node' in start && input !== undefined) {
-      graph = wireInput(graph, start.node, Number(input), { node: added.id })
+      end = { to: { sinkId } }
+    } else if (node && input !== undefined) {
+      end = { to: { node, input: Number(input) } }
     }
-    emit('flow', graph)
+    // Dragged from an input or a target, the new block's output ends where the wire did.
+    const position = from.type === 'source' ? point : { x: point.x - blockWidth, y: point.y }
+    const added = addAtWireEnd(flow.value ?? pairsAsFlow(props.configuration), block, position, end)
+    emit('flow', added.graph)
     emit('select', `node:${added.id}`)
   }
 
@@ -614,7 +631,7 @@
   function onDragStop ({ nodes }: NodeDragEvent) {
     let next = flow.value
     for (const node of nodes) {
-      const id = /^node:(.+)$/.exec(node.id)?.[1]
+      const id = nodeIdOf(node.id)
       if (next && id) {
         next = moveNode(next, id, node.position.x, node.position.y)
       }
@@ -636,8 +653,6 @@
     return focused ?? props.selected
   }
 
-  const blockId = (id: string | null) => /^node:(.+)$/.exec(id ?? '')?.[1]
-
   /** Removes a block or a wire, or unpairs a pair; `false` for what the key does not remove. */
   function remove (id: string): boolean {
     const pair = /^pair:\d+:(\d+)$/.exec(id)
@@ -646,28 +661,18 @@
       emit('select', null)
       return true
     }
-    if (!flow.value) {
+    const graph = flow.value && removeById(flow.value, id)
+    if (!graph) {
       return false
     }
-    const toNode = /^wire:node:(.+):(\d+)$/.exec(id)
-    const toSink = /^wire:sink:(.+)$/.exec(id)
-    const node = blockId(id)
-    if (node) {
-      emit('flow', removeNode(flow.value, node))
-    } else if (toNode) {
-      emit('flow', wireInput(flow.value, toNode[1]!, Number(toNode[2]), null))
-    } else if (toSink) {
-      emit('flow', wireOutput(flow.value, toSink[1]!, null))
-    } else {
-      return false
-    }
+    emit('flow', graph)
     emit('select', null)
     return true
   }
 
   /** Keeps a copy of a block's settings (not its wires) to paste, in this mapping or another. */
   function copy (id: string): boolean {
-    const node = flow.value?.nodes.find(candidate => candidate.id === blockId(id))
+    const node = flow.value?.nodes.find(candidate => candidate.id === nodeIdOf(id))
     if (!node) {
       return false
     }
@@ -689,7 +694,7 @@
 
   /** A block on a wire, or on a pair's line, which starts the transformation. */
   function insert (id: string, block: Block) {
-    const inserted = insertOn(props.configuration, flow.value, id, block)
+    const inserted = insertOnPair(props.configuration, id, block) ?? (flow.value && insertOnWire(flow.value, id, block))
     if (inserted) {
       emit('flow', inserted.graph)
       emit('select', `node:${inserted.id}`)
@@ -718,7 +723,7 @@
   }
 
   function nudge (id: string, key: string, far: boolean): boolean {
-    const node = blockId(id)
+    const node = nodeIdOf(id)
     const at = node ? placed.value.get(node) : undefined
     const step = far ? 40 : 8
     const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[key]

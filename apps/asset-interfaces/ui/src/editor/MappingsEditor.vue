@@ -189,7 +189,7 @@
         @close="selection = null"
         @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
         @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
-        @insert="insertOnPair"
+        @insert="insertOnPairLine"
         @pick="(kind, position) => (picker = { kind, position })"
         @polling="(position, seconds) => change(submodel => setSourcePolling(submodel, selectedIndex, position, seconds))"
         @remove="removeEndpoint"
@@ -335,13 +335,13 @@
   import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
   import { bindingOf } from '../model/bindings'
   import { clone } from '../model/elements'
-  import { blockKinds, readFlow } from '../model/flow'
-  import { compileFlow } from '../model/flow-lua'
+  import { blockKinds } from '../model/flow'
+  import { compileFlow, readFlow } from '../model/flow-lua'
   import { referenceTo } from '../model/references'
   import { resolvedFor, resolveReferences } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
   import { validateAimcResolved } from '../model/validate'
-  import { insertOn } from './blocks'
+  import { insertOnPair } from './blocks'
   import { createCatalog } from './catalog'
   import { changedItems, stateByKey } from './changes'
   import ConflictDialog from './ConflictDialog.vue'
@@ -492,9 +492,9 @@
   }
 
   /** A block on a pair's line: the pairs become blocks, with the new block between the pair's source and target. */
-  function insertOnPair (op: BlockOp) {
+  function insertOnPairLine (op: BlockOp) {
     const configuration = selectedConfiguration.value
-    const inserted = configuration && selection.value ? insertOn(configuration, undefined, selection.value, blockKinds[op].create()) : undefined
+    const inserted = configuration && selection.value ? insertOnPair(configuration, selection.value, blockKinds[op].create()) : undefined
     if (inserted) {
       setFlow(inserted.graph)
       selection.value = `node:${inserted.id}`
