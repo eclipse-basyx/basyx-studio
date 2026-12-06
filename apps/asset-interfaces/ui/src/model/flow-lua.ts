@@ -252,7 +252,8 @@ end`
 
 /** 16-bit words to a number; a table input is the words themselves. NaN gives nil. */
 const registerHelper = `local function registers(kind, high_first, a, b)
-  if type(a) == "table" then a, b = a[1], a[2] end
+  -- Not "a, b = a[1], a[2]": gopher-lua assigns a before it reads a[2].
+  if type(a) == "table" then b = a[2] a = a[1] end
   if a == nil then return nil end
   local first = num(a) % 65536
   if kind == "uint16" then return first end
@@ -453,7 +454,12 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     }
     case 'split': { return [`value = split_part(text(value), ${luaString(block.separator)}, ${luaNumber(block.part)})`] }
     case 'trim': { return ['value = string.match(text(value), "^%s*(.-)%s*$")'] }
-    case 'case': { return [`value = string.${block.to}(text(value))`] }
+    // ASCII letters only, as in the JavaScript: gopher-lua's `string.upper` also changes others.
+    case 'case': {
+      return [block.to === 'upper'
+        ? 'value = (string.gsub(text(value), "[a-z]+", string.upper))'
+        : 'value = (string.gsub(text(value), "[A-Z]+", string.lower))']
+    }
     case 'textTest': {
       const needle = second === undefined ? luaString(block.text) : `text(${second})`
       const test = {

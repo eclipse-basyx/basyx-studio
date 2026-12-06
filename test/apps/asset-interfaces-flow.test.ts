@@ -171,7 +171,7 @@ describe('blocks', () => {
     await expectBoth(chain({ op: 'split', separator: '', part: 1 }), { x: 'ab' }, 'ab')
     await expectBoth(chain({ op: 'trim' }), { x: ' \t a b \n' }, 'a b')
     await expectBoth(chain({ op: 'case', to: 'upper' }), { x: 'abc-ü' }, 'ABC-ü')
-    await expectBoth(chain({ op: 'case', to: 'lower' }), { x: 'ABC' }, 'abc')
+    await expectBoth(chain({ op: 'case', to: 'lower' }), { x: 'ABC-Ü' }, 'abc-Ü')
     await expectBoth(chain({ op: 'textTest', test: 'contains', text: 'l.o' }), { x: 'hel.lo' }, false)
     await expectBoth(chain({ op: 'textTest', test: 'contains', text: 'l.l' }), { x: 'hel.lo' }, true)
     await expectBoth(chain({ op: 'textTest', test: 'startsWith', text: 'he' }), { x: 'hello' }, true)
@@ -387,6 +387,26 @@ describe('the graph', () => {
     expect(readFlow(script.replace('"steps":[]', '"steps":[{"op":"nope"}]'))).toBeUndefined()
     // Saved again, it is version 2.
     expect(compileFlow(read.graph)).toMatch(/^--\[=\[ basyx-studio-blocks\/2 rev=1\n/)
+  })
+
+  it('reads every start and step of version 1 as nodes that compute what 0.3.0\'s Lua did', async () => {
+    const script = readFileSync(new URL('fixtures/asset-interfaces/blocks-v1-studio-0.3.0-every-kind.lua', import.meta.url), 'utf8')
+    const read = readFlow(script)!
+    expect(read.edited).toBe(false)
+    const inputs = [
+      { x: 2000, y: 3, z: true, t: false, n: '41.5', b: 'true', s: 'on' },
+      // Not `n: 'abc'`: 0.3.0's Lua stops there with an error, the graph leaves only that target unwritten.
+      { x: -12.345, y: 0, z: false, t: false, n: '-3', b: 0, s: 'off' },
+      { x: 300, y: 450, z: true, t: true, n: 7, b: 'false', s: 'standby' },
+      { x: 7 },
+    ]
+    for (const sources of inputs) {
+      const stored = await runTransformation(factory, script, sources)
+      expect(stored.ok, JSON.stringify(sources)).toBe(true)
+      const outputs = (stored as { outputs: Record<string, unknown> }).outputs
+      expect(await runLua(read.graph, sources), JSON.stringify(sources)).toEqual(outputs)
+      expect(runJs(read.graph, sources), JSON.stringify(sources)).toEqual(outputs)
+    }
   })
 
   it('edits the graph: insert on a wire, wire, remove, rename, and refuses cycles', () => {
