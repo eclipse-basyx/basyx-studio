@@ -1,9 +1,8 @@
-import type { AppContext, JsonObject } from '@basyx/studio-sdk'
+import type { JsonObject } from '@basyx/studio-sdk'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
-import { useListToggle } from '../../apps/asset-interfaces/ui/src/context'
+import { matchesQuery } from '../../apps/asset-interfaces/ui/src/context'
 import { changedItems } from '../../apps/asset-interfaces/ui/src/editor/changes'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
@@ -123,19 +122,11 @@ describe('accessibility', () => {
   })
 })
 
-describe('the list toggle (ADR 0057)', () => {
-  it('follows Studio where its bar has the toggle, and folds to a rail elsewhere', () => {
-    const context = ref({ listOpen: false } as AppContext)
-    const list = useListToggle(context)
-    expect([list.ownToggle.value, list.shown.value, list.folded.value]).toEqual([false, false, false])
-    context.value = { ...context.value, listOpen: true }
-    expect(list.shown.value).toBe(true)
-
-    // A shell's tab, the full-screen dialog, the app on its own: no listOpen.
-    context.value = {} as AppContext
-    expect([list.ownToggle.value, list.shown.value, list.folded.value]).toEqual([true, true, false])
-    list.toggle()
-    expect([list.shown.value, list.folded.value]).toEqual([true, true])
+describe('the list\'s search', () => {
+  it('matches any of an item\'s texts, and everything without a search', () => {
+    expect(matchesQuery('', 'PM-200 REST API')).toBe(true)
+    expect(matchesQuery('rest', 'PM-200 REST API', 'http')).toBe(true)
+    expect(matchesQuery('modbus', 'PM-200 MQTT', undefined, 'MQTT')).toBe(false)
   })
 })
 

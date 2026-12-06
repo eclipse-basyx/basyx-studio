@@ -6,7 +6,18 @@
       </v-avatar>
 
       <div class="flex-grow-1 overflow-hidden">
-        <div class="text-title-large text-truncate" data-test="interface-title">{{ item.title || item.idShort }}</div>
+        <!-- The title opens the list of all interfaces. -->
+        <v-btn
+          append-icon="mdi-chevron-down"
+          aria-haspopup="menu"
+          class="text-title-large px-2 ms-n2"
+          data-test="list-menu"
+          max-width="100%"
+          min-width="0"
+          @click="(event: MouseEvent) => emit('list', event.currentTarget as HTMLElement)"
+        >
+          <span class="text-truncate" data-test="interface-title">{{ item.title || item.idShort }}</span>
+        </v-btn>
 
         <div class="d-flex align-center ga-2 mt-1">
           <v-chip color="primary" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
@@ -140,6 +151,7 @@
     add: [parentPath: string]
     show: [path: string]
     section: [section: 'connection' | 'security']
+    list: [target: HTMLElement]
   }>()
   const { t } = useI18n()
 

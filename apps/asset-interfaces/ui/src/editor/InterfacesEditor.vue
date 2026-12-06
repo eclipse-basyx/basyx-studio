@@ -1,35 +1,26 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
-    <list-drawer
-      :count="model.interfaces.length"
-      :current="selected ? { title: selected.title || selected.idShort, icon: selected.binding ? bindingOf(selected.binding).icon : 'mdi-help-network-outline' } : undefined"
-      :folded="sheet.foldsList.value"
-      :label="t('editor.interfaces')"
-      :list="list"
-      :tight="sheet.over.value"
-    >
-      <template #top="{ rail, header }">
-        <!-- On the page: Interfaces and Mappings. -->
-        <slot v-if="!dialog" :header="header" name="switch" :rail="rail" />
+    <list-bar v-model:menu-at="titleMenuAt" :count="model.interfaces.length">
+      <template #start>
+        <!-- On the page: Interfaces and Mappings. In the full-screen dialog:
+             its title. -->
+        <slot v-if="!dialog" name="switch" />
+
+        <div v-else class="d-flex align-center ga-2 overflow-hidden">
+          <span class="text-title-large text-truncate">{{ submodelName || t('aid.title') }}</span>
+          <v-chip v-if="model.version" v-tooltip="t('aid.title')" :text="`AID ${model.version}`" />
+        </div>
 
         <v-menu v-if="canEdit && !loading && !loadError">
           <template #activator="{ props: menuProps }">
-            <v-btn
-              v-if="rail"
-              v-tooltip="t('editor.addInterface')"
-              :aria-label="t('editor.addInterface')"
-              data-test="add-interface"
-              icon="mdi-plus"
-              v-bind="menuProps"
-            />
-
             <v-btn-secondary
-              v-else
+              v-tooltip="{ text: t('editor.addInterface'), disabled: !layout.compact.value }"
               append-icon="mdi-chevron-down"
-              block
+              :aria-label="t('editor.addInterface')"
+              class="flex-shrink-0"
               data-test="add-interface"
               prepend-icon="mdi-plus"
-              :text="t('editor.addInterface')"
+              :text="layout.compact.value ? undefined : t('editor.addInterface')"
               v-bind="menuProps"
             />
           </template>
@@ -57,37 +48,63 @@
         </v-menu>
       </template>
 
-      <template #default="{ rail, query }">
+      <template #end>
+        <!-- The shell's descriptions, and findings about the whole submodel.
+             Save and Discard only where Studio shows none for the editor: in
+             the full-screen dialog (with a close button) and with an older
+             Studio. -->
+        <slot v-if="!dialog" name="submodel" />
+
+        <editor-actions
+          v-if="bar"
+          :can-edit="canEdit"
+          :dialog="dialog"
+          :dirty="dirty"
+          :findings="submodelFindings"
+          :saving="saving"
+          @discard="discard"
+          @save="save"
+          @show="show"
+        />
+
+        <findings-button v-else :findings="submodelFindings" @show="show" />
+
+        <v-btn
+          v-if="dialog"
+          :aria-label="t('editor.close')"
+          data-test="close-editor"
+          icon="mdi-close"
+          @click="requestClose"
+        />
+      </template>
+
+      <template #default="{ query }">
         <v-list color="primary" nav>
-          <v-list-subheader v-if="!rail">{{ t('editor.interfaces') }}</v-list-subheader>
+          <v-list-subheader>{{ t('editor.interfaces') }}</v-list-subheader>
 
           <v-list-item
             v-for="item in model.interfaces.filter(entry => matchesQuery(query, entry.title, entry.idShort, entry.base, entry.binding && bindingOf(entry.binding).label))"
             :key="item.path"
-            v-tooltip="rail ? item.title || item.idShort : undefined"
             :active="item.path === selectedPath"
-            :aria-label="rail ? item.title || item.idShort : undefined"
             data-test="interface-item"
             lines="two"
-            :subtitle="rail ? undefined : `${item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')} · ${t('aid.propertyCount', { count: flatProperties(item.properties).length })}`"
-            :title="rail ? undefined : item.title || item.idShort"
+            :subtitle="`${item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')} · ${t('aid.propertyCount', { count: flatProperties(item.properties).length })}`"
+            :title="item.title || item.idShort"
             @click="selectInterface(item.path)"
           >
             <template #prepend>
-              <v-badge color="warning" dot :model-value="rail && interfaceStates.has(item.idShort)">
-                <v-avatar
-                  :class="rail ? undefined : 'me-3'"
-                  :color="item.path === selectedPath ? 'primary' : undefined"
-                  rounded="lg"
-                  size="36"
-                  variant="tonal"
-                >
-                  <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" size="20" />
-                </v-avatar>
-              </v-badge>
+              <v-avatar
+                class="me-3"
+                :color="item.path === selectedPath ? 'primary' : undefined"
+                rounded="lg"
+                size="36"
+                variant="tonal"
+              >
+                <v-icon :icon="item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline'" size="20" />
+              </v-avatar>
             </template>
 
-            <template v-if="!rail" #append>
+            <template #append>
               <div class="d-flex align-center ga-1">
                 <v-badge
                   v-if="interfaceStates.has(item.idShort)"
@@ -115,49 +132,7 @@
           </v-list-item>
         </v-list>
       </template>
-
-      <template #foot="{ rail, header }">
-        <!-- On the page: the shell's descriptions. Findings about the whole
-             submodel sit here where there is no bar of the editor's own. -->
-        <slot v-if="!dialog" name="submodel" :rail="rail" />
-
-        <findings-button v-if="!bar && (!rail || header)" :findings="submodelFindings" @show="show" />
-      </template>
-    </list-drawer>
-
-    <!-- The editor's own bar only where Studio shows no Save and Discard for
-         it: in the full-screen dialog (with its title and a close button)
-         and with an older Studio. -->
-    <v-app-bar v-if="bar">
-      <v-app-bar-title v-if="dialog">
-        <div class="d-flex align-center ga-2">
-          <span class="text-title-large text-truncate">{{ submodelName || t('aid.title') }}</span>
-          <v-chip v-if="model.version" v-tooltip="t('aid.title')" :text="`AID ${model.version}`" />
-        </div>
-      </v-app-bar-title>
-
-      <template #append>
-        <editor-actions
-          :can-edit="canEdit"
-          :dialog="dialog"
-          :dirty="dirty"
-          :findings="submodelFindings"
-          :saving="saving"
-          @discard="discard"
-          @save="save"
-          @show="show"
-        />
-
-        <v-btn
-          v-if="dialog"
-          :aria-label="t('editor.close')"
-          class="ms-2"
-          data-test="close-editor"
-          icon="mdi-close"
-          @click="requestClose"
-        />
-      </template>
-    </v-app-bar>
+    </list-bar>
 
     <!-- The side sheet: the selected property, or the interface's
          connection or security, as Studio's details drawer shows an element. -->
@@ -165,11 +140,8 @@
       v-if="sheetOpen"
       location="end"
       :model-value="true"
-      :order="sheet.over.value ? -1 : 0"
-      :permanent="!sheet.over.value"
-      :scrim="false"
-      :temporary="sheet.over.value"
-      :width="sheet.sheetWidth(420)"
+      temporary
+      :width="layout.sheetWidth(420)"
       @update:model-value="closeSheet"
     >
       <property-panel
@@ -232,6 +204,7 @@
             @change="change"
             @export="exportThingDescription"
             @import="kind => (importKind = kind)"
+            @list="target => (titleMenuAt = target)"
             @remove="removeInterface"
             @section="value => openSection(value)"
             @select="path => openPanel({ mode: 'edit', path })"
@@ -296,7 +269,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { matchesQuery, useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
+  import { matchesQuery, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
@@ -311,14 +284,15 @@
   import EditorActions from './EditorActions.vue'
   import ImportDialog from './ImportDialog.vue'
   import InterfacePane from './InterfacePane.vue'
-  import ListDrawer from './ListDrawer.vue'
+  import ListBar from './ListBar.vue'
   import NewInterfaceDialog from './NewInterfaceDialog.vue'
   import PropertyPanel from './PropertyPanel.vue'
   import SecurityTab from './SecurityTab.vue'
 
-  // The editor of an Asset Interfaces Description, laid out as Studio's
-  // pages: the interfaces in a drawer, the selected one on the page, its
-  // selected property, connection or security in a side sheet. Changes go
+  // The editor of an Asset Interfaces Description: a bar on top, the
+  // selected interface on the page, whose title opens the list of all of
+  // them, and its selected property, connection or security in a side sheet
+  // over the page. Changes go
   // to a draft; Save writes the whole submodel, based on the revision it was
   // read at, so someone else's change in between is not overwritten. Studio
   // allows the write only in its edit mode. On a shell's tab Studio shows
@@ -354,7 +328,6 @@
   const applied = ref(0)
 
   const context = useStudioContext(props.client)
-  const list = useListToggle(context)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
 
   const model = computed<AidModel>(() => {
@@ -383,7 +356,9 @@
   /** The editor's own bar, where Studio shows no Save and Discard for it. */
   const bar = computed(() => props.dialog === true || !context.value.unsavedControl)
   const sheetOpen = computed(() => selected.value !== undefined && (panel.value !== null || section.value !== null))
-  const sheet = useSideSheet(() => sheetOpen.value)
+  const layout = useEditorLayout()
+  /** The title the list's menu opens at, where the list is not beside the page. */
+  const titleMenuAt = ref<HTMLElement | null>(null)
 
   // What changed against the saved submodel: dots in the list, markers on
   // the rows, and what Studio lists before the user leaves.

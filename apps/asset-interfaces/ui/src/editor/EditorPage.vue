@@ -7,76 +7,44 @@
     :submodel-id="selectedId"
     @dirty="value => (dirty = value)"
   >
-    <!-- The page's two halves at the top of the list, and the switcher of
-         the shell's descriptions or configurations at its foot, as a
-         project switcher; folded, icons. -->
-    <template #switch="{ rail, header }">
+    <!-- The page's two halves at the start of the editor's bar, and the
+         switcher of the shell's descriptions or configurations at its end. -->
+    <template #switch>
       <v-btn-toggle
         :aria-label="t('page.label')"
+        class="flex-shrink-0"
         data-test="page-tabs"
-        :direction="rail && !header ? 'vertical' : 'horizontal'"
         mandatory
         :model-value="kind"
         @update:model-value="value => switchTo(value as Kind, null)"
       >
-        <template v-if="rail">
-          <v-btn-toggle-icon
-            v-tooltip="t('page.interfaces')"
-            :aria-label="t('page.interfaces')"
-            data-test="page-interfaces"
-            :icon="icons.interfaces"
-            value="interfaces"
-          />
+        <v-btn
+          data-test="page-interfaces"
+          :prepend-icon="icons.interfaces"
+          :text="t('page.interfaces')"
+          value="interfaces"
+        />
 
-          <v-btn-toggle-icon
-            v-tooltip="t('page.mappings')"
-            :aria-label="t('page.mappings')"
-            data-test="page-mappings"
-            :icon="icons.mappings"
-            value="mappings"
-          />
-        </template>
-
-        <template v-else>
-          <v-btn
-            class="flex-grow-1"
-            data-test="page-interfaces"
-            :prepend-icon="icons.interfaces"
-            :text="t('page.interfaces')"
-            value="interfaces"
-          />
-
-          <v-btn
-            class="flex-grow-1"
-            data-test="page-mappings"
-            :prepend-icon="icons.mappings"
-            :text="t('page.mappings')"
-            value="mappings"
-          />
-        </template>
+        <v-btn
+          data-test="page-mappings"
+          :prepend-icon="icons.mappings"
+          :text="t('page.mappings')"
+          value="mappings"
+        />
       </v-btn-toggle>
     </template>
 
-    <template #submodel="{ rail }">
-      <v-menu>
+    <template #submodel>
+      <!-- As wide as Studio's header menu: long IDs end in an ellipsis. -->
+      <v-menu max-width="280">
         <template #activator="{ props: menuProps }">
           <v-btn
-            v-if="rail"
-            v-tooltip="selected?.idShort ?? selected?.id"
-            :aria-label="t('page.submodel', { name: selected?.idShort ?? selected?.id ?? '' })"
-            data-test="submodel-select"
-            :icon="icons[kind]"
-            :loading="creating"
-            v-bind="menuProps"
-          />
-
-          <v-btn
-            v-else
             v-tooltip="selected?.id"
-            append-icon="mdi-menu-down"
-            class="flex-grow-1 flex-shrink-1 justify-start"
+            append-icon="mdi-chevron-down"
+            class="flex-shrink-1"
             data-test="submodel-select"
             :loading="creating"
+            max-width="240"
             min-width="0"
             :prepend-icon="icons[kind]"
             v-bind="menuProps"

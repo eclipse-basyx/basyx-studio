@@ -39,9 +39,9 @@ a Studio from before this change. There it still needs a toggle.
 - `context.listOpen` is absent wherever Studio shows no toggle for the frame:
   full-screen dialogs, views, modules without `list`, older Studios and
   `createTestStudio`. There the app shows its own toggle, first in its bar.
-  The SDK's README shows the pattern. An app may put it elsewhere: Asset
-  Interfaces has no bar on a shell's tab and puts it at the foot of its
-  list, where it folds the list to a rail of icons.
+  The SDK's README shows the pattern. Asset Interfaces, the first app to
+  declare `list`, no longer does: its list became a menu at the page's
+  title, so there is no list beside the page to toggle.
 - In the browser, Studio's list toggle shows the desktop window's sidebar
   icons (closed and open) instead of the menu icon, so it looks the same in
   both and on Studio's and modules' pages.

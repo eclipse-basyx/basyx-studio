@@ -7,7 +7,18 @@
 
       <div class="flex-grow-1 overflow-hidden">
         <div class="d-flex align-center ga-2">
-          <span class="text-title-large" data-test="mapping-title">{{ t('aimc.mapping', { number: configuration.index + 1 }) }}</span>
+          <!-- The title opens the list of all mappings. -->
+          <v-btn
+            append-icon="mdi-chevron-down"
+            aria-haspopup="menu"
+            class="text-title-large px-2 ms-n2"
+            data-test="list-menu"
+            min-width="0"
+            @click="(event: MouseEvent) => emit('list', event.currentTarget as HTMLElement)"
+          >
+            <span data-test="mapping-title">{{ t('aimc.mapping', { number: configuration.index + 1 }) }}</span>
+          </v-btn>
+
           <v-chip v-if="flowGraph" prepend-icon="mdi-puzzle-outline" :text="t('blocks.blocks')" />
           <v-chip v-else :prepend-icon="lua ? 'mdi-language-lua' : 'mdi-equal'" :text="lua ? t('mapping.byLua') : t('mapping.byId')" />
         </div>
@@ -383,6 +394,7 @@
     'disconnect': [sinkPosition: number]
     'duplicate': []
     'remove': []
+    'list': [target: HTMLElement]
   }>()
   const { t } = useI18n()
 

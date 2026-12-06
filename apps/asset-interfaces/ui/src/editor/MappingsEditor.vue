@@ -1,70 +1,98 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <list-drawer
-      :count="model.configurations.length"
-      :current="selectedConfiguration ? { title: t('aimc.mapping', { number: selectedConfiguration.index + 1 }), icon: selectedConfiguration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua' } : undefined"
-      :folded="sheet.foldsList.value"
-      :label="t('mapping.mappings')"
-      :list="list"
-      :tight="sheet.over.value"
-    >
-      <template #top="{ rail, header }">
-        <!-- On the page: Interfaces and Mappings. -->
-        <slot v-if="!dialog" :header="header" name="switch" :rail="rail" />
+    <list-bar v-model:menu-at="titleMenuAt" :count="model.configurations.length">
+      <template #start>
+        <!-- On the page: Interfaces and Mappings. In the full-screen dialog:
+             its title. -->
+        <slot v-if="!dialog" name="switch" />
 
-        <template v-if="canEditMappings">
-          <v-btn
-            v-if="rail"
-            v-tooltip="t('mapping.add')"
-            :aria-label="t('mapping.add')"
-            data-test="add-mapping"
-            icon="mdi-plus"
-            @click="addMapping"
-          />
+        <div v-else class="d-flex align-center ga-2 overflow-hidden">
+          <span class="text-title-large text-truncate">{{ submodelName || t('aimc.title') }}</span>
+          <v-chip v-if="model.version" v-tooltip="t('aimc.title')" :text="`AIMC ${model.version}`" />
+        </div>
 
-          <v-btn-secondary
-            v-else
-            block
-            data-test="add-mapping"
-            prepend-icon="mdi-plus"
-            :text="t('mapping.add')"
-            @click="addMapping"
-          />
-        </template>
+        <v-btn-secondary
+          v-if="canEditMappings"
+          v-tooltip="{ text: t('mapping.add'), disabled: !layout.compact.value }"
+          :aria-label="t('mapping.add')"
+          class="flex-shrink-0"
+          data-test="add-mapping"
+          prepend-icon="mdi-plus"
+          :text="layout.compact.value ? undefined : t('mapping.add')"
+          @click="addMapping"
+        />
       </template>
 
-      <template #default="{ rail, query }">
+      <template #end>
+        <!-- The shell's configurations, the Node-RED export of all mappings,
+             and findings about the whole submodel. Save and Discard only
+             where Studio shows none for the editor: in the full-screen dialog
+             (with a close button) and with an older Studio. -->
+        <slot v-if="!dialog" name="submodel" />
+
+        <v-btn
+          v-tooltip="t('nodeRed.title')"
+          :aria-label="t('nodeRed.title')"
+          class="flex-shrink-0"
+          data-test="export-node-red"
+          :disabled="loading || model.configurations.length === 0"
+          prepend-icon="mdi-export-variant"
+          :text="layout.compact.value ? undefined : t('nodeRed.button')"
+          @click="nodeRed = true"
+        />
+
+        <editor-actions
+          v-if="bar"
+          :can-edit="canEdit"
+          :dialog="dialog"
+          :dirty="dirty"
+          :findings="submodelFindings"
+          :hint="t('editor.editHintMappings')"
+          :saving="saving"
+          @discard="discard"
+          @save="save"
+          @show="show"
+        />
+
+        <findings-button v-else :findings="submodelFindings" @show="show" />
+
+        <v-btn
+          v-if="dialog"
+          :aria-label="t('editor.close')"
+          data-test="close-editor"
+          icon="mdi-close"
+          @click="requestClose"
+        />
+      </template>
+
+      <template #default="{ query }">
         <v-list color="primary" nav>
-          <v-list-subheader v-if="!rail">{{ t('mapping.mappings') }}</v-list-subheader>
+          <v-list-subheader>{{ t('mapping.mappings') }}</v-list-subheader>
 
           <v-list-item
             v-for="configuration in model.configurations.filter(entry => matchesQuery(query, t('aimc.mapping', { number: entry.index + 1 }), listSubtitle(entry)))"
             :key="configuration.path"
-            v-tooltip="rail ? t('aimc.mapping', { number: configuration.index + 1 }) : undefined"
             :active="configuration.index === selectedIndex"
-            :aria-label="rail ? t('aimc.mapping', { number: configuration.index + 1 }) : undefined"
             data-test="mapping-item"
             lines="two"
-            :subtitle="rail ? undefined : listSubtitle(configuration)"
-            :title="rail ? undefined : t('aimc.mapping', { number: configuration.index + 1 })"
+            :subtitle="listSubtitle(configuration)"
+            :title="t('aimc.mapping', { number: configuration.index + 1 })"
             @click="selectMapping(configuration.index)"
             @contextmenu="openListMenu($event, configuration.index)"
           >
             <template #prepend>
-              <v-badge color="warning" dot :model-value="rail && mappingStates.has(String(configuration.index))">
-                <v-avatar
-                  :class="rail ? undefined : 'me-3'"
-                  :color="configuration.index === selectedIndex ? 'primary' : undefined"
-                  rounded="lg"
-                  size="36"
-                  variant="tonal"
-                >
-                  <v-icon :icon="configuration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua'" size="20" />
-                </v-avatar>
-              </v-badge>
+              <v-avatar
+                class="me-3"
+                :color="configuration.index === selectedIndex ? 'primary' : undefined"
+                rounded="lg"
+                size="36"
+                variant="tonal"
+              >
+                <v-icon :icon="configuration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua'" size="20" />
+              </v-avatar>
             </template>
 
-            <template v-if="!rail" #append>
+            <template #append>
               <div class="d-flex align-center ga-1">
                 <v-badge
                   v-if="mappingStates.has(String(configuration.index))"
@@ -90,6 +118,7 @@
               </div>
             </template>
           </v-list-item>
+
         </v-list>
 
         <!-- A mapping's actions at the pointer, as on Studio's lists -->
@@ -118,81 +147,15 @@
           </v-list>
         </v-menu>
       </template>
-
-      <template #foot="{ rail, header }">
-        <!-- On the page: the shell's configurations, the Node-RED export of
-             all mappings, and findings about the whole submodel where there
-             is no bar of the editor's own. -->
-        <slot v-if="!dialog" name="submodel" :rail="rail" />
-
-        <v-btn
-          v-if="!bar"
-          v-tooltip="t('nodeRed.title')"
-          :aria-label="t('nodeRed.title')"
-          data-test="export-node-red"
-          :disabled="loading || model.configurations.length === 0"
-          icon="mdi-export-variant"
-          @click="nodeRed = true"
-        />
-
-        <findings-button v-if="!bar && (!rail || header)" :findings="submodelFindings" @show="show" />
-      </template>
-    </list-drawer>
-
-    <!-- The editor's own bar only where Studio shows no Save and Discard for
-         it: in the full-screen dialog (with its title and a close button)
-         and with an older Studio. -->
-    <v-app-bar v-if="bar">
-      <v-app-bar-title v-if="dialog">
-        <div class="d-flex align-center ga-2">
-          <span class="text-title-large text-truncate">{{ submodelName || t('aimc.title') }}</span>
-          <v-chip v-if="model.version" v-tooltip="t('aimc.title')" :text="`AIMC ${model.version}`" />
-        </div>
-      </v-app-bar-title>
-
-      <template #append>
-        <editor-actions
-          :can-edit="canEdit"
-          :dialog="dialog"
-          :dirty="dirty"
-          :findings="submodelFindings"
-          :hint="t('editor.editHintMappings')"
-          :saving="saving"
-          @discard="discard"
-          @save="save"
-          @show="show"
-        >
-          <v-btn
-            v-tooltip="t('nodeRed.title')"
-            data-test="export-node-red"
-            :disabled="loading || model.configurations.length === 0"
-            prepend-icon="mdi-export-variant"
-            :text="t('nodeRed.button')"
-            @click="nodeRed = true"
-          />
-        </editor-actions>
-
-        <v-btn
-          v-if="dialog"
-          :aria-label="t('editor.close')"
-          class="ms-2"
-          data-test="close-editor"
-          icon="mdi-close"
-          @click="requestClose"
-        />
-      </template>
-    </v-app-bar>
+    </list-bar>
 
     <!-- What is selected in the graph, as Studio's details drawer shows an element. -->
     <v-navigation-drawer
       v-if="selectedConfiguration && selection"
       location="end"
       :model-value="true"
-      :order="sheet.over.value ? -1 : 0"
-      :permanent="!sheet.over.value"
-      :scrim="false"
-      :temporary="sheet.over.value"
-      :width="sheet.sheetWidth(400)"
+      temporary
+      :width="layout.sheetWidth(400)"
       @update:model-value="selection = null"
     >
       <transformation-test
@@ -275,6 +238,7 @@
           @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
           @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
           @duplicate="duplicateMapping"
+          @list="target => (titleMenuAt = target)"
           @pick-many="kind => (picker = { kind, position: null })"
           @remove="removeMapping"
           @select="id => (selection = id)"
@@ -363,7 +327,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { matchesQuery, useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
+  import { matchesQuery, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
@@ -385,7 +349,7 @@
   import EditorActions from './EditorActions.vue'
   import ElementPicker from './ElementPicker.vue'
   import FlowPanel from './FlowPanel.vue'
-  import ListDrawer from './ListDrawer.vue'
+  import ListBar from './ListBar.vue'
   import MappingPane from './MappingPane.vue'
   import MappingPanel from './MappingPanel.vue'
   import NodeRedDialog from './NodeRedDialog.vue'
@@ -394,9 +358,9 @@
   import TransformationTest from './TransformationTest.vue'
 
   // The editor of an Asset Interfaces Mapping Configuration, laid out as the
-  // interfaces editor: the mappings in a drawer, the selected one on the
-  // page as a graph or table, the selected source, target or pair in a
-  // details drawer. Sources and targets come from the element picker, from
+  // interfaces editor: a bar on top, the selected mapping on the page as a
+  // graph or table, whose title opens the list of all of them, and the
+  // selected source, target or pair in a side sheet over the page. Sources and targets come from the element picker, from
   // suggestions by name, or are created as new properties. Changes go to a
   // draft that Save writes based on the revision it was read at. AIMC 1.0 is
   // converted to 2.0 before it can be changed.
@@ -435,7 +399,6 @@
   const candidates = ref<TargetCandidate[]>([])
 
   const context = useStudioContext(props.client)
-  const list = useListToggle(context)
   /** The editor's own bar, where Studio shows no Save and Discard for it. */
   const bar = computed(() => props.dialog === true || !context.value.unsavedControl)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
@@ -458,7 +421,9 @@
     }
   })
   const submodelName = computed(() => String(draft.value?.idShort ?? ''))
-  const sheet = useSideSheet(() => selectedConfiguration.value !== undefined && selection.value !== null)
+  const layout = useEditorLayout()
+  /** The title the list's menu opens at, where the list is not beside the page. */
+  const titleMenuAt = ref<HTMLElement | null>(null)
 
   // What changed against the saved submodel, by mapping: dots in the list
   // and what Studio lists before the user leaves.

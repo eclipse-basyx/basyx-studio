@@ -101,7 +101,6 @@
         "route": "asset-interfaces",
         "context": "shell",
         "layout": "fullPage",
-        "list": true,
         "submodels": [
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/2/Submodel",
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/1/Submodel",

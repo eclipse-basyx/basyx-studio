@@ -27,17 +27,17 @@ built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
 - **As a tab of the shell**: *Asset Interfaces* next to *Overview* on a
   shell with an AID or AIMC. On other shells, the *+* button next to the
   tabs adds it, e.g. to create the first description. The switch at the
-  top of the list chooses *Interfaces* or *Mappings*. The button at the foot
-  of the list switches between the shell's descriptions or configurations
-  and creates a new one from the IDTA template; the button next to it folds
-  the list to a rail of icons. Details open in a side sheet on the right;
-  while it is open, the list folds on windows narrower than 1920 px. When
-  the app is narrower than 1000 px, e.g. next to the shell list in a small
-  window, the list moves into a bar on top: the name of the selected
-  interface or mapping opens it as a menu, with a search field once it has
-  more than six entries. The side sheet then lies over the page.
+  start of the editor's bar chooses *Interfaces* or *Mappings*; *Add
+  interface* or *Add mapping* sits next to it. The button at the end of the
+  bar switches between the shell's descriptions or configurations and
+  creates a new one from the IDTA template. The title of the interface or
+  mapping on the page opens the list of all of them, with a search field
+  once it has more than six entries. Details open in a side sheet over the
+  page; a click beside it closes it. When the app is narrower than 1000 px,
+  e.g. next to the shell list in a small window, the bar's buttons show
+  their icons only.
 
-Changes go to a draft. A dot in the list marks the interfaces and mappings
+Changes go to a draft. A dot in that list marks the interfaces and mappings
 you changed, and a chip marks new and changed properties. *Save* writes the
 submodel; if someone changed it in the meantime, Studio asks whether to
 reload. *Discard* drops the draft. On the shell's tab, *Save* and *Discard*

@@ -54,7 +54,7 @@ test('shows the power meter\'s interfaces and mappings and exports them as a Nod
 })
 
 test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'s page', async ({ page }) => {
-  // Wide enough that the side sheet narrows the page instead of lying over it.
+  // Wide enough that the bar shows its buttons' text.
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
   // A tab of the shell's page, as the shell has an AID (ADR 0060).
@@ -64,15 +64,14 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
   await expect(app.locator('[data-test="submodel-select"]')).toContainText('AssetInterfacesDescription')
 
-  // On the shell's tab Studio's bar toggles the shell list, so the app
-  // folds its own list to a rail of icons (ADR 0057, ADR 0060).
+  // The interface's title opens the list of all of them.
   const interfaces = app.locator('[data-test="interface-item"]')
-  const listToggle = app.locator('[data-test="toggle-list"]')
-  await expect(interfaces.first()).toContainText('PM-200')
-  await clickInFrame(frame, listToggle)
-  await expect(interfaces.first()).not.toContainText('PM-200')
-  await clickInFrame(frame, listToggle)
-  await expect(interfaces.first()).toContainText('PM-200')
+  const listMenu = app.locator('[data-test="list-menu"]')
+  await expect(interfaces).toHaveCount(0)
+  await clickInFrame(frame, listMenu)
+  await expect(interfaces).toHaveCount(4)
+  await page.keyboard.press('Escape')
+  await expect(interfaces).toHaveCount(0)
 
   // A new interface in three steps; Studio then counts the change.
   await clickInFrame(frame, app.locator('[data-test="add-interface"]'))
@@ -83,13 +82,14 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await clickInFrame(frame, app.locator('[data-test="new-interface-next"]'))
   await expect(app.locator('[data-test="new-interface-dialog"] [data-test="security"]')).toBeVisible()
   await clickInFrame(frame, app.locator('[data-test="new-interface-create"]'))
-  await expect(interfaces).toHaveCount(5)
   await expect(app.locator('[data-test="interface-title"]')).toHaveText('PM-200 MQTT 2')
-  await expect(interfaces.filter({ hasText: 'PM-200 MQTT 2' }).locator('[data-test="item-unsaved"]')).toHaveCount(1)
   await expect(page.locator('[data-test="shell-tab-discard"]')).toBeVisible()
+  await clickInFrame(frame, listMenu)
+  await expect(interfaces).toHaveCount(5)
+  await expect(interfaces.filter({ hasText: 'PM-200 MQTT 2' }).locator('[data-test="item-unsaved"]')).toHaveCount(1)
 
   // OPC UA: the node ID's parts, the row opened with the keyboard.
-  await clickInFrame(frame, app.locator('[data-test="interface-item"]').filter({ hasText: 'PM-200 OPC UA' }))
+  await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 OPC UA' }))
   const row = app.locator('[data-test="property-row"]').first()
   await row.focus()
   await row.press('Enter')
@@ -121,6 +121,7 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   const outputs = app.locator('[data-test="test-output"]')
   await expect(outputs.first()).toContainText('power_total1830.5', { timeout: 30_000 })
   await expect(outputs.nth(1)).toContainText('not written')
+  await clickInFrame(frame, app.locator('[data-test="test-close"]'))
 
   // A block on the wire into power_total: the graph shows each node's value.
   // A level wire has a box 0 px high, which Playwright takes as hidden.
@@ -130,6 +131,9 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="graph-block"]')).toHaveCount(1)
   await expect(app.locator('[data-test="flow-panel"]')).toBeVisible()
   await expect(app.locator('[data-test="graph-block"] [data-test="graph-value"]')).toContainText('1.8305', { timeout: 30_000 })
+  // The block's details lie over the page; a click beside them closes them.
+  await app.locator('.v-navigation-drawer__scrim').click({ position: { x: 20, y: 300 } })
+  await expect(app.locator('[data-test="flow-panel"]')).toHaveCount(0)
 
   // The Lua the blocks wrote, in Monaco.
   await clickInFrame(frame, app.locator('[data-test="layout-transformation"]'))
@@ -144,10 +148,11 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="mapping-pane"]')).toContainText('Pairs by ID')
   await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
   await clickInFrame(frame, app.locator('[data-test="page-interfaces"]'))
+  await clickInFrame(frame, listMenu)
   await expect(interfaces).toHaveCount(4)
 })
 
-test('makes the list a menu and lays the side sheet over the page in a narrow window', async ({ page }) => {
+test('keeps the bar and the title\'s menu in a narrow window, with the side sheet over the page', async ({ page }) => {
   // Next to Studio's shell list the app is about 600 px wide.
   await page.setViewportSize({ width: 1000, height: 700 })
   await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
@@ -156,25 +161,30 @@ test('makes the list a menu and lays the side sheet over the page in a narrow wi
   const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
   await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
 
-  // No list beside the page: the selected interface's name opens it. Four
-  // interfaces need no search field.
+  // The bar's buttons show icons only. Four interfaces need no search field.
   const interfaces = app.locator('[data-test="interface-item"]')
   const menu = app.locator('[data-test="list-menu"]')
   await expect(interfaces).toHaveCount(0)
-  await expect(app.locator('[data-test="toggle-list"]')).toHaveCount(0)
-  const first = await menu.innerText()
+  await expect(app.locator('[data-test="add-interface"]')).not.toContainText('Add interface')
+  const first = (await menu.textContent() ?? '').trim()
   await clickInFrame(frame, menu)
   await expect(interfaces).toHaveCount(4)
   await expect(app.locator('[data-test="list-search"]')).toHaveCount(0)
-  const second = (await interfaces.nth(1).locator('.v-list-item-title').innerText()).trim()
+  const second = (await interfaces.nth(1).locator('.v-list-item-title').textContent() ?? '').trim()
   await clickInFrame(frame, interfaces.nth(1))
   await expect(menu).toHaveText(second)
-  expect(second).not.toBe(first.trim())
+  expect(second).not.toBe(first)
 
   await clickInFrame(frame, app.locator('[data-test="edit-connection"]'))
   await expect(app.locator('.v-navigation-drawer--temporary [data-test="section-sheet"]')).toBeVisible()
   await clickInFrame(frame, app.locator('[data-test="section-close"]'))
   await expect(app.locator('[data-test="section-sheet"]')).toHaveCount(0)
+
+  // Studio's page never sees a click in the app, yet its menus close on it.
+  await page.getByRole('button', { name: 'More actions' }).first().click()
+  await expect(page.getByText('Copy shell')).toBeVisible()
+  await clickInFrame(frame, app.getByText('Set once for the interface'))
+  await expect(page.getByText('Copy shell')).toBeHidden()
 })
 
 test('keeps an app tab opened from a link on a shell without its submodels, with its frame (ADR 0060)', async ({ page }) => {
