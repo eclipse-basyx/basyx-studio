@@ -44,7 +44,7 @@
         :value="view.value"
       >
         <template v-if="!icons">{{ view.title }}</template>
-        <v-badge v-if="view.unsaved" color="warning" dot inline />
+        <v-badge-unsaved v-if="view.unsaved" />
       </v-tab>
 
       <v-menu v-if="menuShown" ref="menu" v-model="menuOpen">
@@ -62,7 +62,7 @@
           >
             <template v-if="!moreIcon">{{ moreTitle }}</template>
             <!-- An app in its menu has unsaved changes; on phones, also the open one. -->
-            <v-badge v-if="moreUnsaved" color="warning" dot inline />
+            <v-badge-unsaved v-if="moreUnsaved" />
           </v-tab>
         </template>
 
@@ -80,7 +80,7 @@
               @click="select(view.value)"
             >
               <template v-if="view.unsaved" #append>
-                <v-badge color="warning" dot inline />
+                <v-badge-unsaved />
               </template>
             </v-list-item>
           </template>
@@ -108,7 +108,7 @@
           :value="app.value"
         >
           <template v-if="!icons">{{ app.title }}</template>
-          <v-badge v-if="app.unsaved" color="warning" dot inline />
+          <v-badge-unsaved v-if="app.unsaved" />
         </v-tab>
 
         <slot :labelled="labelled" name="append" :phone="phone" />

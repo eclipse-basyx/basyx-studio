@@ -1,8 +1,12 @@
-// The test's inputs by mapping, kept while the editor's page is open, so
-// closing and opening the test does not lose them. Mappings are keyed by
-// path, which another configuration repeats: the inputs belong to one.
+import type { LuaValue } from '../model/lua-run'
+import { reactive } from 'vue'
 
-export const testInputs = new Map<string, Record<string, string>>()
+// The test's inputs by mapping, kept while the editor's page is open, so
+// closing and opening the test does not lose them, and the graph shows each
+// block's value for them. Mappings are keyed by path, which another
+// configuration repeats: the inputs belong to one.
+
+export const testInputs = reactive(new Map<string, Record<string, string>>())
 
 let owner: string | undefined
 
@@ -13,3 +17,29 @@ export function keepTestInputsOf (submodelId: string) {
     owner = submodelId
   }
 }
+
+/** An input as Lua gets it: empty or nil for no value, true or false, quoted or other text, or a number. */
+export function parseInput (text: string | undefined): LuaValue {
+  const trimmed = (text ?? '').trim()
+  if (trimmed === '' || trimmed === 'nil') {
+    return null
+  }
+  if (trimmed === 'true' || trimmed === 'false') {
+    return trimmed === 'true'
+  }
+  if (/^".*"$/.test(trimmed)) {
+    return trimmed.slice(1, -1)
+  }
+  return Number.isFinite(Number(trimmed)) ? Number(trimmed) : trimmed
+}
+
+/** Text quoted, numbers to ten significant digits. */
+export function formatValue (value: LuaValue): string {
+  if (typeof value === 'number') {
+    return String(Number(value.toPrecision(10)))
+  }
+  return typeof value === 'string' ? JSON.stringify(value) : String(value)
+}
+
+/** A value of the test as a block shows it; `nil` where the block had none. */
+export const traceText = (value: LuaValue | undefined) => (value === undefined || value === null ? 'nil' : formatValue(value))

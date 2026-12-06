@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.asset-interfaces",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": {
     "name": "Eclipse BaSyx"
   },
@@ -101,7 +101,6 @@
         "route": "asset-interfaces",
         "context": "shell",
         "layout": "fullPage",
-        "list": true,
         "submodels": [
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/2/Submodel",
           "https://admin-shell.io/idta/AssetInterfacesDescription/1/1/Submodel",

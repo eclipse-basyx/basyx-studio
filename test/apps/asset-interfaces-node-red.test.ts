@@ -1,9 +1,10 @@
-import type { BlockGraph } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import type { FlowGraph } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
-import { compileBlocks } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import { compileFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { encodeIdentifier, exportNodeRed, valuePath } from '../../apps/asset-interfaces/ui/src/model/node-red'
 import { resolvedFor, resolveReferences } from '../../apps/asset-interfaces/ui/src/model/resolve'
 
@@ -20,12 +21,24 @@ const resolve = (reference: Parameters<typeof resolvedFor>[1]) => resolvedFor(re
 
 type Node = JsonObject & { id: string, type: string, z?: string, wires?: string[][], func?: string }
 
-/** Runs a function node's code as Node-RED does, with its environment and a node that records errors. */
+/**
+ * Runs a function node's code as Node-RED does: in a sandbox with only its
+ * globals besides JavaScript's own, its environment and a node that records
+ * errors.
+ */
 function runFunction (node: Node, msg: JsonObject, environment: Record<string, string> = {}) {
   const errors: string[] = []
-
-  const fn = new Function('msg', 'env', 'node', 'Buffer', node.func!) as (msg: JsonObject, env: unknown, node: unknown, buffer: unknown) => unknown
-  const result = fn(structuredClone(msg), { get: (name: string) => environment[name] }, { error: (text: string) => errors.push(text), warn: () => {} }, Buffer)
+  const sandbox = {
+    msg: structuredClone(msg),
+    env: { get: (name: string) => environment[name] },
+    node: { error: (text: string) => errors.push(text), warn: () => {} },
+    Buffer,
+    console,
+    Date,
+    setTimeout,
+    clearTimeout,
+  }
+  const result: unknown = runInNewContext(`(function (msg) {\n${node.func!}\n})(msg)`, sandbox)
   return { result, errors }
 }
 
@@ -83,10 +96,15 @@ describe('Node-RED export', () => {
   })
 
   it('runs block transformations as JavaScript', () => {
-    const graph: BlockGraph = { version: 1, outputs: [
-      { sinkId: 'voltage_average', start: { kind: 'aggregate', fn: 'mean', ids: ['voltage_l1', 'voltage_l2', 'voltage_l3'] }, steps: [{ op: 'round', digits: 1 }] },
-    ] }
-    const changed = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileBlocks(graph) } : configuration) }
+    const graph: FlowGraph = {
+      version: 2,
+      nodes: [
+        { id: 'n1', block: { op: 'aggregate', fn: 'mean' }, inputs: [{ source: 'voltage_l1' }, { source: 'voltage_l2' }, { source: 'voltage_l3' }] },
+        { id: 'n2', block: { op: 'round', digits: 1 }, inputs: [{ node: 'n1' }] },
+      ],
+      outputs: [{ sinkId: 'voltage_average', from: { node: 'n2' } }],
+    }
+    const changed = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileFlow(graph) } : configuration) }
     const result = exportNodeRed(changed, resolve, 'PM-200')
     expect(result.notes.filter(note => note.code === 'luaKept').map(note => note.mapping)).toEqual([4])
     const transform = (result.flow as Node[]).find(node => node.name === 'transformation' && node.z === tabs[1]!.id)!

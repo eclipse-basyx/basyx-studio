@@ -1,6 +1,6 @@
 # Asset interfaces plan: describe asset interfaces and map them to the AAS
 
-- Status: Phases A to F implemented 2026-11-30 (see [implementation status](#implementation-status))
+- Status: Phases A to F implemented 2026-11-30, phase G 2026-12-04 (see [implementation status](#implementation-status))
 - Date: 2026-11-30
 - Depends on: bundled first-party apps
   ([ADR 0023](../adr/0023-bundled-first-party-apps.md)), structural writes for
@@ -253,6 +253,56 @@ Where no worker starts, the test does not run: on the page, nothing could
 end a call outside Lua's instructions. The panel shows each sink's value, or the error with its line, and flags missing
 or extra SinkIds.
 
+### Transformations as a flow (phase G)
+
+Phase D gave each target a chain: a start and steps. Payloads such as JSON
+need one parsed value to feed several targets, and users expect to wire
+blocks as in Node-RED. Phase G makes the transformation a dataflow graph
+that is edited in the mapping graph itself.
+
+- **Model** (`basyx-studio-blocks/2`): nodes, each a block with one output
+  and a list of inputs, and the targets. An input or a target reads a source
+  or a node. A block's input that is not wired falls back to the block's
+  own value where it has one (calculate with a number). Version 1 headers
+  are still read and become a chain of nodes. Cycles are refused.
+- **Code**: nodes in dependency order, each computed only while its inputs
+  have values, so a target is written only while what it reads has a value,
+  as in phase D. Default and If-then-else take missing inputs. The Lua stays
+  in the subset of Lua 5.1 to 5.4, and the JavaScript for Node-RED computes
+  the same; the tests run both on every block.
+- **Blocks**: the phase D steps and starts, and
+  - JSON: parse text, get a field by path (`a.b[0].c`), build an object from
+    inputs, write JSON. A small JSON codec is written into the Lua only when
+    a JSON block is used. Keys are written sorted, so Lua and JavaScript
+    write the same text. `null` becomes a missing value.
+  - Text: format with placeholders, part of a text, split and take a part,
+    trim, upper and lower case (ASCII), contains, starts or ends with,
+    replace (plain text, no patterns: Lua patterns and JavaScript regular
+    expressions differ), length.
+  - Registers and bytes: 16-bit words to int16, uint16, int32, uint32 or
+    float32 in either word order, from one array input or one input per
+    word; a bit of a number; hex text to a number.
+  - Logic: If-then-else, Default when missing.
+- **Graph**: a mapping with blocks draws sources, block nodes and targets
+  with ports, and its wires. Dragging from a port to a port wires them;
+  selecting a wire offers *Insert block*; *Add block* lists the blocks by
+  family. The selected node's settings are in the details drawer. Nodes can
+  be moved; *Arrange* lays them out by depth. Positions are kept in the
+  header. Adding or inserting a block into a mapping without a
+  transformation creates one from its pairs, so there is no separate *Add
+  transformation*. Add sources, Add block and Add targets are a floating
+  panel at the graph's top right, as in Node-RED, and in the graph's
+  right-click menu. The graph fills the pane's height and pans; right-click
+  menus and keys (delete, copy, cut, paste at the pointer, duplicate, move)
+  act on blocks and wires. A wire let go on the empty graph opens the
+  blocks there and wires the chosen one to the wire's start.
+- **Table**: the keyboard alternative lists the blocks with a select per
+  input and the targets with a select for what they read.
+- **Lua view**: the code and the state banner. Hand-written Lua is still a
+  single Lua node in the graph.
+- **Test**: every node shows the value it computed for the test's inputs,
+  also after the test is closed.
+
 ### Validation
 
 Findings are errors (the content is invalid or a DMP cannot run it) or
@@ -281,7 +331,7 @@ findings next to *Save*, and the views show their count.
     Modbus and OPC UA contrib nodes, which the export names as requirements;
   - `join` by SourceId;
   - a `function` node: block transformations are also compiled to JavaScript
-    (`model/js-blocks.ts`), 1:1 mappings rename keys, and hand-written Lua is
+    (`model/flow-js.ts`), 1:1 mappings rename keys, and hand-written Lua is
     added as a comment with a node that fails until it is replaced (the export
     dialog says so);
   - one `http request` per sink: `PATCH .../submodels/{id}/submodel-elements/{path}/$value`.
@@ -336,6 +386,7 @@ Imports read a file the user picks.
 | D | Transformations: blocks and Lua generation, Monaco editor, wasmoon test runner, portability check and CI test against Lua 5.1 and 5.4 |
 | E | Node-RED export, with JavaScript generation for blocks |
 | F | OPC UA form; translations, accessibility, user guide; end-to-end tests |
+| G | Transformations as a flow in the mapping graph: block nodes wired from sources to targets, JSON, text, register and logic blocks, test values on the nodes |
 
 ## Known risks
 
@@ -519,7 +570,7 @@ version 1.3.0 declares `sandbox.webAssembly` for the test.
   ended two seconds after the limit when a call outside Lua's instructions
   takes longer; where no worker starts, the test reports that and does not
   run.
-- The module's page has the list drawer at full height and the bar to its
+- (Replaced in phase G, see its review fixes.) The module's page has the list drawer at full height and the bar to its
   right. The module declares `list` (ADR 0057), so Studio's bar shows the
   list's toggle, as for the AAS list; in the full-screen dialog and when the
   app runs on its own, the editor's bar starts with its own toggle. The bar
@@ -547,7 +598,7 @@ notification).
 - Pairs go straight from source to sink. With a transformation, a `join`
   builds the object of sources by SourceId (it sends on every update once all
   arrived) and a function node with one output per sink computes them.
-  Blocks run as their JavaScript (`model/js-blocks.ts`), which the tests run
+  Blocks run as their JavaScript (`model/flow-js.ts`), which the tests run
   against the Lua of every block case. Hand-written or hand-edited Lua is
   kept in a comment node; its function node stops with an error until it is
   written in JavaScript.
@@ -591,3 +642,76 @@ accessibility pass, the user guide and the end-to-end tests.
   Lua inside the app's sandboxed frame, and Discard. The demo shell of
   phase A made the open environment's shells 71; `apps.spec.ts` counts
   them and now expects 71.
+
+**Phase G (2026-12-04).** Transformations as a flow in the mapping graph.
+
+- `model/flow.ts` holds the graph (`basyx-studio-blocks/2`): block nodes with
+  inputs that read a source or another node, and the targets with what they
+  read. Editing returns new graphs (add, insert on a wire, remove, wire,
+  move, arrange); a wire that would close a cycle is refused. `readFlow`
+  (`model/flow-lua.ts`) shows the blocks only while the code below the
+  header is what the graph compiles to, as a hash is no proof; a graph of
+  more than 1,000 blocks, or a block with more than 100 inputs, is read as
+  Lua. Version 1 (a chain per target, Studio 0.3.0) is still read and
+  becomes a chain of nodes (`model/flow-v1.ts`, see the review fixes).
+- `model/flow-lua.ts` writes the Lua, in the subset that Lua 5.1 to 5.4 run
+  alike, with helpers only for the blocks used: JSON decoding and encoding
+  (sorted keys, `null` as nil), plain split and replace, Modbus registers
+  (float32 decoded arithmetically), hex. With `trace` it also returns each
+  node's value for the test. `model/flow-js.ts` writes the same as
+  JavaScript for Node-RED; `test/apps/asset-interfaces-flow.test.ts` runs
+  both on the same inputs for every block.
+- The graph draws blocks between sources and targets with a port per input;
+  wires are drawn by dragging, a selected wire gets *Insert block*, blocks
+  can be moved and *Arrange* lays them out by depth. The details drawer
+  shows a block's inputs and settings (`FlowPanel.vue`, `BlockFields.vue`).
+  The table lists the blocks with a field per input and per target. A pair
+  without a transformation also offers *Insert block*, and *Add block* is
+  there before the mapping has a transformation. Right-click menus on
+  blocks, wires, the graph and the mappings list, and keys for delete, copy,
+  cut, paste, duplicate and move (`MappingGraph.vue`, `blockClipboard` in
+  `blocks.ts`); the graph fills the pane's height.
+- With the test's inputs, the pane runs the traced Lua a moment after a
+  change and shows each source's, block's and target's value on the graph
+  and in the table.
+- The Transformation view is the Lua code with its state; the per-target
+  block editor of phase D (`BlockOutput.vue`) is gone.
+- Known limits (before the review fixes below): text blocks count bytes, so substring, length and case are
+  exact for ASCII only; JSON keys are sorted by byte (Lua) or UTF-16 unit
+  (JavaScript), which agree within the Basic Multilingual Plane; hex reads
+  at most 13 digits.
+
+**Phase G review fixes (2026-12-06).** The page, the stored format and the
+equivalence of Lua and JavaScript after two reviews.
+
+- The page fits the shell's tab: the rail and the list drawer are gone, and
+  the module no longer declares `list`. The title of the interface or
+  mapping opens the list as a menu (`ListBar.vue`, a plain list with a
+  search from seven entries); details, connection and security open in a
+  side sheet over the page; *Add interface* opens a dialog in three steps
+  (protocol and name, connection, security). The editors report their
+  unsaved changes by interface or mapping, for Studio's leave dialog.
+- The header of version 2 names the generator's revision
+  (`basyx-studio-blocks/2 rev=1`, `generatorRevision` in `model/flow.ts`)
+  instead of a hash. A change to the generated code raises it, and the old
+  generator stays in `readFlow`'s table, so stored graphs still open as
+  blocks. Version 1 is read again: `model/flow-v1.ts` is a frozen copy of
+  0.3.0's generator, and `test/apps/fixtures/asset-interfaces/blocks-v1-studio-0.3.0.lua`
+  is a script 0.3.0 wrote.
+- Lua and JavaScript agree where they did not: an object or array where
+  text is wanted is its JSON; part of text and length count characters (UTF-8
+  sequences in Lua, code points in JavaScript); numbers are written as Lua
+  5.1 writes them (`%.14g`, whole numbers below 10^15 as integers); a
+  template's inputs are a table, so more than 60 load in Lua 5.1. A lone
+  UTF-16 surrogate in a string literal is written as U+FFFD.
+- What a key does in the graph and where a dropped wire's block is wired
+  are pure functions in `editor/blocks.ts` (`keyAction`, `dropEnd`), with
+  tests; the end-to-end test copies a block from its menu, pastes it with
+  Ctrl+V and removes it from its menu.
+- The unsaved dot is the shared alias `<v-badge-unsaved>` of the app kit,
+  also on Studio's tabs. App version 1.1.0.
+- Known limits: case is exact for ASCII only; JSON keys are sorted by byte
+  (Lua) or UTF-16 unit (JavaScript), which agree within the Basic
+  Multilingual Plane; hex reads at most 13 digits; in Lua 5.3 and later,
+  scale and calculate on whole numbers near 2^63 wrap, and change type to
+  number reads text such as `0xFFFFFFFFFFFFFFFF` as -1.

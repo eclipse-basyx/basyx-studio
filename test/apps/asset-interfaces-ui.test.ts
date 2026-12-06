@@ -1,9 +1,9 @@
-import type { AppContext, JsonObject } from '@basyx/studio-sdk'
+import type { JsonObject } from '@basyx/studio-sdk'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
-import { useListToggle } from '../../apps/asset-interfaces/ui/src/context'
+import { matchesQuery } from '../../apps/asset-interfaces/ui/src/context'
+import { changedItems } from '../../apps/asset-interfaces/ui/src/editor/changes'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
 import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -75,16 +75,25 @@ describe('translations', () => {
     }
   })
 
+  const files = (directory: string): string[] => readdirSync(directory).flatMap(name => {
+    const path = join(directory, name)
+    return statSync(path).isDirectory() ? files(path) : (/\.(?:vue|ts)$/.test(name) ? [path] : [])
+  })
+
   it('has the texts the templates and scripts ask for', () => {
-    const files = (directory: string): string[] => readdirSync(directory).flatMap(name => {
-      const path = join(directory, name)
-      return statSync(path).isDirectory() ? files(path) : (/\.(?:vue|ts)$/.test(name) ? [path] : [])
-    })
     const missing = files(source).flatMap(file => [...readFileSync(file, 'utf8').matchAll(/\bt\('([\w.]+)'/g)]
       .map(match => match[1]!)
       .filter(key => !english.has(key))
       .map(key => `${file.slice(source.length)}: ${key}`))
     expect(missing).toEqual([])
+  })
+
+  it('has no text that nothing asks for', () => {
+    const code = files(source).map(file => readFileSync(file, 'utf8')).join('\n')
+    // Keys put together in code (`blocks.op.${op}`) are used by their prefix.
+    const prefixes = [...code.matchAll(/`([\w.]+\.)\$\{/g)].map(match => match[1]!)
+    const unused = [...english.keys()].filter(key => !new RegExp(`['"\`]${key.replaceAll('.', String.raw`\.`)}['"\`]`).test(code) && !prefixes.some(prefix => key.startsWith(prefix)))
+    expect(unused).toEqual([])
   })
 })
 
@@ -122,19 +131,24 @@ describe('accessibility', () => {
   })
 })
 
-describe('the list toggle (ADR 0057)', () => {
-  it('follows Studio where its bar has the toggle, and has its own elsewhere', () => {
-    const context = ref({ listOpen: false } as AppContext)
-    const list = useListToggle(context)
-    expect([list.ownToggle.value, list.open.value]).toEqual([false, false])
-    context.value = { ...context.value, listOpen: true }
-    expect(list.open.value).toBe(true)
+describe('the list\'s search', () => {
+  it('matches any of an item\'s texts, and everything without a search', () => {
+    expect(matchesQuery('', 'PM-200 REST API')).toBe(true)
+    expect(matchesQuery('rest', 'PM-200 REST API', 'http')).toBe(true)
+    expect(matchesQuery('modbus', 'PM-200 MQTT', undefined, 'MQTT')).toBe(false)
+  })
+})
 
-    // The full-screen dialog, the app on its own, an older Studio: no listOpen.
-    context.value = {} as AppContext
-    expect([list.ownToggle.value, list.open.value]).toEqual([true, true])
-    list.toggle()
-    expect(list.open.value).toBe(false)
+describe('unsaved changes by item', () => {
+  it('lists what was added, changed and removed, matched by key', () => {
+    const saved = [{ id: 'a', v: 1 }, { id: 'b', v: 1 }, { id: 'c', v: 1 }]
+    const draft = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }, { id: 'd', v: 1 }]
+    expect(changedItems(saved, draft, item => item.id, item => item.id.toUpperCase())).toEqual([
+      { key: 'b', title: 'B', state: 'changed' },
+      { key: 'd', title: 'D', state: 'added' },
+      { key: 'c', title: 'C', state: 'removed' },
+    ])
+    expect(changedItems(saved, saved, item => item.id, item => item.id)).toEqual([])
   })
 })
 

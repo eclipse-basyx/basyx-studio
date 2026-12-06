@@ -6,9 +6,20 @@
       </v-avatar>
 
       <div class="flex-grow-1 overflow-hidden">
-        <div class="text-title-large text-truncate" data-test="interface-title">{{ item.title || item.idShort }}</div>
+        <!-- The title opens the list of all interfaces. -->
+        <v-btn
+          ref="title"
+          append-icon="mdi-chevron-down"
+          class="text-title-large px-2"
+          data-test="list-menu"
+          max-width="100%"
+          min-width="0"
+        >
+          <span class="text-truncate" data-test="interface-title">{{ item.title || item.idShort }}</span>
+        </v-btn>
 
-        <div class="d-flex align-center ga-2 mt-1">
+        <!-- In line with the title's text, inside its button. -->
+        <div class="d-flex align-center ga-2 mt-1 ps-2">
           <v-chip color="primary" :text="item.binding ? bindingOf(item.binding).label : t('aid.unknownBinding')" />
           <span class="text-body-medium text-medium-emphasis text-mono text-truncate">{{ item.base || t('editor.noEndpoint') }}</span>
         </div>
@@ -35,46 +46,63 @@
       </v-menu>
     </div>
 
-    <div>
-      <v-tabs v-model="tab">
-        <v-tab data-test="tab-properties" value="properties">
-          {{ t('aid.properties') }}
-          <v-chip class="ms-2" :text="String(propertyCount)" />
-        </v-tab>
+    <!-- Set once for the interface and true for every property below:
+         where it is reached and how a client signs in. Edit opens them in
+         the side sheet. -->
+    <div class="d-flex flex-wrap ga-3">
+      <v-card class="flex-1-1" data-test="connection-summary" min-width="280">
+        <v-card-item prepend-icon="mdi-link-variant" :title="t('editor.connection')">
+          <template #append>
+            <v-btn data-test="edit-connection" :prepend-icon="canEdit ? 'mdi-pencil-outline' : 'mdi-eye-outline'" :text="canEdit ? t('editor.edit') : t('editor.show')" @click="emit('section', 'connection')" />
+          </template>
+        </v-card-item>
 
-        <v-tab data-test="tab-connection" :text="t('editor.connection')" value="connection" />
+        <v-card-text class="pt-0">
+          <dl class="ma-0 d-flex flex-column ga-1 text-body-medium">
+            <div v-for="row in connectionRows" :key="row.label" class="d-flex ga-3">
+              <dt class="text-medium-emphasis flex-0-0 w-33 text-truncate">{{ row.label }}</dt>
+              <dd :class="['ma-0 text-truncate', row.mono ? 'text-mono' : undefined]">{{ row.value }}</dd>
+            </div>
+          </dl>
+        </v-card-text>
+      </v-card>
 
-        <v-tab data-test="tab-security" value="security">
-          {{ t('aid.security') }}
-          <v-chip class="ms-2" :text="String(item.securitySchemes.length)" />
-        </v-tab>
-      </v-tabs>
+      <v-card class="flex-1-1" data-test="security-summary" min-width="280">
+        <v-card-item prepend-icon="mdi-lock-outline" :title="t('aid.security')">
+          <template #append>
+            <v-btn data-test="edit-security" :prepend-icon="canEdit ? 'mdi-pencil-outline' : 'mdi-eye-outline'" :text="canEdit ? t('editor.edit') : t('editor.show')" @click="emit('section', 'security')" />
+          </template>
+        </v-card-item>
 
-      <v-divider />
+        <v-card-text class="pt-0">
+          <dl class="ma-0 d-flex flex-column ga-1 text-body-medium">
+            <div class="d-flex ga-3">
+              <dt class="text-medium-emphasis flex-0-0 w-33 text-truncate">{{ t('editor.endpointSecurity') }}</dt>
+              <dd class="ma-0 text-truncate">{{ required || t('editor.noScheme') }}</dd>
+            </div>
+
+            <div class="d-flex ga-3">
+              <dt class="text-medium-emphasis flex-0-0 w-33 text-truncate">{{ t('editor.definedSchemes') }}</dt>
+              <dd class="ma-0 text-truncate text-mono">{{ item.securitySchemes.map(scheme => scheme.name).join(', ') || '—' }}</dd>
+            </div>
+          </dl>
+
+          <p class="text-body-small text-medium-emphasis mt-2">{{ t('editor.setOnce') }}</p>
+        </v-card-text>
+      </v-card>
     </div>
 
-    <v-tabs-window v-model="tab">
-      <v-tabs-window-item value="properties">
-        <property-table
-          :can-edit="canEdit"
-          :findings="findings"
-          :item="item"
-          :selected="selected"
-          @add="parentPath => emit('add', parentPath)"
-          @change="apply => emit('change', apply)"
-          @import="kind => emit('import', kind)"
-          @select="path => emit('select', path)"
-        />
-      </v-tabs-window-item>
-
-      <v-tabs-window-item value="connection">
-        <connection-tab :can-edit="canEdit" :item="item" @change="apply => emit('change', apply)" />
-      </v-tabs-window-item>
-
-      <v-tabs-window-item value="security">
-        <security-tab :can-edit="canEdit" :item="item" @change="apply => emit('change', apply)" />
-      </v-tabs-window-item>
-    </v-tabs-window>
+    <property-table
+      :can-edit="canEdit"
+      :findings="findings"
+      :item="item"
+      :selected="selected"
+      :states="states"
+      @add="parentPath => emit('add', parentPath)"
+      @change="apply => emit('change', apply)"
+      @import="kind => emit('import', kind)"
+      @select="path => emit('select', path)"
+    />
 
     <v-dialog v-model="confirmRemove" max-width="480">
       <v-card>
@@ -101,21 +129,19 @@
 <script lang="ts" setup>
   import type { AidInterface } from '../model/aid'
   import type { Finding } from '../model/validate'
+  import type { ChangeState } from './changes'
   import type { JsonObject } from '@basyx/studio-sdk'
-  import { computed, ref } from 'vue'
+  import { computed, ref, useTemplateRef } from 'vue'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
-  import { flatProperties } from '../model/aid'
   import { bindingOf } from '../model/bindings'
-  import ConnectionTab from './ConnectionTab.vue'
   import PropertyTable from './PropertyTable.vue'
-  import SecurityTab from './SecurityTab.vue'
 
-  // One interface: a header with its protocol, title and endpoint, the
-  // findings about the interface itself, and tabs for its properties, its
-  // connection and its security, as API tools arrange a request.
+  // One interface: a header with its protocol, title and endpoint and the
+  // findings about the interface itself, its connection and security as
+  // two summaries, set once for all properties, and its properties.
 
-  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[] }>()
+  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[], states: Map<string, ChangeState> }>()
   const emit = defineEmits<{
     change: [apply: (submodel: JsonObject) => void]
     export: [path: string]
@@ -124,13 +150,25 @@
     select: [path: string]
     add: [parentPath: string]
     show: [path: string]
+    section: [section: 'connection' | 'security']
   }>()
   const { t } = useI18n()
+  /** The title, which opens the list of all interfaces (ListBar). */
+  const title = useTemplateRef<{ $el: HTMLElement }>('title')
+  defineExpose({ title: computed(() => title.value?.$el) })
 
-  const tab = ref<'properties' | 'connection' | 'security'>('properties')
   const confirmRemove = ref(false)
 
-  const propertyCount = computed(() => flatProperties(props.item.properties).length)
+  /** The endpoint, its content type and the binding's own settings that have a value. */
+  const connectionRows = computed(() => [
+    { label: t('aid.base'), value: props.item.base || t('editor.noEndpoint'), mono: true },
+    { label: t('aid.contentType'), value: props.item.contentType || '—', mono: false },
+    ...props.item.endpointTerms.filter(term => term.value).map(term => ({ label: term.idShort.replace(/^[a-z]+v_/, ''), value: term.value!, mono: true })),
+  ])
+
+  const required = computed(() => props.item.security.filter(Boolean)
+    .map(name => t(`scheme.${props.item.securitySchemes.find(scheme => scheme.name === name)?.scheme ?? 'undefined'}`))
+    .join(', '))
 
   function remove () {
     confirmRemove.value = false

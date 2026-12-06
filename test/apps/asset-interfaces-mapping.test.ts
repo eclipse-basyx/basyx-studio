@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { blobText, fillBlobValues, readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../../apps/asset-interfaces/ui/src/model/aimc-edit'
 import { childNamed, children } from '../../apps/asset-interfaces/ui/src/model/elements'
-import { compileBlocks, readBlocks } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
+import { compileFlow, readFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { elementAt, locate, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
 import { addTargetProperty, normalizeName, suggestTargets, valueElements, valueTypeFor } from '../../apps/asset-interfaces/ui/src/model/targets'
 import { newAimcSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
@@ -78,11 +78,11 @@ describe('editing an AIMC', () => {
     const index = addConfiguration(submodel)
     addSource(submodel, index, property('InterfaceMQTT', 'power_total'), 'power')
     addSink(submodel, index, target('Power.Total'), 'total')
-    setTransformation(submodel, index, compileBlocks({ version: 1, outputs: [{ sinkId: 'total', start: { kind: 'source', id: 'power' }, steps: [] }] }))
+    setTransformation(submodel, index, compileFlow({ version: 2, nodes: [{ id: 'n1', block: { op: 'abs' }, inputs: [{ source: 'power' }] }], outputs: [{ sinkId: 'total', from: { node: 'n1' } }] }))
     renameId(submodel, index, 'Sources', 0, 'watts')
     renameId(submodel, index, 'Sinks', 0, 'sum')
-    const graph = readBlocks(readAimc(submodel).configurations[0]!.transformation!)
-    expect(graph).toEqual({ edited: false, graph: { version: 1, outputs: [{ sinkId: 'sum', start: { kind: 'source', id: 'watts' }, steps: [] }] } })
+    const graph = readFlow(readAimc(submodel).configurations[0]!.transformation!)
+    expect(graph).toEqual({ edited: false, graph: { version: 2, nodes: [{ id: 'n1', block: { op: 'abs' }, inputs: [{ source: 'watts' }] }], outputs: [{ sinkId: 'sum', from: { node: 'n1' } }] } })
 
     const edited = `${readAimc(submodel).configurations[0]!.transformation!}-- changed\n`
     setTransformation(submodel, index, edited)

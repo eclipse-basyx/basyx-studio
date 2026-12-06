@@ -7,25 +7,45 @@
     :submodel-id="selectedId"
     @dirty="value => (dirty = value)"
   >
-    <!-- The tabs sit on the bar's lower edge; the switcher picks the shell's
-         description or configuration and creates a new one, as a project
-         switcher does. -->
-    <template #context>
-      <v-tabs class="flex-0-0 align-self-end" data-test="page-tabs" :model-value="kind" @update:model-value="value => switchTo(value as Kind, null)">
-        <v-tab data-test="page-interfaces" :prepend-icon="icons.interfaces" :text="t('page.interfaces')" value="interfaces" />
-        <v-tab data-test="page-mappings" :prepend-icon="icons.mappings" :text="t('page.mappings')" value="mappings" />
-      </v-tabs>
+    <!-- The page's two halves at the start of the editor's bar, and the
+         switcher of the shell's descriptions or configurations at its end. -->
+    <template #switch>
+      <v-btn-toggle
+        :aria-label="t('page.label')"
+        class="flex-shrink-0"
+        data-test="page-tabs"
+        mandatory
+        :model-value="kind"
+        @update:model-value="value => switchTo(value as Kind, null)"
+      >
+        <v-btn
+          data-test="page-interfaces"
+          :prepend-icon="icons.interfaces"
+          :text="t('page.interfaces')"
+          value="interfaces"
+        />
 
-      <v-divider class="mx-3 align-self-center" length="24" vertical />
+        <v-btn
+          data-test="page-mappings"
+          :prepend-icon="icons.mappings"
+          :text="t('page.mappings')"
+          value="mappings"
+        />
+      </v-btn-toggle>
+    </template>
 
-      <v-menu>
+    <template #submodel>
+      <!-- As wide as Studio's header menu: long IDs end in an ellipsis. -->
+      <v-menu max-width="280">
         <template #activator="{ props: menuProps }">
           <v-btn
             v-tooltip="selected?.id"
-            append-icon="mdi-menu-down"
+            append-icon="mdi-chevron-down"
+            class="flex-shrink-1"
             data-test="submodel-select"
             :loading="creating"
-            max-width="360"
+            max-width="240"
+            min-width="0"
             :prepend-icon="icons[kind]"
             v-bind="menuProps"
           >
@@ -64,14 +84,17 @@
 
   <v-layout v-else class="h-screen" data-test="editor-page">
     <v-app-bar>
-      <v-app-bar-title class="flex-0-0 me-4">
-        <span class="text-title-large">{{ t('editor.pageTitle') }}</span>
-      </v-app-bar-title>
-
-      <v-tabs class="flex-0-0 align-self-end" data-test="page-tabs" :model-value="kind" @update:model-value="value => switchTo(value as Kind, null)">
-        <v-tab data-test="page-interfaces" :prepend-icon="icons.interfaces" :text="t('page.interfaces')" value="interfaces" />
-        <v-tab data-test="page-mappings" :prepend-icon="icons.mappings" :text="t('page.mappings')" value="mappings" />
-      </v-tabs>
+      <v-btn-toggle
+        :aria-label="t('page.label')"
+        class="ms-3"
+        data-test="page-tabs"
+        mandatory
+        :model-value="kind"
+        @update:model-value="value => switchTo(value as Kind, null)"
+      >
+        <v-btn data-test="page-interfaces" :prepend-icon="icons.interfaces" :text="t('page.interfaces')" value="interfaces" />
+        <v-btn data-test="page-mappings" :prepend-icon="icons.mappings" :text="t('page.mappings')" value="mappings" />
+      </v-btn-toggle>
     </v-app-bar>
 
     <v-main class="bg-background">

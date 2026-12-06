@@ -114,14 +114,26 @@
       <form-section v-else-if="pairPositions" last :title="t('mapping.pair')">
         <div class="text-body-medium">{{ t('mapping.pairText', { source: configuration.sources[pairPositions[0]]?.sourceId ?? '', target: describe('sink', pairPositions[1]).title }) }}</div>
 
-        <v-btn
-          v-if="canEdit"
-          class="align-self-start"
-          data-test="disconnect"
-          prepend-icon="mdi-link-variant-off"
-          :text="t('mapping.disconnect')"
-          @click="emit('disconnect', pairPositions[1])"
-        />
+        <div v-if="canEdit" class="d-flex flex-wrap ga-2">
+          <add-block-menu @add="block => emit('insert', block)">
+            <template #activator="{ props: menuProps }">
+              <v-btn-primary
+                v-tooltip="t('blocks.insertHint')"
+                data-test="insert-block"
+                prepend-icon="mdi-plus"
+                :text="t('blocks.insert')"
+                v-bind="menuProps"
+              />
+            </template>
+          </add-block-menu>
+
+          <v-btn
+            data-test="disconnect"
+            prepend-icon="mdi-link-variant-off"
+            :text="t('mapping.disconnect')"
+            @click="emit('disconnect', pairPositions[1])"
+          />
+        </div>
       </form-section>
 
     </div>
@@ -130,6 +142,7 @@
 
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
+  import type { Block } from '../model/flow'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { TargetCandidate } from '../model/targets'
@@ -137,6 +150,7 @@
   import { useI18n } from '../i18n'
   import { bindingOf } from '../model/bindings'
   import { locate } from '../model/references'
+  import AddBlockMenu from './AddBlockMenu.vue'
   import FormSection from './FormSection.vue'
   import PollingSelector from './PollingSelector.vue'
   import { describeEndpoint } from './presentation'
@@ -161,6 +175,8 @@
     disconnect: [sinkPosition: number]
     remove: [kind: 'source' | 'sink', position: number]
     suggest: [sourcePosition: number, target: TargetCandidate]
+    /** A block on the pair's line: the mapping gets a transformation. */
+    insert: [block: Block]
   }>()
   const { t } = useI18n()
 

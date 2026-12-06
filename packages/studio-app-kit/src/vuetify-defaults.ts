@@ -82,6 +82,15 @@ export const menuDefaults = {
   },
 } as const
 
+/**
+ * The dot that marks unsaved changes (a page's tab, an app's list item):
+ * small beside the text, in the warning colour. Studio and the apps register
+ * the alias `VBadgeUnsaved` (a VBadge).
+ */
+export const badgeDefaults = {
+  VBadgeUnsaved: { color: 'warning', dot: true, inline: true, dotSize: 6 },
+} as const
+
 /** Props that style a menu's list or items; the menu defaults above set them, never a template. */
 export const menuStyleProps = ['density', 'slim', 'prepend-gap', 'indent', 'bg-color', 'border', 'rounded', 'elevation', 'min-height', 'nav'] as const
 

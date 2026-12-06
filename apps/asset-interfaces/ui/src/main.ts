@@ -23,9 +23,11 @@ import { VList, VListItem, VListSubheader } from 'vuetify/components/VList'
 import { VMain } from 'vuetify/components/VMain'
 import { VMenu } from 'vuetify/components/VMenu'
 import { VNavigationDrawer } from 'vuetify/components/VNavigationDrawer'
+import { VNumberInput } from 'vuetify/components/VNumberInput'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { VSelect } from 'vuetify/components/VSelect'
 import { VSheet } from 'vuetify/components/VSheet'
+import { VStepper } from 'vuetify/components/VStepper'
 import { VSwitch } from 'vuetify/components/VSwitch'
 import { VTab, VTabs, VTabsWindow, VTabsWindowItem } from 'vuetify/components/VTabs'
 import { VTextarea } from 'vuetify/components/VTextarea'
@@ -79,10 +81,12 @@ await mountApp(App, {
   VMain,
   VMenu,
   VNavigationDrawer,
+  VNumberInput,
   VProgressLinear,
   VRow,
   VSelect,
   VSheet,
+  VStepper,
   VSpacer,
   VSwitch,
   VTab,
