@@ -20,16 +20,10 @@ export function onStudioContext (client: StudioClient, listener: (context: AppCo
 }
 
 /**
- * The list beside the page (manifest `list`, Studio app API 0.1.17). Where
- * Studio shows the list's toggle in its bar, `context.listOpen` says whether
- * the list is shown at all. Elsewhere (a shell's tab, the full-screen
- * dialog, the app on its own) the app has its own toggle, which folds the
- * list to a rail of icons rather than hiding it.
+ * Below this app width a side sheet lies over the page instead of narrowing
+ * it to under 500 px, and the list is a menu in a bar on top.
  */
-/** Below this app width a side sheet lies over the page instead of narrowing it to under 500 px. */
 export const sheetOverWidth = 1000
-/** Below this app width the list is a rail that expands over the page on hover. */
-export const railWidth = 800
 
 /**
  * How an editor's list and side sheet share the app's width. On a wide app
@@ -37,17 +31,28 @@ export const railWidth = 800
  * meanwhile. On a narrow one, e.g. next to Studio's shell list in a small
  * window, the sheet lies over the page instead, without a scrim, so the page
  * stays usable (a graph's wires, the table's rows); it is never wider than
- * the app beside the rail. On a narrower one still, the list is a rail.
+ * the app. The list is then a menu in a bar on top (`over`).
  */
 export function useSideSheet (open: () => boolean) {
   const { width, xlAndUp } = useDisplay()
   const over = computed(() => width.value < sheetOverWidth)
-  const narrow = computed(() => width.value < railWidth)
   const foldsList = computed(() => open() && !over.value && !xlAndUp.value)
   const sheetWidth = (preferred: number) => Math.min(preferred, width.value - 64)
-  return { over, narrow, foldsList, sheetWidth }
+  return { over, foldsList, sheetWidth }
 }
 
+/** Whether an item's texts contain the list's search, already in lower case. */
+export function matchesQuery (query: string, ...texts: (string | undefined)[]): boolean {
+  return query === '' || texts.some(text => text?.toLowerCase().includes(query))
+}
+
+/**
+ * The list beside the page (manifest `list`, Studio app API 0.1.17). Where
+ * Studio shows the list's toggle in its bar, `context.listOpen` says whether
+ * the list is shown at all. Elsewhere (a shell's tab, the full-screen
+ * dialog, the app on its own) the app has its own toggle, which folds the
+ * list to a rail of icons rather than hiding it.
+ */
 export function useListToggle (context: Ref<AppContext>) {
   const ownOpen = ref(true)
   const ownToggle = computed(() => context.value.listOpen === undefined)

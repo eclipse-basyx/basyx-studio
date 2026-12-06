@@ -10,11 +10,11 @@
     <!-- The page's two halves at the top of the list, and the switcher of
          the shell's descriptions or configurations at its foot, as a
          project switcher; folded, icons. -->
-    <template #switch="{ rail }">
+    <template #switch="{ rail, header }">
       <v-btn-toggle
         :aria-label="t('page.label')"
         data-test="page-tabs"
-        :direction="rail ? 'vertical' : 'horizontal'"
+        :direction="rail && !header ? 'vertical' : 'horizontal'"
         mandatory
         :model-value="kind"
         @update:model-value="value => switchTo(value as Kind, null)"

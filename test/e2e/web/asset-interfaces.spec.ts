@@ -147,7 +147,7 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(interfaces).toHaveCount(4)
 })
 
-test('keeps the list a rail and lays the side sheet over the page in a narrow window', async ({ page }) => {
+test('makes the list a menu and lays the side sheet over the page in a narrow window', async ({ page }) => {
   // Next to Studio's shell list the app is about 600 px wide.
   await page.setViewportSize({ width: 1000, height: 700 })
   await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
@@ -156,10 +156,20 @@ test('keeps the list a rail and lays the side sheet over the page in a narrow wi
   const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
   await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
 
+  // No list beside the page: the selected interface's name opens it. Four
+  // interfaces need no search field.
   const interfaces = app.locator('[data-test="interface-item"]')
-  await expect(interfaces).toHaveCount(4)
-  await expect(interfaces.first()).not.toContainText('PM-200')
+  const menu = app.locator('[data-test="list-menu"]')
+  await expect(interfaces).toHaveCount(0)
   await expect(app.locator('[data-test="toggle-list"]')).toHaveCount(0)
+  const first = await menu.innerText()
+  await clickInFrame(frame, menu)
+  await expect(interfaces).toHaveCount(4)
+  await expect(app.locator('[data-test="list-search"]')).toHaveCount(0)
+  const second = (await interfaces.nth(1).locator('.v-list-item-title').innerText()).trim()
+  await clickInFrame(frame, interfaces.nth(1))
+  await expect(menu).toHaveText(second)
+  expect(second).not.toBe(first.trim())
 
   await clickInFrame(frame, app.locator('[data-test="edit-connection"]'))
   await expect(app.locator('.v-navigation-drawer--temporary [data-test="section-sheet"]')).toBeVisible()

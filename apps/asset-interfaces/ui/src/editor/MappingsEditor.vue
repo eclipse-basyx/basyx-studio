@@ -1,9 +1,16 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
-    <list-drawer :folded="sheet.foldsList.value" :list="list" :narrow="sheet.narrow.value">
-      <template #top="{ rail }">
+    <list-drawer
+      :count="model.configurations.length"
+      :current="selectedConfiguration ? { title: t('aimc.mapping', { number: selectedConfiguration.index + 1 }), icon: selectedConfiguration.transformation === undefined ? 'mdi-transit-connection-variant' : 'mdi-language-lua' } : undefined"
+      :folded="sheet.foldsList.value"
+      :label="t('mapping.mappings')"
+      :list="list"
+      :tight="sheet.over.value"
+    >
+      <template #top="{ rail, header }">
         <!-- On the page: Interfaces and Mappings. -->
-        <slot v-if="!dialog" name="switch" :rail="rail" />
+        <slot v-if="!dialog" :header="header" name="switch" :rail="rail" />
 
         <template v-if="canEditMappings">
           <v-btn
@@ -26,12 +33,12 @@
         </template>
       </template>
 
-      <template #default="{ rail }">
+      <template #default="{ rail, query }">
         <v-list color="primary" nav>
           <v-list-subheader v-if="!rail">{{ t('mapping.mappings') }}</v-list-subheader>
 
           <v-list-item
-            v-for="configuration in model.configurations"
+            v-for="configuration in model.configurations.filter(entry => matchesQuery(query, t('aimc.mapping', { number: entry.index + 1 }), listSubtitle(entry)))"
             :key="configuration.path"
             v-tooltip="rail ? t('aimc.mapping', { number: configuration.index + 1 }) : undefined"
             :active="configuration.index === selectedIndex"
@@ -112,7 +119,7 @@
         </v-menu>
       </template>
 
-      <template #foot="{ rail }">
+      <template #foot="{ rail, header }">
         <!-- On the page: the shell's configurations, the Node-RED export of
              all mappings, and findings about the whole submodel where there
              is no bar of the editor's own. -->
@@ -128,7 +135,7 @@
           @click="nodeRed = true"
         />
 
-        <findings-button v-if="!bar && !rail" :findings="submodelFindings" @show="show" />
+        <findings-button v-if="!bar && (!rail || header)" :findings="submodelFindings" @show="show" />
       </template>
     </list-drawer>
 
@@ -356,7 +363,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
+  import { matchesQuery, useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'

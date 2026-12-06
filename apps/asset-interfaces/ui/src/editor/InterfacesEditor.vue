@@ -1,9 +1,16 @@
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
-    <list-drawer :folded="sheet.foldsList.value" :list="list" :narrow="sheet.narrow.value">
-      <template #top="{ rail }">
+    <list-drawer
+      :count="model.interfaces.length"
+      :current="selected ? { title: selected.title || selected.idShort, icon: selected.binding ? bindingOf(selected.binding).icon : 'mdi-help-network-outline' } : undefined"
+      :folded="sheet.foldsList.value"
+      :label="t('editor.interfaces')"
+      :list="list"
+      :tight="sheet.over.value"
+    >
+      <template #top="{ rail, header }">
         <!-- On the page: Interfaces and Mappings. -->
-        <slot v-if="!dialog" name="switch" :rail="rail" />
+        <slot v-if="!dialog" :header="header" name="switch" :rail="rail" />
 
         <v-menu v-if="canEdit && !loading && !loadError">
           <template #activator="{ props: menuProps }">
@@ -50,12 +57,12 @@
         </v-menu>
       </template>
 
-      <template #default="{ rail }">
+      <template #default="{ rail, query }">
         <v-list color="primary" nav>
           <v-list-subheader v-if="!rail">{{ t('editor.interfaces') }}</v-list-subheader>
 
           <v-list-item
-            v-for="item in model.interfaces"
+            v-for="item in model.interfaces.filter(entry => matchesQuery(query, entry.title, entry.idShort, entry.base, entry.binding && bindingOf(entry.binding).label))"
             :key="item.path"
             v-tooltip="rail ? item.title || item.idShort : undefined"
             :active="item.path === selectedPath"
@@ -109,12 +116,12 @@
         </v-list>
       </template>
 
-      <template #foot="{ rail }">
+      <template #foot="{ rail, header }">
         <!-- On the page: the shell's descriptions. Findings about the whole
              submodel sit here where there is no bar of the editor's own. -->
         <slot v-if="!dialog" name="submodel" :rail="rail" />
 
-        <findings-button v-if="!bar && !rail" :findings="submodelFindings" @show="show" />
+        <findings-button v-if="!bar && (!rail || header)" :findings="submodelFindings" @show="show" />
       </template>
     </list-drawer>
 
@@ -289,7 +296,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError, unsavedChangesMax } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-  import { useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
+  import { matchesQuery, useListToggle, useSideSheet, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
