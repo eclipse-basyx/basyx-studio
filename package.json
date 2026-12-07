@@ -69,7 +69,7 @@
     "pglite-tools-pg18": "npm:@electric-sql/pglite-tools@0.4.17",
     "pinia": "^4.1.0",
     "semver": "^7.8.6",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "uqr": "0.1.3",
     "vue": "^3.5.47",
     "vuetify": "^4.2.6",
