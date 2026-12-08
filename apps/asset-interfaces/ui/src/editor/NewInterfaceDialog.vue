@@ -40,7 +40,6 @@
         <template #[`item.2`]>
           <connection-section
             v-if="item"
-            :key="version"
             can-edit
             :item="item"
             @change="change"
@@ -50,7 +49,6 @@
         <template #[`item.3`]>
           <security-section
             v-if="item"
-            :key="version"
             can-edit
             :item="item"
             @change="change"
@@ -114,7 +112,8 @@
   const name = ref(t('editor.newInterfaceTitle', { protocol: bindingOf(props.binding).label }))
   const scratch = shallowRef<JsonObject>(props.submodel)
   const path = ref('')
-  /** Bumped on every change, so the forms read the copy again. */
+  /** Bumped on every change, so the forms read the copy again. Not a key:
+   *  remounting the forms would take the focus from the field being typed in. */
   const version = ref(0)
 
   const steps = computed(() => [t('newInterface.protocol'), t('editor.connection'), t('aid.security')])

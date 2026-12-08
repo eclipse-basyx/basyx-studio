@@ -81,6 +81,12 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await app.locator('[data-test="new-interface-name"] input').fill('PM-200 MQTT 2')
   await clickInFrame(frame, app.locator('[data-test="new-interface-next"]'))
   await expect(app.locator('[data-test="new-interface-dialog"] [data-test="connection"]')).toBeVisible()
+  // Typed key by key, the endpoint field keeps the focus.
+  const base = app.locator('[data-test="new-interface-dialog"] [data-test="field-base"] input')
+  await base.fill('')
+  await base.pressSequentially('mqtt://broker:1883')
+  await expect(base).toHaveValue('mqtt://broker:1883')
+  await expect(base).toBeFocused()
   await clickInFrame(frame, app.locator('[data-test="new-interface-next"]'))
   await expect(app.locator('[data-test="new-interface-dialog"] [data-test="security"]')).toBeVisible()
   await clickInFrame(frame, app.locator('[data-test="new-interface-create"]'))
