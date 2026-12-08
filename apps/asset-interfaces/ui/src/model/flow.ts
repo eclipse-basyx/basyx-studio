@@ -10,7 +10,7 @@ import { units } from './lua-blocks'
 export type Ref = { source: string } | { node: string }
 
 // The choices of the blocks' settings, which the editor offers and the reader of content accepts.
-export const aggregateFunctions = ['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue'] as const
+export const aggregateFunctions = ['sum', 'mean', 'min', 'max', 'maxDeviation', 'all', 'any', 'countTrue'] as const
 export const arithmeticOperators = ['+', '-', '*', '/'] as const
 export const compareOperators = ['>', '>=', '<', '<=', '==', '~='] as const
 export const registerTypes = ['int16', 'uint16', 'int32', 'uint32', 'float32'] as const
@@ -60,6 +60,7 @@ export type Block
     | { op: 'hex' }
     | { op: 'ifElse' }
     | { op: 'default', value: Constant }
+    | { op: 'lua', code: string }
 
 export type BlockOp = Block['op']
 
@@ -84,7 +85,7 @@ export interface FlowGraph {
   outputs: FlowOutput[]
 }
 
-export type BlockFamily = 'value' | 'math' | 'logic' | 'text' | 'json' | 'bytes'
+export type BlockFamily = 'value' | 'math' | 'logic' | 'text' | 'json' | 'bytes' | 'code'
 
 interface BlockKind {
   family: BlockFamily
@@ -128,9 +129,10 @@ export const blockKinds: Record<BlockOp, BlockKind> = {
   registers: { family: 'bytes', icon: 'mdi-memory', inputs: { names: ['first', 'second'] }, optional: [1], create: () => ({ op: 'registers', type: 'float32', order: 'high' }) },
   bit: { family: 'bytes', icon: 'mdi-toggle-switch-outline', inputs: { names: ['value'] }, create: () => ({ op: 'bit', bit: 0 }) },
   hex: { family: 'bytes', icon: 'mdi-pound', inputs: { names: ['text'] }, create: () => ({ op: 'hex' }) },
+  lua: { family: 'code', icon: 'mdi-language-lua', inputs: { variadic: true, min: 1 }, create: () => ({ op: 'lua', code: 'return in1' }) },
 }
 
-export const blockFamilies: BlockFamily[] = ['value', 'math', 'logic', 'text', 'json', 'bytes']
+export const blockFamilies: BlockFamily[] = ['value', 'math', 'code', 'logic', 'text', 'json', 'bytes']
 
 /** How many inputs a block has: fixed by its kind, by its keys (JSON object), or as wired (variadic). */
 export function inputCount (node: Pick<FlowNode, 'block' | 'inputs'>): number {
@@ -454,6 +456,7 @@ function isTextBlock (value: Record<string, unknown>): boolean {
     case 'replace': { return isString(value.find) && isString(value.with) }
     case 'registers': { return oneOf(value.type, registerTypes) && oneOf(value.order, registerOrders) }
     case 'bit': { return isWhole(value.bit, 0, 52) }
+    case 'lua': { return isString(value.code) }
     default: { return true }
   }
 }

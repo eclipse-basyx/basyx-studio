@@ -174,7 +174,13 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
     case 'constant': { return [`value = ${literal(block.value)};`] }
     case 'aggregate': {
       const wired = inputs.filter((input): input is string => input !== undefined)
-      return [`value = ${wired.length === 0 ? 'undefined' : aggregates[block.fn](wired)};`]
+      if (wired.length === 0) {
+        return ['value = undefined;']
+      }
+      return block.fn === 'maxDeviation'
+        // Left to right, keeping the larger as Lua's math.max does, so an infinite input gives infinity and not NaN.
+        ? [`const mean = ${aggregates.mean(wired)};`, `value = [${wired.map(value => `Math.abs(num(${value}) - mean)`).join(', ')}].reduce((max, deviation) => (max < deviation ? deviation : max));`]
+        : [`value = ${aggregates[block.fn](wired)};`]
     }
     case 'linear': { return [`value = ${scaled(block.factor, block.offset)};`] }
     case 'arithmetic': { return [`value = num(value) ${operator(arithmetic, block.operator)} num(${second ?? literal(block.value)});`] }
@@ -225,7 +231,7 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
   }
 }
 
-/** The statements of JSON, text, register and logic blocks. */
+/** The statements of JSON, text, register, logic and function blocks. */
 function textStatements (block: Block, inputs: Array<string | undefined>): string[] {
   const second = inputs[1]
   switch (block.op) {
@@ -277,6 +283,7 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'hex': { return ['value = hex(value);'] }
     case 'ifElse': { return [`value = value !== false ? ${second ?? 'undefined'} : ${inputs[2] ?? 'undefined'};`] }
     case 'default': { return [`if (value == null) value = ${second ?? literal(block.value)};`] }
+    case 'lua': { throw new TypeError('A Lua block does not run in JavaScript') }
     default: { return [] }
   }
 }

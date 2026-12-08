@@ -353,6 +353,8 @@ function helpersOf (block: Block): string[] {
     case 'replace': { return ['replace'] }
     case 'registers': { return ['registers'] }
     case 'hex': { return ['hex'] }
+    // The user's code may return tables and use the JSON helpers, as it does in the editor's test.
+    case 'lua': { return ['json'] }
     default: { return [] }
   }
 }
@@ -367,7 +369,12 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
     case 'constant': { return [`value = ${literal(block.value)}`] }
     case 'aggregate': {
       const wired = inputs.filter((input): input is string => input !== undefined)
-      return [`value = ${wired.length === 0 ? 'nil' : aggregates[block.fn](wired)}`]
+      if (wired.length === 0) {
+        return ['value = nil']
+      }
+      return block.fn === 'maxDeviation'
+        ? [`local mean = ${aggregates.mean(wired)}`, `value = math.max(${wired.map(value => `math.abs(num(${value}) - mean)`).join(', ')})`]
+        : [`value = ${aggregates[block.fn](wired)}`]
     }
     case 'linear': { return [`value = ${scaled(block.factor, block.offset)}`] }
     case 'arithmetic': { return [`value = num(value) ${operator(arithmetic, block.operator)} num(${second ?? luaNumber(block.value)})`] }
@@ -421,7 +428,7 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
   }
 }
 
-/** The statements of JSON, text, register and logic blocks. */
+/** The statements of JSON, text, register, logic and function blocks. */
 function textStatements (block: Block, inputs: Array<string | undefined>): string[] {
   const second = inputs[1]
   switch (block.op) {
@@ -476,6 +483,11 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'hex': { return ['value = hex(value)'] }
     case 'ifElse': { return [`if value ~= false then value = ${second ?? 'nil'} else value = ${inputs[2] ?? 'nil'} end`] }
     case 'default': { return [`if value == nil then value = ${second ?? literal(block.value)} end`] }
+    case 'lua': {
+      // The code is the body of a function of in1, in2, …, in one statement: nodeLines indents only its first line, so long strings in the code keep their text.
+      const parameters = inputs.map((_, position) => `in${position + 1}`).join(', ')
+      return [`value = (function (${parameters})\n${block.code}\nend)(${inputs.map(input => input ?? 'nil').join(', ')})`]
+    }
     default: { return [] }
   }
 }
@@ -526,11 +538,8 @@ function nodeLines (node: FlowNode, index: Map<string, number>, trace: boolean):
   return lines
 }
 
-/**
- * The code of a flow, without the header. With `trace`, `aimc_main` also
- * returns each node's value (tables as JSON) for the editor's test.
- */
-export function flowToLua (graph: FlowGraph, options: { trace?: boolean } = {}): string {
+/** The code of a flow, and the lines (from 1, first and last) each node's code takes in it. */
+function generate (graph: FlowGraph, options: { trace?: boolean }): { code: string, ranges: Map<string, [number, number]> } {
   const ordered = orderNodes(graph)
   if (!ordered) {
     throw new TypeError('The blocks form a cycle')
@@ -553,8 +562,14 @@ export function flowToLua (graph: FlowGraph, options: { trace?: boolean } = {}):
   if (options.trace) {
     lines.push('  local trace = {}', '  local function traced(value) if type(value) == "table" then return json_encode(value) end return value end')
   }
+  // An entry may hold several lines (helpers, a function block's code).
+  const lineCount = (entries: string[]) => entries.join('\n').split('\n').length
+  const ranges = new Map<string, [number, number]>()
   for (const node of ordered) {
-    lines.push(...nodeLines(node, index, !!options.trace))
+    const own = nodeLines(node, index, !!options.trace)
+    const first = lineCount(lines) + 1
+    lines.push(...own)
+    ranges.set(node.id, [first, first + lineCount(own) - 1])
   }
   for (const output of graph.outputs) {
     if (!output.from) {
@@ -568,7 +583,36 @@ export function flowToLua (graph: FlowGraph, options: { trace?: boolean } = {}):
     lines.push(`    if value ~= nil then result[${luaString(output.sinkId)}] = value end`, '  end')
   }
   lines.push(options.trace ? '  return result, trace' : '  return result', 'end', '')
-  return lines.join('\n')
+  return { code: lines.join('\n'), ranges }
+}
+
+/**
+ * The code of a flow, without the header. With `trace`, `aimc_main` also
+ * returns each node's value (tables as JSON) for the editor's test.
+ */
+export function flowToLua (graph: FlowGraph, options: { trace?: boolean } = {}): string {
+  return generate(graph, options).code
+}
+
+/** The node whose code holds `line` of `flowToLua(graph, options)`, where a run failed; none for the helpers and targets. */
+export function nodeAtLine (graph: FlowGraph, line: number, options: { trace?: boolean } = {}): string | undefined {
+  for (const [id, [first, last]] of generate(graph, options).ranges) {
+    if (line >= first && line <= last) {
+      return id
+    }
+  }
+  return undefined
+}
+
+/**
+ * A script that compiles a function block's code on its own, its first line
+ * on line 2, for the editor's check while it is typed. The code is not
+ * called; only code that closes the function itself and opens another could
+ * run when the script loads, in the same sandbox as the test.
+ */
+export function functionCheck (code: string, inputs: number): string {
+  const parameters = Array.from({ length: inputs }, (_, position) => `in${position + 1}`).join(', ')
+  return `local check = function (${parameters})\n${code}\nend\nfunction aimc_main() return {} end\n`
 }
 
 /** The script of a flow: the graph in the header, then its Lua. */

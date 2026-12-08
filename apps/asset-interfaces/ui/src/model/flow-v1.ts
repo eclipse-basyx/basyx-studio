@@ -1,4 +1,4 @@
-import type { AggregateFunction, Block, FlowGraph, Ref } from './flow'
+import type { Block, FlowGraph, Ref } from './flow'
 import { conversion, units } from './lua-blocks'
 
 // Version 1 of the blocks (`basyx-studio-blocks/1`), as Studio 0.3.0 wrote
@@ -8,6 +8,9 @@ import { conversion, units } from './lua-blocks'
 // 0.3.0 generated from the chains (`chainsToLua`). The generator below is a
 // copy of 0.3.0's and must not change, or scripts saved by 0.3.0 would read
 // as Lua changed by hand. The next save writes version 2.
+
+// The functions of 0.3.0; later ones are version 2 only.
+type AggregateFunction = 'sum' | 'mean' | 'min' | 'max' | 'all' | 'any' | 'countTrue'
 
 export type Operand = { kind: 'source', id: string } | { kind: 'number', value: number }
 

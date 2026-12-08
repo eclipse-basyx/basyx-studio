@@ -15,14 +15,14 @@ import { formatNodeId, nodeIdOfHref } from './opcua'
 // each source read with its protocol's nodes and named by its SourceId, the
 // values joined and transformed in a function node, and each sink written
 // with the Submodel Repository API (`PATCH …/$value`). Block
-// transformations run as the JavaScript of their blocks; hand-written Lua
-// is kept as a comment and its node fails until it is replaced. The
-// repository's URL and token are the Node-RED process's environment
+// transformations run as the JavaScript of their blocks; hand-written Lua,
+// and block transformations with a Lua function block, are kept as a
+// comment and their node fails until it is replaced. The repository's URL and token are the Node-RED process's environment
 // variables (`AAS_REPOSITORY_URL`, `AAS_TOKEN`), never values from Studio.
 // Modbus and OPC UA need contrib nodes, which the export names. A starting
 // point: contrib nodes change their options between versions.
 
-export type NodeRedNoteCode = 'luaKept' | 'bindingUnsupported' | 'sourceUnresolved' | 'sinkUnresolved' | 'pollingAssumed' | 'unpaired'
+export type NodeRedNoteCode = 'luaKept' | 'luaBlock' | 'bindingUnsupported' | 'sourceUnresolved' | 'sinkUnresolved' | 'pollingAssumed' | 'unpaired'
 
 export interface NodeRedNote {
   code: NodeRedNoteCode
@@ -651,7 +651,9 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
   const sinkIds = configuration.sinks.map(sink => sink.sinkId)
   const outputs = sinkIds.map(id => `result[${JSON.stringify(id)}] === undefined ? null : { payload: result[${JSON.stringify(id)}] }`)
   let code: string[]
-  if (blocks && !blocks.edited) {
+  // Changed by hand, the Lua is hand-written, whatever its blocks were.
+  const hasLuaBlock = !!blocks && !blocks.edited && blocks.graph.nodes.some(node => node.block.op === 'lua')
+  if (blocks && !blocks.edited && !hasLuaBlock) {
     code = [
       '// The transformation\'s blocks, as JavaScript (BaSyx Studio).',
       'const sources = msg.payload;',
@@ -661,7 +663,7 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
       `return [${outputs.join(', ')}];`,
     ]
   } else {
-    builder.notes.push({ code: 'luaKept', mapping, params: {} })
+    builder.notes.push({ code: hasLuaBlock ? 'luaBlock' : 'luaKept', mapping, params: {} })
     code = [
       '// This mapping\'s transformation is Lua, which Node-RED does not run.',
       '// Write it in JavaScript here: `sources` has the values by SourceId,',

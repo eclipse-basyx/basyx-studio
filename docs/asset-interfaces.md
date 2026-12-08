@@ -166,8 +166,14 @@ back to pairs by ID.
   and Escape clears the selection. Ctrl+V pastes at the pointer.
 - The blocks by family:
   - Values: fixed value, map values, change type.
-  - Math: combine (sum, average, minimum, maximum, all, any, number true),
+  - Math: combine (sum, average, minimum, maximum, largest deviation from the average, all, any, number true),
     scale, calculate, convert unit, round, limit, absolute value.
+  - Code: Lua function, your own Lua code for what the other blocks do
+    not cover. The code is the body of a function: its inputs are `in1`, `in2`
+    and so on, and what it returns is the block's value
+    (`return math.max(in1, in2) - in3`). The checks of the *Transformation*
+    view mark its lines too, a syntax error shows at its line as you type,
+    and an error while the test runs shows on the block in the graph.
   - Logic: compare, invert, if then else, fallback.
   - Text: template (`{1} °C`), part of text, split, trim, upper or lower
     case, contains, starts or ends with, replace, length. Part of text and
@@ -215,8 +221,9 @@ overview, saves the mappings as a Node-RED flow, one tab per mapping:
   (`node-red-contrib-modbus`) or OPC UA reads (`node-red-contrib-opcua`); AAS
   sources with the repository's API;
 - block transformations run as JavaScript that computes what their Lua
-  computes; a transformation written in Lua is kept in a comment, and its node
-  stops with an error until you write it in JavaScript;
+  computes; a transformation written in Lua, or with a Lua function block, is
+  kept in a comment, and its node stops with an error until you write it in
+  JavaScript;
 - targets are written with the Submodel Repository API
   (`PATCH …/submodel-elements/{path}/$value`).
 

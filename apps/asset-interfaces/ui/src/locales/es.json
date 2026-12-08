@@ -458,7 +458,8 @@
       "logic": "Lógica",
       "text": "Texto",
       "json": "JSON",
-      "bytes": "Registros y bytes"
+      "bytes": "Registros y bytes",
+      "code": "Código"
     },
     "op": {
       "constant": "Valor fijo",
@@ -489,11 +490,12 @@
       "length": "Longitud",
       "registers": "Registros a número",
       "bit": "Bit",
-      "hex": "Hex a número"
+      "hex": "Hex a número",
+      "lua": "Función Lua"
     },
     "about": {
       "constant": "Un número, true o false, o texto que no cambia",
-      "aggregate": "Suma, media, mínimo, máximo o un recuento de varias entradas",
+      "aggregate": "Suma, media, mínimo, máximo, mayor desviación de la media o un recuento de varias entradas",
       "linear": "Multiplicar por un factor y sumar un desplazamiento",
       "arithmetic": "Sumar, restar, multiplicar o dividir por un número o una segunda entrada",
       "unit": "De una unidad a otra de la misma magnitud",
@@ -520,7 +522,8 @@
       "length": "El número de caracteres",
       "registers": "Uno o dos registros Modbus de 16 bits como entero o como flotante",
       "bit": "Un bit de un entero, como verdadero o falso",
-      "hex": "Texto hexadecimal, como 0x1F, como número"
+      "hex": "Texto hexadecimal, como 0x1F, como número",
+      "lua": "Código Lua propio, para lo que los demás bloques no cubren"
     },
     "input": {
       "value": "Valor",
@@ -539,6 +542,7 @@
       "mean": "Media",
       "min": "Mínimo",
       "max": "Máximo",
+      "maxDeviation": "Mayor desviación de la media",
       "all": "Todas verdaderas",
       "any": "Alguna verdadera",
       "countTrue": "Número de verdaderas"
@@ -591,6 +595,8 @@
     "removeKey": "Quitar clave",
     "template": "Plantilla",
     "templateHint": "{1}, {2}, etc. representan las entradas",
+    "code": "Código Lua",
+    "codeHint": "El cuerpo de una función: las entradas son in1, in2, etc., y lo que devuelve es el valor del bloque. Escriba Lua 5.1, que ejecuta todo Data Mapping Processor.",
     "start": "Inicio",
     "length": "Longitud",
     "separator": "Separador",
@@ -649,6 +655,7 @@
     "notesInEditor": "{count} notas: vea Exportar en el editor.",
     "note": {
       "luaKept": "Mapeo {mapping}: su transformación es Lua, que Node-RED no ejecuta. Su nodo function se detiene con un error hasta que escriba la transformación en JavaScript; el Lua está en el comentario de la pestaña.",
+      "luaBlock": "Mapeo {mapping}: tiene un bloque Función Lua, que Node-RED no ejecuta. Su nodo function se detiene con un error hasta que escriba la transformación en JavaScript; el Lua está en el comentario de la pestaña.",
       "bindingUnsupported": "Mapeo {mapping}: la exportación no tiene nodos de Node-RED para {binding}; añada un nodo que lea {id}.",
       "sourceUnresolved": "Mapeo {mapping}: la fuente {id} no se pudo resolver y se omite.",
       "sinkUnresolved": "Mapeo {mapping}: el destino {id} no se pudo resolver y no se escribe.",

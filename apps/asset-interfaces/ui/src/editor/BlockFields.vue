@@ -271,17 +271,41 @@
       @update:model-value="bit => set({ bit: whole(bit, 0, 52) })"
     />
 
+    <template v-else-if="block.op === 'lua'">
+      <div class="text-label-large">{{ t('blocks.code') }}</div>
+
+      <lua-code
+        data-test="block-code"
+        :editable="canEdit"
+        :label="t('blocks.code')"
+        :markers="codeMarkers"
+        :min-lines="6"
+        :model-value="block.code"
+        @update:model-value="code => set({ code })"
+      />
+
+      <p v-if="syntaxError" class="text-body-small text-error" data-test="block-code-error">
+        {{ syntaxError.message }} · {{ t('test.line', { line: syntaxError.line }) }}
+      </p>
+
+      <p class="text-body-small text-medium-emphasis">{{ t('blocks.codeHint') }}</p>
+    </template>
+
     <p v-else class="text-body-medium text-medium-emphasis">{{ t(`blocks.about.${block.op}`) }}</p>
   </div>
 </template>
 
 <script lang="ts" setup>
+  import type { CodeMarker } from '../LuaCode.vue'
   import type { Block, FlowNode } from '../model/flow'
-  import { computed } from 'vue'
+  import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from '../i18n'
-  import { aggregateFunctions as aggregateValues, arithmeticOperators as arithmeticValues, caseTargets, compareOperators as compareValues, convertTargets, maxInputs, registerOrders, registerTypes, textTests as textTestValues } from '../model/flow'
-  import { parsePath } from '../model/flow-lua'
+  import { runLua } from '../lua-runner'
+  import LuaCode from '../LuaCode.vue'
+  import { aggregateFunctions as aggregateValues, arithmeticOperators as arithmeticValues, caseTargets, compareOperators as compareValues, convertTargets, inputCount, maxInputs, registerOrders, registerTypes, textTests as textTestValues } from '../model/flow'
+  import { functionCheck, parsePath } from '../model/flow-lua'
   import { units, unitsLike } from '../model/lua-blocks'
+  import { issueMarkers } from '../model/lua-check'
   import { operatorText, parseConstant } from './blocks'
   import NumberField from './NumberField.vue'
 
@@ -321,6 +345,36 @@
   const cases = options(caseTargets, 'blocks.case')
   const textTests = options(textTestValues, 'blocks.textTest')
   const orders = options(registerOrders, 'blocks.order')
+
+  // What the checks find in a Lua block's code, by its own lines.
+  // A function block's code compiled on its own while it is typed, so a syntax error shows at its line before the block runs.
+  const syntaxError = ref<CodeMarker>()
+  let checkTimer: ReturnType<typeof setTimeout> | undefined
+  let latestCheck = 0
+  watch(() => (block.value.op === 'lua' ? functionCheck(block.value.code, inputCount(props.node)) : undefined), script => {
+    clearTimeout(checkTimer)
+    const id = ++latestCheck
+    if (script === undefined) {
+      syntaxError.value = undefined
+      return
+    }
+    checkTimer = setTimeout(async () => {
+      const result = await runLua(script, {})
+      if (id !== latestCheck) {
+        return
+      }
+      const lines = as<'lua'>().code.split('\n').length
+      // The code starts on line 2; an error at the closing `end` belongs to its last line.
+      syntaxError.value = !result.ok && result.line !== undefined
+        ? { line: Math.min(Math.max(1, result.line - 1), lines), severity: 'error', message: result.error }
+        : undefined
+    }, 400)
+  }, { immediate: true })
+  onBeforeUnmount(() => clearTimeout(checkTimer))
+
+  const codeMarkers = computed<CodeMarker[]>(() => block.value.op === 'lua'
+    ? [...issueMarkers(block.value.code, t), ...(syntaxError.value ? [syntaxError.value] : [])]
+    : [])
 
   /** A whole number within bounds; the lower bound where none was typed. */
   const whole = (value: number | undefined, min: number, max: number) => Math.max(min, Math.min(max, Math.round(value ?? min)))

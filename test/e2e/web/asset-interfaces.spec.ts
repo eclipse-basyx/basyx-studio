@@ -156,6 +156,35 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await clickInFrame(frame, app.locator('[data-test="menu-remove"]'))
   await expect(blocks).toHaveCount(1)
 
+  // A Lua function block on the same wire: the code typed in its drawer runs in the graph,
+  // a syntax error shows at its line, and the failed test run marks the block.
+  await app.locator('.vue-flow__edge[data-id="wire:sink:power_total"]').click({ force: true })
+  await clickInFrame(frame, app.locator('[data-test="insert-block"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-block-lua"]'))
+  const luaBlock = blocks.filter({ hasText: 'Lua function' })
+  await expect(luaBlock).toHaveCount(1)
+  const code = app.locator('[data-test="block-code"] .monaco-editor')
+  await expect(code).toBeVisible({ timeout: 30_000 })
+  // The code is one line: End and Backspace clear it, where Meta+A in Monaco differs between platforms.
+  const replaceCode = async (text: string) => {
+    await code.locator('.view-lines').click()
+    await page.keyboard.press('End')
+    for (let count = 0; count < 20; count++) {
+      await page.keyboard.press('Backspace')
+    }
+    await page.keyboard.type(text)
+  }
+  await replaceCode('return in1 * 2')
+  await expect(luaBlock.locator('[data-test="graph-value"]')).toContainText('3.661', { timeout: 30_000 })
+  await replaceCode('return in1 +')
+  await expect(app.locator('[data-test="block-code-error"]')).toContainText('Line 1', { timeout: 30_000 })
+  await expect(luaBlock.locator('[data-test="block-problem"]')).toBeVisible({ timeout: 30_000 })
+  await app.locator('.v-navigation-drawer__scrim').click({ position: { x: 20, y: 300 } })
+  await expect(app.locator('[data-test="flow-panel"]')).toHaveCount(0)
+  await luaBlock.click({ button: 'right' })
+  await clickInFrame(frame, app.locator('[data-test="menu-remove"]'))
+  await expect(blocks).toHaveCount(1)
+
   // The Lua the blocks wrote, in Monaco.
   await clickInFrame(frame, app.locator('[data-test="layout-transformation"]'))
   await expect(app.locator('[data-test="transformation-state"]')).toHaveText('Written by blocks')

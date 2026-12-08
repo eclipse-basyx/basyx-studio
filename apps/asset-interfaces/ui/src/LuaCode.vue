@@ -1,5 +1,6 @@
 <template>
-  <v-sheet border :class="['overflow-hidden', { 'flex-grow-1 d-flex flex-column': fill }]" data-test="lua-code" rounded="lg">
+  <!-- nokey: Monaco types through EditContext, not a textarea, so Vue Flow would take Space and the shortcuts of a graph beside it. -->
+  <v-sheet border :class="['nokey overflow-hidden', { 'flex-grow-1 d-flex flex-column': fill }]" data-test="lua-code" rounded="lg">
     <v-progress-linear v-if="!ready && !loadError" />
 
     <!-- Without Monaco (it failed to load), the script as plain text. -->

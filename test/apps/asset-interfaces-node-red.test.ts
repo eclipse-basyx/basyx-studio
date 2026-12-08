@@ -95,6 +95,24 @@ describe('Node-RED export', () => {
     expect(byId.get(writer.wires![0]![0]!)).toMatchObject({ type: 'http request', method: 'use' })
   })
 
+  it('keeps a transformation with a function block as Lua', () => {
+    const graph: FlowGraph = {
+      version: 2,
+      nodes: [{ id: 'n1', block: { op: 'lua', code: 'return (in1 + in2 + in3) / 3' }, inputs: [{ source: 'voltage_l1' }, { source: 'voltage_l2' }, { source: 'voltage_l3' }] }],
+      outputs: [{ sinkId: 'voltage_average', from: { node: 'n1' } }],
+    }
+    const changed = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileFlow(graph) } : configuration) }
+    const result = exportNodeRed(changed, resolve, 'PM-200')
+    expect(result.notes.filter(note => note.code.startsWith('lua')).map(note => [note.code, note.mapping])).toEqual([['luaBlock', 2], ['luaKept', 4]])
+    const flow = result.flow as Node[]
+    expect(flow.find(node => node.type === 'comment' && node.z === tabs[1]!.id)?.info).toContain('return (in1 + in2 + in3) / 3')
+    const transform = flow.find(node => node.name === 'transformation' && node.z === tabs[1]!.id)!
+    expect(runFunction(transform, { payload: { voltage_l1: 230 } }).errors).toHaveLength(1)
+    // Changed by hand, it is hand-written Lua, whatever its blocks were.
+    const edited = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileFlow(graph).replace('/ 3', '/ 4') } : configuration) }
+    expect(exportNodeRed(edited, resolve, 'PM-200').notes.filter(note => note.code.startsWith('lua')).map(note => [note.code, note.mapping])).toEqual([['luaKept', 2], ['luaKept', 4]])
+  })
+
   it('runs block transformations as JavaScript', () => {
     const graph: FlowGraph = {
       version: 2,

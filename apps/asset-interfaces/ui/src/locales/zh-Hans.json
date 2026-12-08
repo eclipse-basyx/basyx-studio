@@ -458,7 +458,8 @@
       "logic": "逻辑",
       "text": "文本",
       "json": "JSON",
-      "bytes": "寄存器和字节"
+      "bytes": "寄存器和字节",
+      "code": "代码"
     },
     "op": {
       "constant": "固定值",
@@ -489,11 +490,12 @@
       "length": "长度",
       "registers": "寄存器转数字",
       "bit": "位",
-      "hex": "hex 转数字"
+      "hex": "hex 转数字",
+      "lua": "Lua 函数"
     },
     "about": {
       "constant": "不变的数字、true 或 false，或文本",
-      "aggregate": "多个输入的总和、平均值、最小值、最大值或计数",
+      "aggregate": "多个输入的总和、平均值、最小值、最大值、与平均值的最大偏差或计数",
       "linear": "乘以系数并加上偏移量",
       "arithmetic": "与数字或第二个输入相加、相减、相乘或相除",
       "unit": "换算为同一物理量的另一单位",
@@ -520,7 +522,8 @@
       "length": "字符数",
       "registers": "将一个或两个 16 位 Modbus 寄存器转换为整数或浮点数",
       "bit": "整数中的一位，结果为真或假",
-      "hex": "将十六进制文本（例如 0x1F）转换为数字"
+      "hex": "将十六进制文本（例如 0x1F）转换为数字",
+      "lua": "自己编写的 Lua 代码，用于其他块无法处理的情况"
     },
     "input": {
       "value": "值",
@@ -539,6 +542,7 @@
       "mean": "平均值",
       "min": "最小值",
       "max": "最大值",
+      "maxDeviation": "与平均值的最大偏差",
       "all": "全部为真",
       "any": "任一为真",
       "countTrue": "为真的数量"
@@ -591,6 +595,8 @@
     "removeKey": "删除键",
     "template": "模板",
     "templateHint": "{1}、{2} 等代表各个输入",
+    "code": "Lua 代码",
+    "codeHint": "函数体：输入为 in1、in2 等，返回值即为该块的值。请使用所有 Data Mapping Processor 都能运行的 Lua 5.1 编写。",
     "start": "起始位置",
     "length": "长度",
     "separator": "分隔符",
@@ -649,6 +655,7 @@
     "notesInEditor": "{count} 条说明：请参阅编辑器中的导出。",
     "note": {
       "luaKept": "映射 {mapping}：其转换是 Lua，Node-RED 无法运行。在用 JavaScript 编写转换之前，其 function 节点会报错停止；Lua 位于标签页的注释中。",
+      "luaBlock": "映射 {mapping}：包含 Lua 函数块，Node-RED 无法运行。在用 JavaScript 编写转换之前，其 function 节点会报错停止；Lua 位于标签页的注释中。",
       "bindingUnsupported": "映射 {mapping}：导出中没有 {binding} 的 Node-RED 节点；请添加一个读取 {id} 的节点。",
       "sourceUnresolved": "映射 {mapping}：无法解析源 {id}，已省略。",
       "sinkUnresolved": "映射 {mapping}：无法解析目标 {id}，不会写入。",
