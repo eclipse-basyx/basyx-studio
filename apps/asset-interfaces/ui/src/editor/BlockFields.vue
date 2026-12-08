@@ -271,17 +271,34 @@
       @update:model-value="bit => set({ bit: whole(bit, 0, 52) })"
     />
 
+    <template v-else-if="block.op === 'lua'">
+      <lua-code
+        data-test="block-code"
+        :editable="canEdit"
+        :label="t('blocks.code')"
+        :markers="codeMarkers"
+        :min-lines="6"
+        :model-value="block.code"
+        @update:model-value="code => set({ code })"
+      />
+
+      <p class="text-body-small text-medium-emphasis">{{ t('blocks.codeHint') }}</p>
+    </template>
+
     <p v-else class="text-body-medium text-medium-emphasis">{{ t(`blocks.about.${block.op}`) }}</p>
   </div>
 </template>
 
 <script lang="ts" setup>
+  import type { CodeMarker } from '../LuaCode.vue'
   import type { Block, FlowNode } from '../model/flow'
   import { computed } from 'vue'
   import { useI18n } from '../i18n'
+  import LuaCode from '../LuaCode.vue'
   import { aggregateFunctions as aggregateValues, arithmeticOperators as arithmeticValues, caseTargets, compareOperators as compareValues, convertTargets, maxInputs, registerOrders, registerTypes, textTests as textTestValues } from '../model/flow'
   import { parsePath } from '../model/flow-lua'
   import { units, unitsLike } from '../model/lua-blocks'
+  import { checkLua } from '../model/lua-check'
   import { operatorText, parseConstant } from './blocks'
   import NumberField from './NumberField.vue'
 
@@ -321,6 +338,11 @@
   const cases = options(caseTargets, 'blocks.case')
   const textTests = options(textTestValues, 'blocks.textTest')
   const orders = options(registerOrders, 'blocks.order')
+
+  // What the checks find in a Lua block's code, by its own lines.
+  const codeMarkers = computed<CodeMarker[]>(() => block.value.op === 'lua'
+    ? checkLua(block.value.code).map(issue => ({ line: issue.line, severity: issue.severity, message: t(`lua.${issue.code}`, { found: issue.found }) }))
+    : [])
 
   /** A whole number within bounds; the lower bound where none was typed. */
   const whole = (value: number | undefined, min: number, max: number) => Math.max(min, Math.min(max, Math.round(value ?? min)))

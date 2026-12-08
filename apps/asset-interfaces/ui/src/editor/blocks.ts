@@ -63,8 +63,9 @@ export function inputLabels (t: Translate, node: Pick<FlowNode, 'block' | 'input
   if ('names' in kind.inputs) {
     return kind.inputs.names.map(name => t(`blocks.input.${name}`))
   }
-  // Text templates name their inputs {1}, {2}; sources combined are numbered.
-  return Array.from({ length: count }, (_, index) => (node.block.op === 'format' ? `{${index + 1}}` : String(index + 1)))
+  // Text templates name their inputs {1}, {2}, Lua code in1, in2; sources combined are numbered.
+  const prefix = node.block.op === 'lua' ? 'in' : ''
+  return Array.from({ length: count }, (_, index) => (node.block.op === 'format' ? `{${index + 1}}` : `${prefix}${index + 1}`))
 }
 
 export const refKey = (ref: Ref | null | undefined) => (ref ? ('source' in ref ? `source:${ref.source}` : `node:${ref.node}`) : null)

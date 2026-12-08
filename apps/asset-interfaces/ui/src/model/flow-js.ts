@@ -282,6 +282,7 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'hex': { return ['value = hex(value);'] }
     case 'ifElse': { return [`value = value !== false ? ${second ?? 'undefined'} : ${inputs[2] ?? 'undefined'};`] }
     case 'default': { return [`if (value == null) value = ${second ?? literal(block.value)};`] }
+    case 'lua': { throw new TypeError('A Lua block does not run in JavaScript') }
     default: { return [] }
   }
 }

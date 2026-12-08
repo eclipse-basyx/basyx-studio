@@ -458,7 +458,8 @@
       "logic": "Logica",
       "text": "Tekst",
       "json": "JSON",
-      "bytes": "Registers en bytes"
+      "bytes": "Registers en bytes",
+      "code": "Code"
     },
     "op": {
       "constant": "Vaste waarde",
@@ -489,7 +490,8 @@
       "length": "Lengte",
       "registers": "Registers naar getal",
       "bit": "Bit",
-      "hex": "Hex naar getal"
+      "hex": "Hex naar getal",
+      "lua": "Lua-code"
     },
     "about": {
       "constant": "Een getal, true of false, of tekst die niet verandert",
@@ -520,7 +522,8 @@
       "length": "Het aantal tekens",
       "registers": "Eén of twee 16-bit Modbus-registers als geheel getal of als float",
       "bit": "Eén bit van een geheel getal, als waar of onwaar",
-      "hex": "Hexadecimale tekst, zoals 0x1F, als getal"
+      "hex": "Hexadecimale tekst, zoals 0x1F, als getal",
+      "lua": "Eigen Lua, voor wat de andere blokken niet dekken"
     },
     "input": {
       "value": "Waarde",
@@ -592,6 +595,8 @@
     "removeKey": "Sleutel verwijderen",
     "template": "Sjabloon",
     "templateHint": "{1}, {2} enzovoort staan voor de ingangen",
+    "code": "Lua-code",
+    "codeHint": "De body van een functie: de ingangen heten in1, in2 enzovoort, en wat ze teruggeeft is de waarde van het blok. Schrijf Lua 5.1, dat elke Data Mapping Processor uitvoert.",
     "start": "Begin",
     "length": "Lengte",
     "separator": "Scheidingsteken",
@@ -650,6 +655,7 @@
     "notesInEditor": "{count} opmerkingen: zie Exporteren in de editor.",
     "note": {
       "luaKept": "Mapping {mapping}: de transformatie is Lua, dat Node-RED niet uitvoert. De function-node stopt met een fout totdat u de transformatie in JavaScript schrijft; de Lua staat in het commentaar van het tabblad.",
+      "luaBlock": "Mapping {mapping}: het bevat een Lua-codeblok, dat Node-RED niet uitvoert. De function-node stopt met een fout totdat u de transformatie in JavaScript schrijft; de Lua staat in het commentaar van het tabblad.",
       "bindingUnsupported": "Mapping {mapping}: de export heeft geen Node-RED-nodes voor {binding}; voeg een node toe die {id} leest.",
       "sourceUnresolved": "Mapping {mapping}: de bron {id} kon niet worden opgelost en is weggelaten.",
       "sinkUnresolved": "Mapping {mapping}: het doel {id} kon niet worden opgelost en wordt niet geschreven.",

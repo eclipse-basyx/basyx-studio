@@ -291,16 +291,47 @@ describe('blocks', () => {
   })
 
   it('writes Lua that Lua 5.1 runs too and that keeps no state, with every block', async () => {
-    const graph: FlowGraph = { version: 2, nodes: [], outputs: [] }
-    for (const [index, op] of Object.keys(blockKinds).entries()) {
-      graph.nodes.push({ id: `n${index}`, block: blockKinds[op as Block['op']].create(), inputs: [index === 0 ? { source: 'x' } : { node: `n${index - 1}` }, { source: 'y' }] })
+    const everyBlock = (ops: string[]) => {
+      const graph: FlowGraph = { version: 2, nodes: [], outputs: [] }
+      for (const [index, op] of ops.entries()) {
+        graph.nodes.push({ id: `n${index}`, block: blockKinds[op as Block['op']].create(), inputs: [index === 0 ? { source: 'x' } : { node: `n${index - 1}` }, { source: 'y' }] })
+      }
+      graph.outputs.push({ sinkId: 'out "quoted"\n', from: { node: `n${graph.nodes.length - 1}` } })
+      return graph
     }
-    graph.outputs.push({ sinkId: 'out "quoted"\n', from: { node: `n${graph.nodes.length - 1}` } })
-    const script = compileFlow(graph)
+    const script = compileFlow(everyBlock(Object.keys(blockKinds)))
     expect(checkLua(script)).toEqual([])
     const result = await runTransformation(factory, script, { x: 1, y: 2 })
     expect(result).toMatchObject({ ok: true, globals: [] })
-    expect(() => jsFunction(flowToJs(graph))).not.toThrow()
+    // Lua code blocks have no JavaScript.
+    expect(() => jsFunction(flowToJs(everyBlock(Object.keys(blockKinds).filter(op => op !== 'lua'))))).not.toThrow()
+  })
+
+  it('runs Lua code blocks as the body of a function of their inputs, in Lua only', async () => {
+    const code = (text: string): Block => ({ op: 'lua', code: text })
+    expect(await runLua(chain([code('local spread = math.max(in1, in2) - in3\nreturn spread'), { source: 'y' }, { source: 'z' }]), { x: 5, y: 7, z: 2 })).toEqual({ out: 5 })
+    // Nothing returned leaves the target unwritten; a long string keeps its lines as typed.
+    expect((await runLua(chain(code('local unused = in1')), { x: 1 })).out).toBeUndefined()
+    expect(await runLua(chain(code('return [[a\n  b]]')), { x: 1 })).toEqual({ out: 'a\n  b' })
+    expect(() => flowToJs(chain(code('return in1')))).toThrow(/Lua block/)
+  })
+
+  it('computes a phase voltage imbalance from Combine, Calculate and Scale', async () => {
+    const phases: Ref[] = [{ source: 'l1' }, { source: 'l2' }, { source: 'l3' }]
+    const graph: FlowGraph = {
+      version: 2,
+      nodes: [
+        { id: 'mean', block: { op: 'aggregate', fn: 'mean' }, inputs: phases },
+        { id: 'deviation', block: { op: 'aggregate', fn: 'maxDeviation' }, inputs: phases },
+        { id: 'ratio', block: { op: 'arithmetic', operator: '/', value: 1 }, inputs: [{ node: 'deviation' }, { node: 'mean' }] },
+        { id: 'percent', block: { op: 'linear', factor: 100, offset: 0 }, inputs: [{ node: 'ratio' }] },
+      ],
+      outputs: [{ sinkId: 'out', from: { node: 'percent' } }],
+    }
+    const [l1, l2, l3] = [230.3467, 231.6765, 229.3467]
+    const average = (l1 + l2 + l3) / 3
+    const imbalance = Math.max(Math.abs(l1 - average), Math.abs(l2 - average), Math.abs(l3 - average)) / average * 100
+    await expectBoth(graph, { l1, l2, l3 }, imbalance)
   })
 
   it('returns every node\'s value for the test', async () => {
@@ -342,6 +373,9 @@ describe('the graph', () => {
     // JSON that contains the comment's closing bracket gets a longer one.
     const tricky = chain({ op: 'constant', value: ']=]' })
     expect(readFlow(compileFlow(tricky))?.graph).toEqual(tricky)
+    const code = chain({ op: 'lua', code: 'return "]=]" .. [==[]]]==]' })
+    expect(readFlow(compileFlow(code))).toEqual({ graph: code, edited: false })
+    expect(isFlowGraph(chain({ op: 'lua', code: 1 as unknown as string }))).toBe(false)
 
     const tamper = (change: (graph: Record<string, any>) => void) => {
       const lines = script.split('\n')

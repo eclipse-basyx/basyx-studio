@@ -481,6 +481,11 @@ function textStatements (block: Block, inputs: Array<string | undefined>): strin
     case 'hex': { return ['value = hex(value)'] }
     case 'ifElse': { return [`if value ~= false then value = ${second ?? 'nil'} else value = ${inputs[2] ?? 'nil'} end`] }
     case 'default': { return [`if value == nil then value = ${second ?? literal(block.value)} end`] }
+    case 'lua': {
+      // The code is the body of a function of in1, in2, …; one line, so the block's indentation leaves its long strings as typed.
+      const parameters = inputs.map((_, position) => `in${position + 1}`).join(', ')
+      return [`value = (function (${parameters})\n${block.code}\nend)(${inputs.map(input => input ?? 'nil').join(', ')})`]
+    }
     default: { return [] }
   }
 }

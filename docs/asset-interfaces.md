@@ -179,6 +179,10 @@ back to pairs by ID.
   - Registers and bytes: one or two Modbus registers as int16, uint16,
     int32, uint32 or float32 in either word order, a bit of an integer, hex
     text as a number.
+  - Code: Lua code, for what the other blocks do not cover. The code is the
+    body of a function: its inputs are `in1`, `in2` and so on, and what it
+    returns is the block's value (`return math.max(in1, in2) - in3`). The
+    checks of the *Transformation* view mark its lines too.
 - A block computes only while its inputs have values; an input it needs that
   is not wired is marked on the block and listed as a warning. Calculate,
   compare, contains and fallback use the number or text in their settings
@@ -215,8 +219,9 @@ overview, saves the mappings as a Node-RED flow, one tab per mapping:
   (`node-red-contrib-modbus`) or OPC UA reads (`node-red-contrib-opcua`); AAS
   sources with the repository's API;
 - block transformations run as JavaScript that computes what their Lua
-  computes; a transformation written in Lua is kept in a comment, and its node
-  stops with an error until you write it in JavaScript;
+  computes; a transformation written in Lua, or with a Lua code block, is
+  kept in a comment, and its node stops with an error until you write it in
+  JavaScript;
 - targets are written with the Submodel Repository API
   (`PATCH …/submodel-elements/{path}/$value`).
 

@@ -60,6 +60,10 @@ record settles the choices that bind Studio beyond that app.
     generator does not turn stored graphs into Lua. Version 1, which Studio
     0.3.0 wrote, is compared with a frozen copy of 0.3.0's generator.
   - Hand-written Lua is edited in Monaco, as Studio's other code views are.
+  - A Lua code block holds the user's own Lua, the body of a function of
+    its inputs, for what the other blocks do not cover. The checks mark its
+    lines as they mark hand-written Lua, and the Node-RED export keeps a
+    transformation with such a block as Lua, as it keeps hand-written Lua.
 - **Test runs in the app frame.** wasmoon (Lua 5.4 compiled to WebAssembly,
   MIT) runs `aimc_main` in a dedicated worker. `io`, `os`, `package`,
   `require`, `load`, `dofile`, `debug` and `collectgarbage` are removed. An

@@ -458,7 +458,8 @@
       "logic": "論理",
       "text": "テキスト",
       "json": "JSON",
-      "bytes": "レジスタとバイト"
+      "bytes": "レジスタとバイト",
+      "code": "コード"
     },
     "op": {
       "constant": "固定値",
@@ -489,7 +490,8 @@
       "length": "長さ",
       "registers": "レジスタを数値に",
       "bit": "ビット",
-      "hex": "hex を数値に"
+      "hex": "hex を数値に",
+      "lua": "Lua コード"
     },
     "about": {
       "constant": "変化しない数値、true または false、またはテキスト",
@@ -520,7 +522,8 @@
       "length": "文字数",
       "registers": "1 つまたは 2 つの 16 ビット Modbus レジスタを整数または浮動小数点数に",
       "bit": "整数の 1 ビットを true または false で",
-      "hex": "0x1F のような 16 進テキストを数値に"
+      "hex": "0x1F のような 16 進テキストを数値に",
+      "lua": "他のブロックで扱えない処理を独自の Lua で記述"
     },
     "input": {
       "value": "値",
@@ -592,6 +595,8 @@
     "removeKey": "キーを削除",
     "template": "テンプレート",
     "templateHint": "{1}、{2} などが入力を表します",
+    "code": "Lua コード",
+    "codeHint": "関数の本体です。入力は in1、in2 などで、return した値がブロックの値になります。どの Data Mapping Processor でも動く Lua 5.1 で記述してください。",
     "start": "開始位置",
     "length": "長さ",
     "separator": "区切り文字",
@@ -650,6 +655,7 @@
     "notesInEditor": "{count} 件の注意: エディターのエクスポートを参照してください。",
     "note": {
       "luaKept": "マッピング {mapping}: 変換は Lua で、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
+      "luaBlock": "マッピング {mapping}: Lua コードブロックを含み、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
       "bindingUnsupported": "マッピング {mapping}: エクスポートには {binding} 用の Node-RED ノードがありません。{id} を読み取るノードを追加してください。",
       "sourceUnresolved": "マッピング {mapping}: ソース {id} を解決できなかったため省略されます。",
       "sinkUnresolved": "マッピング {mapping}: ターゲット {id} を解決できなかったため書き込まれません。",

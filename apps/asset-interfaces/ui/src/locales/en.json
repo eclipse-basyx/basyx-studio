@@ -458,7 +458,8 @@
       "logic": "Logic",
       "text": "Text",
       "json": "JSON",
-      "bytes": "Registers and bytes"
+      "bytes": "Registers and bytes",
+      "code": "Code"
     },
     "op": {
       "constant": "Fixed value",
@@ -489,7 +490,8 @@
       "length": "Length",
       "registers": "Registers to number",
       "bit": "Bit",
-      "hex": "Hex to number"
+      "hex": "Hex to number",
+      "lua": "Lua code"
     },
     "about": {
       "constant": "A number, true or false, or text that does not change",
@@ -520,7 +522,8 @@
       "length": "The number of characters",
       "registers": "One or two 16-bit Modbus registers as an integer or a float",
       "bit": "One bit of an integer, as true or false",
-      "hex": "Hexadecimal text, such as 0x1F, as a number"
+      "hex": "Hexadecimal text, such as 0x1F, as a number",
+      "lua": "Your own Lua, for what the other blocks do not cover"
     },
     "input": {
       "value": "Value",
@@ -592,6 +595,8 @@
     "removeKey": "Remove key",
     "template": "Template",
     "templateHint": "{1}, {2} and so on stand for the inputs",
+    "code": "Lua code",
+    "codeHint": "The body of a function: the inputs are in1, in2 and so on, and what it returns is the block's value. Write Lua 5.1, which every Data Mapping Processor runs.",
     "start": "Start",
     "length": "Length",
     "separator": "Separator",
@@ -650,6 +655,7 @@
     "notesInEditor": "{count} notes: see Export in the editor.",
     "note": {
       "luaKept": "Mapping {mapping}: its transformation is Lua, which Node-RED does not run. Its function node stops with an error until you write the transformation in JavaScript; the Lua is in the tab's comment.",
+      "luaBlock": "Mapping {mapping}: it has a Lua code block, which Node-RED does not run. Its function node stops with an error until you write the transformation in JavaScript; the Lua is in the tab's comment.",
       "bindingUnsupported": "Mapping {mapping}: {binding} has no Node-RED nodes in the export; add a node that reads {id}.",
       "sourceUnresolved": "Mapping {mapping}: the source {id} could not be resolved and is left out.",
       "sinkUnresolved": "Mapping {mapping}: the target {id} could not be resolved and is not written.",

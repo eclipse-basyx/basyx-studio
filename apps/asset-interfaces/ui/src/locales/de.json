@@ -458,7 +458,8 @@
       "logic": "Logik",
       "text": "Text",
       "json": "JSON",
-      "bytes": "Register und Bytes"
+      "bytes": "Register und Bytes",
+      "code": "Code"
     },
     "op": {
       "constant": "Fester Wert",
@@ -489,7 +490,8 @@
       "length": "Länge",
       "registers": "Register zu Zahl",
       "bit": "Bit",
-      "hex": "Hex zu Zahl"
+      "hex": "Hex zu Zahl",
+      "lua": "Lua-Code"
     },
     "about": {
       "constant": "Eine Zahl, true oder false oder Text, der sich nicht ändert",
@@ -520,7 +522,8 @@
       "length": "Die Anzahl der Zeichen",
       "registers": "Ein oder zwei 16-Bit-Modbus-Register als Ganzzahl oder Gleitkommazahl",
       "bit": "Ein Bit einer Ganzzahl, als wahr oder falsch",
-      "hex": "Hexadezimaltext, etwa 0x1F, als Zahl"
+      "hex": "Hexadezimaltext, etwa 0x1F, als Zahl",
+      "lua": "Eigenes Lua für das, was die anderen Blöcke nicht abdecken"
     },
     "input": {
       "value": "Wert",
@@ -592,6 +595,8 @@
     "removeKey": "Schlüssel entfernen",
     "template": "Vorlage",
     "templateHint": "{1}, {2} usw. stehen für die Eingänge",
+    "code": "Lua-Code",
+    "codeHint": "Der Rumpf einer Funktion: Die Eingänge heißen in1, in2 usw., ihr Rückgabewert ist der Wert des Blocks. Schreiben Sie Lua 5.1, das jeder Data Mapping Processor ausführt.",
     "start": "Start",
     "length": "Länge",
     "separator": "Trennzeichen",
@@ -650,6 +655,7 @@
     "notesInEditor": "{count} Hinweise: siehe Export im Editor.",
     "note": {
       "luaKept": "Mapping {mapping}: Die Transformation ist Lua, das Node-RED nicht ausführt. Ihr Function-Node stoppt mit einem Fehler, bis Sie die Transformation in JavaScript schreiben; das Lua steht im Kommentar des Tabs.",
+      "luaBlock": "Mapping {mapping}: Es enthält einen Lua-Code-Block, den Node-RED nicht ausführt. Sein Function-Node stoppt mit einem Fehler, bis Sie die Transformation in JavaScript schreiben; das Lua steht im Kommentar des Tabs.",
       "bindingUnsupported": "Mapping {mapping}: Für {binding} enthält der Export keine Node-RED-Nodes; fügen Sie einen Node hinzu, der {id} liest.",
       "sourceUnresolved": "Mapping {mapping}: Die Quelle {id} konnte nicht aufgelöst werden und fehlt.",
       "sinkUnresolved": "Mapping {mapping}: Das Ziel {id} konnte nicht aufgelöst werden und wird nicht geschrieben.",
