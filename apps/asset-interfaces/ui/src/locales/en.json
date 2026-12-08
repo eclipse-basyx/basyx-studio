@@ -539,6 +539,7 @@
       "mean": "Average",
       "min": "Minimum",
       "max": "Maximum",
+      "maxDeviation": "Largest deviation from average",
       "all": "All true",
       "any": "Any true",
       "countTrue": "Number true"

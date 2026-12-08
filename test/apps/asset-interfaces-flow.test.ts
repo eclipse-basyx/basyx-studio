@@ -1,4 +1,4 @@
-import type { Block, FlowGraph, Ref } from '../../apps/asset-interfaces/ui/src/model/flow'
+import type { AggregateFunction, Block, FlowGraph, Ref } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { LuaValue } from '../../apps/asset-interfaces/ui/src/model/lua-run'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
@@ -114,7 +114,7 @@ describe('blocks', () => {
   })
 
   it('combines any number of inputs', async () => {
-    const aggregate = (fn: 'sum' | 'mean' | 'min' | 'max' | 'all' | 'any' | 'countTrue'): FlowGraph => ({
+    const aggregate = (fn: AggregateFunction): FlowGraph => ({
       version: 2,
       nodes: [{ id: 'n1', block: { op: 'aggregate', fn }, inputs: [{ source: 'a' }, { source: 'b' }, { source: 'c' }] }],
       outputs: [{ sinkId: 'out', from: { node: 'n1' } }],
@@ -126,6 +126,9 @@ describe('blocks', () => {
     await expectBoth(aggregate('all'), { a: true, b: false, c: true }, false)
     await expectBoth(aggregate('any'), { a: true, b: false, c: false }, true)
     await expectBoth(aggregate('countTrue'), { a: true, b: false, c: true }, 2)
+    // Phase voltages: the largest of 0.11, 1.22 and 1.11 V from their average.
+    await expectBoth(aggregate('maxDeviation'), { a: 230.3467, b: 231.6765, c: 229.3467 }, 231.6765 - (230.3467 + 231.6765 + 229.3467) / 3)
+    await expectBoth(aggregate('maxDeviation'), { a: 5, b: '5', c: 5 }, 0)
     // A missing input leaves it out.
     await expectBoth(aggregate('sum'), { a: 1, b: null, c: 3 }, undefined)
   })

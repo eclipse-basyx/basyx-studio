@@ -367,7 +367,12 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
     case 'constant': { return [`value = ${literal(block.value)}`] }
     case 'aggregate': {
       const wired = inputs.filter((input): input is string => input !== undefined)
-      return [`value = ${wired.length === 0 ? 'nil' : aggregates[block.fn](wired)}`]
+      if (wired.length === 0) {
+        return ['value = nil']
+      }
+      return block.fn === 'maxDeviation'
+        ? [`local mean = ${aggregates.mean(wired)}`, `value = math.max(${wired.map(value => `math.abs(num(${value}) - mean)`).join(', ')})`]
+        : [`value = ${aggregates[block.fn](wired)}`]
     }
     case 'linear': { return [`value = ${scaled(block.factor, block.offset)}`] }
     case 'arithmetic': { return [`value = num(value) ${operator(arithmetic, block.operator)} num(${second ?? luaNumber(block.value)})`] }

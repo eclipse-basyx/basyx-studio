@@ -174,7 +174,12 @@ function statements (block: Block, inputs: Array<string | undefined>): string[] 
     case 'constant': { return [`value = ${literal(block.value)};`] }
     case 'aggregate': {
       const wired = inputs.filter((input): input is string => input !== undefined)
-      return [`value = ${wired.length === 0 ? 'undefined' : aggregates[block.fn](wired)};`]
+      if (wired.length === 0) {
+        return ['value = undefined;']
+      }
+      return block.fn === 'maxDeviation'
+        ? [`const mean = ${aggregates.mean(wired)};`, `value = Math.max(${wired.map(value => `Math.abs(num(${value}) - mean)`).join(', ')});`]
+        : [`value = ${aggregates[block.fn](wired)};`]
     }
     case 'linear': { return [`value = ${scaled(block.factor, block.offset)};`] }
     case 'arithmetic': { return [`value = num(value) ${operator(arithmetic, block.operator)} num(${second ?? literal(block.value)});`] }

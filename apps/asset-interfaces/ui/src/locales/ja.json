@@ -539,6 +539,7 @@
       "mean": "平均",
       "min": "最小",
       "max": "最大",
+      "maxDeviation": "平均からの最大偏差",
       "all": "すべて true",
       "any": "いずれか true",
       "countTrue": "true の数"

@@ -539,6 +539,7 @@
       "mean": "Moyenne",
       "min": "Minimum",
       "max": "Maximum",
+      "maxDeviation": "Plus grand écart à la moyenne",
       "all": "Toutes vraies",
       "any": "Une vraie",
       "countTrue": "Nombre de vraies"

@@ -539,6 +539,7 @@
       "mean": "Mittelwert",
       "min": "Minimum",
       "max": "Maximum",
+      "maxDeviation": "Größte Abweichung vom Mittelwert",
       "all": "Alle wahr",
       "any": "Eine wahr",
       "countTrue": "Anzahl wahr"

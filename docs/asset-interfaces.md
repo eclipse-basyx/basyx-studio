@@ -166,7 +166,7 @@ back to pairs by ID.
   and Escape clears the selection. Ctrl+V pastes at the pointer.
 - The blocks by family:
   - Values: fixed value, map values, change type.
-  - Math: combine (sum, average, minimum, maximum, all, any, number true),
+  - Math: combine (sum, average, minimum, maximum, largest deviation from the average, all, any, number true),
     scale, calculate, convert unit, round, limit, absolute value.
   - Logic: compare, invert, if then else, fallback.
   - Text: template (`{1} °C`), part of text, split, trim, upper or lower

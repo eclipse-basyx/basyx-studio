@@ -10,7 +10,7 @@ import { units } from './lua-blocks'
 export type Ref = { source: string } | { node: string }
 
 // The choices of the blocks' settings, which the editor offers and the reader of content accepts.
-export const aggregateFunctions = ['sum', 'mean', 'min', 'max', 'all', 'any', 'countTrue'] as const
+export const aggregateFunctions = ['sum', 'mean', 'min', 'max', 'maxDeviation', 'all', 'any', 'countTrue'] as const
 export const arithmeticOperators = ['+', '-', '*', '/'] as const
 export const compareOperators = ['>', '>=', '<', '<=', '==', '~='] as const
 export const registerTypes = ['int16', 'uint16', 'int32', 'uint32', 'float32'] as const

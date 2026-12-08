@@ -539,6 +539,7 @@
       "mean": "Media",
       "min": "Mínimo",
       "max": "Máximo",
+      "maxDeviation": "Mayor desviación de la media",
       "all": "Todas verdaderas",
       "any": "Alguna verdadera",
       "countTrue": "Número de verdaderas"

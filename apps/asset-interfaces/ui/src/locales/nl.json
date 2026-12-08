@@ -539,6 +539,7 @@
       "mean": "Gemiddelde",
       "min": "Minimum",
       "max": "Maximum",
+      "maxDeviation": "Grootste afwijking van het gemiddelde",
       "all": "Alle waar",
       "any": "Eén waar",
       "countTrue": "Aantal waar"
