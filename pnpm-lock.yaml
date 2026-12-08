@@ -195,8 +195,8 @@ importers:
         specifier: 0.115.0
         version: 0.115.0(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))
       '@agentclientprotocol/codex-acp':
-        specifier: 2.12.1
-        version: 2.12.1
+        specifier: 2.13.0
+        version: 2.13.0
       '@agentclientprotocol/sdk':
         specifier: 2.12.1
         version: 2.12.1(zod@4.6.7)
@@ -981,8 +981,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@agentclientprotocol/codex-acp@2.12.1':
-    resolution: {integrity: sha512-4RGVK+bI2T7kkcfzj4hkmCtX1bVmoXB1nR2IXmzX9KVCXUY6cj9clHkyuGQBuIs2swr9Tf0AdWcY+5fQaYHpZQ==}
+  '@agentclientprotocol/codex-acp@2.13.0':
+    resolution: {integrity: sha512-qOQd2/H2o7vILcjkSome6njdXgBym5wg8csZCucDuPzgyuy4zkLpuGjrgM+XvpkLEt7zEizXg8bMKOhXhsV4ZQ==}
     hasBin: true
 
   '@agentclientprotocol/sdk@2.12.0':
@@ -996,15 +996,6 @@ packages:
 
   '@agentclientprotocol/sdk@2.12.1':
     resolution: {integrity: sha512-STHv/LxeTJaJyZkEsz0HxMxNY3Vmqflh4IZiJcmn/1XdzVRtV8Mte5AKbyNycK4eNav8/B20ThkzVxi2E8jmEg==}
-    peerDependencies:
-      '@modelcontextprotocol/server': ^2.4.0
-      zod: ^3.25.76 || ^4.0.0
-    peerDependenciesMeta:
-      '@modelcontextprotocol/server':
-        optional: true
-
-  '@agentclientprotocol/sdk@2.9.1':
-    resolution: {integrity: sha512-8iJdxGa3SunLfzqLLb3RfQFmr4hnmWeAyeAK6MbkJiXJbrRlMRgKsVnDl/7Hu48yu/30gAlytNDzh5W77rv5SA==}
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
       zod: ^3.25.76 || ^4.0.0
@@ -8525,9 +8516,9 @@ snapshots:
       - '@modelcontextprotocol/sdk'
       - '@modelcontextprotocol/server'
 
-  '@agentclientprotocol/codex-acp@2.12.1':
+  '@agentclientprotocol/codex-acp@2.13.0':
     dependencies:
-      '@agentclientprotocol/sdk': 2.9.1(zod@4.6.7)
+      '@agentclientprotocol/sdk': 2.12.1(zod@4.6.7)
       '@openai/codex': 0.172.0
       cross-spawn: 7.1.2
       diff: 9.0.0
@@ -8542,10 +8533,6 @@ snapshots:
       zod: 4.6.7
 
   '@agentclientprotocol/sdk@2.12.1(zod@4.6.7)':
-    dependencies:
-      zod: 4.6.7
-
-  '@agentclientprotocol/sdk@2.9.1(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
