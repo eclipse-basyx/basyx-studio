@@ -115,6 +115,18 @@ describe('findings', () => {
     ])
   })
 
+  it('reports what a function block\'s code must not use', () => {
+    const graph: FlowGraph = {
+      version: 2,
+      nodes: [{ id: 'n1', block: { op: 'lua', code: 'os.exit()\nreturn in1 // 2' }, inputs: [{ source: 'voltage_l1' }] }],
+      outputs: [{ sinkId: 'voltage_average', from: { node: 'n1' } }, { sinkId: 'voltage_imbalance', from: { node: 'n1' } }],
+    }
+    expect(findingsFor(compileFlow(graph))).toEqual([
+      ['error', 'luaForbidden', 'os.exit'],
+      ['warning', 'luaPortability', '//'],
+    ])
+  })
+
   it('reports blocks that read missing sources and targets they leave out', () => {
     const graph: FlowGraph = {
       version: 2,

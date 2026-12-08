@@ -78,3 +78,10 @@ export function checkLua (script: string): LuaIssue[] {
   }
   return issues.toSorted((a, b) => a.line - b.line)
 }
+
+type Translate = (key: string, params?: Record<string, string | number>) => string
+
+/** The issues of a script as the code editor marks them; `t` gives their texts (`lua.<code>`). */
+export function issueMarkers (script: string, t: Translate): Array<{ line: number, severity: LuaIssue['severity'], message: string }> {
+  return checkLua(script).map(issue => ({ line: issue.line, severity: issue.severity, message: t(`lua.${issue.code}`, { found: issue.found }) }))
+}

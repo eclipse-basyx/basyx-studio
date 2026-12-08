@@ -39,6 +39,15 @@ export function blockSummary (t: Translate, node: Pick<FlowNode, 'block' | 'inpu
     case 'clamp': { return `${block.min ?? '−∞'} … ${block.max ?? '∞'}` }
     case 'map': { return block.entries.map(entry => `${entry.from} → ${entry.to}`).join(', ') || t('blocks.noEntries') }
     case 'convert': { return t(`blocks.type.${block.to}`) }
+    default: { return textSummary(t, node) }
+  }
+}
+
+/** The line of JSON, text, register and function blocks. */
+function textSummary (t: Translate, node: Pick<FlowNode, 'block' | 'inputs'>): string {
+  const { block } = node
+  const wired = (index: number) => !!node.inputs[index]
+  switch (block.op) {
     case 'jsonGet': { return block.path || '—' }
     case 'jsonObject': { return `{ ${block.keys.join(', ')} }` }
     case 'format': { return block.template }
@@ -49,6 +58,7 @@ export function blockSummary (t: Translate, node: Pick<FlowNode, 'block' | 'inpu
     case 'replace': { return `${JSON.stringify(block.find)} → ${JSON.stringify(block.with)}` }
     case 'registers': { return `${block.type} · ${t(`blocks.order.${block.order}`)}` }
     case 'bit': { return t('blocks.bitNumber', { bit: block.bit }) }
+    case 'lua': { return block.code.split('\n').map(line => line.trim()).find(Boolean) ?? t('blocks.about.lua') }
     default: { return t(`blocks.about.${block.op}`) }
   }
 }

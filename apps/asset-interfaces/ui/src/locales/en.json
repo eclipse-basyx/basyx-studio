@@ -491,11 +491,11 @@
       "registers": "Registers to number",
       "bit": "Bit",
       "hex": "Hex to number",
-      "lua": "Function"
+      "lua": "Lua function"
     },
     "about": {
       "constant": "A number, true or false, or text that does not change",
-      "aggregate": "Sum, average, minimum, maximum or a count of several inputs",
+      "aggregate": "Sum, average, minimum, maximum, largest deviation from the average or a count of several inputs",
       "linear": "Multiply by a factor and add an offset",
       "arithmetic": "Add, subtract, multiply or divide by a number or a second input",
       "unit": "From one unit to another of the same quantity",
@@ -542,7 +542,7 @@
       "mean": "Average",
       "min": "Minimum",
       "max": "Maximum",
-      "maxDeviation": "Largest deviation from average",
+      "maxDeviation": "Largest deviation from the average",
       "all": "All true",
       "any": "Any true",
       "countTrue": "Number true"
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} notes: see Export in the editor.",
     "note": {
       "luaKept": "Mapping {mapping}: its transformation is Lua, which Node-RED does not run. Its function node stops with an error until you write the transformation in JavaScript; the Lua is in the tab's comment.",
-      "luaBlock": "Mapping {mapping}: it has a Function block, whose Lua code Node-RED does not run. Its function node stops with an error until you write the transformation in JavaScript; the Lua is in the tab's comment.",
+      "luaBlock": "Mapping {mapping}: it has a Lua function block, which Node-RED does not run. Its function node stops with an error until you write the transformation in JavaScript; the Lua is in the tab's comment.",
       "bindingUnsupported": "Mapping {mapping}: {binding} has no Node-RED nodes in the export; add a node that reads {id}.",
       "sourceUnresolved": "Mapping {mapping}: the source {id} could not be resolved and is left out.",
       "sinkUnresolved": "Mapping {mapping}: the target {id} could not be resolved and is not written.",

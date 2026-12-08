@@ -108,6 +108,9 @@ describe('Node-RED export', () => {
     expect(flow.find(node => node.type === 'comment' && node.z === tabs[1]!.id)?.info).toContain('return (in1 + in2 + in3) / 3')
     const transform = flow.find(node => node.name === 'transformation' && node.z === tabs[1]!.id)!
     expect(runFunction(transform, { payload: { voltage_l1: 230 } }).errors).toHaveLength(1)
+    // Changed by hand, it is hand-written Lua, whatever its blocks were.
+    const edited = { ...model, configurations: model.configurations.map(configuration => configuration.index === 1 ? { ...configuration, transformation: compileFlow(graph).replace('/ 3', '/ 4') } : configuration) }
+    expect(exportNodeRed(edited, resolve, 'PM-200').notes.filter(note => note.code.startsWith('lua')).map(note => [note.code, note.mapping])).toEqual([['luaKept', 2], ['luaKept', 4]])
   })
 
   it('runs block transformations as JavaScript', () => {

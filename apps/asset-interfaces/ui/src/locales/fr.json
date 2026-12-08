@@ -491,11 +491,11 @@
       "registers": "Registres en nombre",
       "bit": "Bit",
       "hex": "Hex en nombre",
-      "lua": "Fonction"
+      "lua": "Fonction Lua"
     },
     "about": {
       "constant": "Un nombre, true ou false, ou du texte qui ne change pas",
-      "aggregate": "Somme, moyenne, minimum, maximum ou décompte de plusieurs entrées",
+      "aggregate": "Somme, moyenne, minimum, maximum, plus grand écart à la moyenne ou décompte de plusieurs entrées",
       "linear": "Multiplier par un facteur et ajouter un décalage",
       "arithmetic": "Ajouter, soustraire, multiplier ou diviser par un nombre ou une deuxième entrée",
       "unit": "D’une unité à une autre de la même grandeur",
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} remarques : voir Exporter dans l’éditeur.",
     "note": {
       "luaKept": "Mapping {mapping} : sa transformation est en Lua, que Node-RED n’exécute pas. Son nœud function s’arrête sur une erreur jusqu’à ce que vous écriviez la transformation en JavaScript ; le Lua est dans le commentaire de l’onglet.",
-      "luaBlock": "Mapping {mapping} : il contient un bloc Fonction, dont Node-RED n’exécute pas le code Lua. Son nœud function s’arrête sur une erreur jusqu’à ce que vous écriviez la transformation en JavaScript ; le Lua est dans le commentaire de l’onglet.",
+      "luaBlock": "Mapping {mapping} : il contient un bloc Fonction Lua, que Node-RED n’exécute pas. Son nœud function s’arrête sur une erreur jusqu’à ce que vous écriviez la transformation en JavaScript ; le Lua est dans le commentaire de l’onglet.",
       "bindingUnsupported": "Mapping {mapping} : l’export n’a pas de nœuds Node-RED pour {binding} ; ajoutez un nœud qui lit {id}.",
       "sourceUnresolved": "Mapping {mapping} : la source {id} n’a pas pu être résolue et est omise.",
       "sinkUnresolved": "Mapping {mapping} : la cible {id} n’a pas pu être résolue et n’est pas écrite.",

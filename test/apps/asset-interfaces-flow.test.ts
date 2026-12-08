@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import { LuaFactory } from 'wasmoon'
-import { addAtWireEnd, dropEnd, insertOnPair, insertOnWire, keyAction, nodeIdOf, parseConstant, refItems, removeById, wireEnds } from '../../apps/asset-interfaces/ui/src/editor/blocks'
+import { addAtWireEnd, blockSummary, dropEnd, insertOnPair, insertOnWire, keyAction, nodeIdOf, parseConstant, refItems, removeById, wireEnds } from '../../apps/asset-interfaces/ui/src/editor/blocks'
 import { addNode, blockKinds, depths, insertNode, isFlowGraph, maxInputs, maxNodes, missingInputs, moveNode, passThrough, removeInput, removeNode, renameInFlow, resizeInputs, setBlock, sourcesRead, unplaced, wireInput, wireOutput, withHeader, wouldCycle } from '../../apps/asset-interfaces/ui/src/model/flow'
 import { flowToJs } from '../../apps/asset-interfaces/ui/src/model/flow-js'
-import { compileFlow, flowToLua, parsePath, readFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
+import { compileFlow, flowToLua, functionCheck, nodeAtLine, parsePath, readFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { codeHash, conversion, luaNumber, luaString, unitsLike } from '../../apps/asset-interfaces/ui/src/model/lua-blocks'
-import { checkLua } from '../../apps/asset-interfaces/ui/src/model/lua-check'
+import { checkLua, issueMarkers } from '../../apps/asset-interfaces/ui/src/model/lua-check'
 import { runTransformation } from '../../apps/asset-interfaces/ui/src/model/lua-run'
 
 // Transformations as a flow of blocks: each block compiled to portable Lua,
@@ -129,6 +129,12 @@ describe('blocks', () => {
     // Phase voltages: the largest of 0.11, 1.22 and 1.11 V from their average.
     await expectBoth(aggregate('maxDeviation'), { a: 230.3467, b: 231.6765, c: 229.3467 }, 231.6765 - (230.3467 + 231.6765 + 229.3467) / 3)
     await expectBoth(aggregate('maxDeviation'), { a: 5, b: '5', c: 5 }, 0)
+    // The farthest value below the average: without the absolute value this would be 3.
+    await expectBoth(aggregate('maxDeviation'), { a: 10, b: 10, c: 1 }, 6)
+    // An infinite input (a float32 register can be one) gives infinity in both, not NaN.
+    await expectBoth(aggregate('maxDeviation'), { a: 1, b: Infinity, c: 1 }, Infinity)
+    const one: FlowGraph = { version: 2, nodes: [{ id: 'n1', block: { op: 'aggregate', fn: 'maxDeviation' }, inputs: [{ source: 'a' }] }], outputs: [{ sinkId: 'out', from: { node: 'n1' } }] }
+    await expectBoth(one, { a: 4 }, 0)
     // A missing input leaves it out.
     await expectBoth(aggregate('sum'), { a: 1, b: null, c: 3 }, undefined)
   })
@@ -314,6 +320,32 @@ describe('blocks', () => {
     expect((await runLua(chain(code('local unused = in1')), { x: 1 })).out).toBeUndefined()
     expect(await runLua(chain(code('return [[a\n  b]]')), { x: 1 })).toEqual({ out: 'a\n  b' })
     expect(() => flowToJs(chain(code('return in1')))).toThrow(/Lua block/)
+    // The saved script computes what the test shows: tables as their JSON, and the JSON helpers there.
+    expect(await runLua(chain(code('return { a = in1 }')), { x: 1 })).toEqual({ out: '{"a":1}' })
+    expect(await runLua(chain(code('return json_decode(in1).t')), { x: '{"t":5}' })).toEqual({ out: 5 })
+  })
+
+  it('finds the block of a line where a run fails', async () => {
+    const graph = chain({ op: 'abs' }, { op: 'lua', code: 'local half = in1 / 2\nreturn half.x' }, { op: 'round', digits: 0 })
+    const failed = await runTransformation(factory, flowToLua(graph, { trace: true }), { x: -4 })
+    expect(failed).toMatchObject({ ok: false })
+    expect(nodeAtLine(graph, (failed as { line: number }).line, { trace: true })).toBe('n2')
+    // Code with a line `  end` or a comment like the generator's does not confuse it.
+    const broken = chain({ op: 'lua', code: 'if in1 then\n  end\n  -- n9: abs\nreturn in1 +' })
+    const syntax = await runTransformation(factory, flowToLua(broken, { trace: true }), { x: 1 })
+    expect(nodeAtLine(broken, (syntax as { line: number }).line, { trace: true })).toBe('n1')
+    // Lines of the helpers and the entry point belong to no block.
+    expect(nodeAtLine(graph, 1, { trace: true })).toBeUndefined()
+  })
+
+  it('compiles a function block\'s code alone, without running it, with its lines from 2', async () => {
+    const check = async (code: string) => runTransformation(factory, functionCheck(code, 2), {})
+    expect(await check('return in1 + in2')).toMatchObject({ ok: true })
+    expect(await check('error("runs")')).toMatchObject({ ok: true })
+    expect(await check('local a = 1\nreturn a +')).toMatchObject({ ok: false })
+    expect(await check('local a = ...')).toMatchObject({ ok: false, line: 2 })
+    // Code that closes the function early leaves an `end` over and does not compile.
+    expect(await check('end; error("ran")')).toMatchObject({ ok: false, error: expect.not.stringContaining('ran') })
   })
 
   it('computes a phase voltage imbalance from Combine, Calculate and Scale', async () => {
@@ -348,6 +380,20 @@ describe('blocks', () => {
 function withTrace (graph: FlowGraph): string {
   return flowToLua(graph, { trace: true })
 }
+
+describe('the editor\'s texts', () => {
+  const t = (key: string, params?: Record<string, unknown>) => `${key}${params ? JSON.stringify(params) : ''}`
+
+  it('shows a function block\'s first line of code on its card', () => {
+    const node = (code: string) => ({ block: { op: 'lua', code } as Block, inputs: [] })
+    expect(blockSummary(t, node('\n  local a = in1  \nreturn a'))).toBe('local a = in1')
+    expect(blockSummary(t, node(''))).toBe('blocks.about.lua')
+  })
+
+  it('marks what the checks find, by line', () => {
+    expect(issueMarkers('local a = 1\nreturn os.exit()', t)).toEqual([{ line: 2, severity: 'error', message: 'lua.forbidden{"found":"os.exit"}' }])
+  })
+})
 
 describe('the graph', () => {
   it('reads its header back, notices code edited by hand and takes only graphs of this editor', () => {

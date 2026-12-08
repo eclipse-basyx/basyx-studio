@@ -361,7 +361,7 @@
   import { runLua } from '../lua-runner'
   import { bindingOf } from '../model/bindings'
   import { addNode, blockKinds, missingInputs, unplaced, wireInput, wireOutput } from '../model/flow'
-  import { blocksOf, compileFlow, flowToLua } from '../model/flow-lua'
+  import { blocksOf, compileFlow, flowToLua, nodeAtLine } from '../model/flow-lua'
   import AddBlockMenu from './AddBlockMenu.vue'
   import { blockSummary, blockTitle, inputLabels, pairsAsFlow, parseRefKey, refItems, refKey } from './blocks'
   import MappingGraph from './MappingGraph.vue'
@@ -458,19 +458,25 @@
   // The test's values on the graph and in the table: the blocks run with the
   // test's inputs a moment after either changes, in the same worker as the test.
   const trace = ref<Map<string, LuaValue>>()
+  const runError = ref<{ node: string, text: string }>()
   let latest = 0
   async function runTrace () {
     const id = ++latest
     const inputs = testInputs.get(props.configuration.path)
     const values = Object.fromEntries(sourceIds.value.map(sourceId => [sourceId, parseInput(inputs?.[sourceId])]))
-    if (!flowGraph.value || Object.values(values).every(value => value === null)) {
+    const graph = flowGraph.value
+    if (!graph || Object.values(values).every(value => value === null)) {
       trace.value = undefined
+      runError.value = undefined
       return
     }
-    const result = await runLua(flowToLua(flowGraph.value, { trace: true }), values).catch(() => undefined)
+    const result = await runLua(flowToLua(graph, { trace: true }), values).catch(() => undefined)
     if (id !== latest) {
       return
     }
+    // A failure in a block's code (a function block) shows on that block.
+    const failedNode = result && !result.ok && result.line !== undefined ? nodeAtLine(graph, result.line, { trace: true }) : undefined
+    runError.value = failedNode && result && !result.ok ? { node: failedNode, text: result.error } : undefined
     trace.value = result?.ok
       ? new Map<string, LuaValue>([
         ...Object.entries(values).map(([key, value]) => [`source:${key}`, value] as const),
@@ -511,6 +517,9 @@
       if (map.get(node)?.severity !== 'error') {
         map.set(node, { severity: finding.severity, text: t(`finding.${finding.code}`, finding.params) })
       }
+    }
+    if (runError.value) {
+      map.set(`node:${runError.value.node}`, { severity: 'error', text: runError.value.text })
     }
     return map
   })

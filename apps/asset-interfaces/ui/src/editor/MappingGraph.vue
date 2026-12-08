@@ -133,6 +133,19 @@
 
             <v-card-title class="text-body-medium font-weight-medium">{{ data.title }}</v-card-title>
             <v-card-subtitle class="text-body-small text-mono">{{ data.summary }}</v-card-subtitle>
+
+            <template v-if="data.problem" #append>
+              <v-icon
+                v-tooltip="data.problem.text"
+                aria-hidden="false"
+                :aria-label="data.problem.text"
+                :color="data.problem.severity"
+                data-test="block-problem"
+                icon="mdi-alert-circle-outline"
+                role="img"
+                size="small"
+              />
+            </template>
           </v-card-item>
 
           <div
@@ -333,7 +346,7 @@
     configuration: MappingConfiguration
     resolve: (reference: Reference | null) => Resolved
     selected: string | null
-    /** Findings by node (`source:0`), shown on the node. */
+    /** Findings by node (`source:0`, or `node:<id>` for a block whose code failed in the test), shown on the node. */
     problems: Map<string, { severity: 'error' | 'warning', text: string }>
     canEdit: boolean
     /** The test's values by node (`source:<SourceId>`, `node:<id>`, `sink:<SinkId>`), where it ran. */
@@ -491,6 +504,7 @@
             title: blockTitle(t, node.block.op),
             summary: blockSummary(t, node),
             inputs: inputLabels(t, node).map((label, index) => ({ label, missing: missing.includes(index) })),
+            problem: props.problems.get(`node:${node.id}`),
             value: valueOf(`node:${node.id}`),
           },
         })

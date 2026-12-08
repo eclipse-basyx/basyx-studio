@@ -16,9 +16,8 @@ import { formatNodeId, nodeIdOfHref } from './opcua'
 // values joined and transformed in a function node, and each sink written
 // with the Submodel Repository API (`PATCH …/$value`). Block
 // transformations run as the JavaScript of their blocks; hand-written Lua,
-// and blocks with a Lua block, are kept as a comment and their node fails
-// until it is replaced. The
-// repository's URL and token are the Node-RED process's environment
+// and block transformations with a Lua function block, are kept as a
+// comment and their node fails until it is replaced. The repository's URL and token are the Node-RED process's environment
 // variables (`AAS_REPOSITORY_URL`, `AAS_TOKEN`), never values from Studio.
 // Modbus and OPC UA need contrib nodes, which the export names. A starting
 // point: contrib nodes change their options between versions.
@@ -652,7 +651,8 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
   const sinkIds = configuration.sinks.map(sink => sink.sinkId)
   const outputs = sinkIds.map(id => `result[${JSON.stringify(id)}] === undefined ? null : { payload: result[${JSON.stringify(id)}] }`)
   let code: string[]
-  const hasLuaBlock = !!blocks?.graph.nodes.some(node => node.block.op === 'lua')
+  // Changed by hand, the Lua is hand-written, whatever its blocks were.
+  const hasLuaBlock = !!blocks && !blocks.edited && blocks.graph.nodes.some(node => node.block.op === 'lua')
   if (blocks && !blocks.edited && !hasLuaBlock) {
     code = [
       '// The transformation\'s blocks, as JavaScript (BaSyx Studio).',

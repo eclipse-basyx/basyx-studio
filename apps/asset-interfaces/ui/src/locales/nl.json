@@ -491,11 +491,11 @@
       "registers": "Registers naar getal",
       "bit": "Bit",
       "hex": "Hex naar getal",
-      "lua": "Functie"
+      "lua": "Lua-functie"
     },
     "about": {
       "constant": "Een getal, true of false, of tekst die niet verandert",
-      "aggregate": "Som, gemiddelde, minimum, maximum of een telling van meerdere ingangen",
+      "aggregate": "Som, gemiddelde, minimum, maximum, grootste afwijking van het gemiddelde of een telling van meerdere ingangen",
       "linear": "Vermenigvuldigen met een factor en een offset optellen",
       "arithmetic": "Optellen, aftrekken, vermenigvuldigen of delen met een getal of een tweede ingang",
       "unit": "Van de ene eenheid naar een andere van dezelfde grootheid",
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} opmerkingen: zie Exporteren in de editor.",
     "note": {
       "luaKept": "Mapping {mapping}: de transformatie is Lua, dat Node-RED niet uitvoert. De function-node stopt met een fout totdat u de transformatie in JavaScript schrijft; de Lua staat in het commentaar van het tabblad.",
-      "luaBlock": "Mapping {mapping}: het bevat een Functie-blok, waarvan Node-RED de Lua-code niet uitvoert. De function-node stopt met een fout totdat u de transformatie in JavaScript schrijft; de Lua staat in het commentaar van het tabblad.",
+      "luaBlock": "Mapping {mapping}: ze bevat een Lua-functieblok, dat Node-RED niet uitvoert. De function-node stopt met een fout totdat u de transformatie in JavaScript schrijft; de Lua staat in het commentaar van het tabblad.",
       "bindingUnsupported": "Mapping {mapping}: de export heeft geen Node-RED-nodes voor {binding}; voeg een node toe die {id} leest.",
       "sourceUnresolved": "Mapping {mapping}: de bron {id} kon niet worden opgelost en is weggelaten.",
       "sinkUnresolved": "Mapping {mapping}: het doel {id} kon niet worden opgelost en wordt niet geschreven.",

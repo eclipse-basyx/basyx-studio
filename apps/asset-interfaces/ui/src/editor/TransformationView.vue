@@ -73,7 +73,7 @@
   import { useI18n } from '../i18n'
   import LuaCode from '../LuaCode.vue'
   import { compileFlow, readFlow } from '../model/flow-lua'
-  import { checkLua } from '../model/lua-check'
+  import { issueMarkers } from '../model/lua-check'
   import { definesEntryPoint } from '../model/validate'
   import { pairsAsFlow } from './blocks'
 
@@ -127,7 +127,7 @@
   })
 
   const issues = computed(() => {
-    const list = checkLua(code.value).map(issue => ({ line: issue.line, severity: issue.severity, message: t(`lua.${issue.code}`, { found: issue.found }) }))
+    const list = issueMarkers(code.value, t)
     if (!definesEntryPoint(code.value)) {
       list.unshift({ line: 1, severity: 'error', message: t('finding.entryPointMissing') })
     }

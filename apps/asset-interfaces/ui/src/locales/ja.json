@@ -491,11 +491,11 @@
       "registers": "レジスタを数値に",
       "bit": "ビット",
       "hex": "hex を数値に",
-      "lua": "関数"
+      "lua": "Lua 関数"
     },
     "about": {
       "constant": "変化しない数値、true または false、またはテキスト",
-      "aggregate": "複数の入力の合計、平均、最小、最大、または個数",
+      "aggregate": "複数の入力の合計、平均、最小、最大、平均からの最大偏差、または個数",
       "linear": "係数を掛けてオフセットを加える",
       "arithmetic": "数値または 2 つ目の入力で加算、減算、乗算、除算する",
       "unit": "同じ量の別の単位に変換する",
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} 件の注意: エディターのエクスポートを参照してください。",
     "note": {
       "luaKept": "マッピング {mapping}: 変換は Lua で、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
-      "luaBlock": "マッピング {mapping}: 関数ブロックを含み、その Lua コードは Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
+      "luaBlock": "マッピング {mapping}: Lua 関数ブロックを含み、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
       "bindingUnsupported": "マッピング {mapping}: エクスポートには {binding} 用の Node-RED ノードがありません。{id} を読み取るノードを追加してください。",
       "sourceUnresolved": "マッピング {mapping}: ソース {id} を解決できなかったため省略されます。",
       "sinkUnresolved": "マッピング {mapping}: ターゲット {id} を解決できなかったため書き込まれません。",
