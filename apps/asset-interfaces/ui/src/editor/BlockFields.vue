@@ -272,6 +272,8 @@
     />
 
     <template v-else-if="block.op === 'lua'">
+      <div class="text-label-large">{{ t('blocks.code') }}</div>
+
       <lua-code
         data-test="block-code"
         :editable="canEdit"

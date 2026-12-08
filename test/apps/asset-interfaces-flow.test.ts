@@ -303,11 +303,11 @@ describe('blocks', () => {
     expect(checkLua(script)).toEqual([])
     const result = await runTransformation(factory, script, { x: 1, y: 2 })
     expect(result).toMatchObject({ ok: true, globals: [] })
-    // Lua code blocks have no JavaScript.
+    // Function blocks have no JavaScript.
     expect(() => jsFunction(flowToJs(everyBlock(Object.keys(blockKinds).filter(op => op !== 'lua'))))).not.toThrow()
   })
 
-  it('runs Lua code blocks as the body of a function of their inputs, in Lua only', async () => {
+  it('runs function blocks as the body of a function of their inputs, in Lua only', async () => {
     const code = (text: string): Block => ({ op: 'lua', code: text })
     expect(await runLua(chain([code('local spread = math.max(in1, in2) - in3\nreturn spread'), { source: 'y' }, { source: 'z' }]), { x: 5, y: 7, z: 2 })).toEqual({ out: 5 })
     // Nothing returned leaves the target unwritten; a long string keeps its lines as typed.

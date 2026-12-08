@@ -132,7 +132,7 @@ export const blockKinds: Record<BlockOp, BlockKind> = {
   lua: { family: 'code', icon: 'mdi-language-lua', inputs: { variadic: true, min: 1 }, create: () => ({ op: 'lua', code: 'return in1' }) },
 }
 
-export const blockFamilies: BlockFamily[] = ['value', 'math', 'logic', 'text', 'json', 'bytes', 'code']
+export const blockFamilies: BlockFamily[] = ['value', 'math', 'code', 'logic', 'text', 'json', 'bytes']
 
 /** How many inputs a block has: fixed by its kind, by its keys (JSON object), or as wired (variadic). */
 export function inputCount (node: Pick<FlowNode, 'block' | 'inputs'>): number {

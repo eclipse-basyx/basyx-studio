@@ -491,7 +491,7 @@
       "registers": "レジスタを数値に",
       "bit": "ビット",
       "hex": "hex を数値に",
-      "lua": "Lua コード"
+      "lua": "関数"
     },
     "about": {
       "constant": "変化しない数値、true または false、またはテキスト",
@@ -523,7 +523,7 @@
       "registers": "1 つまたは 2 つの 16 ビット Modbus レジスタを整数または浮動小数点数に",
       "bit": "整数の 1 ビットを true または false で",
       "hex": "0x1F のような 16 進テキストを数値に",
-      "lua": "他のブロックで扱えない処理を独自の Lua で記述"
+      "lua": "他のブロックで扱えない処理を独自の Lua コードで記述"
     },
     "input": {
       "value": "値",
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} 件の注意: エディターのエクスポートを参照してください。",
     "note": {
       "luaKept": "マッピング {mapping}: 変換は Lua で、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
-      "luaBlock": "マッピング {mapping}: Lua コードブロックを含み、Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
+      "luaBlock": "マッピング {mapping}: 関数ブロックを含み、その Lua コードは Node-RED では実行できません。変換を JavaScript で記述するまで function ノードはエラーで停止します。Lua はタブのコメントにあります。",
       "bindingUnsupported": "マッピング {mapping}: エクスポートには {binding} 用の Node-RED ノードがありません。{id} を読み取るノードを追加してください。",
       "sourceUnresolved": "マッピング {mapping}: ソース {id} を解決できなかったため省略されます。",
       "sinkUnresolved": "マッピング {mapping}: ターゲット {id} を解決できなかったため書き込まれません。",

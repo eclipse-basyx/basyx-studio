@@ -491,7 +491,7 @@
       "registers": "Registros a número",
       "bit": "Bit",
       "hex": "Hex a número",
-      "lua": "Código Lua"
+      "lua": "Función"
     },
     "about": {
       "constant": "Un número, true o false, o texto que no cambia",
@@ -523,7 +523,7 @@
       "registers": "Uno o dos registros Modbus de 16 bits como entero o como flotante",
       "bit": "Un bit de un entero, como verdadero o falso",
       "hex": "Texto hexadecimal, como 0x1F, como número",
-      "lua": "Lua propio, para lo que los demás bloques no cubren"
+      "lua": "Código Lua propio, para lo que los demás bloques no cubren"
     },
     "input": {
       "value": "Valor",
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} notas: vea Exportar en el editor.",
     "note": {
       "luaKept": "Mapeo {mapping}: su transformación es Lua, que Node-RED no ejecuta. Su nodo function se detiene con un error hasta que escriba la transformación en JavaScript; el Lua está en el comentario de la pestaña.",
-      "luaBlock": "Mapeo {mapping}: tiene un bloque de código Lua, que Node-RED no ejecuta. Su nodo function se detiene con un error hasta que escriba la transformación en JavaScript; el Lua está en el comentario de la pestaña.",
+      "luaBlock": "Mapeo {mapping}: tiene un bloque Función, cuyo código Lua Node-RED no ejecuta. Su nodo function se detiene con un error hasta que escriba la transformación en JavaScript; el Lua está en el comentario de la pestaña.",
       "bindingUnsupported": "Mapeo {mapping}: la exportación no tiene nodos de Node-RED para {binding}; añada un nodo que lea {id}.",
       "sourceUnresolved": "Mapeo {mapping}: la fuente {id} no se pudo resolver y se omite.",
       "sinkUnresolved": "Mapeo {mapping}: el destino {id} no se pudo resolver y no se escribe.",

@@ -95,7 +95,7 @@ describe('Node-RED export', () => {
     expect(byId.get(writer.wires![0]![0]!)).toMatchObject({ type: 'http request', method: 'use' })
   })
 
-  it('keeps a transformation with a Lua code block as Lua', () => {
+  it('keeps a transformation with a function block as Lua', () => {
     const graph: FlowGraph = {
       version: 2,
       nodes: [{ id: 'n1', block: { op: 'lua', code: 'return (in1 + in2 + in3) / 3' }, inputs: [{ source: 'voltage_l1' }, { source: 'voltage_l2' }, { source: 'voltage_l3' }] }],

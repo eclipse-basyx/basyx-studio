@@ -491,7 +491,7 @@
       "registers": "寄存器转数字",
       "bit": "位",
       "hex": "hex 转数字",
-      "lua": "Lua 代码"
+      "lua": "函数"
     },
     "about": {
       "constant": "不变的数字、true 或 false，或文本",
@@ -523,7 +523,7 @@
       "registers": "将一个或两个 16 位 Modbus 寄存器转换为整数或浮点数",
       "bit": "整数中的一位，结果为真或假",
       "hex": "将十六进制文本（例如 0x1F）转换为数字",
-      "lua": "自己编写的 Lua，用于其他块无法处理的情况"
+      "lua": "自己编写的 Lua 代码，用于其他块无法处理的情况"
     },
     "input": {
       "value": "值",
@@ -655,7 +655,7 @@
     "notesInEditor": "{count} 条说明：请参阅编辑器中的导出。",
     "note": {
       "luaKept": "映射 {mapping}：其转换是 Lua，Node-RED 无法运行。在用 JavaScript 编写转换之前，其 function 节点会报错停止；Lua 位于标签页的注释中。",
-      "luaBlock": "映射 {mapping}：包含 Lua 代码块，Node-RED 无法运行。在用 JavaScript 编写转换之前，其 function 节点会报错停止；Lua 位于标签页的注释中。",
+      "luaBlock": "映射 {mapping}：包含函数块，Node-RED 无法运行其中的 Lua 代码。在用 JavaScript 编写转换之前，其 function 节点会报错停止；Lua 位于标签页的注释中。",
       "bindingUnsupported": "映射 {mapping}：导出中没有 {binding} 的 Node-RED 节点；请添加一个读取 {id} 的节点。",
       "sourceUnresolved": "映射 {mapping}：无法解析源 {id}，已省略。",
       "sinkUnresolved": "映射 {mapping}：无法解析目标 {id}，不会写入。",
