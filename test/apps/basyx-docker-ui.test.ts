@@ -163,8 +163,17 @@ describe('BaSyx Docker instance names', () => {
     expect(stackNameProblem('Demo line', ['Demo line'], 'Demo line')).toBeNull()
   })
 
-  it('picks the first unused default name regardless of case', () => {
-    expect(nextStackName(['BaSyx 1', 'basyx 2', 'Demo'])).toBe('BaSyx 3')
+  it('suggests a random readable adjective and noun default name', () => {
+    expect(nextStackName([])).toMatch(/^[A-Z][a-z]+ [A-Za-z ]+$/)
+  })
+
+  it('skips default names that are taken, regardless of case', () => {
+    const random = () => 0
+    const first = nextStackName([], random)
+    expect(first).toBe('Agile actuator')
+    const second = nextStackName([first.toUpperCase()], random)
+    expect(second).toBe(`${first} 2`)
+    expect(nextStackName([first, second], random)).toBe(`${first} 3`)
   })
 })
 
