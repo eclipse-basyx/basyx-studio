@@ -140,10 +140,30 @@ export function stackNameProblem (value: string, existing: string[], current?: s
     : null
 }
 
-/** The first human-readable default name which does not collide with an existing instance. */
-export function nextStackName (existing: string[]): string {
-  for (let index = 1; ; index++) {
-    const name = `BaSyx ${index}`
+const nameAdjectives = [
+  'Agile', 'Calibrated', 'Cheerful', 'Chatty', 'Clever', 'Cozy', 'Curious', 'Digital', 'Dreamy', 'Eager',
+  'Gentle', 'Friendly', 'Humming', 'Interoperable', 'Jolly', 'Lean', 'Lucky', 'Mellow', 'Modular', 'Nimble',
+  'Plucky', 'Polite', 'Quirky', 'Semantic', 'Serene', 'Sleepy', 'Smart', 'Snappy', 'Sparkling', 'Speedy',
+  'Steady', 'Tidy', 'Trusty', 'Turbo', 'Twinned', 'Tinkering', 'Witty', 'Sunny',
+]
+const nameNouns = [
+  'actuator', 'assembly', 'asset', 'bearing', 'conveyor', 'cobot', 'digital twin', 'blueprint', 'dynamo', 'encoder',
+  'forklift', 'gantry', 'gearbox', 'gripper', 'lathe', 'nameplate', 'pallet', 'piston', 'PLC', 'pump',
+  'robot', 'rotor', 'sensor', 'servo', 'shell', 'spindle', 'sprocket', 'submodel', 'turbine', 'valve',
+  'welder', 'widget',
+]
+
+export function nextStackName (existing: string[], random: () => number = Math.random): string {
+  const pick = (words: string[]) => words[Math.floor(random() * words.length)]!
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const name = `${pick(nameAdjectives)} ${pick(nameNouns)}`
+    if (!stackNameProblem(name, existing)) {
+      return name
+    }
+  }
+  const base = `${pick(nameAdjectives)} ${pick(nameNouns)}`
+  for (let index = 2; ; index++) {
+    const name = `${base} ${index}`
     if (!stackNameProblem(name, existing)) {
       return name
     }
