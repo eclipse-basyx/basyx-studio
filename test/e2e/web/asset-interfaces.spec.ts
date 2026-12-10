@@ -270,6 +270,68 @@ test('reads the targets\' values again while auto-refresh is on and shown, and n
   }
 })
 
+test('reads nothing in a view of the past, on the app tab, the Overview and in the details drawer (ADR 0061)', async ({ page, request }) => {
+  const operationalData = 'urn:studio:test:sm:asset-interfaces:operational-data'
+  const api = await studioApi(page)
+  const before = await (await api.get('/me/preferences')).json() as Record<string, unknown>
+  const setPreferences = async (patch: Record<string, unknown>) => expect((await api.put('/me/preferences', { ...before, autoRefresh: false, refreshIntervalSeconds: 5, ...patch })).ok()).toBe(true)
+  await setAtSource(request, operationalData, 'Power.Total', '1830.5')
+  await setPreferences({ autoRefresh: true, refreshIntervalSeconds: 1 })
+  const reads: string[] = []
+  page.on('request', sent => {
+    if (sent.url().endsWith('/app-calls') && /"studio\.aas\.get(?:Submodel|Element)"/.test(sent.postData() ?? '')) {
+      reads.push(sent.url())
+    }
+  })
+  // Past the first reads of a view that just opened, which it makes in any case.
+  const readsWithin = async (milliseconds: number) => {
+    await page.waitForTimeout(1500)
+    reads.length = 0
+    await page.waitForTimeout(milliseconds)
+    return reads.length
+  }
+  // The open environment keeps history (SSP-007): today's state is a view of the past as well.
+  const pickToday = async () => {
+    await page.getByRole('button', { name: 'Now', exact: true }).click()
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    await page.getByRole('button', { name: `Today, ${today}`, exact: true }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Now', exact: true })).toHaveCount(0)
+  }
+  try {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+    const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+    const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+    await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+    await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+    await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
+    const pane = app.locator('[data-test="mapping-pane"]')
+    await expect(pane).toContainText('1830.5', { timeout: 30_000 })
+    expect(await readsWithin(3000)).toBeGreaterThan(0)
+
+    await page.getByRole('tab', { name: 'Submodels', exact: true }).click()
+    await pickToday()
+    await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+    await setAtSource(request, operationalData, 'Power.Total', '1999.5')
+    expect(await readsWithin(4000)).toBe(0)
+    await expect(pane).toContainText('1830.5')
+
+    await page.getByRole('tab', { name: 'Overview', exact: true }).click()
+    await expect(page.frameLocator('iframe[title="App: Asset Interfaces Mapping"]').first().locator('[data-test="mapping-count"]')).toBeVisible({ timeout: 30_000 })
+    expect(await readsWithin(4000)).toBe(0)
+
+    const drawer = await openView(page, aimc, 'Asset Interfaces Mapping')
+    await expect(drawer.locator('[data-test="mapping-count"]')).toBeVisible()
+    expect(await readsWithin(3000)).toBeGreaterThan(0)
+    await pickToday()
+    expect(await readsWithin(4000)).toBe(0)
+  } finally {
+    await setAtSource(request, operationalData, 'Power.Total', '1830.5')
+    await setPreferences({})
+  }
+})
+
 test('keeps a block where it is dropped while auto-refresh reads the values during the drag (ADR 0061)', async ({ page }) => {
   const api = await studioApi(page)
   const before = await (await api.get('/me/preferences')).json() as Record<string, unknown>
