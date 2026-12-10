@@ -1,11 +1,17 @@
-import type { JsonObject } from '@basyx/studio-sdk'
+import type { AppContext, JsonObject } from '@basyx/studio-sdk'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { matchesQuery } from '../../apps/asset-interfaces/ui/src/context'
+import { createTestStudio, memoryAas, testContext } from '@basyx/studio-sdk/testing'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
+import { matchesQuery, useAutoRefresh } from '../../apps/asset-interfaces/ui/src/context'
+import { createCatalog } from '../../apps/asset-interfaces/ui/src/editor/catalog'
 import { changedItems } from '../../apps/asset-interfaces/ui/src/editor/changes'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
+import { elementAt } from '../../apps/asset-interfaces/ui/src/model/references'
+import { resolveReferences, valueSubmodels } from '../../apps/asset-interfaces/ui/src/model/resolve'
 import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
 import { containingPath } from '../../apps/asset-interfaces/ui/src/reveal'
 
@@ -160,5 +166,133 @@ describe('showing a finding', () => {
     expect(containingPath('HTTPS', rows)).toBeUndefined()
     expect(containingPath('MappingConfigurations[0].Sources[1].SourceId', rows)).toBe('MappingConfigurations[0].Sources[1]')
     expect(containingPath('MappingConfigurations[0].Sources[10]', rows)).toBe('MappingConfigurations[0]')
+  })
+})
+
+describe('auto-refresh (ADR 0061)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reads again at Studio\'s interval while it is on, and stops when it is off or the scope ends', async () => {
+    vi.useFakeTimers()
+    const context = ref<AppContext>(testContext())
+    const refresh = vi.fn(async () => undefined)
+    const scope = effectScope()
+    scope.run(() => useAutoRefresh(context, refresh))
+
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(refresh).not.toHaveBeenCalled()
+
+    context.value = { ...context.value, refreshSeconds: 5 }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    // Covered by a full-screen dialog: no reads.
+    context.value = { ...context.value, fullscreenOpen: true }
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    context.value = { ...context.value, fullscreenOpen: false, refreshSeconds: undefined }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    context.value = { ...context.value, refreshSeconds: 1 }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(refresh).toHaveBeenCalledTimes(3)
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(3)
+  })
+
+  it('skips a turn while the last read still runs', async () => {
+    vi.useFakeTimers()
+    const context = ref<AppContext>(testContext({ refreshSeconds: 1 }))
+    let finish = () => {}
+    const refresh = vi.fn(() => new Promise<void>(resolve => (finish = resolve)))
+    const scope = effectScope()
+    scope.run(() => useAutoRefresh(context, refresh))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    finish()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('reads the submodels of AAS sources and targets again, not the AID', async () => {
+    const demo = JSON.parse(readFileSync(new URL('../../test-setup/fixtures/open/studio-asset-interfaces.json', import.meta.url), 'utf8')) as { submodels: JsonObject[] }
+    const aimc = readAimc(demo.submodels.find(item => item.idShort === 'AssetInterfacesMappingConfiguration')!)
+    const references = aimc.configurations.flatMap(configuration => [...configuration.sources, ...configuration.sinks].map(entry => entry.reference))
+    const resolved = await resolveReferences(references, async id => demo.submodels.find(item => item.id === id) ?? null)
+    const paths = valueSubmodels(resolved)
+    expect([...paths.keys()]).toEqual(['urn:studio:test:sm:asset-interfaces:operational-data'])
+    expect(paths.get('urn:studio:test:sm:asset-interfaces:operational-data')).toContain('Power.Total')
+  })
+
+  describe('reading values again', () => {
+    const submodelId = 'urn:test:sm:values'
+    const property = (idShort: string, value: string) => ({ modelType: 'Property', idShort, valueType: 'xs:double', value })
+    function setup (failing = false) {
+      const aas = memoryAas({ submodels: [{ modelType: 'Submodel', id: submodelId, idShort: 'Values', submodelElements: [property('A', '1'), property('B', '2'), { modelType: 'SubmodelElementCollection', idShort: 'C', value: [property('D', '3')] }] }] })
+      const fail = { now: failing }
+      const handlers = { ...aas.handlers }
+      for (const method of ['studio.aas.getSubmodel', 'studio.aas.getElement'] as const) {
+        const handler = aas.handlers[method]!
+        handlers[method] = (async (params: never, studio: never) => {
+          if (fail.now) {
+            throw new Error('The repository did not answer.')
+          }
+          return (handler as (params: never, studio: never) => unknown)(params, studio)
+        }) as never
+      }
+      const studio = createTestStudio({ handlers })
+      const catalog = createCatalog(studio.client)
+      const values = aas.submodels[0]!.submodelElements as JsonObject[]
+      const valueOf = async (path: string) => {
+        const submodel = await catalog.submodel(submodelId)
+        return submodel ? elementAt(submodel, path)?.value : null
+      }
+      return { aas, studio, catalog, values, fail, valueOf }
+    }
+
+    it('reads a few elements one by one and many as the whole submodel', async () => {
+      const { studio, catalog, values, valueOf } = setup()
+      await catalog.submodel(submodelId)
+      values[0]!.value = '10'
+      ;(values[2]!.value as JsonObject[])[0]!.value = '30'
+      const before = studio.calls.length
+      await catalog.refresh(submodelId, ['A', 'C.D'])
+      expect(studio.calls.slice(before).map(call => call.method)).toEqual(['studio.aas.getElement', 'studio.aas.getElement'])
+      expect(await valueOf('A')).toBe('10')
+      expect(await valueOf('C.D')).toBe('30')
+      expect(await valueOf('B')).toBe('2')
+
+      const many = studio.calls.length
+      await catalog.refresh(submodelId, ['A', 'B', 'C', 'C.D', 'A', 'B'])
+      expect(studio.calls.slice(many).map(call => call.method)).toEqual(['studio.aas.getSubmodel'])
+    })
+
+    it('keeps what was read when a read fails, and forgets an element or submodel that is gone', async () => {
+      const { aas, catalog, values, fail, valueOf } = setup()
+      await catalog.submodel(submodelId)
+      values[0]!.value = '10'
+      fail.now = true
+      await catalog.refresh(submodelId, ['A'])
+      expect(await valueOf('A')).toBe('1')
+
+      fail.now = false
+      values.splice(0, 1)
+      await catalog.refresh(submodelId, ['A'])
+      expect(await catalog.submodel(submodelId)).not.toBeNull()
+      expect(await valueOf('A')).toBeUndefined()
+
+      aas.submodels.splice(0, 1)
+      await catalog.refresh(submodelId, ['B'])
+      expect(await catalog.submodel(submodelId)).toBeNull()
+    })
   })
 })

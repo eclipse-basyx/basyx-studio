@@ -564,6 +564,8 @@
       unsavedControl: true,
       // Not in a view of the past, as the Overview's widgets (ShellOverview).
       editable: !asOfIso.value,
+      // Auto-refresh reaches the open tab only; the others' frames stay hidden.
+      live: !asOfIso.value && tab.value === key,
       // The page keeps the frames of opened tabs while the shell stays.
       keeps: keepsPath,
       onNavigate: (subPath: string, history: 'push' | 'replace') => navigateApp(key, subPath, history),

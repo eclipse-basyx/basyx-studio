@@ -6,7 +6,7 @@
 export const protocolVersion = 'studio-sdk/0'
 
 /** Version of the Studio app API that manifests name in `studioApi`. */
-export const studioAppApiVersion = '0.1.19'
+export const studioAppApiVersion = '0.1.20'
 
 /** The most changes `studio.ui.setUnsavedChanges` takes; Studio refuses a longer list (Studio app API 0.1.19). */
 export const unsavedChangesMax = 50
@@ -299,6 +299,14 @@ export interface AppContext {
    * buttons of its own for them.
    */
   unsavedControl?: boolean
+  /**
+   * Seconds between reads while Studio's auto-refresh is on and the frame
+   * shows the present on screen: not a view of the past, not a hidden tab
+   * (Studio app API 0.1.20, ADR 0061). The app reads the values it shows
+   * again at this pace. Absent while auto-refresh is off or the frame is
+   * hidden, and before 0.1.20.
+   */
+  refreshSeconds?: number
   /**
    * In that dialog, the `state` the view passed to `openFullscreen`, e.g.
    * what the user had selected; `''` otherwise (Studio app API 0.1.1).

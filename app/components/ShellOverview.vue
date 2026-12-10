@@ -113,6 +113,7 @@
                 :editable="!at && canUpdate(entry.widget.view.submodel.key)"
                 fit
                 fullscreen-control
+                :live="!at"
                 :shell-id="shellId"
                 :submodel="{ id: entry.widget.view.submodel.submodelId, semanticId: entry.widget.view.submodel.semanticId }"
                 :target="target"

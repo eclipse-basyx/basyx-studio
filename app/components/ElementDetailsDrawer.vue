@@ -137,7 +137,13 @@
             @click="wide = !wide"
           />
 
-          <v-btn :aria-label="t('common.close')" icon="mdi-close" size="small" @click="ui.detailsDrawer = false" />
+          <v-btn
+            :aria-label="t('common.close')"
+            data-test="details-close"
+            icon="mdi-close"
+            size="small"
+            @click="ui.detailsDrawer = false"
+          />
         </v-toolbar>
 
         <v-card-item class="flex-grow-1 py-0">
@@ -300,6 +306,7 @@
           :built-ins="builtInViews"
           :editable="canWrite && !at"
           :file="fileView ? elementFile.state : null"
+          :live="!at && ui.detailsDrawer"
           :shell-id="shellId"
           :submodel="{ id: submodelRef.submodelId, semanticId: submodelRef.semanticId }"
           :submodel-label="submodelLabel ?? submodelRef.submodelId"

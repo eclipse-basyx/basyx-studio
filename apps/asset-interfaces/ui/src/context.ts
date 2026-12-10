@@ -22,6 +22,33 @@ export function onStudioContext (client: StudioClient, listener: (context: AppCo
   onScopeDispose(client.onContext(listener))
 }
 
+/**
+ * Calls `refresh` every `context.refreshSeconds` (Studio app API 0.1.20,
+ * ADR 0061): while Studio's auto-refresh is on and the frame shows the
+ * present. A read still running, a hidden page or a full-screen dialog
+ * over the frame skips a turn.
+ */
+export function useAutoRefresh (context: Ref<AppContext>, refresh: () => Promise<void>): void {
+  let timer: ReturnType<typeof setInterval> | undefined
+  let running = false
+  async function tick () {
+    if (running || globalThis.document?.hidden || context.value.fullscreenOpen) {
+      return
+    }
+    running = true
+    try {
+      await refresh()
+    } finally {
+      running = false
+    }
+  }
+  watch(() => context.value.refreshSeconds, seconds => {
+    clearInterval(timer)
+    timer = seconds ? setInterval(() => void tick(), seconds * 1000) : undefined
+  }, { immediate: true })
+  onScopeDispose(() => clearInterval(timer))
+}
+
 /** Below this app width the bar's buttons show their icons only. */
 const compactWidth = 1000
 

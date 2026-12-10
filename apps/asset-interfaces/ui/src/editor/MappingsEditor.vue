@@ -280,7 +280,7 @@
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
-  import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { useAutoRefresh, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
@@ -290,7 +290,7 @@
   import { clone } from '../model/elements'
   import { blocksOf, compileFlow } from '../model/flow-lua'
   import { referenceTo } from '../model/references'
-  import { resolvedFor, resolveReferences } from '../model/resolve'
+  import { resolvedFor, resolveReferences, valueSubmodels } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
   import { validateAimcResolved } from '../model/validate'
   import { insertOnPair } from './blocks'
@@ -424,13 +424,27 @@
     return [t('aimc.flow', { sources: configuration.sources.length, sinks: configuration.sinks.length }), configuration.transformation === undefined ? undefined : t('aimc.lua'), ...protocols].filter(Boolean).join(' · ')
   }
 
+  /** Counts reads of the references, so a slower earlier one does not win. */
+  let resolving = 0
+
   /** Reads what the draft's references point to; each submodel once. */
   async function refreshResolved () {
+    const run = ++resolving
     const references = model.value.configurations.flatMap(configuration => [...configuration.sources.map(source => source.reference), ...configuration.sinks.map(sink => sink.reference)])
-    resolved.value = await resolveReferences(references, id => catalog.submodel(id))
+    const map = await resolveReferences(references, id => catalog.submodel(id))
+    if (run === resolving) {
+      resolved.value = map
+    }
   }
 
   watch(version, () => void refreshResolved())
+
+  // Studio's auto-refresh: the values of sources and targets are read again,
+  // the draft and the AIDs are not (ADR 0061).
+  useAutoRefresh(context, async () => {
+    await Promise.all([...valueSubmodels(resolved.value)].map(async ([id, paths]) => catalog.refresh(id, paths)))
+    await refreshResolved()
+  })
 
   watch(dirty, value => emit('dirty', value))
 

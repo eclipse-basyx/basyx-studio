@@ -30,6 +30,7 @@
         :key="`${target.id}:${submodel.id}:${viewIdOf(active)}`"
         :contribution="active"
         :editable="editable"
+        :live="live"
         :shell-id="shellId"
         :submodel="submodel"
         :target="target"
@@ -60,6 +61,8 @@
     file: FileViewerState | null
     /** Whether the user may change the submodel here (its update right, and now). */
     editable: boolean
+    /** Whether it shows the present, so Studio's auto-refresh reaches the app (not a view of the past). */
+    live: boolean
   }>()
   const view = defineModel<string | null>('view', { required: true })
 

@@ -71,6 +71,7 @@
           :contribution="contribution"
           :editable="editable"
           fullscreen
+          :live="live"
           :nested="fullscreen"
           :shell-id="shellId"
           :sub-path="subPath"
@@ -97,6 +98,7 @@
       <v-card-fullscreen v-if="openedView" class="d-flex flex-column" data-test="app-view-dialog" height="100%">
         <AppOpenedView
           :editable="editable"
+          :live="live"
           :opened="openedView"
           :shown="viewShown"
           :target="target"
@@ -150,6 +152,12 @@
      * (a default, since Vue reads a missing boolean prop as false).
      */
     editable?: boolean
+    /**
+     * Whether the frame shows the present on screen, so Studio's auto-refresh
+     * reaches it as `context.refreshSeconds` (app API 0.1.20, ADR 0061): not
+     * in a view of the past, nor in a hidden tab. Leaving it out means live.
+     */
+    live?: boolean
     /** Studio shows Save and Discard for the app's unsaved changes, e.g. on a shell's tab (`context.unsavedControl`, app API 0.1.19). */
     unsavedControl?: boolean
     /**
@@ -160,6 +168,7 @@
     keeps?: (from: RouteLocationNormalized, to: RouteLocationNormalized) => boolean
   }>(), {
     editable: true,
+    live: true,
     keeps: keepsRoute,
     // Absent stays absent, not false: the app then shows its own list toggle.
     listOpen: undefined,
@@ -219,6 +228,7 @@
     fullscreenOpen: fullscreenOpen.value || viewOpen.value,
     fullscreenControl: props.fullscreenControl ?? false,
     ...(props.unsavedControl ? { unsavedControl: true } : {}),
+    ...(props.live && preferences.preferences.value.autoRefresh ? { refreshSeconds: preferences.preferences.value.refreshIntervalSeconds } : {}),
     viewState: props.viewState ?? '',
     locale: locale.value,
     theme: {
