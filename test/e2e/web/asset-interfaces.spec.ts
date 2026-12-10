@@ -202,12 +202,29 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(interfaces).toHaveCount(4)
 })
 
-test('reads the targets\' values again while auto-refresh is on, and not while it is off (ADR 0061)', async ({ page, request }) => {
+test('reads the targets\' values again while auto-refresh is on and shown, and not while it is off or hidden (ADR 0061)', async ({ page, request }) => {
   const operationalData = 'urn:studio:test:sm:asset-interfaces:operational-data'
   const api = await studioApi(page)
   const before = await (await api.get('/me/preferences')).json() as Record<string, unknown>
-  const setPreferences = async (patch: Record<string, unknown>) => expect((await api.put('/me/preferences', { ...before, ...patch })).ok()).toBe(true)
+  // Auto-refresh off at the default interval afterwards, also after a run that was cut short.
+  const setPreferences = async (patch: Record<string, unknown>) => expect((await api.put('/me/preferences', { ...before, autoRefresh: false, refreshIntervalSeconds: 5, ...patch })).ok()).toBe(true)
+  // The value a run that was cut short may have left.
+  await setAtSource(request, operationalData, 'Power.Total', '1830.5')
   await setPreferences({ autoRefresh: true, refreshIntervalSeconds: 1 })
+
+  // The app's reads of submodels and elements, as Studio's page sends them.
+  const reads: string[] = []
+  page.on('request', sent => {
+    if (sent.url().endsWith('/app-calls') && /"studio\.aas\.get(?:Submodel|Element)"/.test(sent.postData() ?? '')) {
+      reads.push(sent.url())
+    }
+  })
+  const readsWithin = async (milliseconds: number) => {
+    reads.length = 0
+    await page.waitForTimeout(milliseconds)
+    return reads.length
+  }
+
   try {
     const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
     const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
@@ -224,16 +241,74 @@ test('reads the targets\' values again while auto-refresh is on, and not while i
     // Another client, e.g. a Data Mapping Processor, writes the value.
     await setAtSource(request, operationalData, 'Power.Total', '1999.5')
     await expect(pane).toContainText('1999.5', { timeout: 15_000 })
+    expect(await readsWithin(3000)).toBeGreaterThan(0)
+
+    // The app's tab is hidden behind Studio's Submodels tab: no reads.
+    await page.getByRole('tab', { name: 'Submodels', exact: true }).click()
+    expect(await readsWithin(3000)).toBe(0)
+
+    // The AIMC view in the details drawer reads while it is open, not once it is closed.
+    await openView(page, aimc, 'Asset Interfaces Mapping')
+    // Past the view's first reads, which it makes with auto-refresh off, too.
+    await readsWithin(2000)
+    expect(await readsWithin(3000)).toBeGreaterThan(0)
+    await page.locator('[data-test="details-close"]').click()
+    await page.waitForTimeout(500)
+    expect(await readsWithin(3000)).toBe(0)
 
     // Off: the value stays as it was read.
-    await setPreferences({ autoRefresh: false })
+    await setPreferences({})
     await openMappings()
     await expect(pane).toContainText('1999.5', { timeout: 30_000 })
     await setAtSource(request, operationalData, 'Power.Total', '1830.5')
-    await page.waitForTimeout(3000)
+    await readsWithin(2000)
+    expect(await readsWithin(3000)).toBe(0)
     await expect(pane).toContainText('1999.5')
   } finally {
     await setAtSource(request, operationalData, 'Power.Total', '1830.5')
+    await setPreferences({})
+  }
+})
+
+test('keeps a block where it is dropped while auto-refresh reads the values during the drag (ADR 0061)', async ({ page }) => {
+  const api = await studioApi(page)
+  const before = await (await api.get('/me/preferences')).json() as Record<string, unknown>
+  const setPreferences = async (patch: Record<string, unknown>) => expect((await api.put('/me/preferences', { ...before, autoRefresh: false, refreshIntervalSeconds: 5, ...patch })).ok()).toBe(true)
+  await setPreferences({ autoRefresh: true, refreshIntervalSeconds: 1 })
+  try {
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+    await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+    const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+    const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+    await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+    await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
+    await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
+    await clickInFrame(frame, app.locator('[data-test="graph-add-block"]'))
+    await clickInFrame(frame, app.locator('[data-test="add-block-abs"]'))
+    const block = app.locator('[data-test="graph-block"]')
+    await expect(block).toHaveCount(1)
+    // The block's details lie over the page; a click beside them closes them.
+    await app.locator('.v-navigation-drawer__scrim').click({ position: { x: 20, y: 300 } })
+    await expect(app.locator('[data-test="flow-panel"]')).toHaveCount(0)
+
+    // Three seconds of dragging: three reads at 1 s, each a new graph.
+    const start = (await block.boundingBox())!
+    await page.mouse.move(start.x + 20, start.y + 10)
+    await page.mouse.down()
+    for (let step = 1; step <= 30; step++) {
+      await page.mouse.move(start.x + 20 + step * 3, start.y + 10 + step * 4)
+      await page.waitForTimeout(100)
+    }
+    await page.mouse.up()
+    await page.waitForTimeout(1500)
+    const end = (await block.boundingBox())!
+    expect(end.y - start.y).toBeGreaterThan(100)
+
+    // Nothing is saved.
+    await page.locator('[data-test="shell-tab-discard"]').click()
+    await page.locator('[data-test="shell-tab-discard-confirm"]').click()
+  } finally {
     await setPreferences({})
   }
 })

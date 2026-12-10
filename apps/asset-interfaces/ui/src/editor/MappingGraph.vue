@@ -31,6 +31,7 @@
       @edge-context-menu="({ event, edge }) => openMenu(event, edge.id)"
       @node-click="({ node }) => emit('select', node.id)"
       @node-context-menu="({ event, node }) => openMenu(event, node.id)"
+      @node-drag-start="dragging = true"
       @node-drag-stop="onDragStop"
       @pane-click="emit('select', null)"
       @pane-context-menu="event => openMenu(event, null)"
@@ -468,7 +469,12 @@
   /** The graph node's value in the test, where it ran; `null` where the node had none. */
   const valueOf = (key: string) => (props.trace ? (props.trace.get(key) ?? null) : undefined)
 
-  const graph = computed(() => {
+  /** A block is being dragged: the graph stays as it is, as a new value from auto-refresh would put the block back. */
+  const dragging = ref(false)
+  let held: ReturnType<typeof buildGraph> | undefined
+  const graph = computed(() => dragging.value && held ? held : (held = buildGraph()))
+
+  function buildGraph () {
     const nodes: Node<NodeData | Record<string, unknown>>[] = []
     const edges: Edge[] = []
     // Blocks and their wires stand from the top; pairs and Lua are centred.
@@ -544,7 +550,7 @@
       }
     }
     return { nodes, edges }
-  })
+  }
 
   const refOf = (id: string) => refIn(props.configuration, id)
 
@@ -630,6 +636,7 @@
     if (next && next !== flow.value) {
       emit('flow', next)
     }
+    dragging.value = false
   }
 
   // The keyboard, on the focused or selected node or wire: Enter or Space

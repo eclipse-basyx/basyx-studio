@@ -353,9 +353,7 @@
   // Studio's auto-refresh: the values of sources and targets are read again,
   // the AIMC and the AIDs are not (ADR 0061).
   useAutoRefresh(context, async () => {
-    for (const id of valueSubmodels(resolved.value)) {
-      catalog.forget(id)
-    }
+    await Promise.all([...valueSubmodels(resolved.value)].map(async ([id, paths]) => catalog.refresh(id, paths)))
     await resolveAll()
   })
 

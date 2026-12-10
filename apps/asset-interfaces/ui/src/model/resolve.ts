@@ -67,18 +67,18 @@ export async function resolveReferences (references: Array<Reference | null>, ge
 }
 
 /**
- * The submodels that resolved references read values from: not those of AID
- * properties, which describe an interface and hold no values. Auto-refresh
- * reads only these again.
+ * The submodels that resolved references read values from, with the paths
+ * of the elements they refer to: not those of AID properties, which describe
+ * an interface and hold no values. Auto-refresh reads only these again.
  */
-export function valueSubmodels (map: Map<string, Resolved>): string[] {
-  const ids = new Set<string>()
-  for (const resolved of map.values()) {
-    if (resolved.location && !resolved.aid) {
-      ids.add(resolved.location.submodelId)
+export function valueSubmodels (map: Map<string, Resolved>): Map<string, string[]> {
+  const paths = new Map<string, string[]>()
+  for (const { location, aid } of map.values()) {
+    if (location && !aid) {
+      paths.set(location.submodelId, [...(paths.get(location.submodelId) ?? []), location.idShortPath])
     }
   }
-  return [...ids]
+  return paths
 }
 
 /** The resolved reference, or one that was not found. */

@@ -25,15 +25,21 @@ looked as if the service did not work.
   interval of Studio's auto-refresh, set while it is on and the frame shows
   the present on screen. It is absent while auto-refresh is off, in a view
   of the past (the as-of date of a shell's page or the details drawer), in a
-  shell's app tab that is not the open one, and before 0.1.20.
+  shell's app tab that is not the open one, in a closed details drawer, and
+  before 0.1.20.
 - Studio sends a changed context when any of these change, as for the
   theme. The app starts or stops its own timer; Studio sends no tick.
 - Apps read again only what changes, e.g. the values of the elements they
   show, and never replace what the user is editing. They may skip a read
   while the document is hidden.
 - The Asset Interfaces app is the first to use it: the mapping editor's
-  graph and table and the AIMC view read the submodels their AAS sources
-  and targets are in again; the AIMC itself and the AID are not read again.
+  graph and table and the AIMC view read the values of their AAS sources
+  and targets again, element by element where a submodel holds up to five
+  of them and as the whole submodel where it holds more. The AIMC itself
+  and the AID are not read again. A read that fails for a while (a network
+  error, a busy server) keeps the values shown; only a submodel or element
+  that is gone or forbidden shows as missing. While a block is dragged in
+  the graph, the graph waits for the drop.
 
 ## Consequences
 
