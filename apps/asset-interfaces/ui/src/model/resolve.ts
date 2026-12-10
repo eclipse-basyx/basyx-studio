@@ -66,6 +66,21 @@ export async function resolveReferences (references: Array<Reference | null>, ge
   return results
 }
 
+/**
+ * The submodels that resolved references read values from: not those of AID
+ * properties, which describe an interface and hold no values. Auto-refresh
+ * reads only these again.
+ */
+export function valueSubmodels (map: Map<string, Resolved>): string[] {
+  const ids = new Set<string>()
+  for (const resolved of map.values()) {
+    if (resolved.location && !resolved.aid) {
+      ids.add(resolved.location.submodelId)
+    }
+  }
+  return [...ids]
+}
+
 /** The resolved reference, or one that was not found. */
 export function resolvedFor (map: Map<string, Resolved>, reference: Reference | null): Resolved {
   const location = locate(reference)

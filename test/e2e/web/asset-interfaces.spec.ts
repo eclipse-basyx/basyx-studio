@@ -1,7 +1,7 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenEnvironment, signIn } from './support'
+import { clickInFrame, key, registerOpenEnvironment, setAtSource, signIn, studioApi } from './support'
 
 // The bundled Asset Interfaces app on the power meter demo of the test
 // environment (test-setup/fixtures/open/studio-asset-interfaces.json): the AID
@@ -200,6 +200,42 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await clickInFrame(frame, app.locator('[data-test="page-interfaces"]'))
   await clickInFrame(frame, listMenu)
   await expect(interfaces).toHaveCount(4)
+})
+
+test('reads the targets\' values again while auto-refresh is on, and not while it is off (ADR 0061)', async ({ page, request }) => {
+  const operationalData = 'urn:studio:test:sm:asset-interfaces:operational-data'
+  const api = await studioApi(page)
+  const before = await (await api.get('/me/preferences')).json() as Record<string, unknown>
+  const setPreferences = async (patch: Record<string, unknown>) => expect((await api.put('/me/preferences', { ...before, ...patch })).ok()).toBe(true)
+  await setPreferences({ autoRefresh: true, refreshIntervalSeconds: 1 })
+  try {
+    const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+    const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+    const openMappings = async () => {
+      await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+      await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+      await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+      await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
+    }
+    await openMappings()
+    const pane = app.locator('[data-test="mapping-pane"]')
+    await expect(pane).toContainText('1830.5', { timeout: 30_000 })
+
+    // Another client, e.g. a Data Mapping Processor, writes the value.
+    await setAtSource(request, operationalData, 'Power.Total', '1999.5')
+    await expect(pane).toContainText('1999.5', { timeout: 15_000 })
+
+    // Off: the value stays as it was read.
+    await setPreferences({ autoRefresh: false })
+    await openMappings()
+    await expect(pane).toContainText('1999.5', { timeout: 30_000 })
+    await setAtSource(request, operationalData, 'Power.Total', '1830.5')
+    await page.waitForTimeout(3000)
+    await expect(pane).toContainText('1999.5')
+  } finally {
+    await setAtSource(request, operationalData, 'Power.Total', '1830.5')
+    await setPreferences({})
+  }
 })
 
 test('keeps the bar and the title\'s menu in a narrow window, with the side sheet over the page', async ({ page }) => {

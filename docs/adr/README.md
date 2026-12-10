@@ -69,6 +69,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0058](0058-browser-local-preferences-without-login.md) | Proposed | Without login, each visitor's preferences stay in their browser under the deployment's defaults and locks; the server returns defaults, refuses to save and offers no sync choice |
 | [0059](0059-no-view-or-edit-mode.md) | Proposed | No view or edit mode: edit controls follow the target and the user's rights; the details drawer opens its form with Edit; apps get `context.mode: edit` wherever the target allows writes |
 | [0060](0060-shell-app-tabs-and-unsaved-changes.md) | Proposed | Shell modules are tabs of the shell's page, shown where the shell has their submodels and added with *Add a tab* elsewhere; apps report unsaved changes, and Studio asks before leaving and can save for them |
+| [0061](0061-auto-refresh-for-app-frames.md) | Proposed | Studio's auto-refresh reaches app frames as `context.refreshSeconds`, set while it is on and the frame shows the present on screen; apps read their values again at that pace |
 
 ## Template
 

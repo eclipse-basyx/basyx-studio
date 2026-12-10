@@ -1,11 +1,15 @@
-import type { JsonObject } from '@basyx/studio-sdk'
+import type { AppContext, JsonObject } from '@basyx/studio-sdk'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
-import { matchesQuery } from '../../apps/asset-interfaces/ui/src/context'
+import { testContext } from '@basyx/studio-sdk/testing'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
+import { matchesQuery, useAutoRefresh } from '../../apps/asset-interfaces/ui/src/context'
 import { changedItems } from '../../apps/asset-interfaces/ui/src/editor/changes'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { formatNodeId, hrefOfNodeId, nodeIdOfHref, nodeIdProblem, parseNodeId } from '../../apps/asset-interfaces/ui/src/model/opcua'
+import { resolveReferences, valueSubmodels } from '../../apps/asset-interfaces/ui/src/model/resolve'
 import { validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
 import { containingPath } from '../../apps/asset-interfaces/ui/src/reveal'
 
@@ -160,5 +164,68 @@ describe('showing a finding', () => {
     expect(containingPath('HTTPS', rows)).toBeUndefined()
     expect(containingPath('MappingConfigurations[0].Sources[1].SourceId', rows)).toBe('MappingConfigurations[0].Sources[1]')
     expect(containingPath('MappingConfigurations[0].Sources[10]', rows)).toBe('MappingConfigurations[0]')
+  })
+})
+
+describe('auto-refresh (ADR 0061)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reads again at Studio\'s interval while it is on, and stops when it is off or the scope ends', async () => {
+    vi.useFakeTimers()
+    const context = ref<AppContext>(testContext())
+    const refresh = vi.fn(async () => undefined)
+    const scope = effectScope()
+    scope.run(() => useAutoRefresh(context, refresh))
+
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(refresh).not.toHaveBeenCalled()
+
+    context.value = { ...context.value, refreshSeconds: 5 }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    // Covered by a full-screen dialog: no reads.
+    context.value = { ...context.value, fullscreenOpen: true }
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    context.value = { ...context.value, fullscreenOpen: false, refreshSeconds: undefined }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    context.value = { ...context.value, refreshSeconds: 1 }
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(refresh).toHaveBeenCalledTimes(3)
+    scope.stop()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(3)
+  })
+
+  it('skips a turn while the last read still runs', async () => {
+    vi.useFakeTimers()
+    const context = ref<AppContext>(testContext({ refreshSeconds: 1 }))
+    let finish = () => {}
+    const refresh = vi.fn(() => new Promise<void>(resolve => (finish = resolve)))
+    const scope = effectScope()
+    scope.run(() => useAutoRefresh(context, refresh))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    finish()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    scope.stop()
+  })
+
+  it('reads the submodels of AAS sources and targets again, not the AID', async () => {
+    const demo = JSON.parse(readFileSync(new URL('../../test-setup/fixtures/open/studio-asset-interfaces.json', import.meta.url), 'utf8')) as { submodels: JsonObject[] }
+    const aimc = readAimc(demo.submodels.find(item => item.idShort === 'AssetInterfacesMappingConfiguration')!)
+    const references = aimc.configurations.flatMap(configuration => [...configuration.sources, ...configuration.sinks].map(entry => entry.reference))
+    const resolved = await resolveReferences(references, async id => demo.submodels.find(item => item.id === id) ?? null)
+    expect(valueSubmodels(resolved)).toEqual(['urn:studio:test:sm:asset-interfaces:operational-data'])
   })
 })

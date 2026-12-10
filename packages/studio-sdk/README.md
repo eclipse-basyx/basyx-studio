@@ -63,6 +63,7 @@ ranges on the packages to use what they added.
 | 0.1.17 | Module `list` in the manifest and `context.listOpen`: Studio shows the toggle of a module's list in its app bar (ADR 0057) |
 | 0.1.18 | `aas.findSubmodels`: the target's submodels with a semantic ID, with the shells that reference them; `findSubmodels` in `memoryAas` |
 | 0.1.19 | Module `submodels` in the manifest: shell modules are tabs of a shell's page (ADR 0060); `ui.setUnsavedChanges`, `ui.onUnsavedAction` and `context.unsavedControl`, so Studio warns before the user leaves and saves for the app; `unsavedChanges` and `requestAction` in `testing` |
+| 0.1.20 | `context.refreshSeconds`: Studio's auto-refresh interval while it is on and the frame shows the present, so apps read their values again at the same pace (ADR 0061) |
 
 While the app API is `0.x`, additions that existing apps do not need (new
 optional methods or manifest fields) are app API patch versions, so that a
@@ -136,6 +137,21 @@ const hostList = computed(() => context.value.listOpen !== undefined)
 const ownListOpen = ref(true)
 const listOpen = computed(() => context.value.listOpen ?? ownListOpen.value)
 // <v-btn v-if="!hostList" @click="ownListOpen = !ownListOpen" … />
+```
+
+Studio reads the values it shows again while the user's auto-refresh is on.
+A frame follows it with `context.refreshSeconds` (Studio app API 0.1.20):
+the interval in seconds, set only while auto-refresh is on and the frame
+shows the present on screen, not a view of the past or a hidden tab. Read
+again only what changes, e.g. the values of the elements the view shows,
+and never replace what the user is editing:
+
+```ts
+let timer: ReturnType<typeof setInterval> | undefined
+watch(() => context.value.refreshSeconds, seconds => {
+  clearInterval(timer)
+  timer = seconds ? setInterval(readValues, seconds * 1000) : undefined
+}, { immediate: true })
 ```
 
 A module with pages of its own keeps the page in its sub-path:

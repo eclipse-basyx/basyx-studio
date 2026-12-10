@@ -300,6 +300,7 @@
           :built-ins="builtInViews"
           :editable="canWrite && !at"
           :file="fileView ? elementFile.state : null"
+          :live="!at"
           :shell-id="shellId"
           :submodel="{ id: submodelRef.submodelId, semanticId: submodelRef.semanticId }"
           :submodel-label="submodelLabel ?? submodelRef.submodelId"

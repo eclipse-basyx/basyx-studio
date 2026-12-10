@@ -208,7 +208,8 @@
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useDisplay } from 'vuetify'
-  import { useStudioContext } from './context'
+  import { useAutoRefresh, useStudioContext } from './context'
+  import { createCatalog } from './editor/catalog'
   import EndpointLabel from './EndpointLabel.vue'
   import FindingsButton from './FindingsButton.vue'
   import { useI18n } from './i18n'
@@ -216,7 +217,7 @@
   import { fillBlobValues, readAimc } from './model/aimc'
   import { exportNodeRed, flowFileName } from './model/node-red'
   import { locate } from './model/references'
-  import { resolvedFor, resolveReferences } from './model/resolve'
+  import { resolvedFor, resolveReferences, valueSubmodels } from './model/resolve'
   import { validateAimcResolved } from './model/validate'
   import { containingPath, useReveal } from './reveal'
 
@@ -318,16 +319,12 @@
       // Submodel reads leave Blob values out: read each transformation's script.
       await fillBlobValues(read, async path => (await props.client.aas.getElement(String(read.id), path)).value)
       submodel.value = read
-      const references = model.value.configurations.flatMap(configuration => [
-        ...configuration.sources.map(source => source.reference),
-        ...configuration.sinks.map(sink => sink.reference),
-      ])
+      catalog = createCatalog(props.client)
       const shell = props.client.context.shell
-      const [map, list] = await Promise.all([
-        resolveReferences(references, async id => props.client.aas.getSubmodel(id)),
+      const [, list] = await Promise.all([
+        resolveAll(),
         shell ? props.client.aas.listSubmodels(shell.id).catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
       ])
-      resolved.value = map
       shellSubmodels.value = new Set(list.items.map(item => item.id))
     } catch (error_) {
       error.value = error_ instanceof StudioError ? error_.message : String(error_)
@@ -335,6 +332,32 @@
       loading.value = false
     }
   }
+
+  /** The submodels the references point to, each read once until auto-refresh reads the values again. */
+  let catalog = createCatalog(props.client)
+  /** Counts reads of the references, so a slower earlier one does not win. */
+  let resolving = 0
+
+  async function resolveAll () {
+    const run = ++resolving
+    const references = model.value.configurations.flatMap(configuration => [
+      ...configuration.sources.map(source => source.reference),
+      ...configuration.sinks.map(sink => sink.reference),
+    ])
+    const map = await resolveReferences(references, id => catalog.submodel(id))
+    if (run === resolving) {
+      resolved.value = map
+    }
+  }
+
+  // Studio's auto-refresh: the values of sources and targets are read again,
+  // the AIMC and the AIDs are not (ADR 0061).
+  useAutoRefresh(context, async () => {
+    for (const id of valueSubmodels(resolved.value)) {
+      catalog.forget(id)
+    }
+    await resolveAll()
+  })
 
   // What the full-screen mapping editor saved shows once it closes.
   watch(() => context.value.fullscreenOpen, (open, before) => {

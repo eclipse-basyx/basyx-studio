@@ -23,6 +23,7 @@
     :contribution="contribution"
     :editable="editable"
     fullscreen
+    :live="live"
     :shell-id="opened.shellId"
     :submodel="{ id: opened.submodel.id, semanticId: opened.submodel.semanticId }"
     :target="target"
@@ -48,7 +49,9 @@
     viewState?: string
     /** Whether the user may change content here, as in the frame that opened the view. */
     editable?: boolean
-  }>(), { editable: true })
+    /** Whether the frame that opened the view shows the present (`context.refreshSeconds`). */
+    live?: boolean
+  }>(), { editable: true, live: true })
   const emit = defineEmits<{ close: [] }>()
 
   const { t } = useI18n()

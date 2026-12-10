@@ -125,6 +125,14 @@ value), shown as a graph or as a table.
   MQTT delivers changes itself.
 - AIMC 1.0 content opens read-only; *Convert to 2.0* converts it in the
   draft.
+- **Current values**: AAS sources and targets show the value they hold,
+  e.g. `Power.Total · OperationalData · 1830.5`. While Studio's
+  *Auto-refresh* is on (*Settings*, or the button above the submodel tree),
+  the graph, the table and the AIMC overview read these values again at its
+  interval, so you see what a Data Mapping Processor writes. Your draft of
+  the mappings stays as it is. With auto-refresh off, in a view of a past
+  date, or while the tab is not open, the values stay as they were read.
+  AID properties show no value: Studio never reads the device.
 
 Drag the empty graph to move it. Scroll with Ctrl held, or pinch on a
 trackpad, to zoom it.
