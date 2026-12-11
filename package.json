@@ -133,6 +133,7 @@
     "mac": {
       "icon": "build/icon.icns",
       "category": "public.app-category.developer-tools",
+      "sign": "./scripts/sign-mac.mjs",
       "target": [
         {
           "target": "dmg",

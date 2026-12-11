@@ -87,9 +87,8 @@ Download the installer for your system from the
 | macOS (Apple silicon) | `BaSyx.Studio-<version>-mac-arm64.dmg` |
 | Linux (x86-64, Arm64) | `BaSyx.Studio-<version>-linux-<arch>.AppImage` |
 
-The Windows installers are signed by the Eclipse Foundation. The macOS and
-Linux binaries are not yet signed: on macOS, allow the app under *System
-Settings → Privacy & Security* after the first start.
+The Windows and macOS binaries are signed by the Eclipse Foundation, and the
+macOS app is notarized by Apple. The Linux AppImages are not signed.
 
 ### Docker
 

@@ -13,12 +13,14 @@ name: Release
 # npmjs.com names this repository and this workflow file, so no token is
 # stored. Every version carries a provenance statement.
 #
-# The Windows installers are signed with the Eclipse Foundation's
-# certificate through SignPath, as the trusted build system GitHub.com of
-# the EF project dt.basyx (EclipseFdn/sealform-configuration). The
-# SIGNPATH_API_TOKEN secret is set on the eclipse-basyx organization, so
-# forks attach unsigned installers. The macOS and Linux binaries are not
-# signed yet.
+# The Windows installers and the macOS app and disk image are signed with
+# the Eclipse Foundation's certificates through SignPath, project dt.basyx
+# (EclipseFdn/sealform-configuration). Windows goes through the trusted
+# build system GitHub.com; macOS signs on the runner through the SignPath
+# CryptoTokenKit, and Apple notarizes the app and the disk image. The
+# secrets SIGNPATH_API_TOKEN, ASC_KEY_ID, ASC_ISSUER_ID and
+# ASC_KEY_P8_BASE64 are set on the eclipse-basyx organization, so forks
+# attach unsigned binaries. The Linux AppImages are not signed.
 
 on:
   workflow_dispatch:
@@ -184,7 +186,9 @@ jobs:
     name: Build ${{ matrix.platform }} binaries
     needs: [prepare, check]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # macOS waits for Apple's notary service twice: for the app and for the
+    # disk image.
+    timeout-minutes: 90
     permissions:
       contents: write
       # SignPath reads the job and downloads the unsigned installers with the
@@ -245,10 +249,95 @@ jobs:
         shell: bash
         run: rm -f node_modules/.bin/{pnpm,pn,pnpx,pnx}{,.cmd,.ps1}
 
+      # The macOS app is signed with the Eclipse Foundation's Developer ID
+      # and notarized with its App Store Connect API key. electron-builder
+      # signs through scripts/sign-mac.mjs and notarizes the app when the
+      # APPLE_API_* variables are set.
+      - name: Prepare signing and notarization
+        id: mac-signing
+        if: matrix.platform == 'macOS' && github.repository == 'eclipse-basyx/basyx-studio'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${ASC_KEY_ID}" || -z "${ASC_ISSUER_ID}" || -z "${ASC_KEY_P8_BASE64}" ]]; then
+            echo "::error::The secrets ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8_BASE64 for notarization are missing. The Eclipse Foundation sets them on the eclipse-basyx organization."
+            exit 1
+          fi
+          key="${RUNNER_TEMP}/notary/AuthKey.p8"
+          mkdir -p "$(dirname "${key}")"
+          (umask 077 && printf '%s' "${ASC_KEY_P8_BASE64}" | base64 --decode > "${key}")
+          {
+            echo "STUDIO_MAC_SIGN_IDENTITY=Developer ID Application: Eclipse Foundation (Y696PU2KTP)"
+            echo "APPLE_API_KEY=${key}"
+            echo "APPLE_API_KEY_ID=${ASC_KEY_ID}"
+            echo "APPLE_API_ISSUER=${ASC_ISSUER_ID}"
+          } >> "${GITHUB_ENV}"
+
+      # The policy apple-application-release holds the Developer ID
+      # Application certificate. SignPath signs through the CryptoTokenKit
+      # only under policies without trusted build system verification.
+      - name: Start the SignPath CryptoTokenKit
+        id: ctk
+        if: steps.mac-signing.outcome == 'success'
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: 46624a66-6595-48fd-85c3-64bdee7fecc9
+          SIGNPATH_PROJECT_SLUG: dt.basyx
+          SIGNPATH_SIGNING_POLICY_SLUG: apple-application-release
+          SIGNING_IDENTITY: ${{ env.STUDIO_MAC_SIGN_IDENTITY }}
+        run: bash .github/scripts/signpath-ctk.sh start
+
       # The version comes from package.json, which the check job compared
       # with the tag.
       - name: Build ${{ matrix.platform }} binaries
         run: pnpm ${{ matrix.build_script }}
+
+      # electron-builder notarized and stapled the app before it made the
+      # disk image and the zip. The disk image is signed, notarized and
+      # stapled as well, so that Gatekeeper accepts it when it is opened.
+      - name: Sign, notarize and check the macOS binaries
+        if: steps.ctk.outcome == 'success'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(dist/mac*/*.app)
+          images=(dist/*.dmg)
+          if [[ ${#apps[@]} -eq 0 || ${#images[@]} -eq 0 ]]; then
+            echo "::error::dist has no app or no disk image."
+            exit 1
+          fi
+          for app in "${apps[@]}"; do
+            codesign --verify --strict --deep "${app}"
+            xcrun stapler validate "${app}"
+            spctl --assess --type execute --verbose=2 "${app}"
+          done
+          notary=(--key "${APPLE_API_KEY}" --key-id "${APPLE_API_KEY_ID}" --issuer "${APPLE_API_ISSUER}")
+          for image in "${images[@]}"; do
+            codesign --force --timestamp --sign "${STUDIO_MAC_SIGN_IDENTITY}" "${image}"
+            result="$(xcrun notarytool submit "${image}" "${notary[@]}" --wait --timeout 30m --output-format json)"
+            status="$(jq -r .status <<< "${result}")"
+            if [[ "${status}" != "Accepted" ]]; then
+              echo "::error::Apple did not accept ${image}: ${status}."
+              xcrun notarytool log "$(jq -r .id <<< "${result}")" "${notary[@]}" || true
+              exit 1
+            fi
+            xcrun stapler staple "${image}"
+            spctl --assess --type open --context context:primary-signature --verbose=2 "${image}"
+          done
+
+      - name: Stop the SignPath CryptoTokenKit
+        if: always() && steps.mac-signing.outcome != 'skipped'
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [[ "${JOB_STATUS}" != "success" ]]; then
+            bash .github/scripts/signpath-ctk.sh logs
+          fi
+          bash .github/scripts/signpath-ctk.sh stop
+          rm -rf "${RUNNER_TEMP}/notary"
 
       # SignPath signs the files of a workflow artifact. The artifact
       # configuration exe-in-zip signs every .exe at the root of the zip, so
