@@ -1,7 +1,7 @@
 import type { Server } from 'node:net'
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
-import { link, mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { createConnection, createServer } from 'node:net'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,6 +17,7 @@ interface LockOwner {
   host: string
   /** The local socket only this owner listens on. */
   address: string
+  released?: true
 }
 
 const defaults = { timeoutMs: 60_000, pollMs: 100 }
@@ -64,6 +65,9 @@ function close (server: Server): Promise<void> {
  * another host cannot be checked.
  */
 async function ownerAlive (owner: LockOwner): Promise<boolean> {
+  if (owner.released === true) {
+    return false
+  }
   if (owner.host !== hostname()) {
     return true
   }
@@ -129,8 +133,8 @@ async function createGeneration (lockDir: string, generation: number, owner: Loc
  *
  * Owners are numbered generations in `<dataDir>.lock`; the highest one owns
  * the folder. Taking over means creating the next generation, which only
- * one opener can do, and only once the previous owner's socket refuses
- * connections: it released the lock, or its process or worker thread ended.
+ * one opener can do. A clean close marks the previous generation as released.
+ * For an unmarked owner, only a local socket probe can establish that it ended.
  */
 export async function lockDataDir (dataDir: string, options: DataDirLockOptions = {}): Promise<() => Promise<void>> {
   const { timeoutMs, pollMs } = { ...defaults, ...options }
@@ -175,7 +179,21 @@ export async function lockDataDir (dataDir: string, options: DataDirLockOptions 
       for (const older of (await generations(lockDir)).filter(other => other < generation)) {
         await removeGeneration(lockDir, older)
       }
-      return () => close(server)
+      let release: Promise<void> | undefined
+      return () => release ??= (async () => {
+        // Keep the generation number for competing openers. Publish the release
+        // before closing the socket so a local opener cannot overtake the rename.
+        const draft = join(lockDir, `release-${randomUUID()}`)
+        try {
+          await writeFile(draft, JSON.stringify({ ...owner, released: true }))
+          await rename(draft, join(lockDir, String(generation)))
+        } catch (error) {
+          await unlink(draft).catch(() => {})
+          throw error
+        } finally {
+          await close(server)
+        }
+      })()
     }
   } catch (error) {
     await close(server)

@@ -5,7 +5,7 @@ import type { StudioConfig } from '~~/server/lib/config'
 import type { StudioDeps } from '~~/server/lib/deps'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Worker } from 'node:worker_threads'
@@ -112,6 +112,22 @@ describe('PGlite data directory lock', () => {
     await (await lockDataDir(dir, { timeoutMs: 0 }))()
   })
 
+  it('hands off a cleanly closed database to a different pod hostname', async () => {
+    const dir = join(await scratch(), 'db')
+    const release = await lockDataDir(dir)
+    const marker = join(`${dir}.lock`, '1')
+    expect(JSON.parse(await readFile(marker, 'utf8')).released).toBeUndefined()
+    await release()
+    const released = JSON.parse(await readFile(marker, 'utf8'))
+    expect(released.released).toBe(true)
+    await writeFile(marker, JSON.stringify({ ...released, host: 'previous-studio-pod' }))
+
+    const releaseNext = await lockDataDir(dir, { timeoutMs: 200, pollMs: 10 })
+    await release()
+    expect((await readdir(`${dir}.lock`)).filter(name => /^\d+$/.test(name))).toEqual(['2'])
+    await releaseNext()
+  })
+
   it('never takes over an owner on another host', async () => {
     const directory = await scratch()
     const dir = join(directory, 'db')
@@ -157,5 +173,16 @@ describe('PGlite data directory lock', () => {
     expect(outcome).toBe('updated')
     expect((await listInstallations(deps)).map(record => record.version)).toEqual(['2.0.0'])
     await handle.close()
+
+    const marker = join(`${dir}.lock`, '2')
+    const released = JSON.parse(await readFile(marker, 'utf8'))
+    await writeFile(marker, JSON.stringify({ ...released, host: 'previous-studio-pod' }))
+
+    const restarted = await openDatabase({ kind: 'pglite', dataDir: dir })
+    try {
+      expect((await listInstallations({ ...deps, db: restarted.db })).map(record => record.version)).toEqual(['2.0.0'])
+    } finally {
+      await restarted.close()
+    }
   })
 })

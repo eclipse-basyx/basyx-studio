@@ -57,12 +57,15 @@ export async function openDatabase (database: StudioConfig['database'] | { kind:
         return fresh
       })
     } catch (error) {
-      await unlock()
       // Final for this process (useStudio does not retry it), and shown by the desktop app.
       const failure = error instanceof DatabaseUpgradeError
         ? error
         : new DatabaseUpgradeError(`The database in ${database.dataDir} could not be prepared: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
-      await recordUpgradeFailure(database.dataDir, failure)
+      try {
+        await recordUpgradeFailure(database.dataDir, failure)
+      } finally {
+        await unlock()
+      }
       throw failure
     }
     client = new PGlite(database.dataDir, { startParams })
@@ -70,18 +73,16 @@ export async function openDatabase (database: StudioConfig['database'] | { kind:
   try {
     await client.waitReady
   } catch (error) {
-    await unlock()
+    // A failed initialization is only safe to hand off if the client closes.
+    await client.close().then(unlock).catch(() => {})
     throw error
   }
   return {
     ...(upgrade ? { upgrade } : {}),
     db: drizzle(client, { schema }) as unknown as StudioDatabase,
     close: async () => {
-      try {
-        await client.close()
-      } finally {
-        await unlock()
-      }
+      await client.close()
+      await unlock()
     },
   }
 }
