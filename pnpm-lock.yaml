@@ -198,8 +198,8 @@ importers:
         specifier: 2.13.0
         version: 2.13.0
       '@agentclientprotocol/sdk':
-        specifier: 2.13.0
-        version: 2.13.0(zod@4.6.7)
+        specifier: 2.13.2
+        version: 2.13.2(zod@4.6.7)
       '@electric-sql/pglite':
         specifier: ^0.6.1
         version: 0.6.1
@@ -994,8 +994,8 @@ packages:
       '@modelcontextprotocol/server':
         optional: true
 
-  '@agentclientprotocol/sdk@2.13.0':
-    resolution: {integrity: sha512-R3VzNabAYlzh+WdnyNIu7TjCw3LKOndczMtLozdXGg3k7jIuRk1TIk2mKy6srpU9tPVVk4PRzWpBfca5QHP//A==}
+  '@agentclientprotocol/sdk@2.13.2':
+    resolution: {integrity: sha512-In+QiV+B2u5O4vC1TVTxRojsy+aFI8wdFJOUC7x9n2MdUzpRv6G2mR1O8kxAYhoIChVyTrrfTbi/cCcumWgqSQ==}
     peerDependencies:
       '@modelcontextprotocol/server': ^2.4.0
       zod: ^3.25.76 || ^4.0.0
@@ -8532,7 +8532,7 @@ snapshots:
     dependencies:
       zod: 4.6.7
 
-  '@agentclientprotocol/sdk@2.13.0(zod@4.6.7)':
+  '@agentclientprotocol/sdk@2.13.2(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 

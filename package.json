@@ -45,7 +45,7 @@
     "@aas-core-works/aas-core3.1-typescript": "^1.1.0",
     "@agentclientprotocol/claude-agent-acp": "0.115.1",
     "@agentclientprotocol/codex-acp": "2.13.0",
-    "@agentclientprotocol/sdk": "2.13.0",
+    "@agentclientprotocol/sdk": "2.13.2",
     "@electric-sql/pglite": "^0.6.1",
     "@mdi/font": "7.4.47",
     "@nuxtjs/i18n": "^10.8.0",
