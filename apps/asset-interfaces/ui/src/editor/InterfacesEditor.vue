@@ -102,10 +102,12 @@
         :key="panelKey"
         :can-edit="canEdit"
         :item="selected"
+        :read="readState"
         :target="panel"
         @apply="applyProperty"
         @close="panel = null"
         @dirty="value => (panelDirty = value)"
+        @read="requestRead"
       />
 
       <div v-else-if="section && selected" class="d-flex flex-column h-100" data-test="section-sheet">
@@ -149,12 +151,14 @@
             v-if="selected"
             :key="selected.path"
             ref="pane"
+            :browse="datalink && browsable(selected)"
             :can-edit="canEdit"
             :findings="findings.filter(finding => finding.path === selected!.path || finding.path.startsWith(`${selected!.path}.`))"
             :item="selected"
             :selected="panel?.mode === 'edit' ? panel.path : null"
             :states="propertyStates"
             @add="parentPath => openPanel({ mode: 'add', parentPath })"
+            @browse="browsing = true"
             @change="change"
             @export="exportThingDescription"
             @import="kind => (importKind = kind)"
@@ -188,7 +192,36 @@
       @create="createInterface"
     />
 
+    <browse-dialog
+      v-if="browsing && selected?.base"
+      :base="selected.base"
+      :client="client"
+      @apply="applyBrowsed"
+      @close="browsing = false"
+    />
+
     <import-dialog v-if="importKind" :kind="importKind" @apply="applyImport" @close="importKind = null" />
+
+    <!-- DataLink reads the stored AID: unsaved changes are saved first. -->
+    <v-dialog v-model="confirmRead" max-width="480">
+      <v-card>
+        <v-card-header>
+          <v-card-title>{{ t('datalink.saveFirstTitle') }}</v-card-title>
+        </v-card-header>
+
+        <v-divider />
+
+        <v-card-text class="pa-4">{{ t('datalink.saveFirstRead') }}</v-card-text>
+
+        <v-divider />
+
+        <v-card-actions>
+          <v-spacer />
+          <v-btn :text="t('editor.cancel')" @click="confirmRead = false" />
+          <v-btn-primary data-test="save-and-read" :loading="saving" :text="t('datalink.saveAndRead')" @click="saveAndRead" />
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <conflict-dialog v-if="conflict" @close="conflict = false" @reload="reloadAfterConflict" />
 
@@ -217,6 +250,7 @@
 <script lang="ts" setup>
   import type { AidModel } from '../model/aid'
   import type { BindingId } from '../model/bindings'
+  import type { ImportedProperty } from '../model/imports'
   import type { ImportKind, ImportPayload } from './ImportDialog.vue'
   import type { ListBarItem } from './ListBar.vue'
   import type { PanelTarget } from './PropertyPanel.vue'
@@ -224,14 +258,17 @@
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
   import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { browsable, datalinkAvailable, problemText, readOnce } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
   import { addProperty, removeElement } from '../model/aid-edit'
   import { bindingOf, bindings } from '../model/bindings'
   import { clone } from '../model/elements'
+  import { referenceTo } from '../model/references'
   import { importThingDescription, toThingDescription } from '../model/td'
   import { validateAid } from '../model/validate'
+  import BrowseDialog from './BrowseDialog.vue'
   import { changedItems, stateByKey } from './changes'
   import ConflictDialog from './ConflictDialog.vue'
   import ConnectionSection from './ConnectionSection.vue'
@@ -282,6 +319,9 @@
 
   const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
+  /** DataLink's browse and read (ADR 0062), where one is bound and the user may edit. */
+  const datalink = computed(() => canEdit.value && datalinkAvailable(context.value))
+  const browsing = ref(false)
 
   const model = computed<AidModel>(() => {
     void version.value
@@ -539,15 +579,67 @@
       }
       return
     }
+    addProperties(payload.properties)
+  }
+
+  /** Adds properties to the selected interface, as imported or browsed. */
+  function addProperties (properties: ImportedProperty[]) {
     const target = selected.value
     if (!target) {
       return
     }
     change(submodel => {
-      for (const property of payload.properties) {
+      for (const property of properties) {
         addProperty(submodel, target.path, property.name, property.fields, property.form)
       }
     })
+  }
+
+  function applyBrowsed (properties: ImportedProperty[]) {
+    browsing.value = false
+    addProperties(properties)
+  }
+
+  // Read once: DataLink reads the stored property (ADR 0062).
+  const reading = ref(false)
+  const readResult = ref<{ path: string, ok: boolean, text: string } | null>(null)
+  const confirmRead = ref(false)
+  const readState = computed(() => {
+    const shown = panel.value
+    if (!datalink.value || shown?.mode !== 'edit') {
+      return undefined
+    }
+    const result = readResult.value?.path === shown.path ? readResult.value : undefined
+    return { loading: reading.value, result }
+  })
+
+  function requestRead () {
+    if (dirty.value) {
+      confirmRead.value = true
+    } else {
+      void read()
+    }
+  }
+
+  async function saveAndRead () {
+    if (await save()) {
+      confirmRead.value = false
+      await read()
+    }
+  }
+
+  async function read () {
+    const path = panel.value?.mode === 'edit' ? panel.value.path : undefined
+    const reference = path && saved.value ? referenceTo(JSON.parse(saved.value) as JsonObject, path) : null
+    if (!path || !reference) {
+      return
+    }
+    reading.value = true
+    const result = await readOnce(props.client, reference)
+    reading.value = false
+    readResult.value = result.ok
+      ? { path, ok: true, text: t('datalink.value', { value: JSON.stringify(result.value.value ?? null) }) }
+      : { path, ok: false, text: problemText(t, 'read', result.problem) }
   }
 
   async function exportThingDescription (path: string) {

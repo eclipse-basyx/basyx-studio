@@ -36,13 +36,13 @@ import { VToolbar, VToolbarTitle } from 'vuetify/components/VToolbar'
 import App from './App.vue'
 
 // In Studio, the app connects to its frame. In `pnpm dev`, outside Studio,
-// it runs on the test Studio of ./dev.ts; `?view=editor&edit&locale=de&dark`
-// picks a view, edit mode, a locale and the dark theme. Production builds leave ./dev.ts out.
+// it runs on the test Studio of ./dev.ts; `?view=editor&edit&locale=de&dark&datalink`
+// picks a view, edit mode, a locale, the dark theme and a bound DataLink. Production builds leave ./dev.ts out.
 async function client (): Promise<StudioClient> {
   if (import.meta.env.DEV && window.parent === window) {
     const [{ createDevStudio }, { testTheme }] = await Promise.all([import('./dev'), import('@basyx/studio-sdk/testing')])
     const query = new URLSearchParams(location.search)
-    return createDevStudio(query.get('view') ?? 'aid', query.has('edit'), { locale: query.get('locale') ?? 'en', theme: testTheme(query.has('dark')) }).client
+    return createDevStudio(query.get('view') ?? 'aid', query.has('edit'), { locale: query.get('locale') ?? 'en', theme: testTheme(query.has('dark')) }, query.has('datalink')).client
   }
   return connect()
 }

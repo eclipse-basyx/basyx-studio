@@ -183,6 +183,7 @@
           class="flex-grow-1"
           :configuration="selectedConfiguration"
           :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
+          :live="datalink ? { running, result: live?.path === selectedConfiguration.path ? live.result : undefined } : undefined"
           :resolve="resolve"
           :selection="selection"
           @add-pair="picker = { kind: 'source', position: null, pair: true }"
@@ -193,6 +194,7 @@
           @duplicate="duplicateMapping"
           @pick-many="kind => (picker = { kind, position: null })"
           @remove="removeMapping"
+          @run-live="runLive"
           @select="id => (selection = id)"
           @show="show"
           @transformation="script => change(submodel => setTransformation(submodel, selectedIndex, script))"
@@ -277,10 +279,12 @@
   import type { TargetRequest } from './CreateTargetsDialog.vue'
   import type { PickedElement } from './ElementPicker.vue'
   import type { ListBarItem } from './ListBar.vue'
+  import type { LiveRun } from './MappingPane.vue'
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
   import { useAutoRefresh, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { datalinkAvailable, dryRun, problemText } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
@@ -289,7 +293,7 @@
   import { bindingOf } from '../model/bindings'
   import { clone } from '../model/elements'
   import { blocksOf, compileFlow } from '../model/flow-lua'
-  import { referenceTo } from '../model/references'
+  import { elementAt, referenceTo } from '../model/references'
   import { resolvedFor, resolveReferences, valueSubmodels } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
   import { validateAimcResolved } from '../model/validate'
@@ -363,6 +367,8 @@
     return draft.value !== null && isAimcV1(draft.value)
   })
   const canEditMappings = computed(() => canEdit.value && !version1.value)
+  /** Run with live data through DataLink (ADR 0062), where one is bound; AIMC 2.0 only. */
+  const datalink = computed(() => canEditMappings.value && datalinkAvailable(context.value))
   const selectedConfiguration = computed<MappingConfiguration | undefined>(() => model.value.configurations[selectedIndex.value])
   // After Discard, a reload or a removal, the selection stays on a mapping that exists.
   watch(() => model.value.configurations.length, count => {
@@ -447,6 +453,32 @@
   })
 
   watch(dirty, value => emit('dirty', value))
+
+  // Run with live data: DataLink reads each source once, runs the mapping as
+  // the editor holds it and answers what each target would get, writing
+  // nothing. One run per click, never on auto-refresh; a change to the draft
+  // drops the outcome, which no longer fits it. DataLink reads the stored
+  // AID: the page holds one editor at a time and asks before it leaves an
+  // AID with unsaved changes, so the AID here is always the stored one.
+  const live = shallowRef<{ path: string, result: LiveRun } | null>(null)
+  const running = ref(false)
+  watch(version, () => (live.value = null))
+
+  async function runLive () {
+    const configuration = selectedConfiguration.value
+    const element = configuration && draft.value ? elementAt(draft.value, configuration.path) : undefined
+    if (!configuration || !element || running.value) {
+      return
+    }
+    running.value = true
+    const sent = version.value
+    const result = await dryRun(props.client, clone(element))
+    running.value = false
+    if (version.value !== sent) {
+      return
+    }
+    live.value = { path: configuration.path, result: result.ok ? { run: result.value } : { problem: problemText(t, 'dryRun', result.problem) } }
+  }
 
   /** Runs a change on the draft and reads the model again. */
   function change (apply: (submodel: JsonObject) => void) {

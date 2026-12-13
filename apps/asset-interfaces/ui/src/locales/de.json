@@ -700,5 +700,25 @@
     "toConnection": "Weiter: Verbindung",
     "toSecurity": "Weiter: Sicherheit",
     "create": "Schnittstelle anlegen"
+  },
+  "datalink": {
+    "browse": "Durchsuchen",
+    "browseTitle": "OPC-UA-Server durchsuchen",
+    "truncated": "Dieser Knoten hat mehr als die 1000 aufgeführten Knoten.",
+    "noNodes": "Unter diesem Knoten gibt es keine Objekte oder Variablen.",
+    "notReadable": "DataLink kann sie nicht lesen",
+    "addPicked": "{count} hinzufügen",
+    "readOnce": "Einmal lesen",
+    "value": "Wert: {value}",
+    "saveFirstTitle": "Zuerst speichern?",
+    "saveFirstRead": "DataLink liest die gespeicherte Beschreibung. Änderungen speichern und dann die Eigenschaft lesen?",
+    "saveAndRead": "Speichern und lesen",
+    "run": "Mit Live-Daten ausführen",
+    "runHint": "DataLink liest jede Quelle einmal und zeigt, was jedes Ziel bekäme. Es wird nichts geschrieben.",
+    "liveValue": "Live-Wert",
+    "busy": "DataLink ist ausgelastet. Bitte gleich noch einmal versuchen.",
+    "forbidden": "DataLink hat abgelehnt: Ihnen fehlt die Rolle datalink-device, oder die Adresse steht nicht auf der Allowlist von DataLink.",
+    "forbiddenRun": "DataLink hat abgelehnt: Ihnen fehlt die Rolle datalink-device.",
+    "findings": "DataLink kann die Abbildung nicht ausführen: {findings}"
   }
 }

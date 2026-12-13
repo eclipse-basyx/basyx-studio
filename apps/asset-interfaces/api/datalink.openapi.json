@@ -1,0 +1,770 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Eclipse BaSyx DataLink admin API",
+    "version": "0.3.0",
+    "description": "DataLink's admin API: the probes, the status of the plans on this replica, a full discovery on request, browsing an OPC UA server for the properties of an AID interface, one-off reads of AID properties, and dry runs of mappings. Calls other than the probes and this description need a bearer token: an access token of the identity provider in admin.oidc, for its audience, with the role of the call in the roles claim; or the static token admin.token, which has every role. Without either, only the probes and this description are served. The roles are datalink-viewer, datalink-operator and datalink-device; none includes another.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Liveness probe",
+        "operationId": "healthz",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Status"
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "summary": "Readiness probe",
+        "description": "Ready once a discovery was applied, fully or in part.",
+        "operationId": "readyz",
+        "security": [],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Status"
+          },
+          "503": {
+            "$ref": "#/components/responses/Status"
+          }
+        }
+      }
+    },
+    "/mappings": {
+      "get": {
+        "summary": "The status of every plan on this replica",
+        "description": "Each mapping of an AIMC is a plan, valid or not, sorted by ID. Needs the role datalink-viewer.",
+        "operationId": "listMappings",
+        "responses": {
+          "200": {
+            "description": "The plans.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "mappings"
+                  ],
+                  "properties": {
+                    "mappings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Mapping"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/mappings/{id}": {
+      "get": {
+        "summary": "The status of one plan",
+        "description": "Needs the role datalink-viewer.",
+        "operationId": "getMapping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The plan's ID, such as urn:example:aimc#0, base64url-encoded as AAS Part 2 encodes identifiers; padding is optional.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mapping"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/reload": {
+      "post": {
+        "summary": "Run a full discovery",
+        "description": "Starts a full discovery of the AIMCs and returns without waiting for it. The configuration is not read again. Needs the role datalink-operator.",
+        "operationId": "reload",
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/Status"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/browse": {
+      "post": {
+        "summary": "List the objects and variables below an OPC UA node",
+        "description": "Lists one level below the node, each node once, at most 1000 nodes. DataLink connects through its allowlist, with security policy None and an anonymous session, as for the plans. At most 4 browses, reads and dry runs run at once. Needs the role datalink-device.",
+        "operationId": "browse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrowseRequest"
+              },
+              "example": {
+                "base": "opc.tcp://pm-200.local:4840",
+                "node": "ns=2;s=Device",
+                "browsePath": "/Objects/2:Device"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The nodes below the node.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowseResponse"
+                },
+                "example": {
+                  "nodes": [
+                    {
+                      "nodeId": "ns=2;s=Device.Temperature",
+                      "href": "?id=ns=2;s=Device.Temperature",
+                      "browseName": "2:Temperature",
+                      "browsePath": "/Objects/2:Device/2:Temperature",
+                      "displayName": "Temperature",
+                      "nodeClass": "Variable",
+                      "dataType": "Double",
+                      "type": "number",
+                      "readable": true,
+                      "writable": false
+                    }
+                  ],
+                  "truncated": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "description": "The caller lacks the role, or the allowlist does not cover the server's address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server has no such node.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Busy"
+          },
+          "502": {
+            "description": "The server could not be reached, its name did not resolve, or it refused the browse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/read": {
+      "post": {
+        "summary": "Read an AID property once",
+        "description": "Reads the property of a stored AID that the reference points to, through the allowlist and with the bound credentials, as a plan would. An MQTT property gives the next message on its topic, or the retained one if no plan subscribes the topic, within 10 seconds. Needs the role datalink-device.",
+        "operationId": "read",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "property"
+                ],
+                "properties": {
+                  "property": {
+                    "$ref": "#/components/schemas/Reference"
+                  }
+                }
+              },
+              "example": {
+                "property": {
+                  "type": "ModelReference",
+                  "keys": [
+                    {
+                      "type": "Submodel",
+                      "value": "urn:example:aid"
+                    },
+                    {
+                      "type": "SubmodelElementCollection",
+                      "value": "InterfaceHTTP"
+                    },
+                    {
+                      "type": "SubmodelElementCollection",
+                      "value": "InteractionMetadata"
+                    },
+                    {
+                      "type": "SubmodelElementCollection",
+                      "value": "properties"
+                    },
+                    {
+                      "type": "SubmodelElementCollection",
+                      "value": "voltage_l1"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The value, in the type the AID gives.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value"
+                  ],
+                  "properties": {
+                    "value": {}
+                  }
+                },
+                "example": {
+                  "value": 230.4
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "description": "The caller lacks the role, or the allowlist does not cover the device's address.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The reference does not point to an AID property DataLink can read, or its submodel could not be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Busy"
+          },
+          "502": {
+            "description": "The device could not be read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "504": {
+            "description": "The device did not answer, or no MQTT message arrived, in time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dry-run": {
+      "post": {
+        "summary": "Evaluate a mapping once without writing",
+        "description": "Compiles the mapping configuration as a plan, reads each source once as /read does, runs the transformation and gives the value each sink would be written, without writing it. The mapping need not be stored, but its sources and sinks must point to stored submodels. AAS sources are not read, since DataLink would read them with its own identity. One transformation runs at a time. The whole dry run has 15 seconds. Needs the role datalink-device.",
+        "operationId": "dryRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mapping"
+                ],
+                "properties": {
+                  "mapping": {
+                    "type": "object",
+                    "description": "A MappingConfiguration of AIMC 2.0 in the AAS JSON format, the Transformation's value base64-encoded. At most 1 MiB."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The dry run ran. Sources that could not be read have an error and are left out of the evaluation, as in a plan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRun"
+                },
+                "example": {
+                  "sources": [
+                    {
+                      "id": "voltage_l1",
+                      "value": 230
+                    },
+                    {
+                      "id": "voltage_l2",
+                      "value": 231
+                    },
+                    {
+                      "id": "voltage_l3",
+                      "error": "the address is not on the allowlist"
+                    }
+                  ],
+                  "sinks": [
+                    {
+                      "id": "voltage_average"
+                    },
+                    {
+                      "id": "voltage_imbalance"
+                    }
+                  ],
+                  "error": "aimc_main: attempt to perform arithmetic on a nil value"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "description": "The mapping is invalid; nothing was read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DryRun"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/Busy"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "The request was refused.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Busy": {
+        "description": "Too many browses, reads and dry runs run at once; try again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "The identity provider's keys could not be read; try again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Status": {
+        "description": "The status.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Mapping": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "sources",
+          "sinks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The AIMC submodel's ID and the mapping's index."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "running",
+              "degraded",
+              "failing",
+              "invalid"
+            ],
+            "description": "starting until the first evaluation; degraded while a source has no fresh value; failing while the evaluation or a sink's writes fail, for a refused value until a write succeeds; invalid for a plan that does not run. A plan being stopped keeps its last state until it has stopped."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the plan entered the state."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the plan is failing, or its source is degraded."
+          },
+          "source": {
+            "type": "string",
+            "description": "The source without a fresh value of a degraded plan."
+          },
+          "sink": {
+            "type": "string",
+            "description": "The sink whose writes to the AAS fail, if that is why the plan is failing."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why an invalid plan does not run."
+          },
+          "sources": {
+            "type": "integer"
+          },
+          "sinks": {
+            "type": "integer"
+          }
+        }
+      },
+      "BrowseRequest": {
+        "type": "object",
+        "required": [
+          "base"
+        ],
+        "properties": {
+          "base": {
+            "type": "string",
+            "description": "The base of the AID interface, an opc.tcp URL."
+          },
+          "node": {
+            "type": "string",
+            "description": "The node to list, as OPC UA writes node IDs (ns=2;s=Device); the Objects folder (i=85) if empty. Namespace URIs (nsu=) are not supported yet."
+          },
+          "browsePath": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "The node's browse path, as OPC 10000-4 A.2 writes it, from which the nodes get theirs. /Objects if node is empty."
+          }
+        }
+      },
+      "BrowseResponse": {
+        "type": "object",
+        "required": [
+          "nodes",
+          "truncated"
+        ],
+        "properties": {
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            }
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "The node has more than the 1000 nodes listed."
+          }
+        }
+      },
+      "Node": {
+        "type": "object",
+        "required": [
+          "nodeId",
+          "href",
+          "browseName",
+          "displayName",
+          "nodeClass"
+        ],
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "href": {
+            "type": "string",
+            "description": "The href for the AID form, relative to the base."
+          },
+          "browseName": {
+            "type": "string",
+            "description": "Namespace index and name, such as 2:Temperature."
+          },
+          "browsePath": {
+            "type": "string",
+            "description": "The node's browse path for uav_browsePath, escaped as OPC 10000-4 A.2 writes it; only if the request had the parent's."
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "nodeClass": {
+            "type": "string",
+            "enum": [
+              "Object",
+              "Variable"
+            ]
+          },
+          "dataType": {
+            "type": "string",
+            "description": "The name of a variable's OPC UA data type, such as Double; its node ID if the name can not be read."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "boolean",
+              "integer",
+              "number",
+              "string",
+              "array"
+            ],
+            "description": "The AID type DataLink reads the variable's values as; missing for the data types DataLink does not read and for variables it can not read."
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "The anonymous session can read the variable's value."
+          },
+          "writable": {
+            "type": "boolean",
+            "description": "The anonymous session can write the variable's value."
+          }
+        }
+      },
+      "Reference": {
+        "type": "object",
+        "description": "A model reference in the AAS JSON format.",
+        "required": [
+          "type",
+          "keys"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ModelReference"
+            ]
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "value"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DryRun": {
+        "type": "object",
+        "required": [
+          "sources",
+          "sinks"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why the mapping is invalid."
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Value"
+            }
+          },
+          "sinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Value"
+            },
+            "description": "Each sink with the lexical value it would be written, or why the value does not fit its value type. A sink with neither gets no value from this evaluation. With a transformation, a value that does not fit means that no sink would be written; then the others have no value."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the evaluation failed, or that nothing would be written."
+          }
+        }
+      },
+      "Value": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The SourceId or SinkId."
+          },
+          "value": {
+            "description": "The value; missing if there is none."
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

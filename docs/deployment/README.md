@@ -454,6 +454,49 @@ signed-in user:
   The service could then replay it against the AAS server; prefer the
   exchange. The audit says which of the two was used.
 
+### BaSyx DataLink for the Asset Interfaces app
+
+The bundled Asset Interfaces app browses OPC UA servers, reads AID
+properties once and runs mappings with live data through
+[Eclipse BaSyx DataLink](https://github.com/eclipse-basyx/basyx-datalink)
+([ADR 0062](../adr/0062-datalink-for-the-asset-interfaces-app.md)). Studio
+connects to no device; DataLink does, through its allowlist and with the
+credentials its configuration binds to AID interfaces. Bind a DataLink per
+infrastructure:
+
+```yaml
+infrastructures:
+  - key: plant
+    # name, template, endpoints and security as above
+    connections:
+      - key: datalink
+        type: http
+        url: https://datalink.plant.example:8081   # DataLink's admin API
+        auth: { scheme: delegatedUser, audience: datalink-admin, scopes: [datalink-admin] }
+        apps:
+          - { app: org.eclipse.basyx.studio.asset-interfaces, connection: datalink }
+```
+
+- DataLink must read the same AAS servers as the infrastructure. Reads and
+  dry runs resolve the references of the AID and the mapping against the
+  submodels DataLink reads; Studio cannot check this, and a DataLink that
+  reads other servers answers that it cannot resolve them.
+- `delegatedUser` is the recommended scheme: DataLink sees the user and
+  checks the role `datalink-device` itself. Give the role at the identity
+  provider to those who may write AIMC submodels, since a dry run runs the
+  user's Lua in DataLink. Set up the token exchange as
+  [above](#the-signed-in-users-identity), with DataLink's admin audience
+  (`admin.oidc` in DataLink's configuration) as `audience`.
+- `oauth2ClientCredentials`, or `bearer` with DataLink's static token, let
+  every user who can open the infrastructure act with the role. Use them
+  only where all of them may also write the infrastructure's AIMC
+  submodels.
+- Do not bind DataLink in a deployment [without login](#without-login): with
+  no user token, a service identity would give every visitor the role.
+- This app version calls DataLink's admin API 0.3.0 (`POST /browse`,
+  `POST /read`, `POST /dry-run`). DataLink runs four of these calls at a
+  time and answers the others as busy.
+
 ### Connections or `connectOrigins`
 
 `sandbox.connectOrigins` ([ADR 0045](../adr/0045-app-origins-embeds-and-full-page-modules.md))

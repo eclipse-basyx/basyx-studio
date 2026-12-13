@@ -94,6 +94,17 @@
         />
 
         <v-btn
+          v-if="live"
+          v-tooltip="t('datalink.runHint')"
+          data-test="run-live"
+          :disabled="configuration.sources.length === 0"
+          :loading="live.running"
+          prepend-icon="mdi-play-network-outline"
+          :text="t('datalink.run')"
+          @click="emit('run-live')"
+        />
+
+        <v-btn
           v-if="lua && selection !== 'transformation'"
           data-test="open-test"
           prepend-icon="mdi-play-outline"
@@ -108,6 +119,11 @@
           :text="t('mapping.createTargets', { count: unpaired })"
           @click="emit('create-targets')"
         />
+      </div>
+
+      <!-- What a run with live data could not do: DataLink's answer, or why the evaluation failed. -->
+      <div v-if="liveAlert" class="px-6 pb-3">
+        <v-alert data-test="live-result" density="compact" :text="liveAlert.text" :type="liveAlert.type" />
       </div>
 
       <v-divider />
@@ -140,7 +156,7 @@
         :problems="problems"
         :resolve="resolve"
         :selected="selection"
-        :trace="trace"
+        :trace="shownTrace"
         @add="kind => emit('pick-many', kind)"
         @add-block="addBlock"
         @connect="(source, sink) => emit('connect', source, sink)"
@@ -160,6 +176,7 @@
                 <th>{{ t('aimc.id') }}</th>
                 <th />
                 <th>{{ t('aimc.sink') }}</th>
+                <th v-if="shownTrace" class="text-no-wrap">{{ valueHeading }}</th>
               </tr>
             </thead>
 
@@ -188,10 +205,12 @@
                   <endpoint-cell v-if="row.sink" :problem="row.sinkProblem" :selected="row.selects.includes(selection ?? '')" :text="row.sink" />
                   <span v-else class="text-medium-emphasis">—</span>
                 </td>
+
+                <td v-if="shownTrace" class="text-mono text-body-medium" data-test="row-value">{{ traceText(shownTrace.get(row.sink ? `sink:${row.id}` : `source:${row.id}`)) }}</td>
               </tr>
 
               <tr v-if="canEdit">
-                <td class="py-2" colspan="4">
+                <td class="py-2" colspan="5">
                   <v-btn-secondary data-test="add-pair" prepend-icon="mdi-plus" :text="t('mapping.addPair')" @click="emit('add-pair')" />
                 </td>
               </tr>
@@ -208,7 +227,7 @@
                     <th>{{ block.kind === 'source' ? t('mapping.sourcesOfLua') : t('mapping.targetsOfLua') }}</th>
                     <th>{{ t('aimc.id') }}</th>
                     <th v-if="flowGraph && block.kind === 'sink'">{{ t('blocks.reads') }}</th>
-                    <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                    <th v-if="shownTrace">{{ valueHeading }}</th>
                   </tr>
                 </thead>
 
@@ -246,7 +265,7 @@
                       />
                     </td>
 
-                    <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`${block.kind}:${entry.id}`)) }}</td>
+                    <td v-if="shownTrace" class="text-mono text-body-medium" data-test="row-value">{{ traceText(shownTrace.get(`${block.kind}:${entry.id}`)) }}</td>
                   </tr>
 
                   <tr v-if="canEdit">
@@ -271,7 +290,7 @@
                     <tr>
                       <th>{{ t('blocks.blocks') }}</th>
                       <th>{{ t('blocks.inputs') }}</th>
-                      <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                      <th v-if="shownTrace">{{ valueHeading }}</th>
                     </tr>
                   </thead>
 
@@ -321,7 +340,7 @@
                         </div>
                       </td>
 
-                      <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`node:${node.id}`)) }}</td>
+                      <td v-if="shownTrace" class="text-mono text-body-medium">{{ traceText(shownTrace.get(`node:${node.id}`)) }}</td>
                     </tr>
 
                     <tr v-if="canEdit">
@@ -345,6 +364,7 @@
 </template>
 
 <script lang="ts" setup>
+  import type { DryRun } from '../datalink'
   import type { MappingConfiguration } from '../model/aimc'
   import type { Block, FlowGraph } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
@@ -356,6 +376,7 @@
   import { computed, defineComponent, h, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
+  import { valueText } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { runLua } from '../lua-runner'
@@ -370,6 +391,12 @@
   import { parseInput, testInputs, traceText } from './test-inputs'
   import TransformationView from './TransformationView.vue'
 
+  /** The outcome of a run with live data: DataLink's dry run, or why there is none. */
+  export interface LiveRun {
+    run?: DryRun
+    problem?: string
+  }
+
   // One mapping: a header with what it reads and writes and its findings,
   // its default polling interval, and its sources and targets as a graph or
   // a table, with the actions to add them where they go; the selection
@@ -381,8 +408,11 @@
     findings: Finding[]
     selection: string | null
     canEdit: boolean
+    /** Run with live data through DataLink, where one is bound: the run in flight and this mapping's outcome. */
+    live?: { running: boolean, result?: LiveRun }
   }>()
   const emit = defineEmits<{
+    'run-live': []
     'select': [id: string | null]
     'show': [path: string]
     'connect': [sourcePosition: number, sinkPosition: number]
@@ -492,6 +522,31 @@
   }, { deep: true, immediate: true })
   onBeforeUnmount(() => clearTimeout(timer))
 
+  // A run with live data replaces the test's values while it fits the mapping.
+  const liveRun = computed(() => props.live?.result?.run)
+  const shownTrace = computed(() => {
+    const run = liveRun.value
+    if (!run) {
+      return trace.value
+    }
+    return new Map<string, LuaValue>([
+      ...run.sources.filter(entry => entry.value !== undefined).map(entry => [`source:${entry.id}`, valueText(entry.value)] as const),
+      ...run.sinks.filter(entry => entry.value !== undefined).map(entry => [`sink:${entry.id}`, valueText(entry.value)] as const),
+    ])
+  })
+  const valueHeading = computed(() => (liveRun.value ? t('datalink.liveValue') : t('blocks.testValue')))
+  const liveAlert = computed(() => {
+    const result = props.live?.result
+    if (result?.problem) {
+      return { type: 'error' as const, text: result.problem }
+    }
+    // DataLink's own messages, so a source it could not read is readable without hovering its icon.
+    const run = result?.run
+    const failed = [...run?.sources ?? [], ...run?.sinks ?? []].filter(entry => entry.error).map(entry => `${entry.id}: ${entry.error}`)
+    const texts = [run?.error, ...failed].filter(Boolean)
+    return texts.length > 0 ? { type: failed.length > 0 ? 'error' as const : 'warning' as const, text: texts.join('; ') } : undefined
+  })
+
   /** The graph is drawn again when sources or targets change, so it fits them. */
   const graphKey = computed(() => `${props.configuration.sources.length}:${props.configuration.sinks.length}`)
 
@@ -518,8 +573,17 @@
         map.set(node, { severity: finding.severity, text: t(`finding.${finding.code}`, finding.params) })
       }
     }
-    if (runError.value) {
+    if (runError.value && !liveRun.value) {
       map.set(`node:${runError.value.node}`, { severity: 'error', text: runError.value.text })
+    }
+    // A source DataLink could not read, or a value that does not fit its target.
+    for (const [kind, entries, ids] of [['source', liveRun.value?.sources, props.configuration.sources.map(source => source.sourceId)], ['sink', liveRun.value?.sinks, props.configuration.sinks.map(sink => sink.sinkId)]] as const) {
+      for (const entry of entries ?? []) {
+        const index = ids.indexOf(entry.id)
+        if (entry.error && index !== -1) {
+          map.set(`${kind}:${index}`, { severity: 'error', text: entry.error })
+        }
+      }
     }
     return map
   })

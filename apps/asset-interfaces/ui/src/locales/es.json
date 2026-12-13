@@ -700,5 +700,25 @@
     "toConnection": "Siguiente: conexión",
     "toSecurity": "Siguiente: seguridad",
     "create": "Crear interfaz"
+  },
+  "datalink": {
+    "browse": "Explorar",
+    "browseTitle": "Explorar el servidor OPC UA",
+    "truncated": "Este nodo tiene más de los 1000 nodos listados.",
+    "noNodes": "No hay objetos ni variables bajo este nodo.",
+    "notReadable": "DataLink no puede leerla",
+    "addPicked": "Añadir {count}",
+    "readOnce": "Leer una vez",
+    "value": "Valor: {value}",
+    "saveFirstTitle": "¿Guardar primero?",
+    "saveFirstRead": "DataLink lee la descripción guardada. ¿Guardar los cambios y luego leer la propiedad?",
+    "saveAndRead": "Guardar y leer",
+    "run": "Ejecutar con datos en vivo",
+    "runHint": "DataLink lee cada origen una vez y muestra lo que recibiría cada destino. No se escribe nada.",
+    "liveValue": "Valor en vivo",
+    "busy": "DataLink está ocupado. Inténtelo de nuevo en un momento.",
+    "forbidden": "DataLink lo rechazó: le falta el rol datalink-device o la dirección no está en la lista de permitidos de DataLink.",
+    "forbiddenRun": "DataLink lo rechazó: le falta el rol datalink-device.",
+    "findings": "DataLink no puede ejecutar la asignación: {findings}"
   }
 }
