@@ -700,5 +700,26 @@
     "toConnection": "Next: Connection",
     "toSecurity": "Next: Security",
     "create": "Create interface"
+  },
+  "datalink": {
+    "browse": "Browse",
+    "browseTitle": "Browse the OPC UA server",
+    "truncated": "This node has more than the 1000 nodes listed.",
+    "noNodes": "No objects or variables below this node.",
+    "notReadable": "DataLink cannot read it",
+    "addPicked": "Add {count}",
+    "readOnce": "Read once",
+    "value": "Value: {value}",
+    "saveFirstTitle": "Save first?",
+    "saveFirstRead": "DataLink reads the saved description. Save your changes and then read the property?",
+    "saveAndRead": "Save and read",
+    "run": "Run with live data",
+    "runHint": "DataLink reads each source once and shows what each target would get. Nothing is written.",
+    "liveValue": "Live value",
+    "busy": "DataLink is busy. Try again in a moment.",
+    "forbidden": "DataLink refused: you lack the role datalink-device, or the address is not on DataLink's allowlist.",
+    "forbiddenRun": "DataLink refused: you lack the role datalink-device.",
+    "findings": "DataLink cannot run the mapping: {findings}",
+    "unexpected": "DataLink answered HTTP {status} without a result the app understands."
   }
 }

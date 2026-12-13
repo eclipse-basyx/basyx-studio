@@ -700,5 +700,26 @@
     "toConnection": "Suivant : connexion",
     "toSecurity": "Suivant : sécurité",
     "create": "Créer l'interface"
+  },
+  "datalink": {
+    "browse": "Parcourir",
+    "browseTitle": "Parcourir le serveur OPC UA",
+    "truncated": "Ce nœud a plus que les 1000 nœuds listés.",
+    "noNodes": "Aucun objet ni aucune variable sous ce nœud.",
+    "notReadable": "DataLink ne peut pas la lire",
+    "addPicked": "Ajouter {count}",
+    "readOnce": "Lire une fois",
+    "value": "Valeur : {value}",
+    "saveFirstTitle": "Enregistrer d'abord ?",
+    "saveFirstRead": "DataLink lit la description enregistrée. Enregistrer les modifications, puis lire la propriété ?",
+    "saveAndRead": "Enregistrer et lire",
+    "run": "Exécuter avec des données réelles",
+    "runHint": "DataLink lit chaque source une fois et montre ce que chaque cible recevrait. Rien n'est écrit.",
+    "liveValue": "Valeur réelle",
+    "busy": "DataLink est occupé. Réessayez dans un instant.",
+    "forbidden": "DataLink a refusé : il vous manque le rôle datalink-device, ou l'adresse n'est pas dans la liste autorisée de DataLink.",
+    "forbiddenRun": "DataLink a refusé : il vous manque le rôle datalink-device.",
+    "findings": "DataLink ne peut pas exécuter l'association : {findings}",
+    "unexpected": "DataLink a répondu HTTP {status} sans résultat que l'application comprenne."
   }
 }

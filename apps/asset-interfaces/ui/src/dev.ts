@@ -1,6 +1,6 @@
 import type { AppContext, JsonObject } from '@basyx/studio-sdk'
 import type { TestStudio } from '@basyx/studio-sdk/testing'
-import { createTestStudio, memoryAas } from '@basyx/studio-sdk/testing'
+import { connectionsHandler, createTestStudio, memoryAas } from '@basyx/studio-sdk/testing'
 import demo from '../../../../test-setup/fixtures/open/studio-asset-interfaces.json'
 import idta from '../../../../test/apps/fixtures/asset-interfaces/aid-1.2.1-example.json'
 import manifest from '../../studio-app.json'
@@ -11,7 +11,8 @@ import manifest from '../../studio-app.json'
 // `aid` (default), `aid-editor` (its full-screen editor), `editor` and
 // `mappings` (the page for a shell, on either tab), `aimc`, `aimc-editor`,
 // `aimc1`, `aimc1-editor`, `idta-aid` or `idta-aimc`. `&edit`
-// switches to Studio's edit mode on a writable target.
+// switches to Studio's edit mode on a writable target, `&datalink` binds a
+// DataLink that answers with made-up values (ADR 0062).
 
 const views: Record<string, { contribution: 'aid' | 'aimc' | 'editor', environment: { assetAdministrationShells: JsonObject[], submodels: JsonObject[] }, idShort: string, fullscreen?: boolean, subPath?: string }> = {
   'aid': { contribution: 'aid', environment: demo, idShort: 'AssetInterfacesDescription' },
@@ -26,7 +27,32 @@ const views: Record<string, { contribution: 'aid' | 'aimc' | 'editor', environme
   'idta-aimc': { contribution: 'aimc', environment: idta as never, idShort: 'AssetInterfacesMappingConfiguration' },
 }
 
-export function createDevStudio (view: string, edit: boolean, context: Partial<AppContext> = {}): TestStudio {
+/** The IDs of the sources or sinks of a MappingConfiguration in AAS JSON. */
+function idsIn (element: unknown, idShort: string): string[] {
+  if (Array.isArray(element)) {
+    return element.flatMap(child => idsIn(child, idShort))
+  }
+  const item = element as { idShort?: string, value?: unknown } | null
+  return item?.idShort === idShort && typeof item.value === 'string' ? [item.value] : idsIn(item?.value ?? [], idShort)
+}
+
+const datalink = connectionsHandler({
+  datalink: {
+    browse: ({ body }) => {
+      const { node } = body as { node?: string }
+      return node
+        ? { body: { truncated: false, nodes: ['Temperature', 'Voltage'].map(name => ({ nodeId: `${node}.${name}`, href: `?id=${node}.${name}`, browseName: `2:${name}`, browsePath: `/Objects/2:Device/2:${name}`, displayName: name, nodeClass: 'Variable', dataType: 'Double', type: 'number', readable: true })) } }
+        : { body: { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' }] } }
+    },
+    read: () => ({ body: { value: 230.4 } }),
+    dryRun: ({ body }) => {
+      const { mapping } = body as { mapping: unknown }
+      return { body: { sources: idsIn(mapping, 'SourceId').map((id, index) => index === 1 ? { id, error: 'the address is not on the allowlist' } : { id, value: 230 + index }), sinks: idsIn(mapping, 'SinkId').map((id, index) => ({ id, value: String(230 + index) })) } }
+    },
+  },
+})
+
+export function createDevStudio (view: string, edit: boolean, context: Partial<AppContext> = {}, bindDataLink = false): TestStudio {
   const chosen = views[view] ?? views.aid!
   const { assetAdministrationShells: shells, submodels } = chosen.environment
   const submodel = submodels.find(item => item.idShort === chosen.idShort)!
@@ -42,8 +68,9 @@ export function createDevStudio (view: string, edit: boolean, context: Partial<A
       subPath: chosen.subPath ?? '',
       shell: { id: String(shells[0]!.id) },
       submodel: chosen.contribution === 'editor' ? null : { id: String(submodel.id), semanticId },
+      connections: { datalink: { bound: bindDataLink } },
       ...context,
     },
-    handlers: memoryAas({ shells, submodels }).handlers,
+    handlers: { ...memoryAas({ shells, submodels }).handlers, 'studio.connections.call': datalink },
   })
 }

@@ -1,7 +1,8 @@
 import type { FrameLocator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenEnvironment, setAtSource, signIn, studioApi } from './support'
+import { clickInFrame, key, openTargetUrl, registerOpenEnvironment, setAtSource, signIn, studioApi } from './support'
 
 // The bundled Asset Interfaces app on the power meter demo of the test
 // environment (test-setup/fixtures/open/studio-asset-interfaces.json): the AID
@@ -434,4 +435,123 @@ test('keeps an app tab opened from a link on a shell without its submodels, with
   await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
   await expect(iframe).toBeVisible()
   expect(await (await (await iframe.elementHandle())!.contentFrame())!.evaluate(() => (window as unknown as { e2eEdit?: string }).e2eEdit)).toBe('kept')
+})
+
+/** The IDs of a MappingConfiguration's sources or sinks, as the mock DataLink reads them. */
+function idsIn (element: unknown, idShort: string): string[] {
+  if (Array.isArray(element)) {
+    return element.flatMap(child => idsIn(child, idShort))
+  }
+  const item = element as { idShort?: string, value?: unknown } | null
+  return item?.idShort === idShort && typeof item.value === 'string' ? [item.value] : idsIn(item?.value ?? [], idShort)
+}
+
+test('browses, reads once and runs a mapping with live data through a bound DataLink (ADR 0062)', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+  const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+  const interfaces = app.locator('[data-test="interface-item"]')
+  const listMenu = app.locator('[data-test="list-menu"]')
+
+  // Without a bound DataLink the editor offers none of it.
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+  await clickInFrame(frame, listMenu)
+  await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 OPC UA' }))
+  await expect(app.locator('[data-test="property-row"]').first()).toBeVisible()
+  // The editor is editable here, so the missing binding is why Browse is missing.
+  await expect(app.locator('[data-test="add-property"]')).toBeVisible()
+  await expect(app.locator('[data-test="browse-datalink"]')).toHaveCount(0)
+
+  // A mock of DataLink's admin API, bound to the app without a credential.
+  const received: Array<{ path: string, body: Record<string, unknown> }> = []
+  const datalink = createServer((request, response) => {
+    let text = ''
+    request.on('data', chunk => (text += chunk))
+    request.on('end', () => {
+      const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>
+      received.push({ path: request.url ?? '', body })
+      const answers: Record<string, unknown> = {
+        '/browse': body.node
+          ? { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device.Voltage', href: '?id=ns=2;s=Device.Voltage', browseName: '2:Voltage', browsePath: '/Objects/2:Device/2:Voltage', displayName: 'Voltage', nodeClass: 'Variable', dataType: 'Double', type: 'number' }] }
+          : { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' }] },
+        '/read': { value: 230.4 },
+        // The second source fails as a real DataLink reports it.
+        '/dry-run': { sources: idsIn(body.mapping, 'SourceId').map((id, index) => (index === 0 ? { id, value: 1830.5 } : { id, error: 'no message arrived on the topic within 10s' })), sinks: idsIn(body.mapping, 'SinkId').map(id => ({ id, value: '1830.5' })) },
+      }
+      const answer = answers[request.url ?? '']
+      response.writeHead(answer ? 200 : 404, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(answer ?? { error: 'not found' }))
+    })
+  })
+  await new Promise<void>(resolve => datalink.listen(18_592, '127.0.0.1', resolve))
+  try {
+    const api = await studioApi(page)
+    const name = 'E2E asset interfaces with DataLink'
+    const existing = await (await api.get('/infrastructures')).json() as { items: Array<{ id: string, name: string }> }
+    for (const item of existing.items.filter(item => item.name === name)) {
+      await api.delete(`/infrastructures/${item.id}`)
+    }
+    const created = await api.post('/infrastructures', {
+      name,
+      template: 'mono-all',
+      endpoints: [{ type: 'aasEnvironment', url: openTargetUrl }],
+      listSource: 'repository',
+      security: { mode: 'unsecured' },
+      allowPrivateNetwork: true,
+      connections: [{
+        key: 'datalink',
+        type: 'http',
+        url: 'http://127.0.0.1:18592',
+        auth: { scheme: 'none' },
+        allowPrivateNetwork: true,
+        apps: [{ app: 'org.eclipse.basyx.studio.asset-interfaces', connection: 'datalink' }],
+      }],
+    })
+    expect(created.status(), await created.text()).toBe(201)
+    const boundId = (await created.json() as { id: string }).id
+
+    await page.goto(`/targets/${boundId}/shells/${key(shell)}`)
+    await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+    await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+    await clickInFrame(frame, listMenu)
+    await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 OPC UA' }))
+
+    // Read once: the stored property, by its reference.
+    await clickInFrame(frame, app.locator('[data-test="property-row"]').first())
+    await clickInFrame(frame, app.locator('[data-test="read-once"]'))
+    await expect(app.locator('[data-test="read-once-result"]')).toContainText('Value: 230.4')
+    expect(received.at(-1)).toEqual({ path: '/read', body: { property: { type: 'ModelReference', keys: [
+      { type: 'Submodel', value: aid },
+      ...['InterfaceOPCUA', 'InteractionMetadata', 'properties', 'temperature'].map(value => ({ type: 'SubmodelElementCollection', value })),
+    ] } } })
+    await clickInFrame(frame, app.locator('[data-test="property-close"]'))
+
+    // Browse: one level per click from the Objects folder; the picked variable becomes a property.
+    await clickInFrame(frame, app.locator('[data-test="browse-datalink"]'))
+    await clickInFrame(frame, app.locator('[data-test="browse-object"]'))
+    await clickInFrame(frame, app.locator('[data-test="browse-variable"]').filter({ hasText: 'Voltage' }))
+    await clickInFrame(frame, app.locator('[data-test="browse-apply"]'))
+    await expect(app.locator('[data-test="property-row"]').filter({ hasText: 'Voltage' })).toHaveCount(1)
+    expect(received.filter(entry => entry.path === '/browse').map(entry => entry.body)).toEqual([
+      { base: 'opc.tcp://pm-200.local:4840', browsePath: '/Objects' },
+      { base: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
+    ])
+
+    // Run with live data: the mapping as the editor holds it; nothing is saved.
+    await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
+    await clickInFrame(frame, app.locator('[data-test="confirm-switch"]'))
+    await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
+    await clickInFrame(frame, app.locator('[data-test="run-live"]'))
+    await expect(app.locator('[data-test="graph-value"]').first()).toContainText('1830.5')
+    // The mapping as the editor holds it, unchanged here, so the stored one.
+    const stored = await (await fetch(`${openTargetUrl}/submodels/${key('urn:studio:test:sm:asset-interfaces:aimc')}`)).json() as { submodelElements: Array<{ value: unknown[] }> }
+    expect(received.at(-1)).toEqual({ path: '/dry-run', body: { mapping: stored.submodelElements[0]!.value[0] } })
+    await expect(app.locator('[data-test="live-result"]')).toContainText('energy_total: no message arrived on the topic within 10s')
+    await clickInFrame(frame, app.locator('[data-test="layout-table"]'))
+    await expect(app.locator('[data-test="row-value"]').first()).toHaveText('"1830.5"')
+  } finally {
+    datalink.close()
+  }
 })

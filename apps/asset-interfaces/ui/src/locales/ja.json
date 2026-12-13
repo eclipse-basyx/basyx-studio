@@ -700,5 +700,26 @@
     "toConnection": "次へ: 接続",
     "toSecurity": "次へ: セキュリティ",
     "create": "インターフェースを作成"
+  },
+  "datalink": {
+    "browse": "参照",
+    "browseTitle": "OPC UA サーバーを参照",
+    "truncated": "このノードには一覧の 1000 ノードより多くのノードがあります。",
+    "noNodes": "このノードの下にオブジェクトや変数はありません。",
+    "notReadable": "DataLink は読み取れません",
+    "addPicked": "{count} 件を追加",
+    "readOnce": "1 回読み取る",
+    "value": "値: {value}",
+    "saveFirstTitle": "先に保存しますか？",
+    "saveFirstRead": "DataLink は保存済みの記述を読み取ります。変更を保存してからプロパティを読み取りますか？",
+    "saveAndRead": "保存して読み取る",
+    "run": "ライブデータで実行",
+    "runHint": "DataLink が各ソースを 1 回読み取り、各ターゲットが受け取る値を表示します。何も書き込みません。",
+    "liveValue": "ライブ値",
+    "busy": "DataLink は混み合っています。しばらくしてからもう一度お試しください。",
+    "forbidden": "DataLink が拒否しました: ロール datalink-device がないか、アドレスが DataLink の許可リストにありません。",
+    "forbiddenRun": "DataLink が拒否しました: ロール datalink-device がありません。",
+    "findings": "DataLink はマッピングを実行できません: {findings}",
+    "unexpected": "DataLink は HTTP {status} を返しましたが、アプリが理解できる結果がありません。"
   }
 }

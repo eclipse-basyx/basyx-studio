@@ -700,5 +700,26 @@
     "toConnection": "下一步：连接",
     "toSecurity": "下一步：安全性",
     "create": "创建接口"
+  },
+  "datalink": {
+    "browse": "浏览",
+    "browseTitle": "浏览 OPC UA 服务器",
+    "truncated": "此节点的节点数超过列出的 1000 个。",
+    "noNodes": "此节点下没有对象或变量。",
+    "notReadable": "DataLink 无法读取",
+    "addPicked": "添加 {count} 个",
+    "readOnce": "读取一次",
+    "value": "值：{value}",
+    "saveFirstTitle": "先保存？",
+    "saveFirstRead": "DataLink 读取已保存的描述。保存更改后再读取该属性？",
+    "saveAndRead": "保存并读取",
+    "run": "使用实时数据运行",
+    "runHint": "DataLink 读取每个源一次，并显示每个目标将得到的值。不写入任何内容。",
+    "liveValue": "实时值",
+    "busy": "DataLink 正忙，请稍后重试。",
+    "forbidden": "DataLink 已拒绝：您缺少角色 datalink-device，或该地址不在 DataLink 的允许列表中。",
+    "forbiddenRun": "DataLink 已拒绝：您缺少角色 datalink-device。",
+    "findings": "DataLink 无法运行该映射：{findings}",
+    "unexpected": "DataLink 返回了 HTTP {status}，但没有应用可以理解的结果。"
   }
 }

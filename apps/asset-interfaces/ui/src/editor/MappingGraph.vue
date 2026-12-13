@@ -310,7 +310,6 @@
 <script lang="ts" setup>
   import type { MappingConfiguration } from '../model/aimc'
   import type { Block, FlowGraph, FlowNode, Ref } from '../model/flow'
-  import type { LuaValue } from '../model/lua-run'
   import type { Reference } from '../model/references'
   import type { Resolved } from '../model/resolve'
   import type { KeyAction } from './blocks'
@@ -351,7 +350,7 @@
     problems: Map<string, { severity: 'error' | 'warning', text: string }>
     canEdit: boolean
     /** The test's values by node (`source:<SourceId>`, `node:<id>`, `sink:<SinkId>`), where it ran. */
-    trace?: Map<string, LuaValue>
+    trace?: Map<string, unknown>
   }>()
   const emit = defineEmits<{
     'select': [id: string | null]
@@ -368,7 +367,7 @@
   /** A value of the test, at the foot of a node. */
   const TestValue = defineComponent({
     props: { value: { type: [String, Number, Boolean, null], default: null } },
-    setup: cell => () => h('div', { 'class': 'px-4 pb-3', 'data-test': 'graph-value' }, h(VChip, { class: 'text-mono', prependIcon: 'mdi-play-outline', text: traceText(cell.value as LuaValue) })),
+    setup: cell => () => h('div', { 'class': 'px-4 pb-3', 'data-test': 'graph-value' }, h(VChip, { class: 'text-mono', prependIcon: 'mdi-play-outline', text: traceText(cell.value) })),
   })
 
   const flowId = computed(() => `mapping-${props.configuration.index}`)
@@ -454,7 +453,8 @@
     text: EndpointText
     polling?: number
     problem?: { severity: 'error' | 'warning', text: string }
-    value?: LuaValue
+    /** A value of the test, or one DataLink read. */
+    value?: unknown
   }
 
   /** The graph node a wire starts at: a source by its ID, or a block. */

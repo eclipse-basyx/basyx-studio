@@ -1,0 +1,197 @@
+import type { JsonObject } from '@basyx/studio-sdk'
+import type { TestOperation } from '@basyx/studio-sdk/testing'
+import { readFileSync } from 'node:fs'
+import { connectionsHandler, createTestStudio, testContext } from '@basyx/studio-sdk/testing'
+import { describe, expect, it } from 'vitest'
+import manifest from '../../apps/asset-interfaces/studio-app.json'
+import { browsable, browse, datalinkAvailable, dryRun, problemText, propertyOfNode, readable, readOnce } from '../../apps/asset-interfaces/ui/src/datalink'
+import { traceText } from '../../apps/asset-interfaces/ui/src/editor/test-inputs'
+import { flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { elementAt, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
+
+// Device access through DataLink (ADR 0062): where the app offers it, the
+// three calls it sends through the connection `datalink`, how it reads
+// DataLink's answers, and the property a browsed variable becomes.
+
+const demo = JSON.parse(readFileSync(new URL('../../test-setup/fixtures/open/studio-asset-interfaces.json', import.meta.url), 'utf8')) as { submodels: JsonObject[] }
+const submodel = (idShort: string) => structuredClone(demo.submodels.find(item => item.idShort === idShort)!)
+
+/** The app's Studio with a test DataLink; `bound` as the target's infrastructure has it. */
+function studioWith (operations: Record<string, TestOperation>, bound = true) {
+  return createTestStudio({
+    manifest,
+    context: { mode: 'edit', connections: { datalink: { bound } } },
+    handlers: { 'studio.connections.call': connectionsHandler({ datalink: operations }) },
+  })
+}
+
+const t = (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key)
+
+describe('where the app offers DataLink', () => {
+  it('shows the controls only with a bound DataLink and where the user may edit', () => {
+    expect(datalinkAvailable(testContext({ mode: 'edit', connections: { datalink: { bound: true } } }))).toBe(true)
+    expect(datalinkAvailable(testContext({ mode: 'view', connections: { datalink: { bound: true } } }))).toBe(false)
+    expect(datalinkAvailable(testContext({ mode: 'edit', connections: { datalink: { bound: false } } }))).toBe(false)
+    expect(datalinkAvailable(testContext({ mode: 'edit' }))).toBe(false)
+    // A Studio older than app API 0.1.9 sends no connections.
+    expect(datalinkAvailable(testContext({ mode: 'edit', connections: undefined }))).toBe(false)
+  })
+
+  it('browses OPC UA interfaces with nosec only', () => {
+    const aid = submodel('AssetInterfacesDescription')
+    const interfaces = readAid(aid).interfaces
+    expect(interfaces.filter(item => browsable(item)).map(item => item.idShort)).toEqual(['InterfaceOPCUA'])
+    const opcua = interfaces.find(item => item.idShort === 'InterfaceOPCUA')!
+    expect(browsable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) })).toBe(false)
+    expect(browsable({ ...opcua, base: 'opc.https://pm-200.local' })).toBe(false)
+  })
+
+  it('offers Read once only where DataLink reads the property', () => {
+    const interfaces = readAid(submodel('AssetInterfacesDescription')).interfaces
+    const first = (idShort: string) => {
+      const item = interfaces.find(entry => entry.idShort === idShort)!
+      return { item, path: item.properties[0]!.path }
+    }
+    for (const idShort of ['InterfaceHTTP', 'InterfaceMQTT', 'InterfaceMODBUS', 'InterfaceOPCUA']) {
+      const { item, path } = first(idShort)
+      expect(readable(item, path), idShort).toBe(true)
+    }
+    const { item: opcua, path } = first('InterfaceOPCUA')
+    // DataLink reads no nested OPC UA property, and OPC UA only with nosec.
+    expect(readable(opcua, `${path}.properties.inner`)).toBe(false)
+    expect(readable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) }, path)).toBe(false)
+    expect(readable({ ...opcua, binding: 'bacnet' }, path)).toBe(false)
+  })
+
+  it('declares the connection with the three operations of DataLink\'s document', () => {
+    expect(manifest.permissions).toContain('studio.connections')
+    expect(manifest.connections).toEqual([expect.objectContaining({ id: 'datalink', api: 'api/datalink.openapi.json', operations: ['browse', 'read', 'dryRun'] })])
+    const api = JSON.parse(readFileSync(new URL('../../apps/asset-interfaces/api/datalink.openapi.json', import.meta.url), 'utf8')) as { info: { version: string }, paths: Record<string, Record<string, { operationId?: string }>> }
+    expect(api.info.version).toBe('0.3.0')
+    const operations = Object.values(api.paths).flatMap(path => Object.values(path).map(operation => operation.operationId))
+    expect(operations).toEqual(expect.arrayContaining(['browse', 'read', 'dryRun']))
+  })
+})
+
+describe('the calls', () => {
+  it('browses one level from the Objects folder and then below a node', async () => {
+    const bodies: unknown[] = []
+    const node = { nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' as const }
+    const studio = studioWith({
+      browse: ({ body }) => {
+        bodies.push(body)
+        return { body: { nodes: [node], truncated: false } }
+      },
+    })
+    expect(await browse(studio.client, 'opc.tcp://pm-200.local:4840')).toEqual({ ok: true, value: { nodes: [node], truncated: false } })
+    await browse(studio.client, 'opc.tcp://pm-200.local:4840', node)
+    expect(bodies).toEqual([
+      { base: 'opc.tcp://pm-200.local:4840', browsePath: '/Objects' },
+      { base: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
+    ])
+  })
+
+  it('reads a stored property by its reference', async () => {
+    const aid = submodel('AssetInterfacesDescription')
+    const property = flatProperties(readAid(aid).interfaces.find(item => item.idShort === 'InterfaceOPCUA')!.properties)[0]!
+    const reference = referenceTo(aid, property.path)!
+    let sent: unknown
+    const studio = studioWith({
+      read: ({ body }) => {
+        sent = body
+        return { body: { value: 21.5 } }
+      },
+    })
+    expect(await readOnce(studio.client, reference)).toEqual({ ok: true, value: { value: 21.5 } })
+    expect(sent).toEqual({ property: reference })
+    expect(reference.keys[0]).toEqual({ type: 'Submodel', value: 'urn:studio:test:sm:asset-interfaces:aid' })
+  })
+
+  it('sends the mapping as the editor holds it, with its script base64, and gets each value or error', async () => {
+    const aimc = submodel('AssetInterfacesMappingConfiguration')
+    const mapping = elementAt(aimc, 'MappingConfigurations[0]')!
+    const answer = { sources: [{ id: 'a', value: 230 }, { id: 'b', error: 'the address is not on the allowlist' }], sinks: [{ id: 'a', value: '230' }] }
+    let sent: unknown
+    const studio = studioWith({
+      dryRun: ({ body }) => {
+        sent = body
+        return { body: answer }
+      },
+    })
+    expect(await dryRun(studio.client, mapping)).toEqual({ ok: true, value: answer })
+    expect(sent).toEqual({ mapping })
+  })
+})
+
+describe('DataLink\'s answers', () => {
+  it('tells busy, a refusal, the mapping\'s findings and other answers apart', async () => {
+    const studio = studioWith({
+      browse: () => ({ status: 429, body: { error: 'busy' } }),
+      read: () => ({ status: 403, body: { error: 'forbidden' } }),
+      dryRun: ({ body }) => ((body as { mapping: JsonObject }).mapping.idShort === 'bad'
+        ? { status: 422, body: { findings: ['source a has no reference'], sources: [], sinks: [] } }
+        : { status: 502, body: { error: 'the device could not be read' } }),
+    })
+    const busy = await browse(studio.client, 'opc.tcp://x:4840')
+    expect(busy).toEqual({ ok: false, problem: { kind: 'busy' } })
+    const forbidden = await readOnce(studio.client, { type: 'ModelReference', keys: [] })
+    expect(forbidden).toEqual({ ok: false, problem: { kind: 'forbidden' } })
+    expect(problemText(t, 'read', { kind: 'forbidden' })).toBe('datalink.forbidden')
+    expect(problemText(t, 'dryRun', { kind: 'forbidden' })).toBe('datalink.forbiddenRun')
+    const findings = await dryRun(studio.client, { idShort: 'bad' })
+    expect(findings).toEqual({ ok: false, problem: { kind: 'findings', findings: ['source a has no reference'] } })
+    expect(await dryRun(studio.client, {})).toEqual({ ok: false, problem: { kind: 'message', text: 'the device could not be read' } })
+  })
+
+  it('takes a 2xx only with an object, and cuts a long error page', async () => {
+    const page = `<html>${'x'.repeat(2000)}</html>`
+    const studio = studioWith({
+      browse: () => ({ status: 204, body: null }),
+      read: () => ({ status: 200, body: '<html>proxy</html>' }),
+      dryRun: () => ({ status: 502, body: page }),
+    })
+    expect(await browse(studio.client, 'opc.tcp://x:4840')).toEqual({ ok: false, problem: { kind: 'unexpected', status: 204 } })
+    expect(await readOnce(studio.client, { type: 'ModelReference', keys: [] })).toEqual({ ok: false, problem: { kind: 'unexpected', status: 200 } })
+    expect(problemText(t, 'read', { kind: 'unexpected', status: 200 })).toBe('datalink.unexpected {"status":200}')
+    const cut = await dryRun(studio.client, {})
+    expect(cut).toEqual({ ok: false, problem: { kind: 'message', text: `${page.slice(0, 500)}…` } })
+  })
+
+  it('answers with Studio\'s message where the connection is not bound, as Studio refuses the call', async () => {
+    const studio = studioWith({ browse: () => ({ body: { nodes: [], truncated: false } }) }, false)
+    const result = await browse(studio.client, 'opc.tcp://x:4840')
+    expect(result.ok).toBe(false)
+    expect(!result.ok && result.problem.kind).toBe('message')
+  })
+})
+
+describe('a browsed variable', () => {
+  it('becomes a property with its href, browse path and suggested type', () => {
+    const aid = submodel('AssetInterfacesDescription')
+    const opcua = readAid(aid).interfaces.find(item => item.idShort === 'InterfaceOPCUA')!
+    const picked = propertyOfNode({ nodeId: 'ns=2;s=Device.Speed', href: '?id=ns=2;s=Device.Speed', browseName: '2:Speed', browsePath: '/Objects/2:Device/2:Speed', displayName: 'Speed', nodeClass: 'Variable', dataType: 'Double', type: 'number' })
+    const path = addProperty(aid, opcua.path, picked.name, picked.fields, picked.form)
+    const property = flatProperties(readAid(aid).interfaces.find(item => item.idShort === 'InterfaceOPCUA')!.properties).find(entry => entry.path === path)!
+    expect(property).toMatchObject({ idShort: 'Speed', title: 'Speed', type: 'number' })
+    expect(property.form?.href).toBe('?id=ns=2;s=Device.Speed')
+    expect(property.form?.terms.find(term => term.idShort === 'uav_browsePath')?.value).toBe('/Objects/2:Device/2:Speed')
+  })
+
+  it('keeps its type empty where DataLink suggests none', () => {
+    const picked = propertyOfNode({ nodeId: 'i=1', href: '?id=i=1', browseName: '0:Blob', displayName: '', nodeClass: 'Variable' })
+    expect(picked).toEqual({ name: 'Blob', fields: { title: 'Blob' }, form: { href: '?id=i=1', terms: {} } })
+  })
+})
+
+describe('values as the editor shows them', () => {
+  it('shows the test\'s and DataLink\'s values the same way, a list or table once as JSON', () => {
+    expect(traceText(undefined)).toBe('nil')
+    expect(traceText(null)).toBe('nil')
+    expect(traceText(1 / 3)).toBe('0.3333333333')
+    expect(traceText('1830.5')).toBe('"1830.5"')
+    expect(traceText(false)).toBe('false')
+    expect(traceText([1, 2, 3])).toBe('[1,2,3]')
+    expect(traceText({ state: 'running' })).toBe('{"state":"running"}')
+  })
+})

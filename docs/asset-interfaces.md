@@ -13,8 +13,13 @@ submodels of a shell:
 Studio describes and configures; it never connects to the asset, a broker or
 a device named in an AID. A *Data Mapping Processor* runs the mappings: a
 separate service that reads the AID and AIMC of a shell. Until one runs in
-your setup, the mappings can be exported as a Node-RED flow. How the app is
-built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
+your setup, the mappings can be exported as a Node-RED flow. Where an
+administrator binds Eclipse BaSyx DataLink to the infrastructure, the app
+browses OPC UA servers, reads a property once and runs a mapping with live
+data through DataLink, which connects to the devices
+([below](#live-data-through-datalink)). How the app is built is in
+[ADR 0056](adr/0056-asset-interfaces-configurator.md),
+[ADR 0062](adr/0062-datalink-for-the-asset-interfaces-app.md) and the
 [plan](development/asset-interfaces-plan.md).
 
 ## Where to find it
@@ -133,7 +138,9 @@ value), shown as a graph or as a table.
   the mappings stays as it is. With auto-refresh off, in a view of a past
   date, while the tab or the details drawer is not open, or when a read
   fails, the values stay as they were read.
-  AID properties show no value: Studio never reads the device.
+  AID properties show no value: Studio never reads the device. With a
+  bound DataLink, *Run with live data* shows them once
+  ([below](#live-data-through-datalink)).
 
 Drag the empty graph to move it. Scroll with Ctrl held, or pinch on a
 trackpad, to zoom it.
@@ -221,6 +228,56 @@ back to pairs by ID.
   With blocks, the graph and the table also show each source's, block's and
   target's value for these inputs, after the test is closed too.
 
+## Live data through DataLink
+
+Where the infrastructure has a DataLink bound to the app
+([deployment guide](deployment/README.md#basyx-datalink-for-the-asset-interfaces-app))
+and you may change the shell, the editor offers three more actions. Each
+one is a single call when you click; nothing repeats on its own, also not
+with auto-refresh on. Without a bound DataLink the editor works as
+described above.
+
+- **Browse**, in the properties of an OPC UA interface whose endpoint is an
+  `opc.tcp://` address and that uses `nosec` only: DataLink lists the nodes
+  below the Objects folder, one level per click on an object. Tick the
+  variables you want and choose *Add*. Each becomes a property with its node
+  as the href (`?id=ns=2;s=Device.Temperature`), its browse path
+  (`uav_browsePath`) and the type DataLink suggests; variables DataLink
+  cannot read get no type. The interface's endpoint is browsed as the editor
+  holds it, saved or not. Browsing with security and browsing MQTT topics
+  need a newer DataLink and are not offered yet.
+- **Read once**, in the details of a property: DataLink reads the property
+  of the saved description and the value shows below the button. With
+  unsaved changes the editor asks to save first. Apply or discard the
+  property's own changes before reading. DataLink reads HTTP, MQTT and
+  Modbus properties, and OPC UA properties of the interface itself, not
+  nested ones, where the endpoint is an `opc.tcp://` address that uses
+  `nosec` only. Other properties have no *Read once*.
+- **Run with live data**, in the mapping's controls: DataLink reads each
+  source once, runs the mapping as the editor holds it, saved or not, and
+  answers what each target would get, without writing. The graph and the
+  table show each value; a source DataLink could not read, or a value that
+  does not fit its target, is marked with its error, and the errors are
+  listed above the graph. A change to the
+  mapping clears the values. DataLink reads the saved description of the
+  interfaces; the page asks before it leaves unsaved interfaces, so the
+  mapping always runs against the saved ones. The Lua test stays for runs
+  with values you enter.
+
+When DataLink cannot answer, the editor says why: DataLink is busy (it runs
+four of these calls at a time), you lack the role `datalink-device`, the
+device's address is not on DataLink's allowlist (browse and read), or the
+mapping has findings that keep DataLink from running it. Other errors show
+DataLink's message. An answer the editor cannot use, such as a proxy's
+page, shows its HTTP status.
+
+DataLink reads the descriptions and the mappings' references with its own
+access to the AAS servers, not with yours. With the role `datalink-device`
+you can read the device values behind any description DataLink can read,
+also one the AAS server would not show you. The
+[deployment guide](deployment/README.md#basyx-datalink-for-the-asset-interfaces-app)
+says where to give the role.
+
 ## Running mappings with Node-RED
 
 *Node-RED* in the mapping editor's bar, or the export icon of the AIMC
@@ -247,6 +304,8 @@ nodes change their options between versions.
 ## Permissions
 
 The app asks to read and write AAS content, to navigate within Studio, to
-show notifications and to save files. Its sandbox allows workers and
-WebAssembly, for the code editor and the Lua test. It has no access to the
-network beyond Studio.
+show notifications, to save files and to call its connection `datalink`
+(the operations `browse`, `read` and `dryRun` of DataLink's admin API). Its
+sandbox allows workers and WebAssembly, for the code editor and the Lua
+test. It has no access to the network beyond Studio: Studio's server calls
+DataLink, and only where an administrator binds one.

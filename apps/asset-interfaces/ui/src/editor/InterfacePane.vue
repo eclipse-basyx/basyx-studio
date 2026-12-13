@@ -93,12 +93,14 @@
     </div>
 
     <property-table
+      :browse="browse"
       :can-edit="canEdit"
       :findings="findings"
       :item="item"
       :selected="selected"
       :states="states"
       @add="parentPath => emit('add', parentPath)"
+      @browse="emit('browse')"
       @change="apply => emit('change', apply)"
       @import="kind => emit('import', kind)"
       @select="path => emit('select', path)"
@@ -141,8 +143,9 @@
   // findings about the interface itself, its connection and security as
   // two summaries, set once for all properties, and its properties.
 
-  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[], states: Map<string, ChangeState> }>()
+  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[], states: Map<string, ChangeState>, browse?: boolean }>()
   const emit = defineEmits<{
+    browse: []
     change: [apply: (submodel: JsonObject) => void]
     export: [path: string]
     import: [kind: 'csv' | 'topics']

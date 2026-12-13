@@ -700,5 +700,26 @@
     "toConnection": "Volgende: verbinding",
     "toSecurity": "Volgende: beveiliging",
     "create": "Interface aanmaken"
+  },
+  "datalink": {
+    "browse": "Bladeren",
+    "browseTitle": "Door de OPC UA-server bladeren",
+    "truncated": "Dit knooppunt heeft meer dan de 1000 vermelde knooppunten.",
+    "noNodes": "Geen objecten of variabelen onder dit knooppunt.",
+    "notReadable": "DataLink kan deze niet lezen",
+    "addPicked": "{count} toevoegen",
+    "readOnce": "Eenmaal lezen",
+    "value": "Waarde: {value}",
+    "saveFirstTitle": "Eerst opslaan?",
+    "saveFirstRead": "DataLink leest de opgeslagen beschrijving. De wijzigingen opslaan en dan de eigenschap lezen?",
+    "saveAndRead": "Opslaan en lezen",
+    "run": "Uitvoeren met live gegevens",
+    "runHint": "DataLink leest elke bron eenmaal en toont wat elk doel zou krijgen. Er wordt niets geschreven.",
+    "liveValue": "Live waarde",
+    "busy": "DataLink is bezet. Probeer het zo opnieuw.",
+    "forbidden": "DataLink weigerde: u mist de rol datalink-device, of het adres staat niet op de toegestane lijst van DataLink.",
+    "forbiddenRun": "DataLink weigerde: u mist de rol datalink-device.",
+    "findings": "DataLink kan de koppeling niet uitvoeren: {findings}",
+    "unexpected": "DataLink antwoordde met HTTP {status}, maar zonder een resultaat dat de app begrijpt."
   }
 }
