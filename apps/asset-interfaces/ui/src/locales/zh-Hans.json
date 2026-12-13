@@ -719,6 +719,7 @@
     "busy": "DataLink 正忙，请稍后重试。",
     "forbidden": "DataLink 已拒绝：您缺少角色 datalink-device，或该地址不在 DataLink 的允许列表中。",
     "forbiddenRun": "DataLink 已拒绝：您缺少角色 datalink-device。",
-    "findings": "DataLink 无法运行该映射：{findings}"
+    "findings": "DataLink 无法运行该映射：{findings}",
+    "unexpected": "DataLink 返回了 HTTP {status}，但没有应用可以理解的结果。"
   }
 }

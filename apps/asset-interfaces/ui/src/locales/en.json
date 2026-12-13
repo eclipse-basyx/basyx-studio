@@ -719,6 +719,7 @@
     "busy": "DataLink is busy. Try again in a moment.",
     "forbidden": "DataLink refused: you lack the role datalink-device, or the address is not on DataLink's allowlist.",
     "forbiddenRun": "DataLink refused: you lack the role datalink-device.",
-    "findings": "DataLink cannot run the mapping: {findings}"
+    "findings": "DataLink cannot run the mapping: {findings}",
+    "unexpected": "DataLink answered HTTP {status} without a result the app understands."
   }
 }

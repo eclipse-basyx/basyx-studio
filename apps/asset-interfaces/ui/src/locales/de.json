@@ -719,6 +719,7 @@
     "busy": "DataLink ist ausgelastet. Bitte gleich noch einmal versuchen.",
     "forbidden": "DataLink hat abgelehnt: Ihnen fehlt die Rolle datalink-device, oder die Adresse steht nicht auf der Allowlist von DataLink.",
     "forbiddenRun": "DataLink hat abgelehnt: Ihnen fehlt die Rolle datalink-device.",
-    "findings": "DataLink kann die Abbildung nicht ausführen: {findings}"
+    "findings": "DataLink kann die Abbildung nicht ausführen: {findings}",
+    "unexpected": "DataLink hat mit HTTP {status} geantwortet, aber ohne ein Ergebnis, das die App versteht."
   }
 }

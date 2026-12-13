@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs'
 import { connectionsHandler, createTestStudio, testContext } from '@basyx/studio-sdk/testing'
 import { describe, expect, it } from 'vitest'
 import manifest from '../../apps/asset-interfaces/studio-app.json'
-import { browsable, browse, datalinkAvailable, dryRun, problemText, propertyOfNode, readOnce } from '../../apps/asset-interfaces/ui/src/datalink'
+import { browsable, browse, datalinkAvailable, dryRun, problemText, propertyOfNode, readable, readOnce } from '../../apps/asset-interfaces/ui/src/datalink'
+import { traceText } from '../../apps/asset-interfaces/ui/src/editor/test-inputs'
 import { flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
@@ -44,6 +45,23 @@ describe('where the app offers DataLink', () => {
     const opcua = interfaces.find(item => item.idShort === 'InterfaceOPCUA')!
     expect(browsable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) })).toBe(false)
     expect(browsable({ ...opcua, base: 'opc.https://pm-200.local' })).toBe(false)
+  })
+
+  it('offers Read once only where DataLink reads the property', () => {
+    const interfaces = readAid(submodel('AssetInterfacesDescription')).interfaces
+    const first = (idShort: string) => {
+      const item = interfaces.find(entry => entry.idShort === idShort)!
+      return { item, path: item.properties[0]!.path }
+    }
+    for (const idShort of ['InterfaceHTTP', 'InterfaceMQTT', 'InterfaceMODBUS', 'InterfaceOPCUA']) {
+      const { item, path } = first(idShort)
+      expect(readable(item, path), idShort).toBe(true)
+    }
+    const { item: opcua, path } = first('InterfaceOPCUA')
+    // DataLink reads no nested OPC UA property, and OPC UA only with nosec.
+    expect(readable(opcua, `${path}.properties.inner`)).toBe(false)
+    expect(readable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) }, path)).toBe(false)
+    expect(readable({ ...opcua, binding: 'bacnet' }, path)).toBe(false)
   })
 
   it('declares the connection with the three operations of DataLink\'s document', () => {
@@ -126,6 +144,20 @@ describe('DataLink\'s answers', () => {
     expect(await dryRun(studio.client, {})).toEqual({ ok: false, problem: { kind: 'message', text: 'the device could not be read' } })
   })
 
+  it('takes a 2xx only with an object, and cuts a long error page', async () => {
+    const page = `<html>${'x'.repeat(2000)}</html>`
+    const studio = studioWith({
+      browse: () => ({ status: 204, body: null }),
+      read: () => ({ status: 200, body: '<html>proxy</html>' }),
+      dryRun: () => ({ status: 502, body: page }),
+    })
+    expect(await browse(studio.client, 'opc.tcp://x:4840')).toEqual({ ok: false, problem: { kind: 'unexpected', status: 204 } })
+    expect(await readOnce(studio.client, { type: 'ModelReference', keys: [] })).toEqual({ ok: false, problem: { kind: 'unexpected', status: 200 } })
+    expect(problemText(t, 'read', { kind: 'unexpected', status: 200 })).toBe('datalink.unexpected {"status":200}')
+    const cut = await dryRun(studio.client, {})
+    expect(cut).toEqual({ ok: false, problem: { kind: 'message', text: `${page.slice(0, 500)}…` } })
+  })
+
   it('answers with Studio\'s message where the connection is not bound, as Studio refuses the call', async () => {
     const studio = studioWith({ browse: () => ({ body: { nodes: [], truncated: false } }) }, false)
     const result = await browse(studio.client, 'opc.tcp://x:4840')
@@ -149,5 +181,17 @@ describe('a browsed variable', () => {
   it('keeps its type empty where DataLink suggests none', () => {
     const picked = propertyOfNode({ nodeId: 'i=1', href: '?id=i=1', browseName: '0:Blob', displayName: '', nodeClass: 'Variable' })
     expect(picked).toEqual({ name: 'Blob', fields: { title: 'Blob' }, form: { href: '?id=i=1', terms: {} } })
+  })
+})
+
+describe('values as the editor shows them', () => {
+  it('shows the test\'s and DataLink\'s values the same way, a list or table once as JSON', () => {
+    expect(traceText(undefined)).toBe('nil')
+    expect(traceText(null)).toBe('nil')
+    expect(traceText(1 / 3)).toBe('0.3333333333')
+    expect(traceText('1830.5')).toBe('"1830.5"')
+    expect(traceText(false)).toBe('false')
+    expect(traceText([1, 2, 3])).toBe('[1,2,3]')
+    expect(traceText({ state: 'running' })).toBe('{"state":"running"}')
   })
 })

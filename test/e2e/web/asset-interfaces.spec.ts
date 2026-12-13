@@ -460,6 +460,8 @@ test('browses, reads once and runs a mapping with live data through a bound Data
   await clickInFrame(frame, listMenu)
   await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 OPC UA' }))
   await expect(app.locator('[data-test="property-row"]').first()).toBeVisible()
+  // The editor is editable here, so the missing binding is why Browse is missing.
+  await expect(app.locator('[data-test="add-property"]')).toBeVisible()
   await expect(app.locator('[data-test="browse-datalink"]')).toHaveCount(0)
 
   // A mock of DataLink's admin API, bound to the app without a credential.
@@ -543,7 +545,9 @@ test('browses, reads once and runs a mapping with live data through a bound Data
     await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
     await clickInFrame(frame, app.locator('[data-test="run-live"]'))
     await expect(app.locator('[data-test="graph-value"]').first()).toContainText('1830.5')
-    expect(received.at(-1)?.path).toBe('/dry-run')
+    // The mapping as the editor holds it, unchanged here, so the stored one.
+    const stored = await (await fetch(`${openTargetUrl}/submodels/${key('urn:studio:test:sm:asset-interfaces:aimc')}`)).json() as { submodelElements: Array<{ value: unknown[] }> }
+    expect(received.at(-1)).toEqual({ path: '/dry-run', body: { mapping: stored.submodelElements[0]!.value[0] } })
     await expect(app.locator('[data-test="live-result"]')).toContainText('energy_total: no message arrived on the topic within 10s')
     await clickInFrame(frame, app.locator('[data-test="layout-table"]'))
     await expect(app.locator('[data-test="row-value"]').first()).toHaveText('"1830.5"')

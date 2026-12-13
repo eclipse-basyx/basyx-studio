@@ -719,6 +719,7 @@
     "busy": "DataLink is bezet. Probeer het zo opnieuw.",
     "forbidden": "DataLink weigerde: u mist de rol datalink-device, of het adres staat niet op de toegestane lijst van DataLink.",
     "forbiddenRun": "DataLink weigerde: u mist de rol datalink-device.",
-    "findings": "DataLink kan de koppeling niet uitvoeren: {findings}"
+    "findings": "DataLink kan de koppeling niet uitvoeren: {findings}",
+    "unexpected": "DataLink antwoordde met HTTP {status}, maar zonder een resultaat dat de app begrijpt."
   }
 }

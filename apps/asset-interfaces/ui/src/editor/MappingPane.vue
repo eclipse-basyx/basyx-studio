@@ -376,7 +376,6 @@
   import { computed, defineComponent, h, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
-  import { valueText } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { runLua } from '../lua-runner'
@@ -524,14 +523,14 @@
 
   // A run with live data replaces the test's values while it fits the mapping.
   const liveRun = computed(() => props.live?.result?.run)
-  const shownTrace = computed(() => {
+  const shownTrace = computed<Map<string, unknown> | undefined>(() => {
     const run = liveRun.value
     if (!run) {
       return trace.value
     }
-    return new Map<string, LuaValue>([
-      ...run.sources.filter(entry => entry.value !== undefined).map(entry => [`source:${entry.id}`, valueText(entry.value)] as const),
-      ...run.sinks.filter(entry => entry.value !== undefined).map(entry => [`sink:${entry.id}`, valueText(entry.value)] as const),
+    return new Map<string, unknown>([
+      ...run.sources.filter(entry => entry.value !== undefined).map(entry => [`source:${entry.id}`, entry.value] as const),
+      ...run.sinks.filter(entry => entry.value !== undefined).map(entry => [`sink:${entry.id}`, entry.value] as const),
     ])
   })
   const valueHeading = computed(() => (liveRun.value ? t('datalink.liveValue') : t('blocks.testValue')))
@@ -540,11 +539,13 @@
     if (result?.problem) {
       return { type: 'error' as const, text: result.problem }
     }
-    // DataLink's own messages, so a source it could not read is readable without hovering its icon.
+    // DataLink's own messages, so a source it could not read is readable
+    // without hovering its icon. With run.error (the Lua failed, or a value
+    // does not fit its target) DataLink would write nothing.
     const run = result?.run
     const failed = [...run?.sources ?? [], ...run?.sinks ?? []].filter(entry => entry.error).map(entry => `${entry.id}: ${entry.error}`)
     const texts = [run?.error, ...failed].filter(Boolean)
-    return texts.length > 0 ? { type: failed.length > 0 ? 'error' as const : 'warning' as const, text: texts.join('; ') } : undefined
+    return texts.length > 0 ? { type: 'error' as const, text: texts.join('; ') } : undefined
   })
 
   /** The graph is drawn again when sources or targets change, so it fits them. */

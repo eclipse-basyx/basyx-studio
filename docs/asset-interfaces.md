@@ -249,12 +249,16 @@ described above.
 - **Read once**, in the details of a property: DataLink reads the property
   of the saved description and the value shows below the button. With
   unsaved changes the editor asks to save first. Apply or discard the
-  property's own changes before reading.
+  property's own changes before reading. DataLink reads HTTP, MQTT and
+  Modbus properties, and OPC UA properties of the interface itself, not
+  nested ones, where the endpoint is an `opc.tcp://` address that uses
+  `nosec` only. Other properties have no *Read once*.
 - **Run with live data**, in the mapping's controls: DataLink reads each
   source once, runs the mapping as the editor holds it, saved or not, and
   answers what each target would get, without writing. The graph and the
   table show each value; a source DataLink could not read, or a value that
-  does not fit its target, is marked with its error. A change to the
+  does not fit its target, is marked with its error, and the errors are
+  listed above the graph. A change to the
   mapping clears the values. DataLink reads the saved description of the
   interfaces; the page asks before it leaves unsaved interfaces, so the
   mapping always runs against the saved ones. The Lua test stays for runs
@@ -264,7 +268,15 @@ When DataLink cannot answer, the editor says why: DataLink is busy (it runs
 four of these calls at a time), you lack the role `datalink-device`, the
 device's address is not on DataLink's allowlist (browse and read), or the
 mapping has findings that keep DataLink from running it. Other errors show
-DataLink's message.
+DataLink's message. An answer the editor cannot use, such as a proxy's
+page, shows its HTTP status.
+
+DataLink reads the descriptions and the mappings' references with its own
+access to the AAS servers, not with yours. With the role `datalink-device`
+you can read the device values behind any description DataLink can read,
+also one the AAS server would not show you. The
+[deployment guide](deployment/README.md#basyx-datalink-for-the-asset-interfaces-app)
+says where to give the role.
 
 ## Running mappings with Node-RED
 

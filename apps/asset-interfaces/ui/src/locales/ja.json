@@ -719,6 +719,7 @@
     "busy": "DataLink は混み合っています。しばらくしてからもう一度お試しください。",
     "forbidden": "DataLink が拒否しました: ロール datalink-device がないか、アドレスが DataLink の許可リストにありません。",
     "forbiddenRun": "DataLink が拒否しました: ロール datalink-device がありません。",
-    "findings": "DataLink はマッピングを実行できません: {findings}"
+    "findings": "DataLink はマッピングを実行できません: {findings}",
+    "unexpected": "DataLink は HTTP {status} を返しましたが、アプリが理解できる結果がありません。"
   }
 }

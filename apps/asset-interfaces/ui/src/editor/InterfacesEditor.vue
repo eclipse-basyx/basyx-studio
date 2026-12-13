@@ -258,7 +258,7 @@
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
   import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
-  import { browsable, datalinkAvailable, problemText, readOnce } from '../datalink'
+  import { browsable, datalinkAvailable, problemText, readable, readOnce } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
@@ -279,6 +279,7 @@
   import NewInterfaceDialog from './NewInterfaceDialog.vue'
   import PropertyPanel from './PropertyPanel.vue'
   import SecuritySection from './SecuritySection.vue'
+  import { traceText } from './test-inputs'
 
   // The editor of an Asset Interfaces Description: a bar on top, the
   // selected interface on the page, whose title opens the list of all of
@@ -604,9 +605,12 @@
   const reading = ref(false)
   const readResult = ref<{ path: string, ok: boolean, text: string } | null>(null)
   const confirmRead = ref(false)
+  // A changed property may have another href: its last value no longer fits.
+  watch(version, () => (readResult.value = null))
   const readState = computed(() => {
     const shown = panel.value
-    if (!datalink.value || shown?.mode !== 'edit') {
+    const item = shown?.mode === 'edit' ? model.value.interfaces.find(entry => flatProperties(entry.properties).some(property => property.path === shown.path)) : undefined
+    if (!datalink.value || shown?.mode !== 'edit' || !item || !readable(item, shown.path)) {
       return undefined
     }
     const result = readResult.value?.path === shown.path ? readResult.value : undefined
@@ -631,14 +635,19 @@
   async function read () {
     const path = panel.value?.mode === 'edit' ? panel.value.path : undefined
     const reference = path && saved.value ? referenceTo(JSON.parse(saved.value) as JsonObject, path) : null
-    if (!path || !reference) {
+    // Enter on a loading button still clicks it.
+    if (!path || !reference || reading.value) {
       return
     }
     reading.value = true
+    const started = version.value
     const result = await readOnce(props.client, reference)
     reading.value = false
+    if (version.value !== started) {
+      return
+    }
     readResult.value = result.ok
-      ? { path, ok: true, text: t('datalink.value', { value: JSON.stringify(result.value.value ?? null) }) }
+      ? { path, ok: true, text: t('datalink.value', { value: traceText(result.value.value) }) }
       : { path, ok: false, text: problemText(t, 'read', result.problem) }
   }
 

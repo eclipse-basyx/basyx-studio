@@ -54,6 +54,7 @@ export type DataLinkProblem
   = | { kind: 'busy' }
     | { kind: 'forbidden' }
     | { kind: 'findings', findings: string[] }
+    | { kind: 'unexpected', status: number }
     | { kind: 'message', text: string }
 
 export type DataLinkResult<T> = { ok: true, value: T } | { ok: false, problem: DataLinkProblem }
@@ -78,12 +79,26 @@ export function browsable (item: AidInterface): boolean {
     && item.security.filter(Boolean).every(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme === 'nosec')
 }
 
-function errorText (body: unknown): string | undefined {
-  if (typeof body === 'string' && body.trim()) {
-    return body.trim()
+/**
+ * Whether DataLink can read the property at `path` once: it reads HTTP,
+ * MQTT, Modbus and OPC UA, and OPC UA only as it browses, and only
+ * properties of the interface itself, not nested ones. It answers 422 for
+ * the others.
+ */
+export function readable (item: AidInterface, path: string): boolean {
+  if (item.binding === 'opcua') {
+    return browsable(item) && item.properties.some(property => property.path === path)
   }
-  const error = (body as { error?: unknown } | null)?.error
-  return typeof error === 'string' && error ? error : undefined
+  return item.binding !== undefined && ['http', 'mqtt', 'modbus'].includes(item.binding)
+}
+
+/** The text of an error answer, cut where a proxy sends a whole page. */
+function errorText (body: unknown): string | undefined {
+  const error = typeof body === 'string' ? body.trim() : (body as { error?: unknown } | null)?.error
+  if (typeof error !== 'string' || !error) {
+    return undefined
+  }
+  return error.length > 500 ? `${error.slice(0, 500)}…` : error
 }
 
 async function call<T> (client: StudioClient, operation: DataLinkOperation, body: JsonObject): Promise<DataLinkResult<T>> {
@@ -98,7 +113,10 @@ async function call<T> (client: StudioClient, operation: DataLinkOperation, body
     return { ok: false, problem: { kind: 'message', text: error instanceof Error ? error.message : String(error) } }
   }
   if (answer.status >= 200 && answer.status < 300) {
-    return { ok: true, value: answer.body as T }
+    // Studio does not check answers: a proxy's 204 or HTML page is no result.
+    return typeof answer.body === 'object' && answer.body !== null && !Array.isArray(answer.body)
+      ? { ok: true, value: answer.body as T }
+      : { ok: false, problem: { kind: 'unexpected', status: answer.status } }
   }
   if (answer.status === 429) {
     return { ok: false, problem: { kind: 'busy' } }
@@ -144,17 +162,13 @@ export function problemText (t: Translate, operation: DataLinkOperation, problem
     case 'findings': {
       return t('datalink.findings', { findings: problem.findings.join(' ') })
     }
+    case 'unexpected': {
+      return t('datalink.unexpected', { status: problem.status })
+    }
     default: {
       return problem.text
     }
   }
-}
-
-/** A value as the editor shows it next to the test's values. */
-export function valueText (value: unknown): string | number | boolean | null {
-  return value === undefined || value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
-    ? (value ?? null)
-    : JSON.stringify(value)
 }
 
 /** The property a picked variable becomes: its href, browse path and the type DataLink suggests. */

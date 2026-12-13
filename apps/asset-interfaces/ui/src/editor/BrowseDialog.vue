@@ -9,11 +9,11 @@
       <v-divider />
 
       <v-card-text class="pa-4 d-flex flex-column ga-3">
-        <!-- The nodes from the Objects folder down; going back shows a level read before. -->
+        <!-- The nodes from the Objects folder down; going back shows a level read before, and a level without a result loads again. -->
         <div class="d-flex flex-wrap align-center ga-1" data-test="browse-path">
           <template v-for="(level, index) in levels" :key="index">
             <v-icon v-if="index > 0" icon="mdi-chevron-right" size="small" />
-            <v-btn :disabled="index === levels.length - 1 || loading" :text="level.title" @click="back(index)" />
+            <v-btn :disabled="loading || (index === levels.length - 1 && level.result !== undefined)" :text="level.title" @click="back(index)" />
           </template>
         </div>
 
@@ -104,7 +104,7 @@
     const result = await browse(props.client, props.base, level.node)
     loading.value = false
     if (result.ok) {
-      level.result = { nodes: result.value.nodes ?? [], truncated: result.value.truncated === true }
+      level.result = { nodes: Array.isArray(result.value.nodes) ? result.value.nodes : [], truncated: result.value.truncated === true }
     } else {
       problem.value = problemText(t, 'browse', result.problem)
     }

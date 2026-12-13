@@ -719,6 +719,7 @@
     "busy": "DataLink est occupé. Réessayez dans un instant.",
     "forbidden": "DataLink a refusé : il vous manque le rôle datalink-device, ou l'adresse n'est pas dans la liste autorisée de DataLink.",
     "forbiddenRun": "DataLink a refusé : il vous manque le rôle datalink-device.",
-    "findings": "DataLink ne peut pas exécuter l'association : {findings}"
+    "findings": "DataLink ne peut pas exécuter l'association : {findings}",
+    "unexpected": "DataLink a répondu HTTP {status} sans résultat que l'application comprenne."
   }
 }

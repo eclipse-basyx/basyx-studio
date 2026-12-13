@@ -481,12 +481,18 @@ infrastructures:
   dry runs resolve the references of the AID and the mapping against the
   submodels DataLink reads; Studio cannot check this, and a DataLink that
   reads other servers answers that it cannot resolve them.
-- `delegatedUser` is the recommended scheme: DataLink sees the user and
-  checks the role `datalink-device` itself. Give the role at the identity
-  provider to those who may write AIMC submodels, since a dry run runs the
-  user's Lua in DataLink. Set up the token exchange as
+- `delegatedUser` is the recommended scheme: DataLink sees the user for its
+  role check and checks the role `datalink-device` itself. Give the role at
+  the identity provider to those who may write AIMC submodels, since a dry
+  run runs the user's Lua in DataLink. Set up the token exchange as
   [above](#the-signed-in-users-identity), with DataLink's admin audience
   (`admin.oidc` in DataLink's configuration) as `audience`.
+- DataLink reads the AIDs and the references of a mapping with its own
+  access to the AAS servers, not with the user's token. A holder of
+  `datalink-device` can read device values behind any AID that DataLink can
+  read, also where the AAS server's access rules would not let that user
+  read the AID. Give the role, and bind DataLink at all, only where its
+  holders may read every AID that DataLink can read.
 - `oauth2ClientCredentials`, or `bearer` with DataLink's static token, let
   every user who can open the infrastructure act with the role. Use them
   only where all of them may also write the infrastructure's AIMC

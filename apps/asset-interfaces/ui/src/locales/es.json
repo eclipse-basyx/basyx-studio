@@ -719,6 +719,7 @@
     "busy": "DataLink está ocupado. Inténtelo de nuevo en un momento.",
     "forbidden": "DataLink lo rechazó: le falta el rol datalink-device o la dirección no está en la lista de permitidos de DataLink.",
     "forbiddenRun": "DataLink lo rechazó: le falta el rol datalink-device.",
-    "findings": "DataLink no puede ejecutar la asignación: {findings}"
+    "findings": "DataLink no puede ejecutar la asignación: {findings}",
+    "unexpected": "DataLink respondió HTTP {status} sin un resultado que la app entienda."
   }
 }
