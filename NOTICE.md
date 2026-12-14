@@ -101,10 +101,13 @@ MIT:
 * openid-client: <https://github.com/panva/openid-client>
 * pg: <https://github.com/brianc/node-postgres>
 * pinia: <https://github.com/vuejs/pinia>
+* sass: <https://github.com/sass/dart-sass>
 * three: <https://github.com/mrdoob/three.js>
 * undici: <https://github.com/nodejs/undici>
 * uqr: <https://github.com/unjs/uqr>
+* vite: <https://github.com/vitejs/vite>
 * vue: <https://github.com/vuejs/core>
+* vue-router: <https://github.com/vuejs/router>
 * vuetify: <https://github.com/vuetifyjs/vuetify>
 * vuetify-nuxt-module: <https://github.com/vuetifyjs/nuxt-module>
 * wasmoon, with Lua: <https://github.com/ceifa/wasmoon>

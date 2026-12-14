@@ -19,6 +19,4 @@ Security fixes are released for the latest published version only.
 Please do not report vulnerabilities through public GitHub issues.
 
 Report them to the Eclipse Foundation Security Team at
-<security@eclipse-foundation.org>, or through a private
-[security advisory](https://github.com/eclipse-basyx/basyx-studio/security/advisories/new)
-of this repository.
+<security@eclipse-foundation.org>.
