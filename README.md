@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <!-- markdownlint-disable-next-line MD041 -->
 <div align="center">
   <img src="app/assets/basyx-logo.svg" alt="" width="112">
@@ -228,8 +234,7 @@ Everyone taking part follows the
 
 ## Security
 
-Report vulnerabilities privately as the
-[Eclipse BaSyx security policy](https://github.com/eclipse-basyx/.github/blob/main/SECURITY.md)
+Report vulnerabilities privately as the [security policy](SECURITY.md)
 describes, not in a public issue. Container images are signed keyless with
 Cosign and carry SLSA provenance and an SBOM; each GitHub release also attaches
 SPDX and CycloneDX files. The deployment guide shows how to
@@ -237,4 +242,6 @@ SPDX and CycloneDX files. The deployment guide shows how to
 
 ## License
 
-BaSyx Studio is licensed under the [MIT License](LICENSE.md).
+BaSyx Studio is licensed under the [MIT License](LICENSE.md), see
+[NOTICE.md](NOTICE.md) for third-party content. [REUSE.toml](REUSE.toml) and
+the SPDX header of each file give its license.

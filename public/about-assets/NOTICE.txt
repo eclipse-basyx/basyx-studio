@@ -10,6 +10,8 @@ Martin Stemmer’s portrait comes from the Eclipse BaSyx Go project’s team pag
 
 https://go.basyx.org/team/martin-stemmer.jpeg
 
+The organisation logos and the portraits are used with the permission of their owners and are not under the MIT License below. Ask the owner before you use, copy, change or distribute them outside of Eclipse BaSyx. The MIT License below applies to the Powered by BaSyx badge.
+
 BaSyx AAS Web UI licence
 
 MIT License
