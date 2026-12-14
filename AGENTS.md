@@ -68,6 +68,14 @@ SPDX-License-Identifier: MIT
   `packages/studio-app-kit/src/defaults.ts`, and the rules above apply
   there too. Studio's Vuetify Sass settings are in the kit's
   `settings.scss` and shared with the apps (ADR 0043).
+- A click in Studio's page never reaches an app's frame, and a click in a
+  frame never reaches Studio's page, so Vuetify cannot see it to close a
+  menu. Apps mount with the kit's `mountApp`, which closes the app's menus
+  when the focus leaves its frame (`closeMenusOnBlur` from
+  `@basyx/studio-sdk`); an app that mounts its UI itself, such as the
+  examples in `examples/apps`, calls `closeMenusOnBlur()`. Studio does the
+  same for its own menus when the focus moves into a frame
+  (`app/plugins/frame-clicks.client.ts`).
 - Vue single-file components are ordered `<template>`, `<script>`, `<style>`.
 - ESLint enforces these rules (`eslint.config.js`); restated defaults are
   derived from `vuetify.config.ts` and the kit's `defaults.ts`
