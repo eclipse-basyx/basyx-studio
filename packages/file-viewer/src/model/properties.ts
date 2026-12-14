@@ -26,7 +26,8 @@ export function filterProperties (groups: IfcPropertyGroup[], query: string): If
 // Keep each field in one spreadsheet cell and model text out of formulas.
 function cell (value: string): string {
   const clean = value.replaceAll(/[\t\n\r]/g, ' ')
-  return /^\s*[=+@-]/.test(clean) && !Number.isFinite(Number(clean)) ? `'${clean}` : clean
+  const safe = /^\s*[=+@-]/.test(clean) && !Number.isFinite(Number(clean)) ? `'${clean}` : clean
+  return safe.includes('"') ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 
 export function ifcPropertiesTsv (element: IfcElementInfo, groups = element.groups): string {
