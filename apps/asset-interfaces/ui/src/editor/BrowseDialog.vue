@@ -78,7 +78,7 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
-  import type { BrowseLevel, BrowseNode } from '../datalink'
+  import type { BrowseLevel, BrowseNode, BrowseTarget } from '../datalink'
   import type { ImportedProperty } from '../model/imports'
   import type { StudioClient } from '@basyx/studio-sdk'
   import { computed, onMounted, reactive, ref } from 'vue'
@@ -86,11 +86,11 @@ SPDX-License-Identifier: MIT
   import { useI18n } from '../i18n'
 
   // Browsing an OPC UA server through DataLink (ADR 0062): one level per
-  // call, from the Objects folder down, at the interface's base as the
-  // editor holds it. Objects open the next level; picked variables become
+  // call, from the Objects folder down, of the interface's base, or of the
+  // saved interface with its security (`target`). Objects open the next level; picked variables become
   // properties with their href, browse path and the type DataLink suggests.
 
-  const props = defineProps<{ client: StudioClient, base: string }>()
+  const props = defineProps<{ client: StudioClient, base: string, target: BrowseTarget }>()
   const emit = defineEmits<{ close: [], apply: [properties: ImportedProperty[]] }>()
   const { t } = useI18n()
 
@@ -107,7 +107,7 @@ SPDX-License-Identifier: MIT
     const level = levels.value.at(-1)!
     loading.value = true
     problem.value = null
-    const result = await browse(props.client, props.base, level.node)
+    const result = await browse(props.client, props.target, level.node)
     loading.value = false
     if (result.ok) {
       level.result = { nodes: Array.isArray(result.value.nodes) ? result.value.nodes : [], truncated: result.value.truncated === true }

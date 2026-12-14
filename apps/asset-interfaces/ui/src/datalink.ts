@@ -39,7 +39,7 @@ export interface BrowseLevel {
   truncated: boolean
 }
 
-/** A topic DataLink got a message on while it listened (API 0.4.0). */
+/** A topic DataLink got a message on while it listened. */
 export interface BrowseTopic {
   topic: string
   /** The topic after a `/`, so that a leading `/` or a colon stays part of it. */
@@ -87,22 +87,42 @@ export function datalinkAvailable (context: AppContext): boolean {
 }
 
 /**
- * Whether DataLink can browse the interface by its `base`: OPC UA over
- * opc.tcp, or MQTT over mqtt or tcp, with only `nosec` schemes, as
- * DataLink browses with security policy None and an anonymous session, and
- * subscribes without credentials or TLS.
+ * What DataLink browses: an interface with `nosec` by its `base` as the
+ * editor holds it, any other by a reference to the saved interface, so that
+ * DataLink takes the security and the bound credential from the stored AID
+ * and Studio never sends one (ADR 0062, admin API 0.5.0).
+ */
+export type BrowseTarget = { base: string } | { interface: Reference }
+
+/** The schemes DataLink connects with, per binding. */
+const browseSchemes: Record<string, string[]> = {
+  opcua: ['nosec', 'uav_channelsec', 'uav_authentication'],
+  mqtt: ['nosec', 'basic'],
+}
+
+/**
+ * Whether DataLink can browse the interface: OPC UA over opc.tcp, or MQTT
+ * over mqtt or tcp (no TLS), with schemes it connects with. It answers with
+ * a message for terms it does not support.
  */
 export function browsable (item: AidInterface): boolean {
   const base = item.base ?? ''
+  const schemes = browseSchemes[item.binding ?? ''] ?? []
   return (item.binding === 'opcua' ? /^opc\.tcp:\/\//i.test(base) : item.binding === 'mqtt' && /^(?:mqtt|tcp):\/\//i.test(base))
-    && item.security.filter(Boolean).every(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme === 'nosec')
+    // Scheme names as DataLink matches them: exactly.
+    && item.security.filter(Boolean).every(name => schemes.includes(item.securitySchemes.find(scheme => scheme.name === name)?.scheme ?? ''))
+}
+
+/** Whether the interface uses security, so that it is browsed by reference. */
+export function secured (item: AidInterface): boolean {
+  return item.security.filter(Boolean).some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')
 }
 
 /**
  * Whether DataLink can read the property at `path` once: it reads HTTP,
- * MQTT, Modbus and OPC UA, and OPC UA only as it browses, and only
- * properties of the interface itself, not nested ones. It answers 422 for
- * the others.
+ * MQTT, Modbus and OPC UA, OPC UA with the security it browses with, and
+ * only properties of the interface itself, not nested ones. It answers 422
+ * for the others.
  */
 export function readable (item: AidInterface, path: string): boolean {
   if (item.binding === 'opcua') {
@@ -150,9 +170,13 @@ async function call<T> (client: StudioClient, operation: DataLinkOperation, body
   return { ok: false, problem: { kind: 'message', text: errorText(answer.body) ?? `HTTP ${answer.status}` } }
 }
 
+function targetBody (target: BrowseTarget): JsonObject {
+  return 'base' in target ? { base: target.base } : { interface: target.interface as unknown as JsonObject }
+}
+
 /** Lists one level below `node`, or below the Objects folder without one. */
-export async function browse (client: StudioClient, base: string, node?: BrowseNode): Promise<DataLinkResult<BrowseLevel>> {
-  const body: JsonObject = node ? { base, node: node.nodeId } : { base, browsePath: '/Objects' }
+export async function browse (client: StudioClient, target: BrowseTarget, node?: BrowseNode): Promise<DataLinkResult<BrowseLevel>> {
+  const body: JsonObject = node ? { ...targetBody(target), node: node.nodeId } : { ...targetBody(target), browsePath: '/Objects' }
   if (node?.browsePath) {
     body.browsePath = node.browsePath
   }
@@ -163,8 +187,8 @@ export async function browse (client: StudioClient, base: string, node?: BrowseN
  * Lists the topics under `filter` that publish while DataLink listens, for
  * five seconds; retained ones included.
  */
-export async function browseTopics (client: StudioClient, base: string, filter: string): Promise<DataLinkResult<BrowsedTopics>> {
-  return call<BrowsedTopics>(client, 'browse', { base, filter })
+export async function browseTopics (client: StudioClient, target: BrowseTarget, filter: string): Promise<DataLinkResult<BrowsedTopics>> {
+  return call<BrowsedTopics>(client, 'browse', { ...targetBody(target), filter })
 }
 
 /** Reads the property of a stored AID once. */

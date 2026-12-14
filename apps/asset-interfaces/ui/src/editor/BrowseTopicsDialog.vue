@@ -73,7 +73,7 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
-  import type { BrowsedTopics, BrowseTopic } from '../datalink'
+  import type { BrowsedTopics, BrowseTarget, BrowseTopic } from '../datalink'
   import type { ImportedProperty } from '../model/imports'
   import type { StudioClient } from '@basyx/studio-sdk'
   import { reactive, ref } from 'vue'
@@ -81,11 +81,11 @@ SPDX-License-Identifier: MIT
   import { useI18n } from '../i18n'
 
   // Browsing an MQTT broker through DataLink (ADR 0062): DataLink subscribes
-  // the filter, listens for five seconds and lists the topics it got a
+  // the filter on the interface's broker (`target`), listens for five seconds and lists the topics it got a
   // message on. Picked topics, from any listing, become subscribed
   // properties with the href, type and content type DataLink suggests.
 
-  const props = defineProps<{ client: StudioClient, base: string }>()
+  const props = defineProps<{ client: StudioClient, base: string, target: BrowseTarget }>()
   const emit = defineEmits<{ close: [], apply: [properties: ImportedProperty[]] }>()
   const { t } = useI18n()
 
@@ -103,7 +103,7 @@ SPDX-License-Identifier: MIT
     loading.value = true
     problem.value = null
     result.value = null
-    const answer = await browseTopics(props.client, props.base, filter.value.trim() || '#')
+    const answer = await browseTopics(props.client, props.target, filter.value.trim() || '#')
     loading.value = false
     if (answer.ok) {
       result.value = { topics: Array.isArray(answer.value.topics) ? answer.value.topics : [], truncated: answer.value.truncated === true }

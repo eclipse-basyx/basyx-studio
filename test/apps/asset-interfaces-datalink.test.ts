@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { connectionsHandler, createTestStudio, testContext } from '@basyx/studio-sdk/testing'
 import { describe, expect, it } from 'vitest'
 import manifest from '../../apps/asset-interfaces/studio-app.json'
-import { browsable, browse, browseTopics, datalinkAvailable, dryRun, problemText, propertyOfNode, propertyOfTopic, readable, readOnce } from '../../apps/asset-interfaces/ui/src/datalink'
+import { browsable, browse, browseTopics, datalinkAvailable, dryRun, problemText, propertyOfNode, propertyOfTopic, readable, readOnce, secured } from '../../apps/asset-interfaces/ui/src/datalink'
 import { traceText } from '../../apps/asset-interfaces/ui/src/editor/test-inputs'
 import { addressOf, flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
@@ -43,18 +43,30 @@ describe('where the app offers DataLink', () => {
     expect(datalinkAvailable(testContext({ mode: 'edit', connections: undefined }))).toBe(false)
   })
 
-  it('browses OPC UA and plain MQTT interfaces with nosec only', () => {
+  it('browses OPC UA and plain MQTT interfaces with the security DataLink connects with', () => {
     const aid = submodel('AssetInterfacesDescription')
     const interfaces = readAid(aid).interfaces
     expect(interfaces.filter(item => browsable(item)).map(item => item.idShort)).toEqual(['InterfaceMQTT', 'InterfaceOPCUA'])
-    const basic = (item: AidInterface) => ({ ...item, securitySchemes: item.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) })
+    const scheme = (item: AidInterface, value: string) => ({ ...item, securitySchemes: item.securitySchemes.map(entry => ({ ...entry, scheme: value })) })
     const opcua = interfaces.find(item => item.idShort === 'InterfaceOPCUA')!
-    expect(browsable(basic(opcua))).toBe(false)
+    expect(secured(opcua)).toBe(false)
+    for (const value of ['uav_channelsec', 'uav_authentication']) {
+      expect(browsable(scheme(opcua, value)), value).toBe(true)
+      expect(secured(scheme(opcua, value)), value).toBe(true)
+    }
+    // DataLink matches scheme names exactly.
+    for (const value of ['basic', 'uav:uav_channelsec', 'UAV_ChannelSec', 'NoSec']) {
+      expect(browsable(scheme(opcua, value)), value).toBe(false)
+    }
     expect(browsable({ ...opcua, base: 'opc.https://pm-200.local' })).toBe(false)
-    // DataLink subscribes without credentials and without TLS.
+    // MQTT with a basic credential, without TLS.
     const mqtt = interfaces.find(item => item.idShort === 'InterfaceMQTT')!
     expect(browsable({ ...mqtt, base: 'tcp://broker.local' })).toBe(true)
-    expect(browsable(basic(mqtt))).toBe(false)
+    expect(browsable(scheme(mqtt, 'basic'))).toBe(true)
+    expect(secured(scheme(mqtt, 'basic'))).toBe(true)
+    for (const value of ['bearer', 'uav_channelsec']) {
+      expect(browsable(scheme(mqtt, value)), value).toBe(false)
+    }
     for (const base of ['mqtts://broker.local', 'wss://broker.local/mqtt', 'opc.tcp://broker.local:4840']) {
       expect(browsable({ ...mqtt, base }), base).toBe(false)
     }
@@ -71,8 +83,9 @@ describe('where the app offers DataLink', () => {
       expect(readable(item, path), idShort).toBe(true)
     }
     const { item: opcua, path } = first('InterfaceOPCUA')
-    // DataLink reads no nested OPC UA property, and OPC UA only with nosec.
+    // DataLink reads no nested OPC UA property, and OPC UA only with the security it browses with.
     expect(readable(opcua, `${path}.properties.inner`)).toBe(false)
+    expect(readable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'uav_channelsec' })) }, path)).toBe(true)
     expect(readable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) }, path)).toBe(false)
     expect(readable({ ...opcua, binding: 'bacnet' }, path)).toBe(false)
   })
@@ -81,7 +94,7 @@ describe('where the app offers DataLink', () => {
     expect(manifest.permissions).toContain('studio.connections')
     expect(manifest.connections).toEqual([expect.objectContaining({ id: 'datalink', api: 'api/datalink.openapi.json', operations: ['browse', 'read', 'dryRun'] })])
     const api = JSON.parse(readFileSync(new URL('../../apps/asset-interfaces/api/datalink.openapi.json', import.meta.url), 'utf8')) as { info: { version: string }, paths: Record<string, Record<string, { operationId?: string }>> }
-    expect(api.info.version).toBe('0.4.0')
+    expect(api.info.version).toBe('0.5.0')
     const operations = Object.values(api.paths).flatMap(path => Object.values(path).map(operation => operation.operationId))
     expect(operations).toEqual(expect.arrayContaining(['browse', 'read', 'dryRun']))
   })
@@ -97,11 +110,15 @@ describe('the calls', () => {
         return { body: { nodes: [node], truncated: false } }
       },
     })
-    expect(await browse(studio.client, 'opc.tcp://pm-200.local:4840')).toEqual({ ok: true, value: { nodes: [node], truncated: false } })
-    await browse(studio.client, 'opc.tcp://pm-200.local:4840', node)
+    expect(await browse(studio.client, { base: 'opc.tcp://pm-200.local:4840' })).toEqual({ ok: true, value: { nodes: [node], truncated: false } })
+    await browse(studio.client, { base: 'opc.tcp://pm-200.local:4840' }, node)
+    // An interface with security by a reference to the saved interface.
+    const reference = { type: 'ModelReference', keys: [{ type: 'Submodel', value: 'urn:aid' }, { type: 'SubmodelElementCollection', value: 'InterfaceOPCUA' }] }
+    await browse(studio.client, { interface: reference }, node)
     expect(bodies).toEqual([
       { base: 'opc.tcp://pm-200.local:4840', browsePath: '/Objects' },
       { base: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
+      { interface: reference, node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
     ])
   })
 
@@ -114,8 +131,11 @@ describe('the calls', () => {
         return { body: answer }
       },
     })
-    expect(await browseTopics(studio.client, 'mqtt://broker.local:1883', 'pm200/#')).toEqual({ ok: true, value: answer })
+    expect(await browseTopics(studio.client, { base: 'mqtt://broker.local:1883' }, 'pm200/#')).toEqual({ ok: true, value: answer })
     expect(sent).toEqual({ base: 'mqtt://broker.local:1883', filter: 'pm200/#' })
+    const reference = { type: 'ModelReference', keys: [{ type: 'Submodel', value: 'urn:aid' }, { type: 'SubmodelElementCollection', value: 'InterfaceMQTT' }] }
+    await browseTopics(studio.client, { interface: reference }, '#')
+    expect(sent).toEqual({ interface: reference, filter: '#' })
   })
 
   it('reads a stored property by its reference', async () => {
@@ -159,7 +179,7 @@ describe('DataLink\'s answers', () => {
         ? { status: 422, body: { findings: ['source a has no reference'], sources: [], sinks: [] } }
         : { status: 502, body: { error: 'the device could not be read' } }),
     })
-    const busy = await browse(studio.client, 'opc.tcp://x:4840')
+    const busy = await browse(studio.client, { base: 'opc.tcp://x:4840' })
     expect(busy).toEqual({ ok: false, problem: { kind: 'busy' } })
     const forbidden = await readOnce(studio.client, { type: 'ModelReference', keys: [] })
     expect(forbidden).toEqual({ ok: false, problem: { kind: 'forbidden' } })
@@ -177,7 +197,7 @@ describe('DataLink\'s answers', () => {
       read: () => ({ status: 200, body: '<html>proxy</html>' }),
       dryRun: () => ({ status: 502, body: page }),
     })
-    expect(await browse(studio.client, 'opc.tcp://x:4840')).toEqual({ ok: false, problem: { kind: 'unexpected', status: 204 } })
+    expect(await browse(studio.client, { base: 'opc.tcp://x:4840' })).toEqual({ ok: false, problem: { kind: 'unexpected', status: 204 } })
     expect(await readOnce(studio.client, { type: 'ModelReference', keys: [] })).toEqual({ ok: false, problem: { kind: 'unexpected', status: 200 } })
     expect(problemText(t, 'read', { kind: 'unexpected', status: 200 })).toBe('datalink.unexpected {"status":200}')
     const cut = await dryRun(studio.client, {})
@@ -186,7 +206,7 @@ describe('DataLink\'s answers', () => {
 
   it('answers with Studio\'s message where the connection is not bound, as Studio refuses the call', async () => {
     const studio = studioWith({ browse: () => ({ body: { nodes: [], truncated: false } }) }, false)
-    const result = await browse(studio.client, 'opc.tcp://x:4840')
+    const result = await browse(studio.client, { base: 'opc.tcp://x:4840' })
     expect(result.ok).toBe(false)
     expect(!result.ok && result.problem.kind).toBe('message')
   })

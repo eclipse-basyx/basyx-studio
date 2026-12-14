@@ -719,6 +719,8 @@
     "saveFirstTitle": "Save first?",
     "saveFirstRead": "DataLink reads the saved description. Save your changes and then read the property?",
     "saveAndRead": "Save and read",
+    "saveFirstBrowse": "DataLink browses with the saved description, its security and its credentials. Save your changes and then browse?",
+    "saveAndBrowse": "Save and browse",
     "run": "Run with live data",
     "runHint": "DataLink reads each source once and shows what each target would get. Nothing is written.",
     "liveValue": "Live value",
