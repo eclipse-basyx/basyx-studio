@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0033: Desktop container capability for local BaSyx instances
 
 - Status: Proposed

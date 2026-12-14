@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Identifier generation (MVP-5 plan, W5). The scheme is set per
 // infrastructure; users may replace a generated ID per resource.
 

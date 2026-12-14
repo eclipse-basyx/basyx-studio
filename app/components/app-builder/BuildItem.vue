@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div v-if="item.state === 'running'" class="d-flex align-center ga-2 px-3 py-1 text-body-small text-medium-emphasis" data-test="app-builder-build-running">
     <v-progress-circular indeterminate size="14" width="2" />

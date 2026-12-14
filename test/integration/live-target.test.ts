@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { OutboundPolicy } from '~~/server/lib/network/guarded-fetch'
 import { describe, expect, it, vi } from 'vitest'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'

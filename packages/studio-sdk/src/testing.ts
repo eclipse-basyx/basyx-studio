@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppContext, AppSettingValue, ConnectionCallParams, ConnectionCallResult, MethodName, Methods, Permission, Problem, ThemeTokens, UnsavedAction, UnsavedChange } from './protocol.ts'
 import type { Transport } from './transport.ts'
 import { StudioClient } from './index.ts'

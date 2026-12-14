@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ShellSummary, UploadResult } from '#shared/contract'
 import type { UploadFormat } from '~~/server/lib/workspaces/package'
 import { setResponseStatus } from 'nuxt/server'

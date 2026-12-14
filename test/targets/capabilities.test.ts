@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EndpointInput, InfrastructureTemplate, ListSource, SecuritySummary, ServiceProfiles } from '#shared/contract'
 import { describe, expect, it } from 'vitest'
 import { liveCapabilities, workspaceCapabilities } from '~~/server/lib/targets/capabilities'

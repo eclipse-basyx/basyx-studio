@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PlanningStage } from '#shared/app-builder-planning'
 import { documentFence, planningFiles } from '#shared/app-builder-planning'
 

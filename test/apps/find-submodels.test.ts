@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SubmodelSummary, TargetCapabilities } from '#shared/contract'
 import type { AasCallContext } from '~~/server/lib/apps/calls'
 import type { AasTarget } from '~~/server/lib/targets/aas-target'

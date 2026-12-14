@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0062: Device access for the Asset Interfaces app through DataLink
 
 - Status: Proposed

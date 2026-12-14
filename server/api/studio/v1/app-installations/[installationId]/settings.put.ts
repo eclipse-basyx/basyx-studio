@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallation } from '#shared/contract'
 import { readBody } from 'nuxt/server'
 import { updateInstallationSettings } from '~~/server/lib/apps/settings'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="d-flex flex-column h-100 pb-0" max-width="960">
     <div class="d-flex flex-column flex-sm-row flex-shrink-0 ga-2">

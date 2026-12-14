@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'

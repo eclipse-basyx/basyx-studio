@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Contributing to BaSyx Studio
 
 Thanks for helping to improve BaSyx Studio. This guide explains how to report
@@ -13,7 +19,7 @@ problems, propose changes and get a pull request merged.
   For anything larger than a small fix, agree on the approach in the issue
   before you write code.
 - **Security vulnerabilities** are never reported in public issues. Follow the
-  [Eclipse BaSyx security policy](https://github.com/eclipse-basyx/.github/blob/main/SECURITY.md).
+  [security policy](SECURITY.md).
 
 ## Before your first pull request
 
@@ -47,6 +53,19 @@ guide. Do not add lockfiles of other package managers.
   and coding agents alike: the user interface is built from Vuetify components
   without custom CSS, shared looks live in the Vuetify defaults, and server
   code keeps domain logic in `server/lib`. ESLint enforces most of them.
+- **Start every new file with an SPDX header** like the files next to it,
+  for example:
+
+  ```ts
+  // SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+  //
+  // SPDX-License-Identifier: MIT
+  ```
+
+  Files that can not carry a comment (JSON, images, AASX packages) get their
+  license in [REUSE.toml](REUSE.toml), and third-party content is listed in
+  [NOTICE.md](NOTICE.md). [`reuse lint`](https://reuse.software) must pass;
+  a workflow runs it on every pull request.
 - **Translate every new text.** Add it to all files under `i18n/locales`;
   `pnpm i18n:check` reports missing keys.
 - **Document the change.** Update the README, `docs/` and the

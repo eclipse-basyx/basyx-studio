@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // IEC 61360 data specifications (MVP-6 plan, F2, E3): the template IRI, new
 // entries and concept descriptions, and the data type an element suggests.
 // Shared by the forms and the BFF's tests.

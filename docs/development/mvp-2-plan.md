@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # MVP-2 plan: one edit on a live target and in a local AASX package
 
 - Status: Implemented (see [results](#results))

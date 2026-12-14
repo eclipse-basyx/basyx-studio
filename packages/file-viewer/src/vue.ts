@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The file viewer in Vue and Vuetify, for Studio and its apps (ADR 0052):
 // `provideFileViewer()` once, then a state per file, `FileThumbnail` for
 // small pictures, and `FileViewer` from `@basyx/file-viewer/viewer` wherever

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A target in the grid of the targets page, as a shadcn card: identity
        on top, the status beside one main action below. The card itself opens

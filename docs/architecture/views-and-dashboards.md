@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Graphical Views and Dashboards
 
 Studio lets users build AAS-specific user interfaces graphically. A view can be

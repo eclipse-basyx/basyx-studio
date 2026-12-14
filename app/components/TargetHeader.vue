@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-wrap align-center ga-4 mb-4">
     <v-breadcrumbs :items="crumbs" />

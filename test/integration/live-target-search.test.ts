@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { StudioProblem } from '~~/server/lib/problem'

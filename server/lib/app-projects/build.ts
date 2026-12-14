@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { RunCommand } from '../agents/environment'
 import { existsSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'

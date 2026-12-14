@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TestIdentity } from '../support/pki'
 import type { StudioConfig } from '~~/server/lib/config'
 import type { DatabaseHandle } from '~~/server/lib/database/client'

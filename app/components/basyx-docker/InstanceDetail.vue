@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column flex-grow-1" :data-test="`stack-${stack.id}`">
     <!-- The title and actions share the sidebar and wizard's header height. -->

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioClient } from '@basyx/studio-sdk'
 import type { InjectionKey, Ref } from 'vue'
 import { inject, provide, ref } from 'vue'

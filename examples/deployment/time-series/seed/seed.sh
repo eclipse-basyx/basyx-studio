@@ -1,4 +1,9 @@
 #!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Adds the example's AAS content to the BaSyx environment: the climate
 # sensor's shell, its Time Series Data submodel, the concept descriptions
 # that name the units, and the CSV of the ExternalSegment. Content that

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A short label for a submodel's semantic ID: which submodel template it
 // follows and in which version, e.g. `Nameplate 3.0`. Shown next to the
 // submodel in the tree, where the idShort already names the submodel.

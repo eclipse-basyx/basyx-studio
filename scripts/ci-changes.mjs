@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Decides which CI jobs a pull request runs, from the files it changes, and
 // checks the outcome at the end of the run (docs/development/ci.md):
 //   node scripts/ci-changes.mjs plan      in the `changes` job

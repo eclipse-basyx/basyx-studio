@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { LuaValue, RunResult } from './model/lua-run'
 import { LuaFactory } from 'wasmoon'
 import { runTransformation } from './model/lua-run'

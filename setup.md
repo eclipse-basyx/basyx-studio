@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # BaSyx Studio Setup Guide
 
 This guide describes the target technical setup of BaSyx Studio, based on the

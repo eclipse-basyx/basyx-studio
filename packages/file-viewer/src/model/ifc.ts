@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelParser } from './types.ts'
 import wasmUrl from 'web-ifc/web-ifc.wasm?url'
 import workerUrl from './parsers/ifc.worker?worker&url'

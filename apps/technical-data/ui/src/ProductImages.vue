@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-wrap ga-2" data-test="product-images">
     <!-- Compact cards as the Nameplate's markings; a click shows the image in Studio's viewer. -->

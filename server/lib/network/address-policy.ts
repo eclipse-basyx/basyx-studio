@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { BlockList, isIP } from 'node:net'
 
 export type AddressClass = 'public' | 'private' | 'forbidden'

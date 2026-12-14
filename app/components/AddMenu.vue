@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- One way to add a shell, submodel or concept description wherever it
        can be added (package editing plan, A1): new, pasted from Studio's

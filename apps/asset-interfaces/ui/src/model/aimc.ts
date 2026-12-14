@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Reference } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { childNamed, children, childText, clone, decodeBase64, encodeBase64, globalReference, itemPath, joinPath, numberOf, semanticId } from './elements'

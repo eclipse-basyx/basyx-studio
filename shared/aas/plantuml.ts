@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // PlantUML source for a submodel or submodel element (MVP-4 plan, T2), ported
 // unchanged from the BaSyx AAS Web UI (aas-web-ui/src/utils/AAS/PlantUMLBuilder.ts
 // at 1a5b5557, https://github.com/eclipse-basyx/basyx-aas-web-ui),

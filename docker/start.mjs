@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Entry point of the container image: applies the deployment settings that
 // Nuxt reads when its server module loads, then starts the Studio Service in
 // this process, so SIGTERM reaches Nitro's graceful shutdown directly.

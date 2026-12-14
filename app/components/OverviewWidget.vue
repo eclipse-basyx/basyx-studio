@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- One widget of the Overview (ADR 0032): a header to drag it by, its
        actions, and a body that scrolls when the widget is smaller than its content. -->

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BrandingAdminView, BrandingAssetSlot, BrandingField, BrandingSettings, BrandingSource, LegalPage, LegalSource, LockableSetting } from '#shared/branding'
 import type { StudioContext } from '#shared/contract'
 import type { BrandingConfig } from '../config'

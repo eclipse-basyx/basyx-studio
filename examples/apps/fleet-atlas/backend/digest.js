@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Turns a shell and its submodels into a compact twin digest: identity,
 // category, passport readiness, carbon footprint, technical key figures,
 // structure (parts) and live signals. Pure functions, so they are unit-tested

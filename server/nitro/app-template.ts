@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Nitro-specific: `nuxt/server` has no storage API. The App Builder's
 // template is the starter app (examples/apps/starter), and it copies the
 // sources of the bundled apps (apps/), both packed as Nitro server assets

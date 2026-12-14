@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioDeps } from '../deps'
 import type { PendingAuthorization } from './client'
 import { and, eq, gt } from 'drizzle-orm'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="flex-grow-1 overflow-y-auto pa-6" data-test="file-viewer-markdown">
     <v-progress-linear v-if="html === null" indeterminate />

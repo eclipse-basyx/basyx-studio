@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FrameLocator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { clickInFrame, key, registerOpenTarget, signIn, waitUntilSettled } from './support'

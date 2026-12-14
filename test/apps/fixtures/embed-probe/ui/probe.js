@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A submodel view that reports what it may do (ADR 0051): embedded in
 // another app's page, it connects to Studio's page with the token in its
 // URL, as the SDK does (repeating its hello until it is answered), and is

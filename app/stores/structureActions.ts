@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineStore } from 'pinia'
 
 /** An action on the selected tree node that the command palette offers in edit mode (MVP-5 plan, U3). */

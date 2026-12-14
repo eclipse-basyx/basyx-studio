@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallationRecord } from './store'
 import { createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto'
 import semver from 'semver'

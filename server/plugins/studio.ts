@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Nitro-specific: server plugins are not part of `nuxt/server`. Port to
 // `definePlugin` from `nitro` when moving to Nitro v3 (Nuxt 5).
 import { defineNitroPlugin } from 'nitropack/runtime'

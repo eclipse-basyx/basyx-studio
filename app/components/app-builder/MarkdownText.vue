@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Sanitized (@basyx/file-viewer/markdown): no raw HTML, scripts, frames or remote images. -->
   <!-- eslint-disable-next-line vue/no-v-html -->

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # MVP-5 plan: AAS and submodel editor
 
 - Status: Implemented 2026-10-14 (see [implementation status](#implementation-status));

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AccessGrant, AccessRight, ChangeEvent, ConceptDescriptionSummary, EffectiveRights, InheritanceLink, Invitation, LangString, OperationArgument, RightAction } from '#shared/contract'
 import type { JsonObject } from './outline'
 import type { ConceptInfo } from '@basyx/studio-sdk/protocol'

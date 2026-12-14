@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // "Ask the fleet": turns a question such as "pumps over 50 kW without carbon
 // footprint in line 1" into clauses the map applies. No language model, no
 // network: patterns, units and the fleet's own vocabulary (categories,

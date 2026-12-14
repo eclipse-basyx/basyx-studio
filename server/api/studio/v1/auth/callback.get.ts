@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { RequestEvent } from 'nuxt/server'
 import type { AuthorizationTransaction } from '~~/server/lib/oidc/transactions'
 import { defineEventHandler, getQuery, sendRedirect, setCookie, setResponseStatus } from 'nuxt/server'

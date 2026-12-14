@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The open package's actions in the app bar, beside the target menu
        (package editing plan, H5): they act on the whole package, not on

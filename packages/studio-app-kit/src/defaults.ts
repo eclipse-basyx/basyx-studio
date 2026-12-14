@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { badgeDefaults, buttonGroupDefaults, fieldDefaults, fullscreenDefaults, layoutDefaults, menuDefaults } from './vuetify-defaults.ts'
 
 // Vuetify defaults of Studio's apps (ADR 0023, ADR 0043). They follow

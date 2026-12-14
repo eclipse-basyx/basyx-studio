@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppCallResult, AppContext, AppContributionInfo, AppContributions, AppMethodName, AppTargetContext, ConnectionCallWireResult, ElementDetail, EmbeddedView, OpenedView, Problem, UnsavedAction, UnsavedChange } from '#shared/contract'
 import type { Ref } from 'vue'
 import { useQueryCache } from '@pinia/colada'

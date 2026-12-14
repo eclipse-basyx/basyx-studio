@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Classification, GeneralFieldKey, SheetArea, SheetNode, TechnicalData } from './technicalData'
 import type { EditableField, FileRef, LangString } from '@basyx/studio-app-kit/aas'
 import type { Translate } from '@basyx/studio-app-kit/i18n'

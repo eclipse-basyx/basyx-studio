@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The languages of the text view beyond JSON, XML and YAML, which Studio
 // registers for its code views already. Monaco itself, with its workers,
 // comes from the host (`provideFileViewer({ monaco })`), as only the host's

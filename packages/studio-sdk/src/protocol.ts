@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The `studio-sdk/0` protocol between an app frame and BaSyx Studio. Studio
 // validates every message it receives against its own schemas
 // (shared/contract/apps.ts in the Studio repository); these types describe

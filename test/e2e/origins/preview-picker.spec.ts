@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Locator, Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { DeleteResult } from '#shared/contract'
 import { z } from 'zod'
 import { deleteShellWithSubmodels } from '~~/server/lib/aas/creation'

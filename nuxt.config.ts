@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElectronOptions } from 'nuxt-electron'
 import { readFileSync } from 'node:fs'
 import { cp, realpath } from 'node:fs/promises'

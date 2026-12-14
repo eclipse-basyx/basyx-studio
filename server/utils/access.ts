@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AccessDocument, AccessObject, AccessResource, EffectiveRights, Invitation, InvitationResult } from '#shared/contract'
 import type { RequestEvent } from 'nuxt/server'
 import { getRequestHeader, setResponseStatus } from 'nuxt/server'

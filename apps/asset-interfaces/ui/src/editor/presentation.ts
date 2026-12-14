@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Resolved } from '../model/resolve'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { bindingOf } from '../model/bindings'

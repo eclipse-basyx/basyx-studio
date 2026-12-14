@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # A release workflow for an app in its own repository (ADR 0044): build,
 # pack, sign with cosign and attach the package and its signature to the
 # GitHub release. Copy it to .github/workflows/ of the app's repository.

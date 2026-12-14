@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { createError, defineEventHandler, getQuery, getRequestHost, getRouterParam } from 'nuxt/server'
 import { appContentSecurityPolicy } from '~~/server/lib/apps/csp'
 import { verifyEmbedToken } from '~~/server/lib/apps/embeds'

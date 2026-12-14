@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { originCovers } from '@basyx/studio-app-kit/manifest'
 
 // Where app files are served (ADR 0017, ADR 0045). The apps base URL ends in

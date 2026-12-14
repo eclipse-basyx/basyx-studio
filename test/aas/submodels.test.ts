@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ShellSummary } from '#shared/contract'
 import { describe, expect, it } from 'vitest'
 import { administrationOf, descriptorSubmodelSummary, ownersOf, toSubmodelSummary } from '~~/server/lib/aas/submodels'

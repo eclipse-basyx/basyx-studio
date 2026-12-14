@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallationRecord } from '~~/server/lib/apps/store'
 import { randomBytes } from 'node:crypto'
 import { createTestStudio } from '@basyx/studio-sdk/testing'

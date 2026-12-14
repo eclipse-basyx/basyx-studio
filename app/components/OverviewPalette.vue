@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The widget palette: which widgets show, and the reset of the layout. -->
   <v-menu :close-on-content-click="false">

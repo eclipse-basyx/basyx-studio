@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { createTestStudio, memoryAas } from '@basyx/studio-sdk/testing'
 
 // The app without Studio: a test Studio with three shells and the settings

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EditableField, ElementSpec, FileRef, LangString, Node, TextField } from '@basyx/studio-app-kit/aas'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { childMatching, childrenMatching, childrenOf, fileRef, rangeFieldOf, semanticIdOf, textFieldOf } from '@basyx/studio-app-kit/aas'

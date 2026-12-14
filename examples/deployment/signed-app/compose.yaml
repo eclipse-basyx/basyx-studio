@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio with signed apps (ADR 0044): Studio without login, a trust
 # store with one publisher, and a directory of packages that Studio installs
 # at startup. Uploads on the Apps page need a signature of a trusted

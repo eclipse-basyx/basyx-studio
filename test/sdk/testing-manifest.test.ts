@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { connectionsHandler, createTestStudio } from '@basyx/studio-sdk/testing'
 import { describe, expect, it, vi } from 'vitest'
 import modelsManifest from '../../apps/models-3d/studio-app.json'

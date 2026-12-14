@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Security Architecture
 
 Studio is a security boundary between users, third-party apps, local files, and one or more AAS infrastructures. The BFF and capability broker are therefore core architecture, not optional deployment helpers.

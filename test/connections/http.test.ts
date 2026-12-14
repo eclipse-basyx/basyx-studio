@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Connection, ConnectionCallWireParams } from '#shared/contract'
 import type { ConnectionApi } from '@basyx/studio-app-kit/manifest'
 import type { AppManifest } from '@basyx/studio-sdk/protocol'

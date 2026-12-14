@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { setResponseStatus } from 'nuxt/server'
 import { recordAudit } from '~~/server/lib/audit'
 import { getInfrastructure } from '~~/server/lib/infrastructures'

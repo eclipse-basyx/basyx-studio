@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { appContentSecurityPolicy } from '../../server/lib/apps/csp'
 import { readAppPackage } from '../../server/lib/apps/package'

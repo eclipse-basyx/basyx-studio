@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the asset interfaces demo (open/studio-asset-interfaces.json) for
 // the Asset Interfaces app: a power meter with an Asset Interfaces
 // Description 1.2 (HTTP with basic auth and a nested object, MQTT, Modbus TCP

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { splitReply } from '#shared/app-builder-planning'
 import { buildFromPlanPrompt, planningPrompt } from '../../server/lib/agents/planning'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { z } from 'zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeKey } from '~~/server/lib/aas/keys'

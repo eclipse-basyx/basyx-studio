@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- IFC: the picked element's attributes and property sets. -->
   <v-card v-if="viewer.result.value?.pickable" data-test="model-view-element">

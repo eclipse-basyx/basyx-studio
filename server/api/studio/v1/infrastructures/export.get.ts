@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { getQuery } from 'nuxt/server'
 import { exportInfrastructures } from '~~/server/lib/infrastructures'
 import { requireAdmin } from '~~/server/utils/auth'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Asked before a navigation leaves a page with unsaved changes (ADR 0060). -->
   <v-dialog max-width="560" :model-value="question !== null" @update:model-value="open => { if (!open) stay() }">

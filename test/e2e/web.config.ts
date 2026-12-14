@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineConfig, devices } from '@playwright/test'
 
 // End-to-end tests of the hosted production build against the test

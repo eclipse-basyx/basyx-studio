@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AuthorizationStart } from '#shared/contract'
 import { getInfrastructure } from '~~/server/lib/infrastructures'
 import { requireActor, requireCsrf } from '~~/server/utils/auth'

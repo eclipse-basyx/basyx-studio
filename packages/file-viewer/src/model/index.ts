@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // What the viewer reads, without the viewer: decide whether to offer the
 // 3D view before loading three.js. The viewer is `@basyx/file-viewer/model/viewer`
 // (every format) or `/viewer/core` with the parsers of `/ifc` and `/step`.

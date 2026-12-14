@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConceptDescriptionDetail } from '#shared/contract'
 import { getRequestHeader } from 'nuxt/server'
 import { decodeKey } from '~~/server/lib/aas/keys'

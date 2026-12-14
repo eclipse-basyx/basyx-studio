@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioClient, ThemeTokens } from '@basyx/studio-sdk'
 import type { Component } from 'vue'
 import { createVuetify } from 'vuetify'

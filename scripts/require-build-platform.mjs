@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import process from 'node:process'
 
 const [requiredPlatform] = process.argv.slice(2)

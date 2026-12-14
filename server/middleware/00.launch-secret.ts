@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { timingSafeEqual } from 'node:crypto'
 import { createError, defineEventHandler, getRequestHeader } from 'nuxt/server'
 import { apiBasePath } from '#shared/contract'

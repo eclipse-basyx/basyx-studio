@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Opening a target that needs authorization goes straight to its identity
        provider. The card only shows while the desktop sign-in runs in the

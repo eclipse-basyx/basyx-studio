@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The plan and the report of a paste or an import (package editing
        plan, K4 to K8): what would be written, the policy for identifiers

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0056: Asset interfaces app: a configurator for AID and AIMC, Lua tested in the browser
 
 - Status: Accepted

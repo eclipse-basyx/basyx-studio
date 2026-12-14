@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Builds a package of packages/ for publication (ADR 0043): an empty dist/,
 // the ESM, declarations and source maps from tsconfig.build.json, and the
 // files named as arguments, copied from src/ to dist/ (e.g. Sass).

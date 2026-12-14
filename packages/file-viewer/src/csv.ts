@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // CSV and TSV for the table view (RFC 4180): quoted fields with
 // delimiters, doubled quotes and line breaks, and the delimiter guessed from
 // the first lines, as spreadsheets write with commas, semicolons, tabs or

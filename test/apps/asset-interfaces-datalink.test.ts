@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AidInterface } from '../../apps/asset-interfaces/ui/src/model/aid'
 import type { JsonObject } from '@basyx/studio-sdk'
 import type { TestOperation } from '@basyx/studio-sdk/testing'

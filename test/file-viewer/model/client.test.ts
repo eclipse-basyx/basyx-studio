@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelParser } from '../../../packages/file-viewer/src/model/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ParserClient } from '../../../packages/file-viewer/src/model/parsers/client'

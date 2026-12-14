@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // What changed in an editor's draft against the saved submodel, by item
 // (interface, mapping, property): for the dots in the list, the New and
 // Changed markers on rows, and the list Studio shows before the user leaves.

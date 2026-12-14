@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Server } from 'node:https'
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
 import { createServer } from 'node:https'

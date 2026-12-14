@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StackSpec } from '#shared/contract'
 import type { EnvValue, PlannedContainer, StackDetails } from './plan'
 import type { StackSecrets } from './security'

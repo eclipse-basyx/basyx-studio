@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the nameplate demo (open/studio-nameplate.aasx, and its
 // submodels as JSON in nameplate/ for the unit tests) for the Digital
 // Nameplate and Contacts apps: a gear motor with an IDTA 02006 Digital

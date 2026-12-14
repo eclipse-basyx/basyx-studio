@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The demo world of Fleet Atlas: fictitious manufacturers, product families,
 // machines and three sites. Every company, product and address is invented;
 // domains use the reserved .example top-level domain.

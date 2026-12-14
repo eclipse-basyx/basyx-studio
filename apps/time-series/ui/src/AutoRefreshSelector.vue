@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Port of the Web UI's AutoRefreshSelector; Studio refreshes at most
        every 5 seconds (time series plan U5). -->

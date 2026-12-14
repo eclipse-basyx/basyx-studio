@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the technical data demo (open/studio-technical-data.aasx, and
 // its environment as JSON in technical-data/ for the unit tests) for the
 // Technical Data app: a servo drive with IDTA 02003 Technical Data 2.0.2

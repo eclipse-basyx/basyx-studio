@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div v-if="description || keywords.length > 0 || facts.length > 0" class="d-flex flex-column ga-4" data-test="document-summary">
     <div v-if="description" class="text-body-medium text-pre-wrap">{{ description }}</div>

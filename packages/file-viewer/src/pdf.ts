@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Hosts compile this file with their own tsconfig, which does not include the
 // worker's declarations; an import cannot bring ambient ones.
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference

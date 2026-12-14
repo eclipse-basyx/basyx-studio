@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-list-subheader class="px-0" :title="t('share.invitations.newHeading')" />
   <p class="text-body-small text-medium-emphasis mt-0 mb-3">{{ t('share.invitations.notice') }}</p>

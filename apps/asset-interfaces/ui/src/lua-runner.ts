@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { RunnerMessage, RunRequest } from './lua.worker'
 import type { LuaValue, RunResult } from './model/lua-run'
 import wasmUrl from 'wasmoon/dist/glue.wasm?url'

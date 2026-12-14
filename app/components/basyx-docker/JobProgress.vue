@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-list class="py-0" :lines="false">
     <v-list-item v-for="step in job.steps" :key="step.id" :data-test="`step-${step.id}`">

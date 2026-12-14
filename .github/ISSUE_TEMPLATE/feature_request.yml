@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Feature request
 description: Suggest a new capability or a change to an existing one.
 title: "[Feature]: "

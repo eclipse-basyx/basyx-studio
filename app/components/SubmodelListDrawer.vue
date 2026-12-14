@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The content of the submodel list's drawer, which the layout renders
        (default.vue), for the same reason as the shell list's. -->

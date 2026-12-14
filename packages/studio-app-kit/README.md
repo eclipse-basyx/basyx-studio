@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # @basyx/studio-app-kit
 
 Build [BaSyx Studio](../../README.md) apps with Vue and Vuetify that look like

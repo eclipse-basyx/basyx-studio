@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * Why an app frame did not connect to Studio in time:
  * - `unreachable`: the entry file cannot be loaded from this browser (DNS,

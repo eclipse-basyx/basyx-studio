@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Smoke test of the signed app example (ADR 0044, external apps plan phase C):
 // signs app packages with cosign, starts the stack with a Studio image, and
 // checks through Studio's API what an administrator would do:

@@ -1,4 +1,9 @@
 #!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Adds two pump shells, once; the work orders refer to their global asset IDs.
 set -eu
 until curl -sf "$BASYX_URL/shells" > /dev/null; do sleep 2; done

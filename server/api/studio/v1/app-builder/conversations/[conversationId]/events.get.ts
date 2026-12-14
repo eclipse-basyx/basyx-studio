@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConversationEventEnvelope } from '#shared/contract'
 import { getQuery, getRequestHeader } from 'nuxt/server'
 import { requireAgents } from '~~/server/utils/app-builder'

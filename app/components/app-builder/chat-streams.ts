@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConversationSummary } from '#shared/contract'
 
 /** HTTP/1 has six connections per origin; leave room for file and preview requests. */

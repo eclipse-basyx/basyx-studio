@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // HTML pages of the demo's PDF documents (rendered by media.mjs). The texts
 // are generic but complete, so the documents read like real ones.
 

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The card of every dialog, as in the BaSyx AAS Web UI: a tinted header (v-card-header)
        with the title only, and dividers that set the header, the body and the

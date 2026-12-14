@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A test app for structural writes and attachments (ADR 0049). On each
 // click of Run it creates a shell with a submodel, adds a folder and a file,
 // uploads and reads the file, renames the folder and deletes the shell with

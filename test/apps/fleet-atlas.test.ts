@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error The backend is plain JavaScript run by Deno.
 import { ask } from '../../examples/apps/fleet-atlas/backend/ask.js'

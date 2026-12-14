@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Catalog, I18nOptions, PartialCatalog } from '@basyx/studio-app-kit/i18n'
 import { provideI18n } from '@basyx/studio-app-kit/i18n'
 import { createTestStudio } from '@basyx/studio-sdk/testing'

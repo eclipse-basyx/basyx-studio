@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AddressInfo } from 'node:net'
 import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
 import { createServer } from 'node:http'

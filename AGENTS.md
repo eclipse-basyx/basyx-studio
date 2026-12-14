@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Project Rules
 
 ## General
@@ -5,6 +11,10 @@
 - Follow the existing code style and patterns.
 - Use pnpm for running project commands.
 - Keep code in TypeScript unless migration is required.
+- Start every new file with the SPDX header of the files next to it
+  (MIT, 2026 the Eclipse BaSyx Authors; see CONTRIBUTING.md). Files that
+  can not carry a comment get their license in `REUSE.toml`; `reuse lint`
+  must pass.
 
 ## Stack
 

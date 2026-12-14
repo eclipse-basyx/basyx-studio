@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-menu v-if="findings.length > 0" v-model="open" location="bottom end" max-width="520">
     <template #activator="{ props: menuProps }">

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AuthorizationStart } from '#shared/contract'
 import { getOidcClient, OidcError, startAuthorization } from '~~/server/lib/oidc/client'
 import { saveTransaction } from '~~/server/lib/oidc/transactions'

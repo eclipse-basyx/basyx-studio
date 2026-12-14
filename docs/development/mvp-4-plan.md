@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # MVP-4 plan: AAS viewer, registries, discovery and query search
 
 - Status: Planned; implementation in progress

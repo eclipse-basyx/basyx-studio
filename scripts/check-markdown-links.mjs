@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Checks the links of every Markdown file in the repository: relative links,
 // anchors and external URLs, with the settings in .markdown-link-check.json.
 //

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EditableModelType, LangString, SubmodelSource, Target, TargetCapabilities } from '#shared/contract'
 import { editableModelTypes } from '#shared/contract'
 

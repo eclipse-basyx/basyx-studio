@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FileGrantKind } from '#shared/file-grant-kinds'
 import { randomBytes } from 'node:crypto'
 import { stat } from 'node:fs/promises'

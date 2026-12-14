@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Bug report
 description: Something in BaSyx Studio does not work as it should.
 title: "[Bug]: "
@@ -8,7 +12,7 @@ body:
       value: |
         Thanks for taking the time to report a bug. Please do not report
         security vulnerabilities here; follow the
-        [Eclipse BaSyx security policy](https://github.com/eclipse-basyx/.github/blob/main/SECURITY.md)
+        [security policy](https://github.com/eclipse-basyx/basyx-studio/security/policy)
         instead.
 
   - type: textarea

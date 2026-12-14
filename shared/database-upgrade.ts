@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // What the Studio service and the desktop app share about an engine upgrade
 // of the embedded database (ADR 0011): while one runs, a state file sits next
 // to the data directory and the desktop app waits for the service longer; a

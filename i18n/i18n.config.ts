@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { LocaleCode } from '#shared/i18n/locales'
 import { locales } from '#shared/i18n/locales'
 import { pluralRule } from '#shared/i18n/plural'

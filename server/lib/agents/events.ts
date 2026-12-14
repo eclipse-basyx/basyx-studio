@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AgentSetting, ConversationEvent, ToolCallDiff, ToolCallKind } from '#shared/contract'
 import type { ContentBlock, SessionConfigOption, SessionUpdate, ToolCallContent } from '@agentclientprotocol/sdk'
 import { toolCallKinds } from '#shared/contract'

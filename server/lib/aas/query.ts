@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { QueryTarget } from '#shared/search/expression'
 import type { JsonObject } from './outline'
 import type { ErrorObject } from 'ajv'

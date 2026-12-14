@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The open packages as groups of the shell or submodel list (package
        editing plan, M1 to M3). Each row opens in its own package's route,

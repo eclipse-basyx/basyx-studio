@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { LegalPage, LockableSetting } from '#shared/branding'
 import { useTheme } from 'vuetify'
 import { legalPages, pickLocalized } from '#shared/branding'

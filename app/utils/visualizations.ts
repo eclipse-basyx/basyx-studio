@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** A view Studio itself offers in the Visualization tab, before the app views. */
 export interface BuiltInView {
   id: string

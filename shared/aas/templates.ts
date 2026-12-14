@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonRecord } from './defaults'
 
 // Submodel templates and instances (MVP-5 plan, T2, T5), shared by the BFF

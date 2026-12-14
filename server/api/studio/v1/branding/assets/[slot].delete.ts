@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BrandingAdminView, BrandingAssetSlot } from '#shared/branding'
 import { recordAudit } from '~~/server/lib/audit'
 import { brandingAdminView, deleteAdminAsset } from '~~/server/lib/branding'

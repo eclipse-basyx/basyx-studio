@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ViewerKindInfo } from './kinds.ts'
 import type { TextEncoding } from './text.ts'
 import type { MaybeRefOrGetter } from 'vue'

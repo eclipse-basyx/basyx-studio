@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Heading and subtitle of a page, close together: Vuetify 4 no longer
        resets the browser margins of headings and paragraphs. -->

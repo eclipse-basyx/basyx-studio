@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElectronApplication, Page } from '@playwright/test'
 import { copyFile, readFile } from 'node:fs/promises'
 import { join } from 'node:path'

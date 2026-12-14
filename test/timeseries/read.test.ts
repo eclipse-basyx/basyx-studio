@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Connection } from '#shared/contract'
 import type { JsonObject } from '~~/server/lib/aas/outline'
 import type { ConnectionClient } from '~~/server/lib/connections/client'

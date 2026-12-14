@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The shape of Settings (the rounded defaults over vuetify.config.ts),
        and full-screen dialogs on phones. -->

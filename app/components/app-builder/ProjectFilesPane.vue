@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column fill-height overflow-hidden" data-test="app-builder-files" @keydown.ctrl.s.prevent="save" @keydown.meta.s.prevent="save">
     <div class="d-flex align-center ga-2 ps-4 pe-2 py-1 border-b">

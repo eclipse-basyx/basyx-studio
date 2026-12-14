@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Auto refresh of the Time Series Data view, ported from the BaSyx AAS Web
 // UI (`TimeSeries/autoRefresh.ts`) with Studio's adjustments (time series
 // plan U5): at least every 5 seconds, paused while the frame is hidden, and

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { DeploymentMode } from '#shared/contract'
 import type { TrustStore } from './apps/trust'
 import type { BrandingLayer } from './branding/file'

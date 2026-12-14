@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- One open package in the grouped list: its header with the unsaved
        marker and the package's actions, then its rows while expanded. -->

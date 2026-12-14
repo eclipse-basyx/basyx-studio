@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppSettingSummary, AppSettingValue, AppSettingValues } from '#shared/contract'
 
 // The forms of apps' settings (ADR 0048), on the Apps page per installation

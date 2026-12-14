@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EditableModelType, ElementValueInput } from '#shared/contract'
 import type { JsonObject } from './outline'
 import type { types } from '@aas-core-works/aas-core3.1-typescript'

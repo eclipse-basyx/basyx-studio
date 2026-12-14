@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-card :color="selected ? 'primary' : undefined" data-test="file-card" :variant="selected ? 'tonal' : undefined">
     <v-toolbar class="cursor-pointer" @click="emit('preview')">

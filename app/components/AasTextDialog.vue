@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- *From JSON or XML* (package editing plan, K9): AAS text, filled in
        from the system clipboard when it holds some, checked with AAS Core

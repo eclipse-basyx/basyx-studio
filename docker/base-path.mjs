@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Shared by the container's launcher and health check: the base path the
 // Studio Service is served under, from STUDIO_BASE_PATH or NUXT_APP_BASE_URL.
 

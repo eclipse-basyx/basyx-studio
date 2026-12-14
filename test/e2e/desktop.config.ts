@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineConfig } from '@playwright/test'
 
 // End-to-end tests of the packaged desktop app (electron-builder --dir).

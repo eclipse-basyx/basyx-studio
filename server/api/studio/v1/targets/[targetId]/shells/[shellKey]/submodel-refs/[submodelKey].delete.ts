@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SyncStep } from '#shared/contract'
 import { removeSubmodel } from '~~/server/lib/aas/creation'
 import { decodeKey } from '~~/server/lib/aas/keys'

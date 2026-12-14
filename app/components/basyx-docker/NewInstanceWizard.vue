@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The wizard fills the work area: a slim header with the steps, the form, and the actions at the bottom. -->
   <div class="d-flex flex-column flex-grow-1 overflow-hidden bg-surface" data-test="wizard">

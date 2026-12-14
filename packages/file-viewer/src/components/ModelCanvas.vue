@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Fills its positioned parent; absolute, so the canvas's pixel size never stretches it. -->
   <div v-show="!hidden" class="position-absolute top-0 left-0 w-100 h-100" data-test="model-view-canvas">

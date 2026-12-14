@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0022: BaSyx Go endpoints outside `basyx-typescript-sdk`
 
 - Status: Accepted

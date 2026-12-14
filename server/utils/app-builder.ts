@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppBuilderOperation, AppBuilderOperationResults } from '#shared/contract'
 import type { AgentManager } from '../lib/agents/manager'
 import type { PreviewInstaller } from '../lib/app-projects/previews'

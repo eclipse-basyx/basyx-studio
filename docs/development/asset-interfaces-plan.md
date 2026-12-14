@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Asset interfaces plan: describe asset interfaces and map them to the AAS
 
 - Status: Phases A to F implemented 2026-11-30, phase G 2026-12-04 (see [implementation status](#implementation-status))
