@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { detectModelFormat, fileExtension, refineModelFormat } from '../../../packages/file-viewer/src/model/formats'
 import { externalResources, gltfJson, withoutExternalImages } from '../../../packages/file-viewer/src/model/gltf'
+import { useLocalResources } from '../../../packages/file-viewer/src/model/gltf-resources'
 
 // Which files the 3D view offers and reads (packages/file-viewer/src/model).
 
@@ -68,6 +69,24 @@ describe('refineModelFormat', () => {
   it('keeps other formats', () => {
     expect(refineModelFormat('stl', fixture('bracket.stl'))).toBe('stl')
     expect(refineModelFormat('step', new TextEncoder().encode('not a step file'))).toBe('step')
+  })
+})
+
+describe('glTF resources in sandboxed apps', () => {
+  it('reads supplied and base64 buffers without fetch and leaves the GLB body to the parser', async () => {
+    const original = vi.fn(async () => new ArrayBuffer(0))
+    const parser = {
+      json: { buffers: [{ uri: 'part.bin' }, { uri: 'data:application/octet-stream;base64,BAU=' }, {}] },
+      options: {},
+      loadBuffer: original,
+    } as unknown as Parameters<typeof useLocalResources>[0]
+    await useLocalResources(parser, new Map([['part.bin', new Blob([new Uint8Array([1, 2, 3])])]]))
+    expect(parser.textureLoader.constructor.name).toBe('TextureLoader')
+    expect(new Uint8Array(await parser.loadBuffer(0))).toEqual(new Uint8Array([1, 2, 3]))
+    expect(new Uint8Array(await parser.loadBuffer(1))).toEqual(new Uint8Array([4, 5]))
+    expect(original).not.toHaveBeenCalled()
+    await parser.loadBuffer(2)
+    expect(original).toHaveBeenCalledWith(2)
   })
 })
 

@@ -12,6 +12,7 @@ import { ViewHelper } from 'three/addons/helpers/ViewHelper.js'
 import dracoWasm from 'three/addons/libs/draco/gltf/draco_decoder.wasm?url'
 import dracoJs from 'three/addons/libs/draco/gltf/draco_wasm_wrapper.js?url'
 import { refineModelFormat } from './formats.ts'
+import { useLocalResources } from './gltf-resources.ts'
 import { emptyImage, externalResources, withoutExternalImages } from './gltf.ts'
 import { ParserClient } from './parsers/client.ts'
 import { ViewCube } from './view-cube.ts'
@@ -488,26 +489,19 @@ export class ModelViewer {
     ])
     // Never fetch a URI from the model. The host chooses the bytes for this load.
     const manager = new THREE.LoadingManager()
-    const urls = new Map<string, string>()
-    manager.setURLModifier(uri => {
-      const blob = resources?.get(uri)
-      if (!blob) {
-        return uri.startsWith('data:') || uri.startsWith('blob:') ? uri : emptyImage
-      }
-      if (!urls.has(uri)) {
-        urls.set(uri, URL.createObjectURL(blob))
-      }
-      return urls.get(uri)!
-    })
+    manager.setURLModifier(url => (url.startsWith('data:') || url.startsWith('blob:') ? url : emptyImage))
     const draco = new DRACOLoader().setDecoderPath({ js: absolute(dracoJs), wasm: absolute(dracoWasm) })
     const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder)
+    if (resources?.size) {
+      loader.register(parser => ({
+        name: 'LocalResources',
+        beforeRoot: () => useLocalResources(parser, resources),
+      }))
+    }
     try {
       const gltf = await loader.parseAsync(arrayBufferOf(images.length > 0 ? withoutExternalImages(bytes, resources) : bytes), '')
       return { object: gltf.scene, missingImages: images }
     } finally {
-      for (const url of urls.values()) {
-        URL.revokeObjectURL(url)
-      }
       draco.dispose()
     }
   }
