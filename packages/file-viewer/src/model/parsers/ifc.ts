@@ -133,7 +133,8 @@ export class IfcModel {
         const item = this.resolve(reference)
         const name = text(item?.Name)
         if (item && name) {
-          properties.push(...propertyValues(name, item, this.units, unitName(this.resolve(item.Unit))))
+          const unit = item.Unit ?? this.resolve(item.EnumerationReference)?.Unit
+          properties.push(...propertyValues(name, item, this.units, unitName(this.resolve(unit))))
         }
       }
       if (properties.length > 0) {
@@ -252,11 +253,16 @@ function scalarAttributes (line: Record<string, any>, includeIdentity: boolean, 
 /** The text of an IFC value (`{ type, value }`), or `null`. */
 function text (value: unknown): string | null {
   const raw = value && typeof value === 'object' && 'value' in value ? (value as { value: unknown }).value : value
+  const type = value && typeof value === 'object' && 'name' in value ? value.name : undefined
+  // web-ifc exposes .U. as a typed logical with an undefined value.
+  if (type === 'IFCLOGICAL' && (raw === undefined || raw === 'U')) {
+    return 'unknown'
+  }
   if ([null, undefined, ''].includes(raw as string | null | undefined)) {
     return null
   }
   // A label can also be the literal letter T or F.
-  if (value && typeof value === 'object' && 'name' in value && (value.name === 'IFCBOOLEAN' || value.name === 'IFCLOGICAL') && (raw === 'T' || raw === 'F')) {
+  if ((type === 'IFCBOOLEAN' || type === 'IFCLOGICAL') && (raw === 'T' || raw === 'F')) {
     return String(raw === 'T')
   }
   return String(raw)
@@ -300,8 +306,8 @@ function propertyValues (name: string, item: Record<string, any>, units: Map<str
   }
   for (const key of ['EnumerationValues', 'ListValues']) {
     const fields = item[key]
-    if (Array.isArray(fields)) {
-      return [typedProperty(name, fields.map(entry => text(entry)).filter(Boolean).join(', '), fields[0]?.name, units, unit)]
+    if (Array.isArray(fields) && fields.length > 0) {
+      return fields.map(field => typedProperty(name, text(field) ?? '', field?.name, units, unit))
     }
   }
   return [{ name, value: '' }]

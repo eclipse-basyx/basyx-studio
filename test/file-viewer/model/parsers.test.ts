@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { IfcModel } from '../../../packages/file-viewer/src/model/parsers/ifc'
 import { readStep } from '../../../packages/file-viewer/src/model/parsers/step'
-import { ifcPropertiesTsv } from '../../../packages/file-viewer/src/model/properties'
+import { filterProperties, ifcPropertiesTsv } from '../../../packages/file-viewer/src/model/properties'
 
 // The IFC (web-ifc) and STEP (OpenCascade) parsers of the 3D view, run in
 // Node on the fixtures of test-setup/fixtures/generate-models3d.mjs.
@@ -128,6 +128,32 @@ describe('IFC', () => {
       expect(tsv).toContain('Clearance.LowerBoundValue\t2\tIFCLENGTHMEASURE\tmillimetre')
       expect(tsv).toContain('Clearance.UpperBoundValue\t20\tIFCLENGTHMEASURE\tmillimetre')
       expect(tsv).toContain('Clearance.SetPointValue\t5\tIFCLENGTHMEASURE\tmillimetre')
+    } finally {
+      model.close()
+    }
+  })
+
+  it('keeps enumeration units, individual list entries and unknown logicals in TSV', async () => {
+    const source = new TextDecoder().decode(fixture('workshop.ifc'))
+    const properties = source.replace('(#81,#82,#83)', '(#81,#82,#83,#95,#96,#97,#98)')
+      .replace('#80=', `#93=IFCSIUNIT(*,.LENGTHUNIT.,.MILLI.,.METRE.);
+#94=IFCPROPERTYENUMERATION('Widths',(IFCLENGTHMEASURE(450.),IFCLENGTHMEASURE(600.)),#93);
+#95=IFCPROPERTYENUMERATEDVALUE('Width',$,(IFCLENGTHMEASURE(450.)),#94);
+#96=IFCPROPERTYLISTVALUE('Rooms',$,(IFCLABEL('Store, east'),IFCLABEL('Office')),$);
+#97=IFCPROPERTYSINGLEVALUE('Approved',$,IFCLOGICAL(.U.),$);
+#98=IFCPROPERTYSINGLEVALUE('Omitted',$,$,$);
+#80=`)
+    const model = await IfcModel.open(new TextEncoder().encode(properties), wasm)
+    try {
+      const wall = await model.element(46)
+      const tsv = ifcPropertiesTsv(wall)
+      expect(tsv).toContain('Width\t450\tIFCLENGTHMEASURE\tmillimetre')
+      expect(tsv).toContain('Approved\tunknown\tIFCLOGICAL')
+      expect(tsv).toContain('Omitted\t\t\t')
+      expect(tsv).toContain('Rooms\tStore, east\tIFCLABEL')
+      const filtered = ifcPropertiesTsv(wall, filterProperties(wall.groups, 'office'))
+      expect(filtered).toContain('Rooms\tOffice\tIFCLABEL')
+      expect(filtered).not.toContain('Store, east')
     } finally {
       model.close()
     }
