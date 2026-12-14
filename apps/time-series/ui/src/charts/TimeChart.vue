@@ -45,7 +45,7 @@ SPDX-License-Identifier: MIT
     </v-btn-toggle>
 
     <v-btn-group>
-      <v-btn
+      <v-btn-group-icon
         v-tooltip="t('chart.zoomIn')"
         :aria-label="t('chart.zoomIn')"
         data-test="zoom-in"
@@ -53,7 +53,7 @@ SPDX-License-Identifier: MIT
         @click="zoomBy(0.5)"
       />
 
-      <v-btn
+      <v-btn-group-icon
         v-tooltip="t('chart.zoomOut')"
         :aria-label="t('chart.zoomOut')"
         data-test="zoom-out"
@@ -61,7 +61,7 @@ SPDX-License-Identifier: MIT
         @click="zoomBy(2)"
       />
 
-      <v-btn
+      <v-btn-group-icon
         v-tooltip="t('chart.resetZoom')"
         :aria-label="t('chart.resetZoom')"
         data-test="reset-zoom"

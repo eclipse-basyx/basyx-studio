@@ -37,9 +37,11 @@ SPDX-License-Identifier: MIT
   `size`) and do not build a toggle from separate buttons with `:active`.
   In a `<v-btn-toggle>`, choices with text are `<v-btn>`; icon-only
   choices are `<v-btn-toggle-icon>` with an `aria-label` and a `v-tooltip`,
-  never `<v-btn icon>` (as on the targets page, `app/pages/index.vue`). This
-  holds in Studio and in the bundled apps, whose kit registers the same
-  alias and the `v-tooltip` directive.
+  never `<v-btn icon>` (as on the targets page, `app/pages/index.vue`).
+  Icon-only actions in a `<v-btn-group>` are `<v-btn-group-icon>`, likewise
+  with an `aria-label` and a `v-tooltip`, so they match the toggle's icons
+  beside them. This holds in Studio and in the bundled apps, whose kit
+  registers the same aliases and the `v-tooltip` directive.
   The look comes from `packages/studio-app-kit/src/vuetify-defaults.ts`.
 - Menus are a `<v-menu>` with a bare `<v-list>` of `<v-list-item>`s
   (`prepend-icon`, `title`, `subtitle`), grouped by bare `<v-divider>`s

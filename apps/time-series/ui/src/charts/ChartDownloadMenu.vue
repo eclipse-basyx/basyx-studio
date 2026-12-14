@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
   <v-btn-group>
     <v-menu location="bottom end">
       <template #activator="{ props: menuProps }">
-        <v-btn
+        <v-btn-group-icon
           v-tooltip="t('chart.download')"
           :aria-label="t('chart.download')"
           data-test="download"
