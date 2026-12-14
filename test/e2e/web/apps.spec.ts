@@ -456,11 +456,7 @@ test('saves a binary file an app created through Studio\'s page (app API 0.1.21)
   await clickInFrame(page.locator('iframe[title="App: Structure writer"]'), frame.getByRole('button', { name: 'Save' }))
   const file = await download
   expect(file.suggestedFilename()).toBe('chart.png')
-  const chunks: Buffer[] = []
-  for await (const chunk of await file.createReadStream()) {
-    chunks.push(chunk as Buffer)
-  }
-  expect(Buffer.concat(chunks)).toEqual(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0xFE, 0x80]))
+  expect(await readFile((await file.path())!)).toEqual(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0xFE, 0x80]))
   // Text and bytes at once are refused before anything is saved.
   await expect(frame.locator('#results')).toHaveText('{"both":"invalid_request"}')
 })
