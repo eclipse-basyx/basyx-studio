@@ -164,7 +164,7 @@ SPDX-License-Identifier: MIT
             :selected="panel?.mode === 'edit' ? panel.path : null"
             :states="propertyStates"
             @add="parentPath => openPanel({ mode: 'add', parentPath })"
-            @browse="browsing = true"
+            @browse="requestBrowse"
             @change="change"
             @export="exportThingDescription"
             @import="kind => (importKind = kind)"
@@ -202,22 +202,24 @@ SPDX-License-Identifier: MIT
       v-if="browsing && selected?.base && selected.binding === 'mqtt'"
       :base="selected.base"
       :client="client"
+      :target="browsing"
       @apply="applyBrowsed"
-      @close="browsing = false"
+      @close="browsing = null"
     />
 
     <browse-dialog
       v-else-if="browsing && selected?.base"
       :base="selected.base"
       :client="client"
+      :target="browsing"
       @apply="applyBrowsed"
-      @close="browsing = false"
+      @close="browsing = null"
     />
 
     <import-dialog v-if="importKind" :kind="importKind" @apply="applyImport" @close="importKind = null" />
 
-    <!-- DataLink reads the stored AID: unsaved changes are saved first. -->
-    <v-dialog v-model="confirmRead" max-width="480">
+    <!-- DataLink reads and browses the stored AID: unsaved changes are saved first. -->
+    <v-dialog max-width="480" :model-value="saveFirst !== null" @update:model-value="saveFirst = null">
       <v-card>
         <v-card-header>
           <v-card-title>{{ t('datalink.saveFirstTitle') }}</v-card-title>
@@ -225,14 +227,29 @@ SPDX-License-Identifier: MIT
 
         <v-divider />
 
-        <v-card-text class="pa-4">{{ t('datalink.saveFirstRead') }}</v-card-text>
+        <v-card-text class="pa-4">{{ saveFirst?.kind === 'browse' ? t('datalink.saveFirstBrowse') : t('datalink.saveFirstRead') }}</v-card-text>
 
         <v-divider />
 
         <v-card-actions>
           <v-spacer />
-          <v-btn :text="t('editor.cancel')" @click="confirmRead = false" />
-          <v-btn-primary data-test="save-and-read" :loading="saving" :text="t('datalink.saveAndRead')" @click="saveAndRead" />
+          <v-btn :text="t('editor.cancel')" @click="saveFirst = null" />
+
+          <v-btn-primary
+            v-if="saveFirst?.kind === 'browse'"
+            data-test="save-and-browse"
+            :loading="saving"
+            :text="t('datalink.saveAndBrowse')"
+            @click="saveThen(startBrowse)"
+          />
+
+          <v-btn-primary
+            v-else
+            data-test="save-and-read"
+            :loading="saving"
+            :text="t('datalink.saveAndRead')"
+            @click="saveThen(read)"
+          />
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -262,6 +279,7 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
+  import type { BrowseTarget } from '../datalink'
   import type { AidModel } from '../model/aid'
   import type { BindingId } from '../model/bindings'
   import type { ImportedProperty } from '../model/imports'
@@ -272,7 +290,7 @@ SPDX-License-Identifier: MIT
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
   import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
-  import { browsable, datalinkAvailable, problemText, readable, readOnce } from '../datalink'
+  import { browsable, datalinkAvailable, problemText, readable, readOnce, secured } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
@@ -337,7 +355,22 @@ SPDX-License-Identifier: MIT
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
   /** DataLink's browse and read (ADR 0062), where one is bound and the user may edit. */
   const datalink = computed(() => canEdit.value && datalinkAvailable(context.value))
-  const browsing = ref(false)
+  /**
+   * What is being browsed: the base, or the saved interface with its
+   * security. Shallow, as a reactive proxy can not be posted to Studio.
+   */
+  const browsing = shallowRef<BrowseTarget | null>(null)
+  /** What waits for unsaved changes to be saved; dismissing the dialog drops it. */
+  const saveFirst = shallowRef<{ kind: 'read' | 'browse', path: string } | null>(null)
+
+  /** Saves, then runs the waiting request unless the dialog was dismissed meanwhile. */
+  async function saveThen (run: (path: string) => unknown) {
+    const request = saveFirst.value
+    if (request && await save() && saveFirst.value === request) {
+      saveFirst.value = null
+      await run(request.path)
+    }
+  }
 
   const model = computed<AidModel>(() => {
     void version.value
@@ -612,14 +645,34 @@ SPDX-License-Identifier: MIT
   }
 
   function applyBrowsed (properties: ImportedProperty[]) {
-    browsing.value = false
+    browsing.value = null
     addProperties(properties)
+  }
+
+  // Browse (ADR 0062): an interface with security by its stored version,
+  // whose security and credential DataLink uses; others by their base.
+  function requestBrowse () {
+    const item = selected.value
+    if (!item) {
+      return
+    }
+    if (item.base && !secured(item)) {
+      browsing.value = { base: item.base }
+    } else if (dirty.value) {
+      saveFirst.value = { kind: 'browse', path: item.path }
+    } else {
+      startBrowse(item.path)
+    }
+  }
+
+  function startBrowse (path: string) {
+    const reference = saved.value ? referenceTo(JSON.parse(saved.value) as JsonObject, path) : null
+    browsing.value = reference ? { interface: reference } : null
   }
 
   // Read once: DataLink reads the stored property (ADR 0062).
   const reading = ref(false)
   const readResult = ref<{ path: string, ok: boolean, text: string } | null>(null)
-  const confirmRead = ref(false)
   // A changed property may have another href: its last value no longer fits.
   watch(version, () => (readResult.value = null))
   const readState = computed(() => {
@@ -633,17 +686,10 @@ SPDX-License-Identifier: MIT
   })
 
   function requestRead () {
-    if (dirty.value) {
-      confirmRead.value = true
+    if (dirty.value && panel.value?.mode === 'edit') {
+      saveFirst.value = { kind: 'read', path: panel.value.path }
     } else {
       void read()
-    }
-  }
-
-  async function saveAndRead () {
-    if (await save()) {
-      confirmRead.value = false
-      await read()
     }
   }
 

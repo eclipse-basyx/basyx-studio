@@ -719,6 +719,8 @@
     "saveFirstTitle": "先保存？",
     "saveFirstRead": "DataLink 读取已保存的描述。保存更改后再读取该属性？",
     "saveAndRead": "保存并读取",
+    "saveFirstBrowse": "DataLink 使用已保存的描述及其安全设置和凭据进行浏览。保存更改后再浏览？",
+    "saveAndBrowse": "保存并浏览",
     "run": "使用实时数据运行",
     "runHint": "DataLink 读取每个源一次，并显示每个目标将得到的值。不写入任何内容。",
     "liveValue": "实时值",

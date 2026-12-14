@@ -719,6 +719,8 @@
     "saveFirstTitle": "Eerst opslaan?",
     "saveFirstRead": "DataLink leest de opgeslagen beschrijving. De wijzigingen opslaan en dan de eigenschap lezen?",
     "saveAndRead": "Opslaan en lezen",
+    "saveFirstBrowse": "DataLink bladert met de opgeslagen beschrijving, de beveiliging en de inloggegevens daarvan. De wijzigingen opslaan en dan bladeren?",
+    "saveAndBrowse": "Opslaan en bladeren",
     "run": "Uitvoeren met live gegevens",
     "runHint": "DataLink leest elke bron eenmaal en toont wat elk doel zou krijgen. Er wordt niets geschreven.",
     "liveValue": "Live waarde",
