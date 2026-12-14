@@ -224,8 +224,9 @@ background.
 A click in Studio's page beside the frame never reaches the app's document,
 so a menu that closes on a click outside it (Vuetify's menus and select lists)
 would stay open. `closeMenusOnBlur()` sends the app's page that click when the
-focus leaves the frame; the app kit's `mountApp` calls it, so call it only if
-the app mounts its UI itself. Dialogs with a scrim stay open.
+focus leaves the frame and a menu is the topmost overlay; the app kit's
+`mountApp` calls it, so call it only if the app mounts its UI itself.
+Dialogs stay open, with or without a scrim.
 
 To show a File element's content in the app, e.g. an image or a 3D model,
 read it with `ui.readFile(submodelId, idShortPath)` (Studio app API 0.1.1,

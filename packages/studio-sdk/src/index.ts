@@ -365,21 +365,24 @@ export function fitHeight (client: StudioClient, element: HTMLElement = document
 // click in an app's frame never reaches Studio's page, so the menu stayed
 // open. Either click moves the focus out of the window the menu is in, so on
 // `blur` the window's body gets the click it missed: not the element that
-// took the focus, whose containers may handle clicks. Overlays with a scrim,
-// such as dialogs, close only on a click on their scrim, so they stay open.
+// took the focus, whose containers may handle clicks. Only when a menu is the
+// topmost overlay: a dialog without a scrim would close on that click too,
+// and a blur also comes from a file chooser or another window.
 
 /**
- * Closes the window's open menus when the focus leaves it, unless `when`
- * says not to; `when` runs once the focus has moved, e.g. to check
- * `document.activeElement`. The app kit's `mountApp` turns it on, and Studio
- * for its own page; call it in an app that mounts its UI itself. Returns a
- * function that turns it off.
+ * Closes the window's open Vuetify menu when the focus leaves it, unless
+ * `when` says not to; dialogs stay open. `when` runs once the focus has
+ * moved, e.g. to check `document.activeElement`. The app kit's `mountApp`
+ * turns it on, and Studio for its own page; call it in an app that mounts
+ * its UI itself. Returns a function that turns it off.
  */
 export function closeMenusOnBlur (when: () => boolean = () => true): () => void {
   const onBlur = () => {
     // The element that took the focus is only known once the blur is over.
     setTimeout(() => {
-      if (when()) {
+      // Vuetify's open overlays, topmost last; tooltips and snackbars never close on a click.
+      const top = [...document.querySelectorAll('.v-overlay--active:not(.v-tooltip, .v-snackbar)')].at(-1)
+      if (top?.classList.contains('v-menu') && when()) {
         // Vuetify's click-outside needs the mousedown and the click.
         for (const type of ['mousedown', 'click']) {
           document.body?.dispatchEvent(new MouseEvent(type, { bubbles: true }))

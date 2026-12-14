@@ -43,8 +43,9 @@ of a view in a card of its own, `<v-btn-toggle-icon>` for icon-only choices in a
 `<v-view-card>`), the `v-tooltip` directive and icons, follows Studio's
 theme, mounts `App` into `#app` with the client as its `client` prop,
 sizes the frame to the content, and closes the app's menus when the focus
-leaves the frame (`closeMenusOnBlur` from `@basyx/studio-sdk`: the body gets
-a `mousedown` and a `click`, as on a click beside the menus). Pass `{ client }` to run on another client,
+leaves the frame (`closeMenusOnBlur` from `@basyx/studio-sdk`: when a menu
+is the topmost overlay, the body gets a `mousedown` and a `click`, as on a
+click beside it; dialogs stay open). Pass `{ client }` to run on another client,
 e.g. the test Studio of `@basyx/studio-sdk/testing` in a dev server, and
 `{ setup: (app, client) => … }` to install plugins, e.g. a router, before
 the app mounts.
