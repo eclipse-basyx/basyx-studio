@@ -9,7 +9,8 @@
       <v-divider />
 
       <v-card-text class="pa-4 d-flex flex-column ga-3">
-        <form class="d-flex align-start ga-2" @submit.prevent="list">
+        <!-- No <form>: app frames are sandboxed without allow-forms, which drops submits. -->
+        <div class="d-flex align-start ga-2">
           <v-text-field
             v-model="filter"
             data-test="browse-filter"
@@ -17,10 +18,11 @@
             :hint="t('datalink.topicFilterHint')"
             :label="t('datalink.topicFilter')"
             persistent-hint
+            @keydown.enter="list"
           />
 
-          <v-btn data-test="browse-list" :disabled="loading" :text="t('datalink.listTopics')" type="submit" />
-        </form>
+          <v-btn data-test="browse-list" :disabled="loading" :text="t('datalink.listTopics')" @click="list" />
+        </div>
 
         <v-progress-linear v-if="loading" />
 
@@ -89,6 +91,9 @@
   const picked = reactive(new Map<string, BrowseTopic>())
 
   async function list () {
+    if (loading.value) {
+      return
+    }
     loading.value = true
     problem.value = null
     result.value = null
