@@ -179,14 +179,14 @@ function bindingTerms (binding: BindingId, source: JsonObject): Record<string, s
     .map(([key, value]) => [`${prefix.slice(0, -1)}_${key.slice(prefix.length)}`, text(value)]))
 }
 
-/** The scheme definition names of the template by scheme (`basic` → `basic_sc`). */
-function schemeNames (): Map<string, string> {
-  return new Map(schemeTemplates().map(scheme => [String((scheme.value as JsonObject[]).find(field => field.idShort === 'scheme')?.value), String(scheme.idShort)]))
+/** The scheme definition names of the binding's template by scheme (`basic` → `basic_sc`, `uav_channelsec` → `opcua_channel_sc`). */
+function schemeNames (binding: BindingId): Map<string, string> {
+  return new Map(schemeTemplates(binding).map(scheme => [String((scheme.value as JsonObject[]).find(field => field.idShort === 'scheme')?.value), String(scheme.idShort)]))
 }
 
 /** Adds the TD's security schemes that AID has to an interface and uses them as the TD does. */
-function importSecurity (submodel: JsonObject, path: string, td: JsonObject): string[] {
-  const names = schemeNames()
+function importSecurity (submodel: JsonObject, path: string, td: JsonObject, binding: BindingId): string[] {
+  const names = schemeNames(binding)
   const skipped: string[] = []
   const mapped = new Map<string, string>()
   for (const [name, definition] of objects(td.securityDefinitions)) {
@@ -260,6 +260,8 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
   const groups = propertiesByBinding(td, base)
   const baseScheme = /^([a-z][a-z\d+.-]*):/i.exec(base ?? '')?.[1]?.toLowerCase()
   const created: string[] = []
+  // Each binding has schemes of its own (OPC UA's uav_*): a scheme is left out only if no interface took it.
+  let skipped: string[] | undefined
   for (const [binding, properties] of groups) {
     const ownBase = groups.size === 1 || (baseScheme !== undefined && bindingOf(binding).schemes.includes(baseScheme)) ? base : undefined
     const path = addInterface(submodel, binding, groups.size === 1 ? title : `${title} (${bindingOf(binding).label})`, ownBase)
@@ -270,14 +272,13 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     for (const [idShort, value] of Object.entries(bindingTerms(binding, td))) {
       setEndpointTerm(submodel, path, idShort, value)
     }
-    const skippedSchemes = importSecurity(submodel, path, td)
-    if (created.length === 1) {
-      notes.push(...skippedSchemes.map(name => ({ code: 'schemeSkipped', params: { name } })))
-    }
+    const skippedHere = importSecurity(submodel, path, td, binding)
+    skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
       importProperty(submodel, binding, path, name, property)
     }
   }
+  notes.push(...(skipped ?? []).map(name => ({ code: 'schemeSkipped', params: { name } })))
   return { interfaces: created, notes }
 }
 

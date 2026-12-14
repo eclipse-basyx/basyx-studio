@@ -271,6 +271,8 @@
     "digest": "Authentification Digest",
     "bearer": "Jeton Bearer",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "Canal sécurisé OPC UA",
+    "uav_authentication": "Authentification utilisateur OPC UA",
     "undefined": "Schéma inconnu"
   },
   "schemeField": {
@@ -284,7 +286,10 @@
     "format": "Format du jeton",
     "token": "Point de terminaison du jeton",
     "refresh": "Point de terminaison de rafraîchissement",
-    "flow": "Flux"
+    "flow": "Flux",
+    "uav_securityMode": "Mode de sécurité",
+    "uav_securityPolicy": "Politique de sécurité",
+    "uav_userIdentityToken": "Jeton d’identité utilisateur"
   },
   "page": {
     "interfaces": "Interfaces",

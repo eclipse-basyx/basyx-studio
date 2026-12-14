@@ -71,6 +71,14 @@ to leave them; closing the window asks too.
 3. On *Security*, define the schemes the endpoint needs (basic, bearer, API
    key, …) and choose the ones it requires. Passwords and tokens never go into
    an AID; it only says which kind of credential a client needs.
+   An OPC UA interface also offers the binding's two schemes: the *secure
+   channel* (`uav_channelsec`) with its security mode (None, Sign,
+   SignAndEncrypt) and security policy (None, Basic256Sha256,
+   Aes128_Sha256_RsaOaep, Aes256_Sha256_RsaPss, or the policy's URI), and the
+   *user authentication* (`uav_authentication`) with its user identity token
+   (anonymous, username, certificate, issuedtoken). An endpoint usually
+   requires both. DataLink logs in with a username only over SignAndEncrypt
+   and supports no certificate or issued tokens yet.
    Later, the interface's page shows both as summaries; *Edit* opens them in
    a side sheet.
 4. Under *Properties*, add the values the asset offers. Each has a name, a type,

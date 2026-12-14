@@ -271,6 +271,8 @@
     "digest": "Digest 身份验证",
     "bearer": "Bearer 令牌",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "OPC UA 安全通道",
+    "uav_authentication": "OPC UA 用户认证",
     "undefined": "未知方案"
   },
   "schemeField": {
@@ -284,7 +286,10 @@
     "format": "令牌格式",
     "token": "令牌端点",
     "refresh": "刷新端点",
-    "flow": "流程"
+    "flow": "流程",
+    "uav_securityMode": "安全模式",
+    "uav_securityPolicy": "安全策略",
+    "uav_userIdentityToken": "用户身份令牌"
   },
   "page": {
     "interfaces": "接口",

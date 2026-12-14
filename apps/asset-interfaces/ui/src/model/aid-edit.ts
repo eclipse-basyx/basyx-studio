@@ -148,9 +148,9 @@ export function removeElement (submodel: JsonObject, path: string): void {
 
 // Security
 
-/** The security schemes of the template, by definition name (`basic_sc`). */
-export function schemeTemplates (): JsonObject[] {
-  return children(childNamed(childNamed(interfaceTemplate('http'), 'EndpointMetadata'), 'securityDefinitions'))
+/** The security schemes of a binding's template, by definition name (`basic_sc`); OPC UA's add `opcua_channel_sc` and `opcua_authentication_sc`. */
+export function schemeTemplates (binding: BindingId = 'http'): JsonObject[] {
+  return children(childNamed(childNamed(interfaceTemplate(binding), 'EndpointMetadata'), 'securityDefinitions'))
 }
 
 function securityDefinitions (item: JsonObject): JsonObject {
@@ -167,21 +167,23 @@ function securityDefinitions (item: JsonObject): JsonObject {
 export function addSecurityScheme (submodel: JsonObject, interfacePath: string, name: string): string {
   const item = elementOrThrow(submodel, interfacePath)
   const definitions = securityDefinitions(item)
-  const template = schemeTemplates().find(scheme => scheme.idShort === name)
+  const templates = schemeTemplates(detectBinding(item).binding)
+  const template = templates.find(scheme => scheme.idShort === name)
   if (!template) {
     throw new Error(`No security scheme ${name} in the template`)
   }
   if (!childNamed(definitions, name)) {
-    insertInTemplateOrder(definitions, { value: schemeTemplates() }, instantiate(template))
+    insertInTemplateOrder(definitions, { modelType: 'SubmodelElementCollection', value: templates }, instantiate(template))
   }
   return name
 }
 
 /** Sets a field of a security scheme definition, e.g. `in` of `apikey_sc`. */
 export function setSchemeField (submodel: JsonObject, interfacePath: string, name: string, field: string, value: string | undefined): void {
-  const definition = childNamed(securityDefinitions(elementOrThrow(submodel, interfacePath)), name)
+  const item = elementOrThrow(submodel, interfacePath)
+  const definition = childNamed(securityDefinitions(item), name)
   if (definition) {
-    setTerm(definition, schemeTemplates().find(scheme => scheme.idShort === name), field, value)
+    setTerm(definition, schemeTemplates(detectBinding(item).binding).find(scheme => scheme.idShort === name), field, value)
   }
 }
 

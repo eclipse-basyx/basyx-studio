@@ -271,6 +271,8 @@
     "digest": "Digest 認証",
     "bearer": "Bearer トークン",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "OPC UA セキュアチャネル",
+    "uav_authentication": "OPC UA ユーザー認証",
     "undefined": "不明なスキーム"
   },
   "schemeField": {
@@ -284,7 +286,10 @@
     "format": "トークン形式",
     "token": "トークンエンドポイント",
     "refresh": "更新エンドポイント",
-    "flow": "フロー"
+    "flow": "フロー",
+    "uav_securityMode": "セキュリティモード",
+    "uav_securityPolicy": "セキュリティポリシー",
+    "uav_userIdentityToken": "ユーザー ID トークン"
   },
   "page": {
     "interfaces": "インターフェース",

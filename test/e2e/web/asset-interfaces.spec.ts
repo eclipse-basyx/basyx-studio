@@ -207,6 +207,81 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(interfaces).toHaveCount(4)
 })
 
+test('adds the OPC UA security schemes to a new OPC UA interface, and to OPC UA interfaces only', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+  const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+  await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+  const listMenu = app.locator('[data-test="list-menu"]')
+  const interfaces = app.locator('[data-test="interface-item"]')
+
+  // An MQTT interface offers the WoT schemes, not OPC UA's.
+  await clickInFrame(frame, listMenu)
+  await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 MQTT' }))
+  await clickInFrame(frame, app.locator('[data-test="edit-security"]'))
+  await clickInFrame(frame, app.locator('[data-test="section-sheet"] [data-test="add-scheme"]'))
+  await expect(app.locator('[data-test="add-scheme-apikey_sc"]')).toBeVisible()
+  await expect(app.locator('[data-test="add-scheme-opcua_channel_sc"], [data-test="add-scheme-opcua_authentication_sc"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await clickInFrame(frame, app.locator('[data-test="section-close"]'))
+
+  // A new OPC UA interface: both schemes come first, with their choices.
+  await clickInFrame(frame, app.locator('[data-test="add-interface"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-opcua"]'))
+  const dialog = app.locator('[data-test="new-interface-dialog"]')
+  await dialog.locator('[data-test="new-interface-name"] input').fill('Secured controller')
+  await clickInFrame(frame, dialog.locator('[data-test="new-interface-next"]'))
+  await dialog.locator('[data-test="field-base"] input').fill('opc.tcp://controller:4840')
+  await clickInFrame(frame, dialog.locator('[data-test="new-interface-next"]'))
+  await clickInFrame(frame, dialog.locator('[data-test="add-scheme"]'))
+  const offered = app.locator('[data-test^="add-scheme-"]')
+  await expect(offered.first()).toHaveAttribute('data-test', 'add-scheme-opcua_channel_sc')
+  await expect(offered.nth(1)).toHaveAttribute('data-test', 'add-scheme-opcua_authentication_sc')
+  await clickInFrame(frame, app.locator('[data-test="add-scheme-opcua_channel_sc"]'))
+  await expect(offered).toHaveCount(0)
+  await clickInFrame(frame, dialog.locator('[data-test="add-scheme"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-scheme-opcua_authentication_sc"]'))
+  await expect(offered).toHaveCount(0)
+  for (const title of ['OPC UA secure channel', 'OPC UA user authentication']) {
+    await clickInFrame(frame, dialog.locator('[data-test="scheme"]').filter({ hasText: title }).locator('.v-expansion-panel-title'))
+  }
+  const field = (name: string) => dialog.locator(`[data-test="scheme-field-${name}"] input[type="text"]`)
+  for (const [name, value] of [['uav_securityMode', 'SignAndEncrypt'], ['uav_userIdentityToken', 'username']] as const) {
+    await clickInFrame(frame, field(name))
+    await clickInFrame(frame, app.getByRole('option', { name: value, exact: true }))
+    await expect(field(name)).toHaveValue(value)
+  }
+  // A policy that is not in the list, such as its URI, can be typed.
+  await field('uav_securityPolicy').fill('http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256')
+  await field('uav_securityPolicy').press('Enter')
+  await clickInFrame(frame, dialog.locator('[data-test="endpoint-security"]'))
+  for (const title of ['OPC UA secure channel', 'OPC UA user authentication', 'No security']) {
+    await clickInFrame(frame, app.getByRole('option', { name: title }))
+  }
+  await page.keyboard.press('Escape')
+  await clickInFrame(frame, dialog.locator('[data-test="new-interface-create"]'))
+
+  // The interface's page shows them in use; the side sheet keeps their settings.
+  await expect(app.locator('[data-test="interface-title"]')).toHaveText('Secured controller')
+  await expect(app.locator('[data-test="security-summary"]')).toContainText('OPC UA secure channel, OPC UA user authentication')
+  await clickInFrame(frame, app.locator('[data-test="edit-security"]'))
+  const sheet = app.locator('[data-test="section-sheet"]')
+  await expect(sheet.locator('[data-test="scheme"]').filter({ hasText: 'OPC UA secure channel' })).toContainText('In use')
+  await clickInFrame(frame, sheet.locator('[data-test="scheme"]').filter({ hasText: 'OPC UA secure channel' }).locator('.v-expansion-panel-title'))
+  await expect(sheet.locator('[data-test="scheme-field-uav_securityMode"] input[type="text"]')).toHaveValue('SignAndEncrypt')
+  await expect(sheet.locator('[data-test="scheme-field-uav_securityPolicy"] input[type="text"]')).toHaveValue('http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256')
+  await clickInFrame(frame, app.locator('[data-test="section-close"]'))
+
+  // Nothing is saved.
+  await page.locator('[data-test="shell-tab-discard"]').click()
+  await page.locator('[data-test="shell-tab-discard-confirm"]').click()
+  await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
+  await clickInFrame(frame, listMenu)
+  await expect(interfaces).toHaveCount(4)
+})
+
 test('reads the targets\' values again while auto-refresh is on and shown, and not while it is off or hidden (ADR 0061)', async ({ page, request }) => {
   const operationalData = 'urn:studio:test:sm:asset-interfaces:operational-data'
   const api = await studioApi(page)
