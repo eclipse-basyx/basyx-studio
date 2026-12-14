@@ -179,14 +179,14 @@ function bindingTerms (binding: BindingId, source: JsonObject): Record<string, s
     .map(([key, value]) => [`${prefix.slice(0, -1)}_${key.slice(prefix.length)}`, text(value)]))
 }
 
-/** The scheme definition names of the template by scheme (`basic` → `basic_sc`). */
-function schemeNames (): Map<string, string> {
-  return new Map(schemeTemplates().map(scheme => [String((scheme.value as JsonObject[]).find(field => field.idShort === 'scheme')?.value), String(scheme.idShort)]))
+/** The scheme definition names of the binding's template by scheme (`basic` → `basic_sc`, `uav_channelsec` → `opcua_channel_sc`). */
+function schemeNames (binding: BindingId): Map<string, string> {
+  return new Map(schemeTemplates(binding).map(scheme => [String((scheme.value as JsonObject[]).find(field => field.idShort === 'scheme')?.value), String(scheme.idShort)]))
 }
 
 /** Adds the TD's security schemes that AID has to an interface and uses them as the TD does. */
-function importSecurity (submodel: JsonObject, path: string, td: JsonObject): string[] {
-  const names = schemeNames()
+function importSecurity (submodel: JsonObject, path: string, td: JsonObject, binding: BindingId): string[] {
+  const names = schemeNames(binding)
   const skipped: string[] = []
   const mapped = new Map<string, string>()
   for (const [name, definition] of objects(td.securityDefinitions)) {
@@ -270,7 +270,7 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     for (const [idShort, value] of Object.entries(bindingTerms(binding, td))) {
       setEndpointTerm(submodel, path, idShort, value)
     }
-    const skippedSchemes = importSecurity(submodel, path, td)
+    const skippedSchemes = importSecurity(submodel, path, td, binding)
     if (created.length === 1) {
       notes.push(...skippedSchemes.map(name => ({ code: 'schemeSkipped', params: { name } })))
     }

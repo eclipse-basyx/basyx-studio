@@ -204,6 +204,27 @@ describe('Thing Descriptions', () => {
     }
   })
 
+  it('round-trips the OPC UA security schemes through Thing Descriptions', () => {
+    const source = newAidSubmodel('urn:test:aid')
+    const path = addInterface(source, 'opcua', 'Controller', 'opc.tcp://device:4840')
+    addSecurityScheme(source, path, 'opcua_channel_sc')
+    addSecurityScheme(source, path, 'opcua_authentication_sc')
+    setSchemeField(source, path, 'opcua_channel_sc', 'uav_securityMode', 'SignAndEncrypt')
+    setSchemeField(source, path, 'opcua_channel_sc', 'uav_securityPolicy', 'Basic256Sha256')
+    setSchemeField(source, path, 'opcua_authentication_sc', 'uav_userIdentityToken', 'username')
+    setEndpointSecurity(source, path, ['opcua_channel_sc', 'opcua_authentication_sc'])
+    const item = readAid(source).interfaces[0]!
+
+    const submodel = newAidSubmodel('urn:test:aid')
+    const { notes } = importThingDescription(submodel, toThingDescription(item))
+    const imported = readAid(submodel).interfaces[0]!
+    expect(notes).toEqual([])
+    expect(imported.binding).toBe('opcua')
+    expect(imported.security).toEqual(item.security)
+    expect(imported.securitySchemes.map(scheme => [scheme.name, scheme.fields.map(field => [field.idShort, field.value])])).toEqual(item.securitySchemes.map(scheme => [scheme.name, scheme.fields.map(field => [field.idShort, field.value])]))
+    expect(verify(submodel)).toEqual([])
+  })
+
   it('splits a Thing Description by binding and keeps names that are no idShorts as key', () => {
     const submodel = newAidSubmodel('urn:test:aid')
     const { interfaces, notes } = importThingDescription(submodel, {
