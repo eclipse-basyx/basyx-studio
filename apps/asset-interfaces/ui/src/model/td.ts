@@ -260,6 +260,8 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
   const groups = propertiesByBinding(td, base)
   const baseScheme = /^([a-z][a-z\d+.-]*):/i.exec(base ?? '')?.[1]?.toLowerCase()
   const created: string[] = []
+  // Each binding has schemes of its own (OPC UA's uav_*): a scheme is left out only if no interface took it.
+  let skipped: string[] | undefined
   for (const [binding, properties] of groups) {
     const ownBase = groups.size === 1 || (baseScheme !== undefined && bindingOf(binding).schemes.includes(baseScheme)) ? base : undefined
     const path = addInterface(submodel, binding, groups.size === 1 ? title : `${title} (${bindingOf(binding).label})`, ownBase)
@@ -270,14 +272,13 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     for (const [idShort, value] of Object.entries(bindingTerms(binding, td))) {
       setEndpointTerm(submodel, path, idShort, value)
     }
-    const skippedSchemes = importSecurity(submodel, path, td, binding)
-    if (created.length === 1) {
-      notes.push(...skippedSchemes.map(name => ({ code: 'schemeSkipped', params: { name } })))
-    }
+    const skippedHere = importSecurity(submodel, path, td, binding)
+    skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
       importProperty(submodel, binding, path, name, property)
     }
   }
+  notes.push(...(skipped ?? []).map(name => ({ code: 'schemeSkipped', params: { name } })))
   return { interfaces: created, notes }
 }
 

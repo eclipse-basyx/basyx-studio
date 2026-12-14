@@ -230,17 +230,20 @@ describe('Thing Descriptions', () => {
     const { interfaces, notes } = importThingDescription(submodel, {
       title: 'Lamp',
       base: 'http://lamp.local/',
-      securityDefinitions: { basic: { scheme: 'basic', in: 'header' }, custom: { scheme: 'uma' } },
+      securityDefinitions: { basic: { scheme: 'basic', in: 'header' }, chan: { scheme: 'uav_channelsec' }, custom: { scheme: 'uma' } },
       security: ['basic'],
       properties: {
         'on/off': { type: 'boolean', forms: [{ 'href': 'state', 'htv:methodName': 'GET' }] },
         'brightness': { type: 'integer', minimum: 0, maximum: 100, forms: [{ 'href': 'mqtt://broker/lamp/brightness', 'mqv:qos': '1' }] },
+        'hours': { type: 'number', forms: [{ href: 'opc.tcp://lamp.local:4840/?id=ns=2;s=Hours' }] },
       },
       actions: { toggle: { forms: [{ href: 'toggle' }] } },
     })
-    expect(interfaces).toEqual(['InterfaceHTTP', 'InterfaceMQTT'])
+    expect(interfaces).toEqual(['InterfaceHTTP', 'InterfaceMQTT', 'InterfaceOPCUA'])
+    // `chan` is skipped for HTTP and MQTT but taken by OPC UA, so only `custom` is left out.
     expect(notes).toEqual([{ code: 'actionsSkipped', params: { count: 1 } }, { code: 'schemeSkipped', params: { name: 'custom' } }])
-    const [http, mqtt] = readAid(submodel).interfaces
+    const [http, mqtt, opcua] = readAid(submodel).interfaces
+    expect(opcua!.securitySchemes.map(scheme => scheme.name)).toContain('opcua_channel_sc')
     expect(http).toMatchObject({ title: 'Lamp (HTTP)', base: 'http://lamp.local/', security: ['basic_sc'] })
     expect(http!.securitySchemes.map(scheme => scheme.name)).toEqual(['basic_sc'])
     expect(http!.properties[0]).toMatchObject({ idShort: 'on_off', key: 'on/off', type: 'boolean' })
