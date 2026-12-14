@@ -19,7 +19,11 @@
     "pan": "平移",
     "zoomIn": "放大",
     "zoomOut": "缩小",
-    "resetZoom": "重置缩放"
+    "resetZoom": "重置缩放",
+    "label": "{names}的{type}",
+    "download": "下载",
+    "csv": "CSV 文件",
+    "svg": "SVG 图像"
   },
   "chartType": {
     "line": "折线图",
@@ -33,6 +37,10 @@
     "smooth": "平滑",
     "straight": "直线",
     "stepline": "阶梯"
+  },
+  "csv": {
+    "time": "时间",
+    "bin": "区间"
   },
   "timeRange": {
     "title": "时间范围",
@@ -91,6 +99,8 @@
   },
   "errors": {
     "load": "无法读取子模型：{message}",
-    "fetch": "无法读取时间序列。"
+    "fetch": "无法读取时间序列。",
+    "fileTooLarge": "文件超过 1 MiB，超出 Studio 可保存的大小。请选择更短的时间范围。",
+    "save": "无法保存文件。"
   }
 }

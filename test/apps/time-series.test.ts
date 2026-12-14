@@ -13,17 +13,19 @@ import {
   validateAutoRefreshSelection,
 } from '../../apps/time-series/ui/src/autoRefresh'
 import {
-  axisTheme,
   chartLocale,
+  chartTheme,
   gaugeOptions,
   histogramOptions,
   isZoomed,
   scaledZoomWindow,
-  themeOptions,
   timeChartOptions,
+  tooltipHtml,
   withOpacity,
   zoomEventWindow,
 } from '../../apps/time-series/ui/src/chartOptions'
+// Also registers ECharts' locales for Studio's locales.
+import { chartSvg, registerChartTheme } from '../../apps/time-series/ui/src/echarts'
 import {
   findPreset,
   rangeFromResult,
@@ -37,6 +39,7 @@ import {
   findSegments,
   formatValue,
   hasPoints,
+  histogramCsv,
   histogramData,
   latestValues,
   legendLabel,
@@ -45,10 +48,10 @@ import {
   rangeAnchor,
   readParams,
   segmentKind,
+  seriesCsv,
+  toCsv,
   tooltipLabel,
 } from '../../apps/time-series/ui/src/timeseries'
-// Registers ECharts' locales for Studio's locales.
-import '../../apps/time-series/ui/src/echarts'
 
 // The Time Series Data app (IDTA 02008 1.1): the logic ported from the BaSyx
 // AAS Web UI's TimeSeries plugin tests, adjusted to Studio (validation codes
@@ -446,12 +449,25 @@ describe('series for the charts (Web UI ChartHandling)', () => {
     expect(formatValue('n/a')).toBe('n/a')
 
     const series = prepareSeries(result, records, 'en')
-    const options = timeChartOptions({ type: 'line', series, range: null, theme, locale: 'en', curve: 'smooth' })
+    const options = timeChartOptions({ type: 'line', series, range: null, locale: 'en', curve: 'smooth' })
     const formatter = (options.legend as { formatter: (name: string) => string }).formatter
     expect(formatter('Air quality')).toBe('Air quality [ppm]')
     expect(formatter('rpm')).toBe('rpm')
-    const tooltips = (options.series as Array<{ tooltip: { valueFormatter: (value: number) => string } }>).map(entry => entry.tooltip.valueFormatter(1))
-    expect(tooltips).toEqual(['1.00 ppm', '1.00'])
+    const tooltip = (options.tooltip as { formatter: (params: unknown) => string }).formatter([
+      { marker: '', seriesName: 'Air quality', seriesIndex: 0, value: [1000, 1] },
+      { marker: '', seriesName: 'rpm', seriesIndex: 1, value: [1000, 1] },
+    ])
+    expect(tooltip).toContain('<b>1.00 ppm</b>')
+    expect(tooltip).toContain('<b>1.00</b>')
+  })
+
+  it('passes only numbers to the charts: other values are gaps, points without a time are dropped', () => {
+    // ECharts would read an object as the options of its point, HTML tooltip included.
+    const points = [[1000, { value: 1, tooltip: { formatter: '<img src=x>' } }], [2000, '2'], [3000, Number.NaN], [4000, Infinity], ['5000', 5], [6000, 6]]
+    const [entry] = prepareSeries({ ...result, series: [{ key: 'rpm', unit: null, points: points as Array<[number, number]> }] }, records, 'en')
+    expect(entry!.points).toEqual([[1000, null], [2000, null], [3000, null], [4000, null], [6000, 6]])
+    expect(latestValues([{ ...entry!, points: [[1000, 1], [2000, null]] }])).toEqual([])
+    expect(histogramData([entry!], 2).histograms).toEqual([[1, 0]])
   })
 
   it('takes the latest value of each series for gauges and display fields', () => {
@@ -513,6 +529,13 @@ describe('zoom of the time chart', () => {
     expect(scaledZoomWindow(10, 90, 2)).toEqual({ start: 0, end: 100 })
     expect(scaledZoomWindow(0, 100, 2)).toEqual({ start: 0, end: 100 })
   })
+
+  it('zooms out to exactly the whole axis, which counts as not zoomed, so zoom out resets', () => {
+    expect(isZoomed(scaledZoomWindow(10, 90, 2))).toBe(false)
+    const once = scaledZoomWindow(20.3, 70.1, 2)
+    expect(isZoomed(once)).toBe(true)
+    expect(isZoomed(scaledZoomWindow(once.start, once.end, 2))).toBe(false)
+  })
 })
 
 describe('chart options', () => {
@@ -525,21 +548,37 @@ describe('chart options', () => {
   }, records, 'en')
   const range = rangeFromResult({ start: '2026-05-13T19:15:00.000Z', stop: '2026-05-13T19:16:00.000Z' }, 'relative')
 
-  it('follows Studio\'s theme', () => {
-    expect(themeOptions(theme)).toEqual({
-      backgroundColor: 'transparent',
-      aria: { enabled: true },
+  it('builds an ECharts theme from Studio\'s theme and the page\'s font', () => {
+    const echartsTheme = chartTheme(theme, '"Studio Brand", Roboto, sans-serif') as Record<string, any>
+    expect(echartsTheme).toMatchObject({
+      darkMode: true,
       color: ['#1E88E5', '#26A69A', '#E53935'],
-      textStyle: { color: '#EEEEEE' },
+      backgroundColor: 'transparent',
+      // Double quotes would break the font attributes of SVG files.
+      textStyle: { fontFamily: '\'Studio Brand\', Roboto, sans-serif', color: 'rgba(238, 238, 238, 1)' },
+      legend: { textStyle: { color: 'rgba(238, 238, 238, 1)' }, itemWidth: 12, itemHeight: 12, itemGap: 16 },
+      tooltip: { backgroundColor: '#212121', borderColor: 'rgba(238, 238, 238, 0.12)', borderRadius: 8, padding: 0 },
+      timeAxis: { axisLabel: { color: 'rgba(238, 238, 238, 0.7)' }, splitLine: { lineStyle: { color: 'rgba(238, 238, 238, 0.12)' } } },
+      line: { itemStyle: { borderColor: '#212121' } },
+      scatter: { itemStyle: { borderColor: '#212121' } },
+      bar: { label: { color: 'rgba(238, 238, 238, 0.7)' } },
+      gauge: { axisLine: { lineStyle: { color: [[1, 'rgba(238, 238, 238, 0.12)']] } } },
     })
-    expect(axisTheme(theme)).toEqual({
-      axisLabel: { color: '#EEEEEE' },
-      axisLine: { lineStyle: { color: 'rgba(238, 238, 238, 0.12)' } },
-      splitLine: { lineStyle: { color: 'rgba(238, 238, 238, 0.12)' } },
-    })
+    // Without colours: Vuetify's text emphasis on black, ECharts' palette.
+    const light = chartTheme({ dark: false, colors: {} }, 'Roboto') as Record<string, any>
+    expect(light.textStyle.color).toBe('rgba(0, 0, 0, 0.87)')
+    expect(light.tooltip.backgroundColor).toBe('#FFFFFF')
+    expect(light.color).toBeUndefined()
     expect(withOpacity('#fff', 0.5)).toBe('rgba(255, 255, 255, 0.5)')
-    expect(withOpacity('rgb(1, 2, 3)', 0.5)).toBeUndefined()
-    expect(themeOptions({ dark: false, colors: {} })).toEqual({ backgroundColor: 'transparent', aria: { enabled: true } })
+    expect(withOpacity('rgb(1, 2, 3)', 0.5)).toBe('rgb(1, 2, 3)')
+  })
+
+  it('draws tooltips like dialogs and escapes what comes from the AAS', () => {
+    const html = tooltipHtml('<b>x</b>', [{ marker: '<span class="dot"></span>', label: '<img src=x onerror=alert(1)>', value: '1 <i>°C</i>' }])
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;')
+    expect(html).toContain('<span class="dot"></span>&lt;img src=x onerror=alert(1)&gt;')
+    expect(html).toContain('<b>1 &lt;i&gt;°C&lt;/i&gt;</b>')
+    expect(html).not.toContain('style=')
   })
 
   it('maps Studio\'s locales to ECharts locales', () => {
@@ -551,15 +590,19 @@ describe('chart options', () => {
   })
 
   it('builds the Web UI line chart with the selected range and interpolation', () => {
-    const options = timeChartOptions({ type: 'line', series, range, theme, locale: 'de', curve: 'stepline' })
+    const options = timeChartOptions({ type: 'line', series, range, locale: 'de', curve: 'stepline' })
     const xAxis = options.xAxis as Record<string, any>
 
     expect(xAxis).toMatchObject({ type: 'time', min: range!.startMs, max: range!.stopMs, splitNumber: 10, splitLine: { show: false } })
-    // The tooltip's heading, in the chart's locale and the browser's time zone.
+    // The tooltip's heading, in the chart's locale and the browser's time zone; every series at that time.
     const time = new Date(2026, 4, 13, 21, 15, 30).getTime()
-    expect(xAxis.axisPointer.label.formatter({ value: time })).toBe('13 Mai 2026 21:15:30')
+    const tooltip = options.tooltip as { trigger: string, formatter: (params: unknown) => string }
+    expect(tooltip.trigger).toBe('axis')
+    expect(tooltip.formatter([{ marker: '', seriesName: 'Air quality', seriesIndex: 0, value: [time, 1] }])).toContain('>13 Mai 2026 21:15:30</div>')
+    // A gap has no row, and without rows there is no tooltip.
+    expect(tooltip.formatter([{ marker: '', seriesName: 'Air quality', seriesIndex: 0, value: [time, null] }])).toBe('')
     expect(options.dataZoom).toEqual([expect.objectContaining({ type: 'inside', filterMode: 'filter', zoomOnMouseWheel: false })])
-    // Box zoom needs the toolbox's zoom; the frame cannot download files.
+    // Box zoom needs the toolbox's zoom; the view's menu saves the files.
     expect(options.toolbox).toMatchObject({ show: true, itemSize: 0, feature: { dataZoom: { xAxisIndex: 0, yAxisIndex: false } } })
     expect(Object.keys((options.toolbox as { feature: object }).feature)).toEqual(['dataZoom'])
     expect(options.series).toEqual([expect.objectContaining({
@@ -576,26 +619,80 @@ describe('chart options', () => {
   })
 
   it('draws area charts filled and smooth lines', () => {
-    const [area] = timeChartOptions({ type: 'area', series, range, theme, locale: 'en', curve: 'smooth' }).series as Array<Record<string, unknown>>
+    const [area] = timeChartOptions({ type: 'area', series, range, locale: 'en', curve: 'smooth' }).series as Array<Record<string, unknown>>
     expect(area).toMatchObject({ type: 'line', smooth: true, step: false, areaStyle: { opacity: 0.25 } })
   })
 
-  it('draws scatter charts with markers on the theme surface', () => {
-    const [scatter] = timeChartOptions({ type: 'scatter', series, range, theme, locale: 'en', curve: 'smooth' }).series as Array<Record<string, unknown>>
+  it('draws scatter charts with a tooltip for the point under the cursor', () => {
+    const options = timeChartOptions({ type: 'scatter', series, range, locale: 'en', curve: 'smooth' })
+    const [scatter] = options.series as Array<Record<string, unknown>>
 
-    expect(scatter).toMatchObject({ type: 'scatter', symbolSize: 8, itemStyle: { borderColor: '#212121', borderWidth: 1 } })
+    expect(scatter).toMatchObject({ type: 'scatter', symbolSize: 8, large: true })
     expect(scatter!.lineStyle).toBeUndefined()
+    expect(options.tooltip).toMatchObject({ trigger: 'item' })
+    expect((options.tooltip as { formatter: (params: unknown) => string }).formatter({ marker: '', seriesName: 'Air quality', seriesIndex: 0, value: [1000, 2] })).toContain('<b>2.00 ppm</b>')
   })
 
   it('builds histogram and gauge options', () => {
     const data = histogramData(series, 2)
-    const histogram = histogramOptions({ data, series, stacked: true, theme })
+    const histogram = histogramOptions({ data, series, stacked: true })
     expect(histogram.xAxis).toMatchObject({ type: 'category', data: ['1.00 - 1.50', '1.50 - 2.00'] })
     expect(histogram.series).toEqual([expect.objectContaining({ name: 'Air quality', type: 'bar', stack: 'total', data: [1, 1] })])
-    expect((histogramOptions({ data, series, stacked: false, theme }).series as Array<{ stack?: string }>)[0]!.stack).toBeUndefined()
+    expect((histogram.tooltip as { formatter: (params: unknown) => string }).formatter([{ marker: '', name: '1.00 - 1.50', seriesName: 'Air quality', value: 1 }])).toContain('>1.00 - 1.50</div>')
+    expect((histogramOptions({ data, series, stacked: false }).series as Array<{ stack?: string }>)[0]!.stack).toBeUndefined()
 
-    const [gauge] = gaugeOptions(latestValues(series)[0]!, theme).series as Array<Record<string, any>>
+    const [gauge] = gaugeOptions(latestValues(series)[0]!).series as Array<Record<string, any>>
     expect(gauge).toMatchObject({ type: 'gauge', startAngle: 230, endAngle: -50, min: 0, max: 100, data: [{ value: 2, name: 'Air quality' }] })
-    expect(gauge!.axisLine.lineStyle.color).toEqual([[1, 'rgba(238, 238, 238, 0.12)']])
+  })
+
+  it('has no ECharts aria: the chart elements carry their own labels', () => {
+    expect(timeChartOptions({ type: 'line', series, range, locale: 'en', curve: 'smooth' })).not.toHaveProperty('aria')
+    expect(histogramOptions({ data: histogramData(series, 2), series, stacked: false })).not.toHaveProperty('aria')
+  })
+})
+
+describe('chart files (Web UI EChartsExport)', () => {
+  const series: ChartSeries[] = [
+    { key: 'a', name: 'Temperature', unit: '°C', points: [[2000, 21.5], [1000, -1.5]] },
+    { key: 'b', name: '=HYPERLINK("x")', unit: '', points: [[1000, null], [3000, 7]] },
+  ]
+
+  it('writes RFC 4180 CSV with a byte order mark, CRLF, empty gaps and no formulas', () => {
+    const csv = toCsv([['a,b', 'say "hi"', 'line\nbreak'], [null, undefined, Number.NaN], ['=1+1', '+x', '-1.5', '@me', '\tx', 2]])
+    expect(csv).toBe('﻿"a,b","say ""hi""","line\nbreak"\r\n,,\r\n\'=1+1,\'+x,-1.5,\'@me,\'\tx,2')
+  })
+
+  it('writes a row per time with a column per series, and a row per bin', () => {
+    expect(seriesCsv(series, 'Time')).toBe([
+      '﻿Time,Temperature [°C],"\'=HYPERLINK(""x"")"',
+      '1970-01-01T00:00:01.000Z,-1.5,',
+      '1970-01-01T00:00:02.000Z,21.5,',
+      '1970-01-01T00:00:03.000Z,,7',
+    ].join('\r\n'))
+    expect(histogramCsv(histogramData(series, 2), series, 'Bin')).toBe([
+      '﻿Bin,Temperature [°C],"\'=HYPERLINK(""x"")"',
+      // A spreadsheet would compute `-1.50 - 10.00`.
+      '\'-1.50 - 10.00,1,1',
+      '10.00 - 21.50,1,0',
+    ].join('\r\n'))
+  })
+
+  it('saves a valid SVG on the surface, with escaped names and the quoted font', () => {
+    registerChartTheme(theme, '"Roboto", sans-serif')
+    const svg = chartSvg({
+      legend: { bottom: 0 },
+      toolbox: { show: true, itemSize: 0, feature: { dataZoom: { yAxisIndex: false } } },
+      dataZoom: [{ type: 'inside', start: 25, end: 75 }],
+      xAxis: { type: 'time' },
+      yAxis: { type: 'value' },
+      series: [{ name: '<b>"Temp"</b>', type: 'line', data: [[0, 1], [60_000, 2], [120_000, 3]] }],
+    }, { width: 600, height: 300, locale: 'de' }, '#212121')
+
+    expect(svg).toMatch(/^<svg /)
+    expect(svg).toContain('#212121')
+    expect(svg).toContain('\'Roboto\'')
+    expect(svg).not.toContain('"Roboto"')
+    expect(svg).toContain('&lt;b&gt;')
+    expect(svg).not.toContain('<b>')
   })
 })

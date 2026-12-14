@@ -19,7 +19,11 @@
     "pan": "パン",
     "zoomIn": "拡大",
     "zoomOut": "縮小",
-    "resetZoom": "ズームをリセット"
+    "resetZoom": "ズームをリセット",
+    "label": "{names} の{type}",
+    "download": "ダウンロード",
+    "csv": "CSV ファイル",
+    "svg": "SVG 画像"
   },
   "chartType": {
     "line": "折れ線グラフ",
@@ -33,6 +37,10 @@
     "smooth": "滑らか",
     "straight": "直線",
     "stepline": "階段"
+  },
+  "csv": {
+    "time": "時刻",
+    "bin": "区間"
   },
   "timeRange": {
     "title": "期間",
@@ -91,6 +99,8 @@
   },
   "errors": {
     "load": "サブモデルを読み込めませんでした: {message}",
-    "fetch": "時系列を読み込めませんでした。"
+    "fetch": "時系列を読み込めませんでした。",
+    "fileTooLarge": "ファイルが 1 MiB を超えており、Studio で保存できません。期間を短くしてください。",
+    "save": "ファイルを保存できませんでした。"
   }
 }

@@ -19,7 +19,11 @@
     "pan": "Déplacer",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
-    "resetZoom": "Réinitialiser le zoom"
+    "resetZoom": "Réinitialiser le zoom",
+    "label": "{type} de {names}",
+    "download": "Télécharger",
+    "csv": "Fichier CSV",
+    "svg": "Image SVG"
   },
   "chartType": {
     "line": "Graphique en courbes",
@@ -33,6 +37,10 @@
     "smooth": "Lissée",
     "straight": "Droite",
     "stepline": "Paliers"
+  },
+  "csv": {
+    "time": "Heure",
+    "bin": "Classe"
   },
   "timeRange": {
     "title": "Plage de temps",
@@ -91,6 +99,8 @@
   },
   "errors": {
     "load": "Le sous-modèle n'a pas pu être lu : {message}",
-    "fetch": "La série temporelle n'a pas pu être lue."
+    "fetch": "La série temporelle n'a pas pu être lue.",
+    "fileTooLarge": "Le fichier dépasse 1 Mio, plus que Studio ne peut enregistrer. Choisissez une plage de temps plus courte.",
+    "save": "Le fichier n'a pas pu être enregistré."
   }
 }

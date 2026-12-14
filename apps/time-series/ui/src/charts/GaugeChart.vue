@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
       const element = chartElements[index]
       if (element) {
         const chart = createChart(element, props.theme, props.locale, GAUGE_HEIGHT)
-        chart.chart.setOption(gaugeOptions(item, props.theme))
+        chart.chart.setOption(gaugeOptions(item))
         charts.push(chart)
       }
     }

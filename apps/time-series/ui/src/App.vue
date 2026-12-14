@@ -99,10 +99,6 @@ SPDX-License-Identifier: MIT
                 <v-select v-model="chartType" data-test="chart-type" :items="chartTypeItems" :label="t('chart.type')" />
               </v-col>
 
-              <v-col v-if="chartType === 'line' || chartType === 'area'" cols="12" md="4" sm="6">
-                <v-select v-model="curve" data-test="interpolation" :items="curveItems" :label="t('chart.interpolation')" />
-              </v-col>
-
               <template v-if="chartType === 'histogram'">
                 <v-col cols="12" md="4" sm="6">
                   <v-text-field
@@ -123,6 +119,9 @@ SPDX-License-Identifier: MIT
                   <v-switch v-model="stacked" :label="t('chart.stacked')" />
                 </v-col>
               </template>
+
+              <!-- The chart's own tools, which it teleports here: right-aligned, wrapping on narrow widths. -->
+              <v-col id="chart-tools" class="d-flex flex-wrap align-center justify-end ga-2 ms-auto" cols="auto" />
             </v-row>
 
             <v-empty-state
@@ -137,13 +136,14 @@ SPDX-License-Identifier: MIT
               <TimeChart
                 v-if="chartType === 'line' || chartType === 'area' || chartType === 'scatter'"
                 :key="chartType"
-                :curve="curve"
+                v-model:curve="curve"
                 :locale="locale"
                 :range="resolvedRange"
                 :series="series"
                 :theme="theme"
                 :type="chartType"
                 :viewport-reset-key="viewportResetKey"
+                @save="saveFile"
               />
 
               <HistogramChart
@@ -153,6 +153,7 @@ SPDX-License-Identifier: MIT
                 :series="series"
                 :stacked="stacked"
                 :theme="theme"
+                @save="saveFile"
               />
 
               <GaugeChart v-else-if="chartType === 'gauge'" :locale="locale" :series="series" :theme="theme" />
@@ -170,7 +171,7 @@ SPDX-License-Identifier: MIT
   import type { AutoRefreshSelection } from './autoRefresh'
   import type { ChartType, Interpolation } from './chartOptions'
   import type { ResolvedTimeRange, TimeRangeSelection } from './timeRange'
-  import type { AppContext, JsonObject, StudioClient, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
+  import type { AppContext, JsonObject, Methods, StudioClient, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
   import { langText, loadSubmodel } from '@basyx/studio-app-kit'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -183,7 +184,7 @@ SPDX-License-Identifier: MIT
     validateAutoRefreshSelection,
   } from './autoRefresh'
   import AutoRefreshSelector from './AutoRefreshSelector.vue'
-  import { CHART_TYPES, INTERPOLATIONS } from './chartOptions'
+  import { CHART_TYPES } from './chartOptions'
   import DisplayField from './charts/DisplayField.vue'
   import GaugeChart from './charts/GaugeChart.vue'
   import HistogramChart from './charts/HistogramChart.vue'
@@ -234,7 +235,6 @@ SPDX-License-Identifier: MIT
   const result = ref<TimeSeriesResult | null>(null)
   const chartType = ref<ChartType>('line')
   const curve = ref<Interpolation>('smooth')
-  const curveItems = computed(() => INTERPOLATIONS.map(value => ({ title: t(`interpolation.${value}`), value })))
   const bins = ref(DEFAULT_HISTOGRAM_BINS)
   const binsInput = ref<string | number>(DEFAULT_HISTOGRAM_BINS)
   const binsError = computed(() => (parseBins(binsInput.value) === null ? t('validation.bins', { max: MAX_HISTOGRAM_BINS }) : undefined))
@@ -250,6 +250,9 @@ SPDX-License-Identifier: MIT
   const series = computed(() => prepareSeries(result.value, records.value, locale.value))
   const hasData = computed(() => hasPoints(series.value))
   const viewportResetKey = computed(() => JSON.stringify(committedTimeRangeSelection.value))
+
+  /** The most text `studio.ui.saveFile` takes. */
+  const MAX_FILE_LENGTH = 1024 * 1024
 
   const requests = new RequestCounter()
   let stopAutoRefresh: (() => void) | null = null
@@ -271,6 +274,17 @@ SPDX-License-Identifier: MIT
       }
     }
     lastReport = key
+  }
+
+  /** Saves a chart's file; Studio takes up to 1 MiB of text. Called from the click on the menu. */
+  function saveFile (file: Methods['studio.ui.saveFile']['params']): void {
+    if (file.text.length > MAX_FILE_LENGTH) {
+      notify(t('errors.fileTooLarge'), 'error')
+      return
+    }
+    void props.client.ui.saveFile(file.fileName, file.text, file.contentType).catch((error_: unknown) => {
+      notify(error_ instanceof StudioError ? (error_.problem.detail ?? t('errors.save')) : t('errors.save'), 'error')
+    })
   }
 
   /** The Web UI applies the bins on blur and Enter. */

@@ -5,18 +5,30 @@ SPDX-License-Identifier: MIT
 -->
 
 <template>
-  <!-- The Web UI's Histogram; the view sets the bins and stacking. -->
-  <div ref="container" data-test="histogram-chart" />
+  <!-- The Web UI's Histogram; the view sets the bins and stacking. Its
+       download goes into the header row of the view's chart card. -->
+  <Teleport defer to="#chart-tools">
+    <ChartDownloadMenu :csv="csv" name="histogram" :svg="svg" @save="emit('save', $event)" />
+  </Teleport>
+
+  <div
+    ref="container"
+    :aria-label="t('chart.label', { type: t('chartType.histogram'), names: series.map(entry => entry.name).join(', ') })"
+    data-test="histogram-chart"
+    role="img"
+  />
 </template>
 
 <script lang="ts" setup>
   import type { ChartHandle } from '../echarts'
   import type { ChartSeries } from '../timeseries'
-  import type { ThemeTokens } from '@basyx/studio-sdk'
+  import type { Methods, ThemeTokens } from '@basyx/studio-sdk'
   import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { CHART_HEIGHT, histogramOptions } from '../chartOptions'
   import { createChart } from '../echarts'
-  import { histogramData } from '../timeseries'
+  import { useI18n } from '../i18n'
+  import { histogramCsv, histogramData } from '../timeseries'
+  import ChartDownloadMenu from './ChartDownloadMenu.vue'
 
   const props = defineProps<{
     series: ChartSeries[]
@@ -25,6 +37,12 @@ SPDX-License-Identifier: MIT
     bins: number
     stacked: boolean
   }>()
+
+  const emit = defineEmits<{
+    save: [file: Methods['studio.ui.saveFile']['params']]
+  }>()
+
+  const { t } = useI18n()
 
   const container = ref<HTMLElement | null>(null)
 
@@ -44,7 +62,15 @@ SPDX-License-Identifier: MIT
     if (data.histograms.length === 0) {
       return
     }
-    handle?.chart.setOption(histogramOptions({ data, series: props.series, stacked: props.stacked, theme: props.theme }), { replaceMerge: ['series'] })
+    handle?.chart.setOption(histogramOptions({ data, series: props.series, stacked: props.stacked }), { replaceMerge: ['series'] })
+  }
+
+  function csv (): string {
+    return histogramCsv(histogramData(props.series, props.bins), props.series, t('csv.bin'))
+  }
+
+  function svg (): string {
+    return handle?.svg() ?? ''
   }
 
   onMounted(render)
