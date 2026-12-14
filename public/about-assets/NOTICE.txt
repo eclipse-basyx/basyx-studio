@@ -35,3 +35,14 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+IDTA content
+
+Studio and its Asset Interfaces app include submodel templates of the Industrial Digital Twin Association e.V. (IDTA), Copyright Industrial Digital Twin Association e.V., licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0): Digital Nameplate, Technical Data, Handover Documentation, Contact Information, Asset Interfaces Description and Asset Interfaces Mapping Configuration. They were modified: Studio keeps only the submodel or the collection of each template.
+
+https://github.com/admin-shell-io/submodel-templates
+https://creativecommons.org/licenses/by/4.0/
+
+Studio also includes the JSON schema of the AAS query language and access rules from the IDTA AAS API specification, Copyright Industrial Digital Twin Association e.V., licensed under CC BY 4.0, unmodified.
+
+https://github.com/admin-shell-io/aas-specs-api

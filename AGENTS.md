@@ -11,6 +11,10 @@ SPDX-License-Identifier: MIT
 - Follow the existing code style and patterns.
 - Use pnpm for running project commands.
 - Keep code in TypeScript unless migration is required.
+- Start every new file with an SPDX header like the files next to it
+  (`SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors`,
+  `SPDX-License-Identifier: MIT`). Files that can not carry a comment get
+  their license in `REUSE.toml`; `reuse lint` must pass.
 
 ## Stack
 
