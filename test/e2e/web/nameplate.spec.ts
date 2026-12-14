@@ -97,6 +97,20 @@ test('shows the Digital Nameplate 3.0 with logo, product, manufacturer, markings
   await expect(dialog.locator('[data-test="marking-dialog-name"]')).toHaveText('CE', { timeout: 30_000 })
   await expect(dialog).toContainText('Feb 14, 2030')
   await expect(dialog).toContainText('Machinery Directive 2006/42/EC')
+  // The dialog has no scrim, so a click outside would close it. When the
+  // frame loses the focus, e.g. to a file chooser, it gets none: the app
+  // clicks its body only for a menu on top (closeMenusOnBlur). That click
+  // would come in a timer of 0 ms, so 100 ms covers it.
+  const clicksAfterBlur = await dialog.evaluate(async () => {
+    let clicks = 0
+    const count = () => clicks++
+    document.addEventListener('click', count, true)
+    window.dispatchEvent(new Event('blur'))
+    await new Promise(resolve => setTimeout(resolve, 100))
+    document.removeEventListener('click', count, true)
+    return clicks
+  })
+  expect(clicksAfterBlur).toBe(0)
   await dialog.locator('[data-test="marking-dialog-close"]').click()
   await expect(page.locator('.v-dialog')).toBeHidden()
 

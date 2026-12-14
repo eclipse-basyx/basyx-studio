@@ -15,6 +15,7 @@ import { VDivider } from 'vuetify/components/VDivider'
 import { VEmptyState } from 'vuetify/components/VEmptyState'
 import { VCol, VRow, VSpacer } from 'vuetify/components/VGrid'
 import { VIcon } from 'vuetify/components/VIcon'
+import { VList, VListItem } from 'vuetify/components/VList'
 import { VMenu } from 'vuetify/components/VMenu'
 import { VProgressLinear } from 'vuetify/components/VProgressLinear'
 import { VSelect } from 'vuetify/components/VSelect'
@@ -41,6 +42,8 @@ await mountApp(App, {
   VDivider,
   VEmptyState,
   VIcon,
+  VList,
+  VListItem,
   VMenu,
   VProgressLinear,
   VRow,

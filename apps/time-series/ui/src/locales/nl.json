@@ -13,7 +13,17 @@
     "emptyText": "Kies een ander tijdsbereik of haal de gegevens opnieuw op.",
     "interpolation": "Interpolatie",
     "bins": "Klassen",
-    "stacked": "Gestapeld"
+    "stacked": "Gestapeld",
+    "cursor": "Grafiekhulpmiddel",
+    "zoomSelection": "Inzoomen op selectie",
+    "pan": "Verschuiven",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "resetZoom": "Zoom herstellen",
+    "label": "{type} van {names}",
+    "download": "Downloaden",
+    "csv": "CSV-bestand",
+    "svg": "SVG-afbeelding"
   },
   "chartType": {
     "line": "Lijngrafiek",
@@ -27,6 +37,10 @@
     "smooth": "Vloeiend",
     "straight": "Recht",
     "stepline": "Trappen"
+  },
+  "csv": {
+    "time": "Tijd",
+    "bin": "Klasse"
   },
   "timeRange": {
     "title": "Tijdsbereik",
@@ -85,6 +99,8 @@
   },
   "errors": {
     "load": "Het submodel kon niet worden gelezen: {message}",
-    "fetch": "De tijdreeks kon niet worden gelezen."
+    "fetch": "De tijdreeks kon niet worden gelezen.",
+    "fileTooLarge": "Het bestand is groter dan 1 MiB, meer dan Studio kan opslaan. Kies een korter tijdsbereik.",
+    "save": "Het bestand kon niet worden opgeslagen."
   }
 }

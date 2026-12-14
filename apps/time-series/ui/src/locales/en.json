@@ -13,7 +13,17 @@
     "emptyText": "Choose another time range or fetch the data again.",
     "interpolation": "Interpolation",
     "bins": "Bins",
-    "stacked": "Stacked"
+    "stacked": "Stacked",
+    "cursor": "Chart tool",
+    "zoomSelection": "Zoom to selection",
+    "pan": "Pan",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Reset zoom",
+    "label": "{type} of {names}",
+    "download": "Download",
+    "csv": "CSV file",
+    "svg": "SVG image"
   },
   "chartType": {
     "line": "Line chart",
@@ -27,6 +37,10 @@
     "smooth": "Smooth",
     "straight": "Straight",
     "stepline": "Steps"
+  },
+  "csv": {
+    "time": "Time",
+    "bin": "Bin"
   },
   "timeRange": {
     "title": "Time range",
@@ -85,6 +99,8 @@
   },
   "errors": {
     "load": "The submodel could not be read: {message}",
-    "fetch": "The time series could not be read."
+    "fetch": "The time series could not be read.",
+    "fileTooLarge": "The file is larger than 1 MiB, more than Studio can save. Choose a shorter time range.",
+    "save": "The file could not be saved."
   }
 }

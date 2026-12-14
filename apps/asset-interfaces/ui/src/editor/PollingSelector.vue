@@ -56,7 +56,6 @@ SPDX-License-Identifier: MIT
 
 <script lang="ts" setup>
   import { computed, ref, watch } from 'vue'
-  import { closeOnBlur } from '../closeOnBlur'
   import { useI18n } from '../i18n'
 
   // A polling interval in seconds, as AIMC stores it: the mapping's default
@@ -102,7 +101,6 @@ SPDX-License-Identifier: MIT
   })
 
   const open = ref(false)
-  closeOnBlur(open)
   const enabled = ref(false)
   const amount = ref(1)
   const unit = ref<Unit>('s')

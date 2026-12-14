@@ -177,10 +177,11 @@ studio.ui.embedView(submodelId: string, options?: { shellId?: string, appId?: st
 
 `@basyx/studio-app-kit` gets no chart component. A chart library in the kit
 would set one library and version for every app, which ADR 0041 avoided for
-Studio itself by keeping ApexCharts in the Time Series app. Apps chart the
-results of `studio.timeseries.read` with a library of their choice, or show
-the Time Series view with `openView` or `embedView`. This is revisited when a
-second app needs the same chart in its own pages.
+Studio itself by keeping ApexCharts (ECharts since ADR 0063) in the Time
+Series app. Apps chart the results of `studio.timeseries.read` with a
+library of their choice, or show the Time Series view with `openView` or
+`embedView`. This is revisited when a second app needs the same chart in its
+own pages.
 
 ### E4: no support for embeds that need a sign-in
 

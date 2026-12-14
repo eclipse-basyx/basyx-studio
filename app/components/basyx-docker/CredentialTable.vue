@@ -24,7 +24,7 @@ SPDX-License-Identifier: MIT
             <span class="text-mono" data-test="password">{{ shown.has(user.username) ? user.password : '••••••••••••' }}</span>
 
             <v-btn-group>
-              <v-btn
+              <v-btn-group-icon
                 v-tooltip="t(shown.has(user.username) ? 'signIn.hidePassword' : 'signIn.showPassword', { user: user.username })"
                 :aria-label="t(shown.has(user.username) ? 'signIn.hidePassword' : 'signIn.showPassword', { user: user.username })"
                 :aria-pressed="shown.has(user.username)"
@@ -33,7 +33,7 @@ SPDX-License-Identifier: MIT
                 @click="toggle(user.username)"
               />
 
-              <v-btn
+              <v-btn-group-icon
                 v-tooltip="t('signIn.copyPassword', { user: user.username })"
                 :aria-label="t('signIn.copyPassword', { user: user.username })"
                 icon="mdi-content-copy"
