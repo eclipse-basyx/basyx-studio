@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-card
     :aria-label="t('contacts.open', { name: heading.title })"

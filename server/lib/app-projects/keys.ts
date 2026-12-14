@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TrustedPublisher, TrustStore } from '../apps/trust'
 import type { StudioDeps } from '../deps'
 import { generateKeyPairSync } from 'node:crypto'

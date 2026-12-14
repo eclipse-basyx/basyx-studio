@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FormFields, PropertyFields } from './aid-edit'
 
 // Lists of properties the editor imports into an interface: a Modbus register

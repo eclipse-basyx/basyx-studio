@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Animates the operational data of the demo fleet (pnpm testenv:demo:live), so
 // Fleet Atlas' live lens has something to show: every signal drifts around
 // its normal value, and the main drive of the rotary filler slowly overheats,

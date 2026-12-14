@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /*
  * The desktop window's page panel: the page, and the side list and details
  * drawers beside it, inset in the window's frame (the title bar, the rail

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container max-width="560">
     <v-card prepend-icon="mdi-account-multiple-check-outline" :title="t('invite.title')">

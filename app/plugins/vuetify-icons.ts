@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { aasIconPaths, aasSmallIconPath, annotatedRelationshipIconPath, cdIconPath, cdSmallIconPath, sidebarIconPath, sidebarOpenIconPath, smIconPath, smSmallIconPath } from '~/utils/icons'
 
 // Studio's own icons as Vuetify aliases: `$aas` for shells, as in the BaSyx

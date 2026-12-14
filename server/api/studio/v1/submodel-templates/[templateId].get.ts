@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SubmodelTemplateFields } from '#shared/contract'
 import { bundledTemplate } from '~~/server/lib/templates'
 import { requireActor } from '~~/server/utils/auth'

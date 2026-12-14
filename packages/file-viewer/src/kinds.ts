@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelFormat } from './model/index.ts'
 import { detectModelFormat } from './model/index.ts'
 import { looksLikeText } from './text.ts'

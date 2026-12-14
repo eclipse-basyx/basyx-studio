@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Builds apps and packages each as an installable app package:
 //   node scripts/build-example-apps.mjs                      examples/apps/* → examples/apps/dist/<name>.zip
 //   node scripts/build-example-apps.mjs apps server/bundled-apps   bundled apps (ADR 0023)

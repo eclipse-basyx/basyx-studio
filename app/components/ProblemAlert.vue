@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-alert :icon="icon" :title="message" :type="type">
     <div v-if="detail" class="text-body-medium">{{ detail }}</div>

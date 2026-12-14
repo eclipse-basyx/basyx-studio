@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineConfig } from 'drizzle-kit'
 
 // Generates SQL migrations only (`pnpm db:generate`). Migrations are applied by

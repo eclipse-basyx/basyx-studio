@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AidInterface } from './model/aid'
 import type { ImportedProperty } from './model/imports'
 import type { Reference } from './model/references'

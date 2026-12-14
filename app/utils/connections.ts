@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Connection, ConnectionAuthInput, ConnectionAuthScheme, ConnectionInput, ConnectionTestResult, ConnectionType, SecretSummary } from '#shared/contract'
 import { connectionSecretFields } from '#shared/contract'
 

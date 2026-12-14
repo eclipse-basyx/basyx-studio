@@ -1,0 +1,166 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
+version = 1
+
+# Files that can not carry a comment: JSON, images, AASX packages and other
+# binaries. When several annotations match a file, the last one wins.
+[[annotations]]
+path = [
+  "**/*.json",
+  "**/*.svg",
+  "**/*.png",
+  "**/*.jpg",
+  "**/*.jpeg",
+  "**/*.webp",
+  "**/*.ico",
+  "**/*.icns",
+  "**/*.aasx",
+  "**/.gitkeep",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 the Eclipse BaSyx Authors"
+SPDX-License-Identifier = "MIT"
+
+# Test data that the tests read byte for byte or that has no comment syntax:
+# 3D models, a signed app package, transformations as Studio 0.3.0 saved them
+# and seed data.
+[[annotations]]
+path = [
+  "test-setup/fixtures/models3d/**",
+  "test/apps/fixtures/cosign/**",
+  "test/apps/fixtures/asset-interfaces/*.lua",
+  "examples/deployment/time-series/seed/*.csv",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 the Eclipse BaSyx Authors"
+SPDX-License-Identifier = "MIT"
+
+# Written by drizzle-kit. A migration must stay as it was applied.
+[[annotations]]
+path = "server/database/migrations/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 the Eclipse BaSyx Authors"
+SPDX-License-Identifier = "MIT"
+
+# Written by pnpm, or read by tools that do not expect a comment. The release
+# workflow puts release-notes.md at the top of each release, and a comment in
+# the pull request template would end up in every pull request.
+[[annotations]]
+path = [
+  "pnpm-lock.yaml",
+  "pnpm-workspace.yaml",
+  "examples/apps/starter/pnpm-workspace.yaml",
+  ".github/pull_request_template.md",
+  ".github/release-notes.md",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 the Eclipse BaSyx Authors"
+SPDX-License-Identifier = "MIT"
+
+# Third-party content. See NOTICE.md.
+
+# The text of the About page's third-party notices, built into the generated
+# notices by modules/third-party-notices.ts.
+[[annotations]]
+path = "public/about-assets/NOTICE.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 the Eclipse BaSyx Authors"
+SPDX-License-Identifier = "MIT"
+
+# A fix to Vuetify, applied by pnpm on install.
+[[annotations]]
+path = "patches/vuetify@*.patch"
+precedence = "override"
+SPDX-FileCopyrightText = ["2016 Vuetify, LLC", "2026 the Eclipse BaSyx Authors"]
+SPDX-License-Identifier = "MIT"
+
+# IDTA submodel templates. The bundled templates keep only the submodel (or
+# the collection) of each template, the test fixtures are unmodified copies.
+[[annotations]]
+path = [
+  "server/lib/templates/*.json",
+  "apps/asset-interfaces/ui/src/model/templates/*.json",
+  "test/apps/fixtures/asset-interfaces/*.json",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Industrial Digital Twin Association e.V. (IDTA)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The JSON schema of the AAS query language and access rules, from the IDTA
+# AAS API specification.
+[[annotations]]
+path = "shared/search/query-schema.json"
+precedence = "override"
+SPDX-FileCopyrightText = "Industrial Digital Twin Association e.V. (IDTA)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Logos of the organizations that develop and support BaSyx, shown on the
+# About page with their permission.
+[[annotations]]
+path = "public/about-assets/organisations/ARENA2036_Logo_*.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "ARENA2036 e.V."
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/organisations/DFKI_Logo_*.png"
+precedence = "override"
+SPDX-FileCopyrightText = "Deutsches Forschungszentrum für Künstliche Intelligenz GmbH (DFKI)"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/organisations/HARTING_Logo_*.png"
+precedence = "override"
+SPDX-FileCopyrightText = "HARTING Technology Group"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/organisations/HTW_Logo_*.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "Hochschule für Technik und Wirtschaft Berlin (HTW Berlin)"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/organisations/IDTA_Logo.png"
+precedence = "override"
+SPDX-FileCopyrightText = "Industrial Digital Twin Association e.V. (IDTA)"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/organisations/IESE_Logo_*.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "Fraunhofer-Gesellschaft zur Förderung der angewandten Forschung e.V."
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/organisations/Roche_Logo.svg"
+precedence = "override"
+SPDX-FileCopyrightText = "F. Hoffmann-La Roche Ltd"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+# Photos of the contributors on the About page, used with their permission.
+[[annotations]]
+path = "public/about-assets/people/aaron-zielstorff.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "Aaron Zielstorff"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/people/frank-schnicke.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "Frank Schnicke"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/people/jannik-fried.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "Jannik Oliver Fried"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"
+
+[[annotations]]
+path = "public/about-assets/people/martin-stemmer.jpeg"
+precedence = "override"
+SPDX-FileCopyrightText = "Martin Stemmer"
+SPDX-License-Identifier = "LicenseRef-UsedWithPermission"

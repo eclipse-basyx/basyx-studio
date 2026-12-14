@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** Triangles of one color, as the IFC and STEP parsers hand them to the viewer. */
 export interface MeshBatch {
   name: string | null

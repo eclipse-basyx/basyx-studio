@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // OPC UA node IDs in the `href` of the WoT OPC UA binding (`?id=ns=2;s=Temperature`):
 // a namespace (an index, or a URI with `nsu=`), the identifier's type
 // (numeric, string, GUID, opaque) and the identifier, as OPC UA 10000-6

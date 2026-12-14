@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A submodel's actions and their dialogs: the submodel page's header and
        the submodel list's row menu use them alike, the list without opening

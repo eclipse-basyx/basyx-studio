@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElementSpec, FileRef, LangString, Node, TextField } from '@basyx/studio-app-kit/aas'
 import type { ContactInformation } from '@basyx/studio-app-kit/contacts'
 import type { JsonObject } from '@basyx/studio-sdk'

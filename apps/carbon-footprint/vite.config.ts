@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { studioApp } from '@basyx/studio-app-kit/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'

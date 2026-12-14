@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Preferences, RecentShell } from '#shared/contract'
 import type { StoredPreferences } from '#shared/preference-policy'
 import { useQuery, useQueryCache } from '@pinia/colada'

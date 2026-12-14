@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioConfig } from '../config'
 import type { EngineUpgrade } from './upgrade'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'

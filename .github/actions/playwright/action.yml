@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Install the Playwright browser
 description: Chromium for the installed Playwright version, cached per version. Needs the installed dependencies.
 

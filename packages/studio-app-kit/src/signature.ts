@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { createHash, createPrivateKey, createPublicKey, KeyObject, sign, verify } from 'node:crypto'
 
 // Detached package signatures (external apps plan U1, ADR 0043, ADR 0044):

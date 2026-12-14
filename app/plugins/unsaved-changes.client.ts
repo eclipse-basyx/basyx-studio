@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Asks before the user leaves a page with unsaved changes (ADR 0060): an
 // app's frame on the page loses them, so Studio's leave dialog offers to
 // save them first. Closing or reloading the window asks the browser's own

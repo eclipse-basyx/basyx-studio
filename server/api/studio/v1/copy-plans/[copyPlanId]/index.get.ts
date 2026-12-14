@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CopyPlan } from '#shared/contract'
 import { requireActor } from '~~/server/utils/auth'
 import { defineStudioHandler, routeParam } from '~~/server/utils/handler'

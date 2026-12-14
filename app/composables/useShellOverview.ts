@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { OverviewBreakpoint, OverviewItem, OverviewPin, OverviewSnapshot, ShellOverviewLayout } from '#shared/overview'
 import { overviewPinLimit, overviewShellLimit, shellOverviewSchema } from '#shared/overview'
 import { itemId } from '~/composables/useShellTrees'

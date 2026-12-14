@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Search and filters above a record list (infrastructures, targets,
        apps), as in the shell list: the filters are in a menu that opens from

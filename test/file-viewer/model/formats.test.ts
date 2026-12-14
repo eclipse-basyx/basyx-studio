@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { detectModelFormat, fileExtension, refineModelFormat } from '../../../packages/file-viewer/src/model/formats'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ShellDetail } from '#shared/contract'
 import { shellMetadata } from '~~/server/lib/aas/edits'
 import { decodeKey } from '~~/server/lib/aas/keys'

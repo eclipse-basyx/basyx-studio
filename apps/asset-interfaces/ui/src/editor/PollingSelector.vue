@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- As the time series view's auto refresh: a button with the interval, a menu to set it. -->
   <v-menu v-model="open" :close-on-content-click="false" location="bottom start" width="min(340px, calc(100vw - 32px))">

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { UnsavedAction, UnsavedChange } from '#shared/contract'
 import type { RouteLocationNormalized } from 'vue-router'
 import { defineStore } from 'pinia'

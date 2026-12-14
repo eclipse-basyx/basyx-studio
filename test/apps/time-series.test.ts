@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TimeRangeSelection } from '../../apps/time-series/ui/src/timeRange'
 import type { ChartSeries } from '../../apps/time-series/ui/src/timeseries'
 import type { JsonObject, ThemeTokens, TimeSeriesResult } from '@basyx/studio-sdk'

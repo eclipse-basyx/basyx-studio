@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '@basyx/studio-sdk'
 import type { TestHandler } from '@basyx/studio-sdk/testing'
 import { rangeFieldOf, textFieldOf } from '@basyx/studio-app-kit/aas'

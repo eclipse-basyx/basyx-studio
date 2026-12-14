@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Which 3D format a file has: from its media type and name before it is
 // loaded, refined from its first bytes after. Without three.js, so Studio
 // can decide whether to offer the 3D view without loading the viewer.

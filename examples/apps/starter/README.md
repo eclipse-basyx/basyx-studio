@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Starter: a Studio app in its own repository
 
 A Studio app as a team outside Studio's repository builds it

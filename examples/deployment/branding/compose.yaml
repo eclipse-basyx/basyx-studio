@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio with a company's branding (docs/deployment/branding.md).
 #
 #   cp ../quickstart/.env.example .env   # and set STUDIO_DATA_KEY

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A header's actions (ResourceHeader): bordered buttons alike, with their
        labels where the header has room for them, then ⋮ with the rest and

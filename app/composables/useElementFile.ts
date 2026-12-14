@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElementDetail } from '#shared/contract'
 import type { FileSource } from '@basyx/file-viewer/vue'
 import { FileConflictError, useFileViewerState, withCachedContent } from '@basyx/file-viewer/vue'

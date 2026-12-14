@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Sets or checks the one version of BaSyx Studio and its packages
 // (ADR 0053): the package.json of Studio, @basyx/studio-sdk,
 // @basyx/studio-app-kit and @basyx/file-viewer, the starter example's

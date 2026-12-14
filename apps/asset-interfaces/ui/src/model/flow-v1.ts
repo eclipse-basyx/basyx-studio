@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Block, FlowGraph, Ref } from './flow'
 import { conversion, units } from './lua-blocks'
 

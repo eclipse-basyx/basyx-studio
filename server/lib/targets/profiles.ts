@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EndpointType, InfrastructureTemplate, ServiceProfiles, ServiceType } from '#shared/contract'
 import { templateRules } from '#shared/contract'
 

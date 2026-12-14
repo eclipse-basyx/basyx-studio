@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A click in an app's frame never reaches Studio's page, so a menu open over
 // the frame (Vuetify's click-outside) stayed open. When the window loses the
 // focus to a frame, the page's body gets a click instead: not the frame

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { MappingConfiguration } from '../model/aimc'
 import type { Block, BlockOp, Constant, FlowGraph, FlowNode, Ref } from '../model/flow'
 import type { Translate } from '@basyx/studio-app-kit/i18n'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # IDTA Asset Interfaces templates
 
 Unmodified copies of submodel templates of the Industrial Digital Twin

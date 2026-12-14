@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelViewerOptions } from './viewer-core.ts'
 import { ifcParser } from './ifc.ts'
 import { stepParser } from './step.ts'

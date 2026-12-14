@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Runs the smoke tests of the deployment examples side by side against
 # $STUDIO_IMAGE, then prints each log in its own group. Fails if one fails.
 #   STUDIO_IMAGE=basyx-studio:ci bash .github/scripts/deployment-examples.sh

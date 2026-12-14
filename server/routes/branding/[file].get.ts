@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BrandingAssetSlot } from '#shared/branding'
 import { createError, defineEventHandler, getQuery, getRouterParam } from 'nuxt/server'
 import { readBrandingAsset } from '~~/server/lib/branding'

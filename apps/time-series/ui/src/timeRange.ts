@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Time ranges of the Time Series Data view, ported from the BaSyx AAS Web UI
 // (`TimeSeries/timeRange.ts`): Grafana-style relative ranges and absolute
 // `datetime-local` ranges. Validation returns a code that the view

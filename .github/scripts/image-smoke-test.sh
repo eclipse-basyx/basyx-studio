@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 #
 # Smoke test of the container image (docs/development/deployment-plan.md,
 # phase G): starts it as a deployment would (read-only root file system,

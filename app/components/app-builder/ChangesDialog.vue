@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog :model-value="patch !== null" scrollable @update:model-value="open => { if (!open) emit('close') }">
     <DialogCard :title="t('checkpoint.changesTitle')">

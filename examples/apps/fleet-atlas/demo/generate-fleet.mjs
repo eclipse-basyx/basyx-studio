@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the Fleet Atlas demo: three fictitious sites (a bottling plant, a
 // battery module plant and a machining center) with about 350 Asset
 // Administration Shells, packaged as one AASX per site with all their files.

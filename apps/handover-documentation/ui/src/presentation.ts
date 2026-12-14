@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { DocumentedEntity, DocumentVersion, HandoverDocument, ReferenceKey } from './handoverDocumentation'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { documentAt, documentTitle, mainClassification, pickText, referencedShell, referencePath } from './handoverDocumentation'

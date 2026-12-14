@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { randomBytes } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { basePathOf, normalizeBasePath } from '~~/docker/base-path.mjs'

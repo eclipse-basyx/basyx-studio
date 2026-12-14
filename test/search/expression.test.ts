@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { searchRequestSchema } from '#shared/contract'
 import { buildConceptDescriptionQuery, buildShellQuery, conceptDescriptionSearchFields, conceptDescriptionSource, formatFilter, matchesConceptDescription, matchesShell, matchesSubmodel, parseSearch, submodelSearchFields, withoutFilter } from '#shared/search/expression'

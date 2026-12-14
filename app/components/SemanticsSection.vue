@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The semantic ID and what it means, in one place for elements and
        submodels: the reference, the concept description it names (or a way to

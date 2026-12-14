@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog max-width="600" :model-value="project !== null" @update:model-value="open => { if (!open) close() }">
     <DialogCard v-if="project" data-test="app-builder-install" :title="t('install.title', { name: project.name })">

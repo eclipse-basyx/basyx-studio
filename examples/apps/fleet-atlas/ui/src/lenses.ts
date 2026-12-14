@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AtlasDatum, Description, Paint } from './atlas'
 import type { FleetIndex } from './fleet'
 import type { Grouping, Lens, Status, Twin } from './types'

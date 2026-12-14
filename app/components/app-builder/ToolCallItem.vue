@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-expansion-panel :disabled="!hasDetails" :value="item.id">
     <v-expansion-panel-title>

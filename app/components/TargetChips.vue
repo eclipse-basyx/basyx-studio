@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Quiet status, as in shadcn: muted text with an icon, and a small
        coloured dot as the only colour; filled chips made lists look busy. -->

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog max-width="560" :model-value="inspection !== null" @update:model-value="emit('cancel')">
     <DialogCard v-if="inspection" :title="t(inspection.update ? 'apps.updateTitle' : 'apps.installTitle', { name: label(inspection.title), version: inspection.version })">

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- nokey: Monaco types through EditContext, not a textarea, so Vue Flow would take Space and the shortcuts of a graph beside it. -->
   <v-sheet border :class="['nokey overflow-hidden', { 'flex-grow-1 d-flex flex-column': fill }]" data-test="lua-code" rounded="lg">

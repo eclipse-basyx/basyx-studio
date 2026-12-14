@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TimeRangeSelection } from './timeRange'
 import type { JsonObject, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
 import { langText } from '@basyx/studio-app-kit/aas'

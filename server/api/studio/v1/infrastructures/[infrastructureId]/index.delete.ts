@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { setResponseStatus } from 'nuxt/server'
 import { deleteInfrastructure } from '~~/server/lib/infrastructures'
 import { requireAdmin, requireCsrf } from '~~/server/utils/auth'

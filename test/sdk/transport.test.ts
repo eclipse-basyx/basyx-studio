@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppContext, HostMessage, RequestMessage, ShellSummary } from '@basyx/studio-sdk'
 import { portTransport, StudioClient, StudioError } from '@basyx/studio-sdk'
 import { createTestStudio, studioError, testContext } from '@basyx/studio-sdk/testing'

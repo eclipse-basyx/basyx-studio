@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { StudioProblem } from '../problem'
 
 // Flux queries of LinkedSegments (ADR 0040). The query comes from AAS

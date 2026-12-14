@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ProblemCode } from '#shared/contract'
 import type { WorkerRequest, WorkerResponse, WorkerResults } from './protocol'
 import type { ChildProcess } from 'node:child_process'

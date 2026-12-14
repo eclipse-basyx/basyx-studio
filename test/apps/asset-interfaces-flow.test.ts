@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AggregateFunction, Block, FlowGraph, Ref } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { LuaValue } from '../../apps/asset-interfaces/ui/src/model/lua-run'
 import { readFileSync } from 'node:fs'

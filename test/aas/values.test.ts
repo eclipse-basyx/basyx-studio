@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { withValue } from '~~/server/lib/aas/values'
 import { contentHash, parseRevision, revisionOf } from '~~/server/lib/targets/revision'

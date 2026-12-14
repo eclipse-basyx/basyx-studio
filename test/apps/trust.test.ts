@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TrustStore } from '~~/server/lib/apps/trust'
 import type { StudioProblem } from '~~/server/lib/problem'
 import { randomBytes } from 'node:crypto'

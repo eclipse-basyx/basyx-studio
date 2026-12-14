@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog max-width="720" :model-value="true" scrollable @update:model-value="emit('close')">
     <v-card data-test="browse-dialog">

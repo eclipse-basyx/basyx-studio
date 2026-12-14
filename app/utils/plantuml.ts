@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Renders PlantUML in the browser with @plantuml/core (MVP-4 plan, T2),
 // ported from the BaSyx AAS Web UI (aas-web-ui/src/utils/AAS/PlantUMLRenderer.ts
 // and the SVG sanitizing of SubmodelElementUMLView.vue at 1a5b5557,

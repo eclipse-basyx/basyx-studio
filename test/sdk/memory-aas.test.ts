@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { putAttachmentMaxBytes } from '@basyx/studio-sdk'
 import { createTestStudio, memoryAas } from '@basyx/studio-sdk/testing'
 import { describe, expect, it } from 'vitest'

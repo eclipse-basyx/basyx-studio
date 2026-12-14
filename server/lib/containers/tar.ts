@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A minimal POSIX ustar writer for the engine's archive upload
 // (`PUT /containers/{id}/archive`). Only regular files and directories, read
 // permissions for everyone, owned by root: the containers read their

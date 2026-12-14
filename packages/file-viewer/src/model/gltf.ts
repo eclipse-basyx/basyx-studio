@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A glTF may reference buffers and images in files next to it. A File
 // element holds one file only, so those cannot be loaded; these helpers find
 // them before the model is parsed.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AidModel } from './aid'
 import type { AimcModel, MappingConfiguration } from './aimc'
 import type { BindingId } from './bindings'

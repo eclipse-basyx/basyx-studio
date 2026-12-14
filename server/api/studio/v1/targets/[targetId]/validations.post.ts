@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ValidationResult } from '#shared/contract'
 import { findings } from '~~/server/lib/aas/edits'
 import { checkPastedText, parsePastedElement } from '~~/server/lib/copies/text'

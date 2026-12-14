@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A package's Save and Close are the package bar's (package editing plan, H5). -->
   <div class="d-flex flex-wrap align-center ga-2">

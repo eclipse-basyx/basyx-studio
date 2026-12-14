@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ProjectTextFile } from '#shared/contract'
 
 export interface OpenProjectFile extends ProjectTextFile {

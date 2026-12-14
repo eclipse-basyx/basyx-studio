@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Text files as the viewer reads and writes them: which bytes are text, in
 // which encoding, and back to the same bytes when an edit is saved.
 

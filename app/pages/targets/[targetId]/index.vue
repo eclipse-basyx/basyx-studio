@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container>
     <ProblemAlert v-if="target.error.value" :error="target.error.value" retry @retry="target.refetch()" />

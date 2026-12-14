@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the 3D model fixtures: small models in every format the 3D view
 // reads (test-setup/fixtures/models3d/), and an AASX with File elements of
 // them and an IDTA 02026 Models3D submodel (open/studio-3d-models.aasx),

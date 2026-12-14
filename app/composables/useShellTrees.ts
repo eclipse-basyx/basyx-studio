@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElementNode, SubmodelRef, TreeNode } from '#shared/contract'
 import { StudioApiError } from '~/composables/useStudioApi'
 

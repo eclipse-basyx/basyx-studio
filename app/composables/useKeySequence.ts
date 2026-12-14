@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * Calls `callback` when the user types `keys` in order (`KeyboardEvent.key`
  * values, letters in any case), e.g. the Konami code. Unlike Vuetify's

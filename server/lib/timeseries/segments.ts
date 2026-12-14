@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SegmentKind } from '#shared/contract'
 import type { JsonObject } from '../aas/outline'
 import { segmentKinds, segmentSemanticIds, timeSeriesSemanticId } from '#shared/contract'

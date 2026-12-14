@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // One owner per PGlite data directory (ADR 0011): `nuxt dev` starts the next
 // Nitro worker before the previous one has closed its database.
 

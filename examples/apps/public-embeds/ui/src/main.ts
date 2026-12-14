@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { connect } from '@basyx/studio-sdk'
 import { createApp } from 'vue'
 import { VAlert } from 'vuetify/components/VAlert'

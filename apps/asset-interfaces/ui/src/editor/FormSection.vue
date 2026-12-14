@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Sections are divided from the next one; the form's last has nothing below to divide from. -->
   <section :class="['py-4', last ? undefined : 'border-b']">

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppConnectionSummary, DeploymentMode } from '#shared/contract'
 import type { Violation } from '../problem'
 import type { AppManifest } from '@basyx/studio-sdk/protocol'

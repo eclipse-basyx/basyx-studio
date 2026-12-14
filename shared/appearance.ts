@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { roundedShapeDefaults } from '@basyx/studio-app-kit/vuetify-defaults'
 
 // Appearance choices of Settings, chosen one by one as in Slack: the mode

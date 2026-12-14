@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- In the frame Studio shows alone over its dimmed page (openFullscreen without
        header), so the dialog has the whole window; Studio dims, so it does not.

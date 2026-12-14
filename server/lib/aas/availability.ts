@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ShellAvailability } from '#shared/contract'
 import type { AasTarget } from '../targets/aas-target'
 import { StudioProblem } from '../problem'

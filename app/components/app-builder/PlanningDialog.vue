@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A full-screen dialog (AGENTS.md: edge to edge, v-card-fullscreen), laid out as the App
        Builder's chat page: the chat with the agent, and the document as a pane beside it. -->

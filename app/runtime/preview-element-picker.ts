@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PreviewAnnotationMarker } from '../../shared/app-preview-picker'
 import { previewAnnotationLimit, previewElementTag, previewMarkerId, previewPickerPathLimit, previewPickerProtocol } from '../../shared/app-preview-picker'
 

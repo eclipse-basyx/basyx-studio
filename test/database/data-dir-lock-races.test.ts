@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Interleavings of openers that take over an abandoned PGlite data directory
 // lock. Claiming a generation (`link`) is held back for one opener, so it
 // acts on what it saw before the others claimed the folder.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /* global Deno */
 // Runs in Studio's backend runner: an isolated Deno process that can reach
 // nothing but Studio's capability endpoint. Each exported function is a

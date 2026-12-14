@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { IfcElementInfo, IfcProperty, IfcPropertyGroup, MeshBatch, OpenModel, ProgressCallback } from '../types.ts'
 import { IfcAPI } from 'web-ifc'
 

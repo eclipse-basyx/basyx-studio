@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 {
 	# Plain HTTP for the example; drop this and use real host names for TLS.
 	auto_https off

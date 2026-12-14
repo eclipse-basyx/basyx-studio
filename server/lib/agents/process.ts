@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AgentDefinition } from './catalog'
 import type { AgentApp, Stream } from '@agentclientprotocol/sdk'
 import { spawn } from 'node:child_process'

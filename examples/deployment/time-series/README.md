@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Time series example
 
 Studio without login, a BaSyx Go AAS environment and InfluxDB 2.7, with a

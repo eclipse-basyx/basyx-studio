@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A page's tab bar (ADR 0060): its views, then, set apart by a
        divider, the apps' tabs and what `append` adds (the shell page's

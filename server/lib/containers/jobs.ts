@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Job, JobKind, JobStep, Problem } from '#shared/contract'
 import { randomBytes } from 'node:crypto'
 import { StudioProblem } from '../problem'

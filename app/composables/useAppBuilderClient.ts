@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppBuilderOperation, AppBuilderOperationParams, AppBuilderOperationResults, ConversationEventEnvelope } from '#shared/contract'
 
 export interface AppBuilderClient {

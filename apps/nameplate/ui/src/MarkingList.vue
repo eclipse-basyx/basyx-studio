@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-wrap ga-2">
     <!-- Compact cards as the 3D Models app's model switcher; the details open in a dialog. -->

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ShellSummary } from '@basyx/studio-sdk'
 import { createStudioHistory } from '@basyx/studio-app-kit/router'
 import { createTestStudio, memoryAas } from '@basyx/studio-sdk/testing'

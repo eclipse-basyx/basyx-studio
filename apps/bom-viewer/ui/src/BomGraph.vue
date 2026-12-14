@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Height 0 plus flex-grow fills the rest of a flex column without overflowing it. -->
   <v-sheet :class="['position-relative', fill ? 'flex-grow-1' : undefined]" :height="fill ? 0 : 560">

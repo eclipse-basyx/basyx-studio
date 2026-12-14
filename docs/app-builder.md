@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Building apps with the App Builder
 
 The App Builder is part of the BaSyx Studio desktop app. You describe an app

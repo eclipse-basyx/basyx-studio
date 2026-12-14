@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column flex-grow-1 position-relative">
     <!-- A frame that never connects (D14) says so, and why, instead of staying blank. -->

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Release
 
 # Run from the Actions tab on main with the release tag, e.g. v0.2.1, or

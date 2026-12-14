@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Runtime-Installable App Platform
 
 The app platform allows independent publishers to extend Studio at runtime without turning the trusted Studio process into a mutable Node.js host.

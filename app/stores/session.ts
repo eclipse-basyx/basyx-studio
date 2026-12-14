@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AuthorizationStart, LogoutResult, StudioContext, StudioSession } from '#shared/contract'
 import { defineStore } from 'pinia'
 import { apiBasePath } from '#shared/contract'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { recordAudit } from '~~/server/lib/audit'
 import { fetchExternalFile } from '~~/server/lib/network/external-files'
 import { StudioProblem } from '~~/server/lib/problem'

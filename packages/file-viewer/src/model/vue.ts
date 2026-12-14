@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ViewerTheme } from './viewer-core.ts'
 import type { UseModelViewerOptions } from './vue-core.ts'
 import type { Ref } from 'vue'

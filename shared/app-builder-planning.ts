@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The App Builder's planning chat (ADR 0054): before a new app exists, the
 // user works out its requirements and a plan with the coding agent. The
 // agent answers with a short reply and the whole document as it now stands,

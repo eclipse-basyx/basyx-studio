@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 const retiredBundledAppPackages = new Set(['basyx-docker.zip'])
 
 /** Retired packages can remain in incremental build output and must never be reinstalled. */

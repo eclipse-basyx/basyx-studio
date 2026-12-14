@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** Copies text and confirms it in the snackbar. */
 export function useClipboard () {
   const { t } = useI18n()

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Describing and mapping asset interfaces
 
 The *Asset Interfaces* app, bundled with BaSyx Studio, works with two IDTA

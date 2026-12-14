@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Smoke test of the time series example (ADR 0040, time series plan phase E):
 // starts the stack with a Studio image, then checks through Studio's API what
 // a user's browser would do:

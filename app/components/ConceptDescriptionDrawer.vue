@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Widened up to the rail, whose own border then separates them: no second line.
        Open only with a concept description, and never by a change of breakpoint. -->

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TextField } from '@basyx/studio-app-kit/aas'
 import type { ContactChannel, ContactFieldKey, ContactInformation, ContactLink, ContactRow } from '@basyx/studio-app-kit/contacts'
 import type { Translate } from '@basyx/studio-app-kit/i18n'

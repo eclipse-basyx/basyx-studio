@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 
 const version = 'v1'

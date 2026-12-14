@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SubmodelTemplate } from '#shared/contract'
 import type { JsonObject } from '~~/server/lib/aas/outline'
 import { encodeKey } from '~~/server/lib/aas/keys'

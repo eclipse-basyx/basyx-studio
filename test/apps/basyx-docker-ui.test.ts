@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Problem } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -74,7 +78,8 @@ describe('BaSyx Docker wizard translations', () => {
 })
 
 describe('BaSyx Docker visual language', () => {
-  const component = (name: string) => readFileSync(new URL(`../../app/components/basyx-docker/${name}.vue`, import.meta.url), 'utf8')
+  // Without the SPDX header, so a test can check how the template starts.
+  const component = (name: string) => readFileSync(new URL(`../../app/components/basyx-docker/${name}.vue`, import.meta.url), 'utf8').replace(/^<!--[\s\S]*?-->\s*/, '')
 
   it('uses neutral cards at rest and a tonal brand treatment only for selected choices', () => {
     const wizard = component('NewInstanceWizard')

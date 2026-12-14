@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElectronApplication, FrameLocator, Page } from '@playwright/test'
 import { copyFile } from 'node:fs/promises'
 import { createServer } from 'node:http'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConversationEventEnvelope } from '#shared/contract'
 import { basename, dirname } from 'node:path'
 import { agent, methods } from '@agentclientprotocol/sdk'

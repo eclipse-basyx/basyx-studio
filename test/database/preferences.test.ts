@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { DatabaseHandle } from '~~/server/lib/database/client'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openDatabase } from '~~/server/lib/database/client'

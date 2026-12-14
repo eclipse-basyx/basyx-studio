@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A new App Builder project (ADR 0054, plan P2): the starter app
 // (examples/apps/starter) with the project's name and app ID, the published
 // packages at the running Studio's version, and the instructions the coding

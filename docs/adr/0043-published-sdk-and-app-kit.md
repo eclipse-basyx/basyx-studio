@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0043: Published SDK and app kit
 
 - Status: Proposed, amended by [ADR 0053](0053-one-version-for-studio-and-its-packages.md): Studio and the packages share one version, released by `release.yml`, run with the version

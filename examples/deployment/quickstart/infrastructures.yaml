@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Infrastructures declared by this deployment (ADR 0037). Studio applies the
 # file at every start; they are read-only in Studio. Export more from the
 # admin panel (Infrastructures → Export all) and paste them here.

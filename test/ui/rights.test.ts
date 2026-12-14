@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EffectiveRights, RightAction } from '#shared/contract'
 import { describe, expect, it } from 'vitest'
 import { resourceKey } from '~~/app/utils/aas'

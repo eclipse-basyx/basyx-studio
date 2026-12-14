@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type * as MonacoEditor from 'monaco-editor/editor'
 import type { InjectionKey } from 'vue'
 import { computed, inject, provide } from 'vue'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SubmodelOwners } from '#shared/contract'
 import { decodeKey } from '~~/server/lib/aas/keys'
 import { defineStudioHandler, routeParam } from '~~/server/utils/handler'

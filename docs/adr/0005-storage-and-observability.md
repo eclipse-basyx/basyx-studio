@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0005: Storage and observability baseline
 
 - Status: Partially superseded by [ADR 0011](0011-single-postgresql-dialect-with-pglite.md) (desktop relational storage)

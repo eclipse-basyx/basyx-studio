@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The App Builder's own themes (vuetify.config.ts), in the mode Studio is in. -->
   <v-theme-provider :theme="builderTheme" with-background>
