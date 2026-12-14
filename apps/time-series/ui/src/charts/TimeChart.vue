@@ -53,19 +53,18 @@
 </template>
 
 <script lang="ts" setup>
-  import type { Interpolation, TimeChartType } from '../chartOptions'
+  import type { Interpolation, TimeChartType, ZoomWindow } from '../chartOptions'
   import type { ChartHandle } from '../echarts'
   import type { ResolvedTimeRange } from '../timeRange'
   import type { ChartSeries } from '../timeseries'
   import type { ThemeTokens } from '@basyx/studio-sdk'
   import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-  import { CHART_HEIGHT, timeChartOptions } from '../chartOptions'
+  import { CHART_HEIGHT, isZoomed, scaledZoomWindow, timeChartOptions, zoomEventWindow } from '../chartOptions'
   import { createChart } from '../echarts'
   import { useI18n } from '../i18n'
   import { toTimeAxisRange } from '../timeRange'
 
   type CursorMode = 'zoom' | 'pan'
-  interface ZoomWindow { start?: number, end?: number, startValue?: number, endValue?: number }
 
   const props = defineProps<{
     type: TimeChartType
@@ -112,8 +111,7 @@
     handle.chart.setOption(timeChartOptions(props))
     // Zoom, pan and box zoom of the user, so a refresh keeps the viewport (Web UI).
     handle.chart.on('datazoom', event => {
-      const zoom = ((event as { batch?: ZoomWindow[] }).batch?.[0] ?? event) as ZoomWindow
-      isViewportZoomed = !(zoom.start === 0 && zoom.end === 100)
+      isViewportZoomed = isZoomed(zoomEventWindow(event))
     })
     applyCursorMode()
   }
@@ -129,10 +127,7 @@
     if (!current || current.start === undefined || current.end === undefined) {
       return
     }
-    const center = (current.start + current.end) / 2
-    const halfSpan = Math.min(50, ((current.end - current.start) * factor) / 2)
-    const start = Math.min(Math.max(center - halfSpan, 0), 100 - 2 * halfSpan)
-    handle?.chart.dispatchAction({ type: 'dataZoom', start, end: start + 2 * halfSpan })
+    handle?.chart.dispatchAction({ type: 'dataZoom', ...scaledZoomWindow(current.start, current.end, factor) })
   }
 
   function resetZoom (): void {

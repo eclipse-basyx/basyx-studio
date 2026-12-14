@@ -13,9 +13,12 @@ import {
   chartLocale,
   gaugeOptions,
   histogramOptions,
+  isZoomed,
+  scaledZoomWindow,
   themeOptions,
   timeChartOptions,
   withOpacity,
+  zoomEventWindow,
 } from '../../apps/time-series/ui/src/chartOptions'
 import {
   findPreset,
@@ -478,6 +481,33 @@ describe('histogram binning (Web UI prepareHistogramData)', () => {
     expect(parseBins('2.5')).toBeNull()
     expect(parseBins('201')).toBeNull()
     expect(parseBins('')).toBeNull()
+  })
+})
+
+describe('zoom of the time chart', () => {
+  it('reads the window of a box zoom from its batch and of the other zooms from the event', () => {
+    expect(zoomEventWindow({ type: 'datazoom', batch: [{ start: 20, end: 40 }] })).toEqual({ start: 20, end: 40 })
+    expect(zoomEventWindow({ type: 'datazoom', start: 10, end: 90 })).toMatchObject({ start: 10, end: 90 })
+  })
+
+  it('counts only the whole axis as not zoomed', () => {
+    expect(isZoomed({ start: 0, end: 100 })).toBe(false)
+    expect(isZoomed({ start: 0, end: 99.5 })).toBe(true)
+    expect(isZoomed({ start: 0.5, end: 100 })).toBe(true)
+    // A data zoom by value carries no percentages yet; it is a zoom of the user.
+    expect(isZoomed({ startValue: 1000, endValue: 2000 })).toBe(true)
+  })
+
+  it('zooms in and out around the center of the window', () => {
+    expect(scaledZoomWindow(20, 60, 0.5)).toEqual({ start: 30, end: 50 })
+    expect(scaledZoomWindow(30, 50, 2)).toEqual({ start: 20, end: 60 })
+  })
+
+  it('keeps the window within the axis at both edges', () => {
+    expect(scaledZoomWindow(0, 20, 2)).toEqual({ start: 0, end: 40 })
+    expect(scaledZoomWindow(80, 100, 2)).toEqual({ start: 60, end: 100 })
+    expect(scaledZoomWindow(10, 90, 2)).toEqual({ start: 0, end: 100 })
+    expect(scaledZoomWindow(0, 100, 2)).toEqual({ start: 0, end: 100 })
   })
 })
 

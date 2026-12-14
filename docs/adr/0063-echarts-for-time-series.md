@@ -54,6 +54,12 @@ app ports, replaces ApexCharts with Apache ECharts as well.
 - The charts look slightly different from the ApexCharts ones; tooltips
   of all time charts, scatter included, show the values of every series
   at the hovered time.
+- A zoomed time chart filters the data to the window (`filterMode:
+  'filter'`), so the y-axis follows what is visible. Lines therefore end
+  at the last point inside the window instead of running to its edges as
+  in ApexCharts, and a window between two samples shows little or
+  nothing. Keeping the nearest point on each side would fix that, if
+  users need it.
 - ECharts, zrender and tslib need Eclipse IP review, as the libraries of
   ADR 0034, ADR 0039 and ADR 0050 did.
 - Apps still bring their own chart library (ADR 0051, E3).

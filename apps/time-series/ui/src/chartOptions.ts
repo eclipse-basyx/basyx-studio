@@ -204,6 +204,27 @@ export function timeChartOptions (input: TimeChartInput): ChartOption {
   }
 }
 
+/** The zoom window of a time chart, in percent and in axis values. */
+export interface ZoomWindow { start?: number, end?: number, startValue?: number, endValue?: number }
+
+/** The window of a `datazoom` event: box zoom sends it in `batch`, the other ways on the event. */
+export function zoomEventWindow (event: unknown): ZoomWindow {
+  return ((event as { batch?: ZoomWindow[] }).batch?.[0] ?? event) as ZoomWindow
+}
+
+/** Whether a window shows less than the whole axis. */
+export function isZoomed (window: ZoomWindow): boolean {
+  return !(window.start === 0 && window.end === 100)
+}
+
+/** The window `factor` times as wide around the same center, kept within 0–100 %. */
+export function scaledZoomWindow (start: number, end: number, factor: number): { start: number, end: number } {
+  const center = (start + end) / 2
+  const halfSpan = Math.min(50, ((end - start) * factor) / 2)
+  const scaledStart = Math.min(Math.max(center - halfSpan, 0), 100 - 2 * halfSpan)
+  return { start: scaledStart, end: scaledStart + 2 * halfSpan }
+}
+
 export interface HistogramInput {
   data: HistogramData
   series: ChartSeries[]
