@@ -158,6 +158,37 @@ describe('IFC', () => {
       model.close()
     }
   })
+
+  it('preserves case-sensitive units, currencies and indexed table pairs on a type', async () => {
+    const source = new TextDecoder().decode(fixture('workshop.ifc'))
+    const typed = source.replace('(#12,#13,#14,#15)', '(#12,#13,#14,#15,#95)')
+      .replace('#80=', `#93=IFCWALLTYPE('1BaSyxStudio0000000019',#5,'Wall type',$,$,(#99),$,$,$,.STANDARD.);
+#94=IFCRELDEFINESBYTYPE('1BaSyxStudio0000000020',#5,$,$,(#46),#93);
+#95=IFCMONETARYUNIT('EUR');
+#96=IFCMONETARYUNIT('USD');
+#97=IFCPROPERTYSINGLEVALUE('Local',$,IFCMONETARYMEASURE(20.),$);
+#98=IFCPROPERTYSINGLEVALUE('Other',$,IFCMONETARYMEASURE(20.),#96);
+#99=IFCPROPERTYSET('1BaSyxStudio0000000021',#5,'Data',$,(#97,#98,#103));
+#100=IFCDIMENSIONALEXPONENTS(1,0,0,0,0,0,0);
+#101=IFCCONTEXTDEPENDENTUNIT(#100,.LENGTHUNIT.,'Mm');
+#102=IFCCONTEXTDEPENDENTUNIT(#100,.LENGTHUNIT.,'mm');
+#103=IFCPROPERTYTABLEVALUE('Pairs',$,(IFCLENGTHMEASURE(2.),IFCLENGTHMEASURE(3.)),(IFCLENGTHMEASURE(2.),IFCLENGTHMEASURE(800.)),$,#101,#102,$);
+#80=`)
+    const model = await IfcModel.open(new TextEncoder().encode(typed), wasm)
+    try {
+      const wall = await model.element(46)
+      const tsv = ifcPropertiesTsv(wall)
+      expect(tsv).toContain('Local\t20\tIFCMONETARYMEASURE\tEUR')
+      expect(tsv).toContain('Other\t20\tIFCMONETARYMEASURE\tUSD')
+      expect(tsv).toContain('Pairs[1].DefiningValues\t2\tIFCLENGTHMEASURE\tMm')
+      expect(tsv).toContain('Pairs[1].DefinedValues\t2\tIFCLENGTHMEASURE\tmm')
+      const filtered = ifcPropertiesTsv(wall, filterProperties(wall.groups, '800'))
+      expect(filtered).toContain('93\tIsTypedBy\tData\tPairs[2].DefinedValues\t800\tIFCLENGTHMEASURE\tmm')
+      expect(filtered).not.toContain('Pairs[1]')
+    } finally {
+      model.close()
+    }
+  })
 })
 
 describe('STEP', () => {

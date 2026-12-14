@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { IfcElementInfo, IfcProperty, IfcPropertyGroup, MeshBatch, OpenModel, ProgressCallback } from '../types.ts'
-import { IfcAPI, IFCPROJECT } from 'web-ifc'
+import { IfcAPI, IFCMONETARYUNIT, IFCPROJECT, IFCSIUNIT } from 'web-ifc'
 
 // Reads IFC with web-ifc (MPL-2.0) in a worker: the triangles of every
 // element, merged per color, and the properties of one element on request.
@@ -23,11 +23,15 @@ interface ColorGroup {
 }
 
 function unitName (unit: Record<string, any> | null): string | undefined {
-  const name = unit?.Name?.value
-  if (typeof name === 'string') {
-    const prefix = unit?.Prefix?.value ?? ''
-    return name.replace(/^(SQUARE_|CUBIC_)?/, (match: string) => match + prefix).toLowerCase().replaceAll('_', ' ')
+  const name = unit?.type === IFCMONETARYUNIT ? unit.Currency?.value : unit?.Name?.value
+  if (typeof name !== 'string') {
+    return undefined
   }
+  if (unit?.type !== IFCSIUNIT) {
+    return name
+  }
+  const prefix = unit.Prefix?.value ?? ''
+  return name.replace(/^(SQUARE_|CUBIC_)?/, (match: string) => match + prefix).toLowerCase().replaceAll('_', ' ')
 }
 
 /** An open IFC model; `close` frees its memory in the WebAssembly module. */
@@ -43,7 +47,7 @@ export class IfcModel {
       for (const reference of units) {
         const unit = this.resolve(reference)
         const name = unitName(unit)
-        const kind = unit?.UnitType?.value
+        const kind = unit?.type === IFCMONETARYUNIT ? 'MONETARYUNIT' : unit?.UnitType?.value
         if (name && typeof kind === 'string' && kind.endsWith('UNIT')) {
           this.units.set(`IFC${kind.slice(0, -4)}MEASURE`, name)
         }
@@ -133,8 +137,21 @@ export class IfcModel {
         const item = this.resolve(reference)
         const name = text(item?.Name)
         if (item && name) {
-          const unit = item.Unit ?? this.resolve(item.EnumerationReference)?.Unit
-          properties.push(...propertyValues(name, item, this.units, unitName(this.resolve(unit))))
+          if (item.DefiningValues || item.DefinedValues) {
+            // An index keeps the two sides paired even when search hides one.
+            for (const side of ['Defining', 'Defined']) {
+              const unit = unitName(this.resolve(item[`${side}Unit`]))
+              const fields = item[`${side}Values`] ?? []
+              for (const [index, field] of fields.entries()) {
+                properties.push(typedProperty(`${name}[${index + 1}].${side}Values`, text(field) ?? '', field?.name, this.units, unit))
+              }
+            }
+          } else {
+            const unit = item.Unit ?? this.resolve(item.EnumerationReference)?.Unit
+            for (const property of propertyValues(name, item, this.units, unitName(this.resolve(unit)))) {
+              properties.push(property)
+            }
+          }
         }
       }
       if (properties.length > 0) {
