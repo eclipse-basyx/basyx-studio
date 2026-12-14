@@ -134,6 +134,35 @@ describe('editing an AID', () => {
     expect(item.security).toEqual([])
     expect(item.securitySchemes.map(scheme => scheme.name)).toEqual(['nosec_sc'])
   })
+
+  it('adds the OPC UA security schemes as the template writes them, for OPC UA only', () => {
+    const submodel = demoAid()
+    const path = addInterface(submodel, 'opcua', 'Controller', 'opc.tcp://device:4840')
+    expect(() => addSecurityScheme(submodel, 'InterfaceMQTT', 'opcua_channel_sc')).toThrow()
+    addSecurityScheme(submodel, path, 'opcua_authentication_sc')
+    addSecurityScheme(submodel, path, 'opcua_channel_sc')
+    setSchemeField(submodel, path, 'opcua_channel_sc', 'uav_securityMode', 'SignAndEncrypt')
+    setSchemeField(submodel, path, 'opcua_channel_sc', 'uav_securityPolicy', 'http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256')
+    setSchemeField(submodel, path, 'opcua_authentication_sc', 'uav_userIdentityToken', 'username')
+    setEndpointSecurity(submodel, path, ['opcua_channel_sc', 'opcua_authentication_sc'])
+
+    const definitions = childNamed(childNamed(elementAt(submodel, path), 'EndpointMetadata'), 'securityDefinitions')
+    // In the template's order, ahead of the WoT schemes.
+    expect(children(definitions).map(definition => definition.idShort)).toEqual(['opcua_channel_sc', 'opcua_authentication_sc', 'nosec_sc'])
+    const channel = childNamed(definitions, 'opcua_channel_sc')!
+    expect(channel.semanticId).toEqual({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'http://opcfoundation.org/UA/WoT-Binding/OPCUASecurityChannelScheme' }] })
+    expect(children(channel).map(term => [term.idShort, term.value, (term.semanticId as { keys: Array<{ value: string }> }).keys[0]!.value])).toEqual([
+      ['scheme', 'uav_channelsec', 'https://www.w3.org/2019/wot/security#SecurityScheme'],
+      ['uav_securityMode', 'SignAndEncrypt', 'http://opcfoundation.org/UA/WoT-Binding/securityMode'],
+      ['uav_securityPolicy', 'http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256', 'http://opcfoundation.org/UA/WoT-Binding/securityPolicy'],
+    ])
+    expect(children(childNamed(definitions, 'opcua_authentication_sc')).map(term => [term.idShort, term.value])).toEqual([['scheme', 'uav_authentication'], ['uav_userIdentityToken', 'username']])
+
+    const item = readAid(submodel).interfaces.find(entry => entry.path === path)!
+    expect(item.security).toEqual(['opcua_channel_sc', 'opcua_authentication_sc'])
+    expect(item.securitySchemes.find(scheme => scheme.name === 'opcua_authentication_sc')).toMatchObject({ scheme: 'uav_authentication', fields: [{ idShort: 'uav_userIdentityToken', value: 'username' }] })
+    expect(verify(submodel)).toEqual([])
+  })
 })
 
 describe('Thing Descriptions', () => {

@@ -271,6 +271,8 @@
     "digest": "Digest-Authentifizierung",
     "bearer": "Bearer-Token",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "Sicherer OPC-UA-Kanal",
+    "uav_authentication": "OPC-UA-Benutzerauthentifizierung",
     "undefined": "Unbekanntes Schema"
   },
   "schemeField": {
@@ -284,7 +286,10 @@
     "format": "Token-Format",
     "token": "Token-Endpunkt",
     "refresh": "Refresh-Endpunkt",
-    "flow": "Ablauf"
+    "flow": "Ablauf",
+    "uav_securityMode": "Sicherheitsmodus",
+    "uav_securityPolicy": "Sicherheitsrichtlinie",
+    "uav_userIdentityToken": "Benutzeridentitäts-Token"
   },
   "page": {
     "interfaces": "Schnittstellen",

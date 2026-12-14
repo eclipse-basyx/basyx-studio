@@ -70,9 +70,10 @@ SPDX-License-Identifier: MIT
 
               <template v-for="field in fieldsOf(scheme.name)" :key="field">
                 <v-combobox
-                  v-if="field === 'in'"
+                  v-if="suggestions[field]"
                   clearable
-                  :items="['header', 'query', 'body', 'cookie', 'uri', 'auto']"
+                  :data-test="`scheme-field-${field}`"
+                  :items="suggestions[field]"
                   :label="t(`schemeField.${field}`)"
                   :model-value="valueOf(scheme.name, field) ?? null"
                   :readonly="!canEdit"
@@ -117,7 +118,8 @@ SPDX-License-Identifier: MIT
   import FormSection from './FormSection.vue'
 
   // An interface's security schemes as WoT defines them (basic, bearer, API
-  // key, OAuth 2, …) with their settings, and the ones the endpoint
+  // key, OAuth 2, …), and for OPC UA the binding's secure channel and user
+  // authentication, with their settings, and the ones the endpoint
   // requires. An AID says how to authenticate, never with what: credentials
   // belong to the runtime that connects to the asset.
 
@@ -125,15 +127,15 @@ SPDX-License-Identifier: MIT
   const emit = defineEmits<{ change: [apply: (submodel: JsonObject) => void] }>()
   const { t } = useI18n()
 
-  /** The template's scheme definitions: name and scheme, and the fields each has. */
-  const templates = schemeTemplates().map(scheme => ({
+  /** The scheme definitions of the interface's binding template: name and scheme, and the fields each has. */
+  const templates = computed(() => schemeTemplates(props.item.binding).map(scheme => ({
     name: String(scheme.idShort),
     scheme: String(children(scheme).find(field => field.idShort === 'scheme')?.value ?? ''),
     // Combo schemes refer to other schemes by lists; the editor leaves them to the AAS editor.
     fields: children(scheme).filter(field => field.modelType === 'Property' && field.idShort !== 'scheme').map(field => String(field.idShort)),
-  }))
+  })))
 
-  const available = computed(() => templates.filter(scheme => scheme.scheme !== 'combo' && !props.item.securitySchemes.some(defined => defined.name === scheme.name)))
+  const available = computed(() => templates.value.filter(scheme => scheme.scheme !== 'combo' && !props.item.securitySchemes.some(defined => defined.name === scheme.name)))
 
   const icons: Record<string, string> = {
     nosec: 'mdi-lock-open-variant-outline',
@@ -143,6 +145,16 @@ SPDX-License-Identifier: MIT
     apikey: 'mdi-key-outline',
     psk: 'mdi-key-chain-variant',
     oauth2: 'mdi-shield-account-outline',
+    uav_channelsec: 'mdi-shield-lock-outline',
+    uav_authentication: 'mdi-account-lock-outline',
+  }
+
+  /** Values to choose from, by field; any other value can be typed (a security policy's URI). */
+  const suggestions: Record<string, string[]> = {
+    in: ['header', 'query', 'body', 'cookie', 'uri', 'auto'],
+    uav_securityMode: ['None', 'Sign', 'SignAndEncrypt'],
+    uav_securityPolicy: ['None', 'Basic256Sha256', 'Aes128_Sha256_RsaOaep', 'Aes256_Sha256_RsaPss'],
+    uav_userIdentityToken: ['anonymous', 'username', 'certificate', 'issuedtoken'],
   }
 
   function schemeIcon (scheme: string | undefined): string {
@@ -154,7 +166,7 @@ SPDX-License-Identifier: MIT
   }
 
   function fieldsOf (name: string): string[] {
-    return templates.find(scheme => scheme.name === name)?.fields ?? []
+    return templates.value.find(scheme => scheme.name === name)?.fields ?? []
   }
 
   function valueOf (name: string, field: string): string | undefined {
