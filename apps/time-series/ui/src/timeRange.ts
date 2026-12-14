@@ -229,20 +229,16 @@ export function rangeFromResult (range: { start: string, stop: string }, mode: T
   }
 }
 
-export function toApexTimeRange (range: ResolvedTimeRange | null): {
-  range?: number
-  min?: number
-  max?: number
+/** The bounds of the time axis; without a range, the last minute of data. */
+export function toTimeAxisRange (range: ResolvedTimeRange | null): {
+  min: number | ((extent: { max: number }) => number)
+  max: number | undefined
 } {
   if (!range) {
-    return { range: 60_000 }
+    return { min: extent => extent.max - 60_000, max: undefined }
   }
 
-  return {
-    range: undefined,
-    min: range.startMs,
-    max: range.stopMs,
-  }
+  return { min: range.startMs, max: range.stopMs }
 }
 
 function parseAbsoluteDate (value: string): Date | null {

@@ -13,7 +13,13 @@
     "emptyText": "Choose another time range or fetch the data again.",
     "interpolation": "Interpolation",
     "bins": "Bins",
-    "stacked": "Stacked"
+    "stacked": "Stacked",
+    "cursor": "Chart tool",
+    "zoomSelection": "Zoom to selection",
+    "pan": "Pan",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Reset zoom"
   },
   "chartType": {
     "line": "Line chart",

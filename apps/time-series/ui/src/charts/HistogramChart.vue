@@ -4,11 +4,12 @@
 </template>
 
 <script lang="ts" setup>
+  import type { ChartHandle } from '../echarts'
   import type { ChartSeries } from '../timeseries'
   import type { ThemeTokens } from '@basyx/studio-sdk'
-  import ApexCharts from 'apexcharts'
   import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-  import { apexLocale, histogramOptions, histogramSeries, themeOptions } from '../chartOptions'
+  import { CHART_HEIGHT, histogramOptions } from '../chartOptions'
+  import { createChart } from '../echarts'
   import { histogramData } from '../timeseries'
 
   const props = defineProps<{
@@ -21,58 +22,34 @@
 
   const container = ref<HTMLElement | null>(null)
 
-  let chart: ApexCharts | null = null
+  let handle: ChartHandle | null = null
 
   function render (): void {
-    const data = histogramData(props.series, props.bins)
-    if (!container.value || data.histograms.length === 0) {
-      return
+    handle?.dispose()
+    handle = null
+    if (container.value) {
+      handle = createChart(container.value, props.theme, props.locale, CHART_HEIGHT)
+      update()
     }
-    chart = new ApexCharts(container.value, histogramOptions({
-      data,
-      series: props.series,
-      stacked: props.stacked,
-      theme: props.theme,
-      locale: props.locale,
-    }))
-    void chart.render()
   }
 
   function update (): void {
-    if (!chart) {
-      render()
-      return
-    }
     const data = histogramData(props.series, props.bins)
     if (data.histograms.length === 0) {
       return
     }
-    void chart.updateSeries(histogramSeries({ data, series: props.series }), true)
-    void chart.updateOptions({ xaxis: { categories: data.categories } })
+    handle?.chart.setOption(histogramOptions({ data, series: props.series, stacked: props.stacked, theme: props.theme }), { replaceMerge: ['series'] })
   }
 
   onMounted(render)
 
   onBeforeUnmount(() => {
-    chart?.destroy()
-    chart = null
+    handle?.dispose()
+    handle = null
   })
 
-  watch([() => props.series, () => props.bins], update)
+  watch([() => props.series, () => props.bins, () => props.stacked], update)
 
-  watch(() => props.stacked, value => {
-    void chart?.updateOptions({ chart: { stacked: value } })
-  })
-
-  watch(
-    () => JSON.stringify(props.theme),
-    () => {
-      void chart?.updateOptions(themeOptions(props.theme), false, true)
-    },
-  )
-
-  watch(
-    () => props.locale,
-    locale => chart?.setLocale(apexLocale(locale)),
-  )
+  // ECharts sets theme and locale only when it creates a chart.
+  watch([() => JSON.stringify(props.theme), () => props.locale], render)
 </script>

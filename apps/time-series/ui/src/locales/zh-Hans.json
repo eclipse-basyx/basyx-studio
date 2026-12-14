@@ -13,7 +13,13 @@
     "emptyText": "请选择其他时间范围，或重新获取数据。",
     "interpolation": "插值",
     "bins": "分组数",
-    "stacked": "堆叠"
+    "stacked": "堆叠",
+    "cursor": "图表工具",
+    "zoomSelection": "缩放到所选区域",
+    "pan": "平移",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "resetZoom": "重置缩放"
   },
   "chartType": {
     "line": "折线图",

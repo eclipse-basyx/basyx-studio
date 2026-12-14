@@ -13,7 +13,13 @@
     "emptyText": "Elija otro intervalo de tiempo u obtenga los datos de nuevo.",
     "interpolation": "Interpolación",
     "bins": "Intervalos",
-    "stacked": "Apilado"
+    "stacked": "Apilado",
+    "cursor": "Herramienta del gráfico",
+    "zoomSelection": "Ampliar la selección",
+    "pan": "Desplazar",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "resetZoom": "Restablecer zoom"
   },
   "chartType": {
     "line": "Gráfico de líneas",

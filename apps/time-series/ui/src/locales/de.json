@@ -13,7 +13,13 @@
     "emptyText": "Wählen Sie einen anderen Zeitraum oder rufen Sie die Daten erneut ab.",
     "interpolation": "Interpolation",
     "bins": "Klassen",
-    "stacked": "Gestapelt"
+    "stacked": "Gestapelt",
+    "cursor": "Diagrammwerkzeug",
+    "zoomSelection": "Auswahl vergrößern",
+    "pan": "Verschieben",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "resetZoom": "Zoom zurücksetzen"
   },
   "chartType": {
     "line": "Liniendiagramm",

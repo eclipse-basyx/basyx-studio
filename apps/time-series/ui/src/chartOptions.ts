@@ -1,21 +1,37 @@
 import type { ResolvedTimeRange } from './timeRange'
 import type { ChartSeries, HistogramData, LatestValue } from './timeseries'
 import type { ThemeTokens } from '@basyx/studio-sdk'
-import type { ApexAxisChartSeries, ApexLocale, ApexOptions } from 'apexcharts'
-import de from 'apexcharts/dist/locales/de.json'
-import en from 'apexcharts/dist/locales/en.json'
-import es from 'apexcharts/dist/locales/es.json'
-import fr from 'apexcharts/dist/locales/fr.json'
-import ja from 'apexcharts/dist/locales/ja.json'
-import nl from 'apexcharts/dist/locales/nl.json'
-import zhCn from 'apexcharts/dist/locales/zh-cn.json'
-import { toApexTimeRange } from './timeRange'
+import type { BarSeriesOption, GaugeSeriesOption, LineSeriesOption, ScatterSeriesOption } from 'echarts/charts'
+import type {
+  AriaComponentOption,
+  DataZoomComponentOption,
+  GridComponentOption,
+  LegendComponentOption,
+  ToolboxComponentOption,
+  TooltipComponentOption,
+} from 'echarts/components'
+import type { ComposeOption } from 'echarts/core'
+import { time } from 'echarts/core'
+import { toTimeAxisRange } from './timeRange'
 import { legendLabel, tooltipLabel } from './timeseries'
 
-// ApexCharts options of the Time Series Data view, ported from the BaSyx
+// ECharts options of the Time Series Data view, ported from the BaSyx
 // AAS Web UI's widgets (LineChart, AreaChart, ScatterChart, Histogram,
 // Gauge) and ChartHandling. The charts follow Studio's theme and locale
-// instead of Vuetify's in the Web UI (ADR 0041).
+// instead of Vuetify's in the Web UI (ADR 0063).
+
+export type ChartOption = ComposeOption<
+  | BarSeriesOption
+  | GaugeSeriesOption
+  | LineSeriesOption
+  | ScatterSeriesOption
+  | AriaComponentOption
+  | DataZoomComponentOption
+  | GridComponentOption
+  | LegendComponentOption
+  | ToolboxComponentOption
+  | TooltipComponentOption
+>
 
 export type TimeChartType = 'line' | 'area' | 'scatter'
 export type Interpolation = 'smooth' | 'straight' | 'stepline'
@@ -31,15 +47,13 @@ export const GAUGE_HEIGHT = 280
 /** Theme colours used for the series, in this order. */
 const PALETTE = ['primary', 'secondary', 'success', 'info', 'warning', 'error']
 
-const LOCALES = [de, en, es, fr, ja, nl, zhCn] as ApexLocale[]
+/** The locales that ECharts has for Studio's locales; `echarts.ts` registers them. */
+export const CHART_LOCALES = ['DE', 'EN', 'ES', 'FR', 'JA', 'NL', 'ZH'] as const
 
-/** ApexCharts' locale for Studio's locale (`zh-Hans` → `zh-cn`, `de-saar` → `de`). */
-export function apexLocale (locale: string): string {
-  if (locale.toLowerCase().startsWith('zh')) {
-    return 'zh-cn'
-  }
-  const language = locale.split('-', 1)[0]!.toLowerCase()
-  return LOCALES.some(entry => entry.name === language) ? language : 'en'
+/** ECharts' locale for Studio's locale (`zh-Hans` → `ZH`, `de-saar` → `DE`). */
+export function chartLocale (locale: string): string {
+  const language = locale.split('-', 1)[0]!.toUpperCase()
+  return CHART_LOCALES.find(name => name === language) ?? 'EN'
 }
 
 /** The series colours of Studio's theme. */
@@ -58,48 +72,37 @@ export function withOpacity (color: string | undefined, opacity: number): string
   return `rgba(${red}, ${green}, ${blue}, ${opacity})`
 }
 
-/** Mode, colours, text and grid colour of Studio's theme; the card shows through. */
-export function themeOptions (theme: ThemeTokens): ApexOptions {
+/**
+ * Colours and text of Studio's theme; the card shows through. ECharts' own
+ * light or dark theme (`createChart`) supplies the rest, such as tooltips.
+ */
+export function themeOptions (theme: ThemeTokens): ChartOption {
   const colors = themeColors(theme)
-  const foreColor = theme.colors['on-surface']
-  const borderColor = withOpacity(foreColor, 0.12)
+  const textColor = theme.colors['on-surface']
   return {
-    chart: {
-      background: 'transparent',
-      // ApexCharts keeps 15 px free below every chart by default.
-      parentHeightOffset: 0,
-      ...(foreColor ? { foreColor } : {}),
-    },
-    ...(colors.length > 0 ? { colors } : {}),
-    ...(borderColor ? { grid: { borderColor } } : {}),
-    theme: { mode: theme.dark ? 'dark' : 'light' },
+    backgroundColor: 'transparent',
+    aria: { enabled: true },
+    ...(colors.length > 0 ? { color: colors } : {}),
+    ...(textColor ? { textStyle: { color: textColor } } : {}),
+  }
+}
+
+/** Axis labels in the theme's text colour, axis and grid lines in its border colour. */
+export function axisTheme (theme: ThemeTokens) {
+  const textColor = theme.colors['on-surface']
+  const lineColor = withOpacity(textColor, 0.12)
+  // An undefined colour would replace ECharts' default, so it is left out.
+  const lineStyle = lineColor ? { color: lineColor } : {}
+  return {
+    axisLabel: textColor ? { color: textColor } : {},
+    axisLine: { lineStyle },
+    splitLine: { lineStyle },
   }
 }
 
 /** The surface behind the scatter markers (the Web UI's `#1E1E1E` / `#FFFFFF`). */
 export function markerStroke (theme: ThemeTokens): string {
   return theme.colors.surface ?? (theme.dark ? '#1E1E1E' : '#FFFFFF')
-}
-
-function localeOptions (locale: string): NonNullable<ApexOptions['chart']> {
-  return { locales: LOCALES, defaultLocale: apexLocale(locale) }
-}
-
-/** Legend and tooltips of ChartHandling: `name [unit]` and `value unit`. */
-export function seriesLabels (series: ChartSeries[]): Pick<ApexOptions, 'legend' | 'tooltip'> {
-  return {
-    legend: {
-      formatter: (seriesName, options) => legendLabel(seriesName, series[options?.seriesIndex ?? -1]?.unit ?? ''),
-    },
-    tooltip: {
-      x: { format: 'dd MMM yyyy HH:mm:ss' },
-      y: series.map(entry => ({ formatter: (value: number) => tooltipLabel(value, entry.unit) })),
-    },
-  }
-}
-
-export function apexSeries (series: ChartSeries[]): ApexAxisChartSeries {
-  return series.map(entry => ({ name: entry.name, data: entry.points.map(([time, value]) => [time, value] as [number, number]) }))
 }
 
 export interface TimeChartInput {
@@ -109,51 +112,95 @@ export interface TimeChartInput {
   theme: ThemeTokens
   locale: string
   curve: Interpolation
-  /** Zoom and pan of the user, so a refresh keeps the viewport (Web UI). */
-  events: NonNullable<NonNullable<ApexOptions['chart']>['events']>
+}
+
+/** The series of a line, area or scatter chart; tooltips show `value unit` (ChartHandling). */
+function timeSeries (input: Pick<TimeChartInput, 'type' | 'series' | 'theme' | 'curve'>): Array<LineSeriesOption | ScatterSeriesOption> {
+  return input.series.map(entry => {
+    const common = {
+      name: entry.name,
+      data: entry.points,
+      // The tooltip shows the value, not the time, of a point.
+      encode: { x: 0, y: 1, tooltip: 1 },
+      tooltip: { valueFormatter: (value: unknown) => tooltipLabel(value, entry.unit) },
+    }
+    return input.type === 'scatter'
+      ? {
+          ...common,
+          type: 'scatter',
+          symbolSize: 8,
+          itemStyle: { borderColor: markerStroke(input.theme), borderWidth: 1 },
+          // Draws series of more than 2000 points in batches.
+          large: true,
+        }
+      : {
+          ...common,
+          type: 'line',
+          smooth: input.curve === 'smooth',
+          step: input.curve === 'stepline' ? 'end' : false,
+          lineStyle: { width: 3 },
+          ...(input.type === 'area' ? { areaStyle: { opacity: 0.25 } } : {}),
+          showSymbol: false,
+          sampling: 'lttb',
+        }
+  })
 }
 
 /** Line, area and scatter chart: the options of the Web UI's LineChart, AreaChart and ScatterChart. */
-export function timeChartOptions (input: TimeChartInput): ApexOptions {
+export function timeChartOptions (input: TimeChartInput): ChartOption {
   const theme = themeOptions(input.theme)
-  const labels = seriesLabels(input.series)
+  const axis = axisTheme(input.theme)
+  const locale = chartLocale(input.locale)
+  const hasLegend = input.series.length > 1
   return {
     ...theme,
-    chart: {
-      ...theme.chart,
-      ...localeOptions(input.locale),
-      id: input.type,
-      type: input.type,
-      height: CHART_HEIGHT,
-      events: input.events,
-      selection: { enabled: true, type: 'x' },
-      toolbar: {
-        show: true,
-        autoSelected: 'zoom',
-        // The sandboxed frame cannot download files.
-        tools: { download: false, selection: true, zoom: true, zoomin: true, zoomout: true, pan: true, reset: true },
-      },
-      zoom: { enabled: true, type: 'x', autoScaleYaxis: true, allowMouseWheelZoom: false },
+    // Axis labels stay inside these margins; the bottom leaves room for the legend.
+    grid: { left: 8, right: 24, top: 16, bottom: hasLegend ? 40 : 8, outerBoundsMode: 'same' },
+    legend: {
+      // The legend has a text colour of its own in ECharts' themes: the theme's text colour.
+      textStyle: axis.axisLabel,
+      show: hasLegend,
+      bottom: 0,
+      icon: 'circle',
+      itemGap: 16,
+      formatter: (name: string) => legendLabel(name, input.series.find(entry => entry.name === name)?.unit ?? ''),
     },
-    legend: labels.legend,
-    dataLabels: { enabled: false },
-    xaxis: {
-      type: 'datetime',
-      ...toApexTimeRange(input.range),
-      tickAmount: 10,
-      labels: {
-        datetimeFormatter: { year: 'yyyy', month: 'MMM \'yy', day: 'dd MMM', hour: 'HH:mm' },
-        datetimeUTC: false,
+    tooltip: { trigger: 'axis' },
+    // Drawn at zero size: it only provides the box zoom that the view's
+    // toolbar switches on. A toolbox with `show: false` never creates it.
+    // The sandboxed frame cannot download files, so there is no save button.
+    toolbox: { show: true, itemSize: 0, showTitle: false, feature: { dataZoom: { xAxisIndex: 0, yAxisIndex: false } } },
+    // Filtering the data outside the viewport rescales the y-axis to the visible values.
+    dataZoom: [{ type: 'inside', xAxisIndex: 0, filterMode: 'filter', zoomOnMouseWheel: false, moveOnMouseWheel: false, moveOnMouseMove: false }],
+    xAxis: {
+      ...axis,
+      type: 'time',
+      ...toTimeAxisRange(input.range),
+      splitNumber: 10,
+      splitLine: { show: false },
+      axisLabel: {
+        ...axis.axisLabel,
+        hideOverlap: true,
+        formatter: {
+          year: '{yyyy}',
+          month: '{MMM} \'{yy}',
+          day: '{dd} {MMM}',
+          hour: '{HH}:{mm}',
+          minute: '{HH}:{mm}',
+          second: '{HH}:{mm}:{ss}',
+          millisecond: '{HH}:{mm}:{ss}.{SSS}',
+        },
       },
-      tickPlacement: 'on',
+      // The tooltip's heading.
+      axisPointer: { label: { formatter: ({ value }) => time.format(value as number, '{dd} {MMM} {yyyy} {HH}:{mm}:{ss}', false, locale) } },
     },
-    yaxis: { decimalsInFloat: 2 },
-    ...(input.type === 'scatter'
-      ? { markers: { size: 4, strokeColors: markerStroke(input.theme) } }
-      : { stroke: { curve: input.curve, width: 3 } }),
-    grid: { ...theme.grid, xaxis: { lines: { show: false } } },
-    tooltip: labels.tooltip,
-    series: apexSeries(input.series),
+    yAxis: {
+      ...axis,
+      type: 'value',
+      scale: true,
+      axisLabel: { ...axis.axisLabel, formatter: (value: number) => String(Number(value.toFixed(2))) },
+    },
+    series: timeSeries(input),
   }
 }
 
@@ -162,58 +209,50 @@ export interface HistogramInput {
   series: ChartSeries[]
   stacked: boolean
   theme: ThemeTokens
-  locale: string
-}
-
-export function histogramSeries (input: Pick<HistogramInput, 'data' | 'series'>): ApexAxisChartSeries {
-  return input.data.histograms.map((histogram, index) => ({ name: input.series[index]?.name ?? '', data: histogram }))
 }
 
 /** The Web UI's Histogram: a bar per bin, optionally stacked. */
-export function histogramOptions (input: HistogramInput): ApexOptions {
-  const theme = themeOptions(input.theme)
+export function histogramOptions (input: HistogramInput): ChartOption {
+  const axis = axisTheme(input.theme)
   return {
-    ...theme,
-    chart: {
-      ...theme.chart,
-      ...localeOptions(input.locale),
-      id: 'histogram',
+    ...themeOptions(input.theme),
+    grid: { left: 8, right: 24, top: 24, bottom: 8, outerBoundsMode: 'same' },
+    tooltip: { trigger: 'axis' },
+    xAxis: { ...axis, type: 'category', data: input.data.categories },
+    yAxis: { ...axis, type: 'value' },
+    series: input.data.histograms.map((histogram, index) => ({
+      name: input.series[index]?.name ?? '',
       type: 'bar',
-      height: CHART_HEIGHT,
-      stacked: input.stacked,
-      toolbar: { tools: { download: false } },
-      zoom: { enabled: false },
-    },
-    plotOptions: { bar: { borderRadius: 4, horizontal: false, dataLabels: { position: 'top' } } },
-    legend: { show: false },
-    dataLabels: { enabled: true, offsetX: -6 },
-    xaxis: { categories: input.data.categories },
-    series: histogramSeries(input),
+      stack: input.stacked ? 'total' : undefined,
+      itemStyle: { borderRadius: [4, 4, 0, 0] },
+      label: { show: true, position: 'top', formatter: ({ value }) => (value ? String(value) : '') },
+      data: histogram,
+    })),
   }
 }
 
-/** The theme of a gauge; its track has the colour of Studio's borders. */
-export function gaugeTheme (theme: ThemeTokens): ApexOptions {
+/** The Web UI's Gauge: a 280° arc per series with its latest value; the track has the colour of Studio's borders. */
+export function gaugeOptions (item: LatestValue, theme: ThemeTokens): ChartOption {
   const track = withOpacity(theme.colors['on-surface'], 0.12)
-  return { ...themeOptions(theme), plotOptions: { radialBar: { track: track ? { background: track } : {} } } }
-}
-
-/** The Web UI's Gauge: a radial bar per series with its latest value. */
-export function gaugeOptions (item: LatestValue, theme: ThemeTokens, index: number): ApexOptions {
-  const themed = gaugeTheme(theme)
   return {
-    ...themed,
-    chart: { ...themed.chart, id: `gauge-${index}`, type: 'radialBar', height: GAUGE_HEIGHT },
-    plotOptions: {
-      radialBar: {
-        ...themed.plotOptions?.radialBar,
-        startAngle: -140,
-        endAngle: 140,
-        hollow: { margin: 5, size: '45%', background: 'transparent' },
-        dataLabels: { name: { show: false }, value: { show: false } },
-      },
-    },
-    labels: [item.name],
-    series: [item.value],
+    ...themeOptions(theme),
+    series: [{
+      type: 'gauge',
+      // ECharts counts angles counterclockwise from three o'clock: -140° to 140° from twelve o'clock.
+      startAngle: 230,
+      endAngle: -50,
+      min: 0,
+      max: 100,
+      radius: '90%',
+      progress: { show: true, width: 32 },
+      axisLine: { lineStyle: { width: 32, ...(track ? { color: [[1, track]] } : {}) } },
+      pointer: { show: false },
+      axisTick: { show: false },
+      splitLine: { show: false },
+      axisLabel: { show: false },
+      title: { show: false },
+      detail: { show: false },
+      data: [{ value: item.value, name: item.name }],
+    }],
   }
 }

@@ -13,7 +13,13 @@
     "emptyText": "別の期間を選ぶか、もう一度データを取得してください。",
     "interpolation": "補間",
     "bins": "階級数",
-    "stacked": "積み上げ"
+    "stacked": "積み上げ",
+    "cursor": "チャートツール",
+    "zoomSelection": "選択範囲を拡大",
+    "pan": "パン",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "resetZoom": "ズームをリセット"
   },
   "chartType": {
     "line": "折れ線グラフ",

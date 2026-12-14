@@ -9,10 +9,10 @@ import {
   validateAutoRefreshSelection,
 } from '../../apps/time-series/ui/src/autoRefresh'
 import {
-  apexLocale,
+  axisTheme,
+  chartLocale,
   gaugeOptions,
   histogramOptions,
-  seriesLabels,
   themeOptions,
   timeChartOptions,
   withOpacity,
@@ -21,7 +21,7 @@ import {
   findPreset,
   rangeFromResult,
   resolveTimeRange,
-  toApexTimeRange,
+  toTimeAxisRange,
   validateTimeRangeSelection,
 } from '../../apps/time-series/ui/src/timeRange'
 import {
@@ -40,6 +40,8 @@ import {
   segmentKind,
   tooltipLabel,
 } from '../../apps/time-series/ui/src/timeseries'
+// Registers ECharts' locales for Studio's locales.
+import '../../apps/time-series/ui/src/echarts'
 
 // The Time Series Data app (IDTA 02008 1.1): the logic ported from the BaSyx
 // AAS Web UI's TimeSeries plugin tests, adjusted to Studio (validation codes
@@ -165,13 +167,16 @@ describe('time ranges (Web UI timeRange.test.ts)', () => {
     }
   })
 
-  it('converts relative and absolute ranges to ApexCharts options', () => {
+  it('converts relative and absolute ranges to bounds of the time axis', () => {
     const relative = resolveTimeRange({ mode: 'relative', value: 5, unit: 'minutes' }, stop)
     const absolute = resolveTimeRange({ mode: 'absolute', start: '2026-05-13T18:00:00.000Z', stop: '2026-05-13T19:00:00.000Z' })
 
-    expect(toApexTimeRange(relative)).toEqual({ range: undefined, min: relative.startMs, max: relative.stopMs })
-    expect(toApexTimeRange(absolute)).toEqual({ range: undefined, min: absolute.startMs, max: absolute.stopMs })
-    expect(toApexTimeRange(null)).toEqual({ range: 60_000 })
+    expect(toTimeAxisRange(relative)).toEqual({ min: relative.startMs, max: relative.stopMs })
+    expect(toTimeAxisRange(absolute)).toEqual({ min: absolute.startMs, max: absolute.stopMs })
+    // Without a range, the last minute of data.
+    const latest = toTimeAxisRange(null)
+    expect(latest.max).toBeUndefined()
+    expect((latest.min as (extent: { max: number }) => number)({ max: 90_000 })).toBe(30_000)
   })
 
   it('finds the preset of a selection', () => {
@@ -434,12 +439,12 @@ describe('series for the charts (Web UI ChartHandling)', () => {
     expect(formatValue('n/a')).toBe('n/a')
 
     const series = prepareSeries(result, records, 'en')
-    const labels = seriesLabels(series)
-    const formatter = labels.legend!.formatter!
-    expect(formatter('Air quality', { seriesIndex: 0 } as never)).toBe('Air quality [ppm]')
-    expect(formatter('rpm', { seriesIndex: 1 } as never)).toBe('rpm')
-    const tooltips = labels.tooltip!.y as Array<{ formatter: (value: number) => string }>
-    expect(tooltips.map(entry => entry.formatter(1))).toEqual(['1.00 ppm', '1.00'])
+    const options = timeChartOptions({ type: 'line', series, range: null, theme, locale: 'en', curve: 'smooth' })
+    const formatter = (options.legend as { formatter: (name: string) => string }).formatter
+    expect(formatter('Air quality')).toBe('Air quality [ppm]')
+    expect(formatter('rpm')).toBe('rpm')
+    const tooltips = (options.series as Array<{ tooltip: { valueFormatter: (value: number) => string } }>).map(entry => entry.tooltip.valueFormatter(1))
+    expect(tooltips).toEqual(['1.00 ppm', '1.00'])
   })
 
   it('takes the latest value of each series for gauges and display fields', () => {
@@ -488,51 +493,75 @@ describe('chart options', () => {
 
   it('follows Studio\'s theme', () => {
     expect(themeOptions(theme)).toEqual({
-      chart: { background: 'transparent', parentHeightOffset: 0, foreColor: '#EEEEEE' },
-      colors: ['#1E88E5', '#26A69A', '#E53935'],
-      grid: { borderColor: 'rgba(238, 238, 238, 0.12)' },
-      theme: { mode: 'dark' },
+      backgroundColor: 'transparent',
+      aria: { enabled: true },
+      color: ['#1E88E5', '#26A69A', '#E53935'],
+      textStyle: { color: '#EEEEEE' },
+    })
+    expect(axisTheme(theme)).toEqual({
+      axisLabel: { color: '#EEEEEE' },
+      axisLine: { lineStyle: { color: 'rgba(238, 238, 238, 0.12)' } },
+      splitLine: { lineStyle: { color: 'rgba(238, 238, 238, 0.12)' } },
     })
     expect(withOpacity('#fff', 0.5)).toBe('rgba(255, 255, 255, 0.5)')
     expect(withOpacity('rgb(1, 2, 3)', 0.5)).toBeUndefined()
-    expect(themeOptions({ dark: false, colors: {} })).toEqual({ chart: { background: 'transparent', parentHeightOffset: 0 }, theme: { mode: 'light' } })
+    expect(themeOptions({ dark: false, colors: {} })).toEqual({ backgroundColor: 'transparent', aria: { enabled: true } })
   })
 
-  it('maps Studio\'s locales to ApexCharts locales', () => {
-    expect(apexLocale('de')).toBe('de')
-    expect(apexLocale('de-saar')).toBe('de')
-    expect(apexLocale('zh-Hans')).toBe('zh-cn')
-    expect(apexLocale('pt')).toBe('en')
+  it('maps Studio\'s locales to ECharts locales', () => {
+    expect(chartLocale('de')).toBe('DE')
+    expect(chartLocale('de-saar')).toBe('DE')
+    expect(chartLocale('ja')).toBe('JA')
+    expect(chartLocale('zh-Hans')).toBe('ZH')
+    expect(chartLocale('pt')).toBe('EN')
   })
 
   it('builds the Web UI line chart with the selected range and interpolation', () => {
-    const options = timeChartOptions({ type: 'line', series, range, theme, locale: 'ja', curve: 'stepline', events: {} })
+    const options = timeChartOptions({ type: 'line', series, range, theme, locale: 'de', curve: 'stepline' })
+    const xAxis = options.xAxis as Record<string, any>
 
-    expect(options.chart).toMatchObject({ type: 'line', height: 350, background: 'transparent', defaultLocale: 'ja', zoom: { type: 'x', allowMouseWheelZoom: false } })
-    expect(options.chart!.toolbar!.tools!.download).toBe(false)
-    expect(options.xaxis).toMatchObject({ type: 'datetime', min: range!.startMs, max: range!.stopMs })
-    expect(options.stroke).toEqual({ curve: 'stepline', width: 3 })
-    expect(options.series).toEqual([{ name: 'Air quality', data: [[1000, 1], [2000, 2]] }])
-    expect(options.theme).toEqual({ mode: 'dark' })
+    expect(xAxis).toMatchObject({ type: 'time', min: range!.startMs, max: range!.stopMs, splitNumber: 10, splitLine: { show: false } })
+    // The tooltip's heading, in the chart's locale and the browser's time zone.
+    const time = new Date(2026, 4, 13, 21, 15, 30).getTime()
+    expect(xAxis.axisPointer.label.formatter({ value: time })).toBe('13 Mai 2026 21:15:30')
+    expect(options.dataZoom).toEqual([expect.objectContaining({ type: 'inside', filterMode: 'filter', zoomOnMouseWheel: false })])
+    // Box zoom needs the toolbox's zoom; the frame cannot download files.
+    expect(options.toolbox).toMatchObject({ show: true, itemSize: 0, feature: { dataZoom: { xAxisIndex: 0, yAxisIndex: false } } })
+    expect(Object.keys((options.toolbox as { feature: object }).feature)).toEqual(['dataZoom'])
+    expect(options.series).toEqual([expect.objectContaining({
+      name: 'Air quality',
+      type: 'line',
+      data: [[1000, 1], [2000, 2]],
+      smooth: false,
+      step: 'end',
+      lineStyle: { width: 3 },
+    })])
+    expect((options.yAxis as { axisLabel: { formatter: (value: number) => string } }).axisLabel.formatter(1.23456)).toBe('1.23')
+    // One series has no legend.
+    expect(options.legend).toMatchObject({ show: false })
+  })
+
+  it('draws area charts filled and smooth lines', () => {
+    const [area] = timeChartOptions({ type: 'area', series, range, theme, locale: 'en', curve: 'smooth' }).series as Array<Record<string, unknown>>
+    expect(area).toMatchObject({ type: 'line', smooth: true, step: false, areaStyle: { opacity: 0.25 } })
   })
 
   it('draws scatter charts with markers on the theme surface', () => {
-    const options = timeChartOptions({ type: 'scatter', series, range, theme, locale: 'en', curve: 'smooth', events: {} })
+    const [scatter] = timeChartOptions({ type: 'scatter', series, range, theme, locale: 'en', curve: 'smooth' }).series as Array<Record<string, unknown>>
 
-    expect(options.markers).toEqual({ size: 4, strokeColors: '#212121' })
-    expect(options.stroke).toBeUndefined()
+    expect(scatter).toMatchObject({ type: 'scatter', symbolSize: 8, itemStyle: { borderColor: '#212121', borderWidth: 1 } })
+    expect(scatter!.lineStyle).toBeUndefined()
   })
 
   it('builds histogram and gauge options', () => {
     const data = histogramData(series, 2)
-    const histogram = histogramOptions({ data, series, stacked: true, theme, locale: 'en' })
-    expect(histogram.chart).toMatchObject({ type: 'bar', stacked: true, height: 350 })
-    expect(histogram.xaxis).toEqual({ categories: ['1.00 - 1.50', '1.50 - 2.00'] })
-    expect(histogram.series).toEqual([{ name: 'Air quality', data: [1, 1] }])
+    const histogram = histogramOptions({ data, series, stacked: true, theme })
+    expect(histogram.xAxis).toMatchObject({ type: 'category', data: ['1.00 - 1.50', '1.50 - 2.00'] })
+    expect(histogram.series).toEqual([expect.objectContaining({ name: 'Air quality', type: 'bar', stack: 'total', data: [1, 1] })])
+    expect((histogramOptions({ data, series, stacked: false, theme }).series as Array<{ stack?: string }>)[0]!.stack).toBeUndefined()
 
-    const gauge = gaugeOptions(latestValues(series)[0]!, theme, 0)
-    expect(gauge.chart).toMatchObject({ id: 'gauge-0', type: 'radialBar', height: 280 })
-    expect(gauge.series).toEqual([2])
-    expect(gauge.labels).toEqual(['Air quality'])
+    const [gauge] = gaugeOptions(latestValues(series)[0]!, theme).series as Array<Record<string, any>>
+    expect(gauge).toMatchObject({ type: 'gauge', startAngle: 230, endAngle: -50, min: 0, max: 100, data: [{ value: 2, name: 'Air quality' }] })
+    expect(gauge!.axisLine.lineStyle.color).toEqual([[1, 'rgba(238, 238, 238, 0.12)']])
   })
 })

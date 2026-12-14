@@ -149,7 +149,7 @@
                 :theme="theme"
               />
 
-              <GaugeChart v-else-if="chartType === 'gauge'" :series="series" :theme="theme" />
+              <GaugeChart v-else-if="chartType === 'gauge'" :locale="locale" :series="series" :theme="theme" />
 
               <DisplayField v-else :series="series" />
             </div>

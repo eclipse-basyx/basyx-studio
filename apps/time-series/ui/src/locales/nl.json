@@ -13,7 +13,13 @@
     "emptyText": "Kies een ander tijdsbereik of haal de gegevens opnieuw op.",
     "interpolation": "Interpolatie",
     "bins": "Klassen",
-    "stacked": "Gestapeld"
+    "stacked": "Gestapeld",
+    "cursor": "Grafiekhulpmiddel",
+    "zoomSelection": "Inzoomen op selectie",
+    "pan": "Verschuiven",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "resetZoom": "Zoom herstellen"
   },
   "chartType": {
     "line": "Lijngrafiek",

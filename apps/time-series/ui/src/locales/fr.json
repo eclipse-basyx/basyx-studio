@@ -13,7 +13,13 @@
     "emptyText": "Choisissez une autre plage de temps ou récupérez à nouveau les données.",
     "interpolation": "Interpolation",
     "bins": "Classes",
-    "stacked": "Empilé"
+    "stacked": "Empilé",
+    "cursor": "Outil du graphique",
+    "zoomSelection": "Zoomer sur la sélection",
+    "pan": "Déplacer",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "resetZoom": "Réinitialiser le zoom"
   },
   "chartType": {
     "line": "Graphique en courbes",
