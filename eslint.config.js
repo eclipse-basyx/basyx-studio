@@ -137,6 +137,16 @@ export default withNuxt(
     ],
   },
 }).append({
+  // App frames are sandboxed without allow-forms (app/components/AppFrame.vue,
+  // server/lib/apps/csp.ts), so the browser never submits a form there.
+  files: ['apps/**/*.vue', 'examples/apps/**/*.vue'],
+  rules: {
+    'vue/no-restricted-html-elements': ['error', {
+      element: ['form', 'v-form'],
+      message: 'App frames are sandboxed without allow-forms: a form is never submitted. Use @click and @keydown.enter.',
+    }],
+  },
+}).append({
   // Example apps bring their own defaults (examples/apps/shared/vuetify.ts).
   files: ['examples/apps/**/*.vue'],
   ignores: kitApps,

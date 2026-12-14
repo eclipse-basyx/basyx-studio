@@ -244,8 +244,22 @@ described above.
   as the href (`?id=ns=2;s=Device.Temperature`), its browse path
   (`uav_browsePath`) and the type DataLink suggests; variables DataLink
   cannot read get no type. The interface's endpoint is browsed as the editor
-  holds it, saved or not. Browsing with security and browsing MQTT topics
-  need a newer DataLink and are not offered yet.
+  holds it, saved or not. Browsing with security needs a newer DataLink and
+  is not offered yet.
+- **Browse**, in the properties of an MQTT interface whose endpoint is an
+  `mqtt://` or `tcp://` address and that uses `nosec` only: enter a topic
+  filter (`#`, every topic, by default) and choose *List topics*. DataLink
+  listens for 5 seconds and lists the topics that get a message meanwhile,
+  retained messages included, at most 1000 and none longer than 1024 bytes;
+  topics without a message in that time are missing. Tick the topics you
+  want, from one listing or several, and choose *Add*. Each becomes a
+  subscribed property named by the topic's last level, with the topic after
+  a `/` as the href (`/pm200/power`), and the type and content type DataLink
+  suggests from the payloads; JSON payloads get `application/json`, so the
+  property does not take a different content type from the interface.
+  Brokers that need
+  credentials or TLS are not browsed yet. This needs a DataLink with admin
+  API 0.4.0 or later.
 - **Read once**, in the details of a property: DataLink reads the property
   of the saved description and the value shows below the button. With
   unsaved changes the editor asks to save first. Apply or discard the

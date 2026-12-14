@@ -39,7 +39,13 @@ function idsIn (element: unknown, idShort: string): string[] {
 const datalink = connectionsHandler({
   datalink: {
     browse: ({ body }) => {
-      const { node } = body as { node?: string }
+      const { node, filter } = body as { node?: string, filter?: string }
+      if (filter !== undefined) {
+        return { body: { truncated: false, nodes: [], topics: [
+          { topic: 'pm200/power', href: '/pm200/power', type: 'number' },
+          { topic: 'pm200/state', href: '/pm200/state', type: 'string', contentType: 'text/plain' },
+        ] } }
+      }
       return node
         ? { body: { truncated: false, nodes: ['Temperature', 'Voltage'].map(name => ({ nodeId: `${node}.${name}`, href: `?id=${node}.${name}`, browseName: `2:${name}`, browsePath: `/Objects/2:Device/2:${name}`, displayName: name, nodeClass: 'Variable', dataType: 'Double', type: 'number', readable: true })) } }
         : { body: { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' }] } }
