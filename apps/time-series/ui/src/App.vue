@@ -115,7 +115,7 @@ SPDX-License-Identifier: MIT
                   />
                 </v-col>
 
-                <v-col class="d-flex align-center" cols="12" md="4" sm="6">
+                <v-col class="d-flex align-center" cols="auto">
                   <v-switch v-model="stacked" :label="t('chart.stacked')" />
                 </v-col>
               </template>
