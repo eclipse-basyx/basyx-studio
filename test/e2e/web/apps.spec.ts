@@ -446,6 +446,25 @@ test('changes structure and uploads files through the bridge (ADR 0049)', async 
   }
 })
 
+test('saves a binary file an app created through Studio\'s page (app API 0.1.21)', async ({ page }) => {
+  const installationId = await installApp(page, await zipDirectory(join(fixturesDirectory, 'writer')))
+  await page.goto(`/targets/${openTargetId}/apps/${installationId}/writer`)
+  const frame = appFrame(page, 'Structure writer')
+  await expect(frame.getByRole('button', { name: 'Save' })).toBeEnabled()
+
+  const download = page.waitForEvent('download')
+  await clickInFrame(page.locator('iframe[title="App: Structure writer"]'), frame.getByRole('button', { name: 'Save' }))
+  const file = await download
+  expect(file.suggestedFilename()).toBe('chart.png')
+  const chunks: Buffer[] = []
+  for await (const chunk of await file.createReadStream()) {
+    chunks.push(chunk as Buffer)
+  }
+  expect(Buffer.concat(chunks)).toEqual(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0xFE, 0x80]))
+  // Text and bytes at once are refused before anything is saved.
+  await expect(frame.locator('#results')).toHaveText('{"both":"invalid_request"}')
+})
+
 test('rejects invalid packages through the API and leaves nothing installed (DoD 7)', async ({ page }) => {
   const api = await studioApi(page)
   const manifest = { manifestVersion: 0, id: 'org.example.invalid', version: '1.0.0', publisher: { name: 'x' }, title: { en: 'Invalid' }, studioApi: '^0.1.0', runtimes: ['hosted'], permissions: [], contributes: { modules: [{ id: 'm', title: { en: 'M' }, entry: 'ui/index.html', route: 'm', context: 'global' }] } }

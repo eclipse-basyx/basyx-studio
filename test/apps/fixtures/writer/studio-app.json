@@ -4,9 +4,9 @@
   "version": "1.0.0",
   "publisher": { "name": "Studio tests" },
   "title": { "en": "Structure writer" },
-  "studioApi": "^0.1.5",
+  "studioApi": "^0.1.21",
   "runtimes": ["hosted", "desktop"],
-  "permissions": ["studio.aas.read", "studio.aas.write"],
+  "permissions": ["studio.aas.read", "studio.aas.write", "studio.ui.saveFiles"],
   "contributes": {
     "modules": [
       { "id": "writer", "title": { "en": "Structure writer" }, "entry": "ui/index.html", "route": "writer", "context": "target" }

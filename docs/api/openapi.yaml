@@ -6868,7 +6868,7 @@ components:
             - studio.timeseries.read
             - studio.connections.call
         params:
-          description: Method parameters as defined by `@basyx/studio-sdk` (`studio-sdk/0`); for studio.connections.call, `ConnectionCallParams`. The context returned by `studio.ui.getContext` includes Studio's `mode` (`view` or `edit`); apps show edit controls only in `edit` (MVP-4, UX-006).
+          description: Method parameters as defined by `@basyx/studio-sdk` (`studio-sdk/0`); for studio.connections.call, `ConnectionCallParams`; for studio.ui.saveFile, only `fileName` and `contentType`, since Studio's page keeps the file's content. The context returned by `studio.ui.getContext` includes Studio's `mode` (`view` or `edit`); apps show edit controls only in `edit` (MVP-4, UX-006).
     AppCallResult:
       type: object
       additionalProperties: false

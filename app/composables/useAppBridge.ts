@@ -4,6 +4,7 @@
 
 import type { AppCallResult, AppContext, AppContributionInfo, AppContributions, AppMethodName, AppTargetContext, ConnectionCallWireResult, ElementDetail, EmbeddedView, OpenedView, Problem, UnsavedAction, UnsavedChange } from '#shared/contract'
 import type { Ref } from 'vue'
+import type { z } from 'zod'
 import { useQueryCache } from '@pinia/colada'
 import { appActionResultSchema, appHelloSchema, appMethodNameSchema, appMethodParamsSchemas, appProtocol, appRequestMessageSchema, decodeConnectionResult, embeddedViewSchema, encodeConnectionCall, externalFileUrl, openedViewSchema, readFileMaxBytes, studioAppWriteMethods, unsavedActionTimeoutMs, unsavedChangesMax } from '#shared/contract'
 import { StudioApiError } from '~/composables/useStudioApi'
@@ -71,14 +72,27 @@ function openExternal (url: string, desktop: boolean) {
   link.click()
 }
 
-/** Saves text an app created (`studio.ui.saveFile`): frames may not download, the sandbox has no allow-downloads. */
-function saveFile (file: { fileName: string, contentType: string, text: string }) {
-  const url = URL.createObjectURL(new Blob([file.text], { type: `${file.contentType};charset=utf-8` }))
+/** Saves a file an app created (`studio.ui.saveFile`): frames may not download, the sandbox has no allow-downloads. */
+function saveFile (file: { fileName: string, contentType: string, text?: string, data?: Uint8Array }) {
+  const blob = file.data
+    ? new Blob([file.data as BlobPart], { type: file.contentType })
+    : new Blob([file.text ?? ''], { type: `${file.contentType};charset=utf-8` })
+  const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
   link.download = file.fileName
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Parameters that Studio's server never sees as the frame sent them, checked in the page with its answer for invalid ones. */
+function checkedParams<M extends 'studio.aas.putAttachment' | 'studio.ui.saveFile'> (method: M, params: unknown): z.output<(typeof appMethodParamsSchemas)[M]> {
+  const parsed = appMethodParamsSchemas[method].safeParse(params)
+  if (!parsed.success) {
+    const violations = parsed.error.issues.map(issue => ({ path: issue.path.join('.'), message: issue.message }))
+    throw new StudioApiError({ type: 'about:blank', title: `Invalid parameters for ${method}.`, status: 400, code: 'invalid_request', requestId: '', retryable: false, violations })
+  }
+  return parsed.data as z.output<(typeof appMethodParamsSchemas)[M]>
 }
 
 /**
@@ -331,12 +345,15 @@ export function useAppBridge (frame: Ref<HTMLIFrameElement | null>, options: App
       const context = channel.context()
       // Connection calls carry bytes, which travel as base64 over HTTP (ADR 0047).
       const connectionCall = method.data === 'studio.connections.call'
+      // A saved file's content stays in the page: checked here, its server authorizes the name and type.
+      const savedFile = method.data === 'studio.ui.saveFile' ? checkedParams('studio.ui.saveFile', params) : null
+      const sentParams = savedFile ? { fileName: savedFile.fileName, contentType: savedFile.contentType } : params
       const { result } = method.data === 'studio.aas.putAttachment'
         ? await putAttachment(params, channel)
         : await api<AppCallResult>('/app-calls', {
             method: 'POST',
             // Studio's mode goes with every call: its server refuses structural writes outside edit mode (MVP-7 A1).
-            body: { installationId: contribution.installationId, digest: channel.digest ?? undefined, targetId: options.targetId, shellId: context.shell?.id ?? null, mode: context.mode, method: method.data, params: connectionCall ? encodeConnectionCall(params) : params },
+            body: { installationId: contribution.installationId, digest: channel.digest ?? undefined, targetId: options.targetId, shellId: context.shell?.id ?? null, mode: context.mode, method: method.data, params: connectionCall ? encodeConnectionCall(params) : sentParams },
           })
       if (connectionCall) {
         const decoded = decodeConnectionResult(result as ConnectionCallWireResult)
@@ -373,12 +390,7 @@ export function useAppBridge (frame: Ref<HTMLIFrameElement | null>, options: App
     if (!options.targetId) {
       throw hostProblem('invalid_request', 'This app frame is not bound to a target.', 400)
     }
-    const parsed = appMethodParamsSchemas['studio.aas.putAttachment'].safeParse(params)
-    if (!parsed.success) {
-      const violations = parsed.error.issues.map(issue => ({ path: issue.path.join('.'), message: issue.message }))
-      throw new StudioApiError({ type: 'about:blank', title: 'Invalid parameters for studio.aas.putAttachment.', status: 400, code: 'invalid_request', requestId: '', retryable: false, violations })
-    }
-    const { data, contentType, ...call } = parsed.data
+    const { data, contentType, ...call } = checkedParams('studio.aas.putAttachment', params)
     const context = channel.context()
     return api<AppCallResult>('/app-calls/attachment', {
       method: 'PUT',

@@ -5,7 +5,7 @@
 import type { AppContext, AppSettingValue, ConnectionCallParams, ConnectionCallResult, MethodName, Methods, Permission, Problem, ThemeTokens, UnsavedAction, UnsavedChange } from './protocol.ts'
 import type { Transport } from './transport.ts'
 import { StudioClient } from './index.ts'
-import { editModeMethods, permissions as knownPermissions, methodPermissions, protocolVersion, putAttachmentMaxBytes } from './protocol.ts'
+import { editModeMethods, permissions as knownPermissions, methodPermissions, protocolVersion, putAttachmentMaxBytes, saveFileMaxBytes, saveFileTextMaxLength } from './protocol.ts'
 import { StudioError } from './transport.ts'
 
 export { memoryAas } from './memory-aas.ts'
@@ -402,6 +402,14 @@ export function createTestStudio (options: TestStudioOptions = {}): TestStudio {
       const { data } = params as Methods['studio.aas.putAttachment']['params']
       if (!(data instanceof ArrayBuffer || ArrayBuffer.isView(data)) || data.byteLength === 0 || data.byteLength > putAttachmentMaxBytes) {
         throw studioError('invalid_request', `The attachment must be an ArrayBuffer or Uint8Array of 1 byte to ${putAttachmentMaxBytes / 1024 / 1024} MiB.`)
+      }
+    }
+    if (name === 'studio.ui.saveFile') {
+      const { text, data } = params as { text?: unknown, data?: unknown }
+      const textOk = typeof text === 'string' && text.length <= saveFileTextMaxLength && data === undefined
+      const dataOk = (data instanceof ArrayBuffer || data instanceof Uint8Array) && data.byteLength <= saveFileMaxBytes && text === undefined
+      if (!textOk && !dataOk) {
+        throw studioError('invalid_request', `The file must be text of up to ${saveFileTextMaxLength} characters or an ArrayBuffer or Uint8Array of up to ${saveFileMaxBytes / 1024 / 1024} MiB.`)
       }
     }
     const handler = handlers[name] as TestHandler<MethodName> | undefined

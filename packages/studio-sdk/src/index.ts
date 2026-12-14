@@ -170,11 +170,13 @@ export class StudioClient {
     /** Copies text to the clipboard (needs studio.ui.clipboard). Call it from a click handler. */
     copyText: (text: string) => this.call('studio.ui.copyText', { text }),
     /**
-     * Saves a text file the app created, e.g. a vCard, to the user's
-     * computer (needs studio.ui.saveFiles; Studio ≥ 0.1.14). Call it from a
-     * click handler.
+     * Saves a file the app created to the user's computer (needs
+     * studio.ui.saveFiles): text, e.g. a vCard (Studio ≥ 0.1.14), or bytes
+     * as an `ArrayBuffer` or `Uint8Array`, e.g. a PNG of a chart (Studio ≥
+     * 0.1.21; an older Studio refuses them). Call it from a click handler.
      */
-    saveFile: (fileName: string, text: string, contentType = 'text/plain') => this.call('studio.ui.saveFile', { fileName, contentType, text }),
+    saveFile: (fileName: string, content: string | ArrayBuffer | Uint8Array, contentType = typeof content === 'string' ? 'text/plain' : 'application/octet-stream') =>
+      this.call('studio.ui.saveFile', typeof content === 'string' ? { fileName, contentType, text: content } : { fileName, contentType, data: content }),
   }
 
   /** Local BaSyx instances on Docker or Podman; desktop and bundled apps only (ADR 0033). */

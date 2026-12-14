@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { AppContext, HostMessage, RequestMessage, ShellSummary } from '@basyx/studio-sdk'
-import { portTransport, StudioClient, StudioError } from '@basyx/studio-sdk'
+import { portTransport, saveFileMaxBytes, StudioClient, StudioError } from '@basyx/studio-sdk'
 import { createTestStudio, studioError, testContext } from '@basyx/studio-sdk/testing'
 import { describe, expect, it } from 'vitest'
 
@@ -183,6 +183,19 @@ describe('createTestStudio', () => {
       { fileName: 'notes.txt', contentType: 'text/plain', text: 'Notes' },
     ])
     await expect(createTestStudio({ permissions: [] }).client.ui.saveFile('a.txt', 'a')).rejects.toMatchObject({ code: 'app_permission_not_declared' })
+  })
+
+  it('saves bytes as binary files, up to saveFileMaxBytes (app API 0.1.21)', async () => {
+    const studio = createTestStudio({ permissions: ['studio.ui.saveFiles'] })
+    const png = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x00, 0xFF])
+    await studio.client.ui.saveFile('chart.png', png, 'image/png')
+    await studio.client.ui.saveFile('chart.bin', png.buffer)
+    expect(studio.savedFiles).toEqual([
+      { fileName: 'chart.png', contentType: 'image/png', data: png },
+      { fileName: 'chart.bin', contentType: 'application/octet-stream', data: png.buffer },
+    ])
+    await expect(studio.client.ui.saveFile('big.bin', new ArrayBuffer(saveFileMaxBytes + 1))).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(studio.client.call('studio.ui.saveFile', { fileName: 'both.png', contentType: 'image/png', text: 'x', data: png } as never)).rejects.toMatchObject({ code: 'invalid_request' })
   })
 
   it('sends a changed context to the app', () => {

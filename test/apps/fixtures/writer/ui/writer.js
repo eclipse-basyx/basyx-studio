@@ -2,11 +2,12 @@
 //
 // SPDX-License-Identifier: MIT
 
-// A test app for structural writes and attachments (ADR 0049). On each
-// click of Run it creates a shell with a submodel, adds a folder and a file,
+// A test app for structural writes and attachments (ADR 0049) and for
+// saving binary files (app API 0.1.21). On each click of Run it creates a shell with a submodel, adds a folder and a file,
 // uploads and reads the file, renames the folder and deletes the shell with
 // its submodel, through Studio's bridge without the SDK, and writes each
-// step's outcome into #results, where the end-to-end tests read it.
+// step's outcome into #results, where the end-to-end tests read it. Save
+// saves bytes that no text encoding keeps, after trying text and bytes at once.
 
 const connected = new Promise(resolve => {
   addEventListener('message', event => {
@@ -86,6 +87,16 @@ async function run () {
   document.body.dataset.runs = String(Number(document.body.dataset.runs ?? 0) + 1)
 }
 
+async function save () {
+  const data = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0xFE, 0x80])
+  const both = await call('studio.ui.saveFile', { fileName: 'both.png', contentType: 'image/png', text: 'x', data }).then(() => 'allowed', error => error.code)
+  await call('studio.ui.saveFile', { fileName: 'chart.png', contentType: 'image/png', data: data.buffer })
+  document.querySelector('#results').textContent = JSON.stringify({ both })
+}
+
 const button = document.querySelector('#run')
 button.addEventListener('click', () => void run())
 button.disabled = false
+const saveButton = document.querySelector('#save')
+saveButton.addEventListener('click', () => void save())
+saveButton.disabled = false
