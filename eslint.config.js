@@ -50,6 +50,12 @@ const iconButtonsInToggles = ['key.name', 'key.argument.name'].map(attribute => 
   message: 'An icon-only button in <v-btn-toggle> is <v-btn-toggle-icon>, which keeps room around its icon (see AGENTS.md).',
 }))
 
+/** Icon-only actions in a group are <v-btn-group-icon>, for the same reason. */
+const iconButtonsInGroups = ['key.name', 'key.argument.name'].map(attribute => ({
+  selector: `VElement[rawName='v-btn-group'] VElement[rawName='v-btn'] > VStartTag > VAttribute[${attribute}='icon']`,
+  message: 'An icon-only button in <v-btn-group> is <v-btn-group-icon>, the same size as <v-btn-toggle-icon> (see AGENTS.md).',
+}))
+
 /**
  * Menus look the same everywhere (the app kit's vuetify-defaults.ts): a bare
  * <v-list> of <v-list-item>s in a <v-menu>, never styled in a template.
@@ -113,7 +119,7 @@ export default withNuxt(
   // other example apps bring their own defaults (examples/apps/shared/vuetify.ts).
   files: ['app/**/*.vue', ...kitApps],
   rules: {
-    'vue/no-restricted-syntax': ['error', ...iconButtonsInToggles, ...styledMenus, ...spacedMenuParts, ...cardsInFullscreenDialogs],
+    'vue/no-restricted-syntax': ['error', ...iconButtonsInToggles, ...iconButtonsInGroups, ...styledMenus, ...spacedMenuParts, ...cardsInFullscreenDialogs],
   },
 }).append({
   // Apps (apps/, examples/apps/) create their own Vuetify instance, so only

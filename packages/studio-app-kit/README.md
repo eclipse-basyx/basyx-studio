@@ -37,12 +37,15 @@ with column headers and group rows such as a data sheet, `<v-text-field-search>`
 for a search over what a view shows, as Studio's shell list search, `<v-card-header>` for the
 tinted header of a dialog's or section's card, `<v-card-section>` for a part
 of a view in a card of its own, `<v-btn-toggle-icon>` for icon-only choices in a
-`<v-btn-toggle>`, `<v-divider-tabs>` between groups of tabs,
+`<v-btn-toggle>`, `<v-btn-group-icon>` for icon-only actions in a `<v-btn-group>`, `<v-divider-tabs>` between groups of tabs,
 `<v-badge-unsaved>` for the dot that marks unsaved changes,
 `<v-card-fullscreen>` for a view that fills the window,
 `<v-view-card>`), the `v-tooltip` directive and icons, follows Studio's
-theme, mounts `App` into `#app` with the client as its `client` prop, and
-sizes the frame to the content. Pass `{ client }` to run on another client,
+theme, mounts `App` into `#app` with the client as its `client` prop,
+sizes the frame to the content, and closes the app's menus when the focus
+leaves the frame (`closeMenusOnBlur` from `@basyx/studio-sdk`: when a menu
+is the topmost overlay, the body gets a `mousedown` and a `click`, as on a
+click beside it; dialogs stay open). Pass `{ client }` to run on another client,
 e.g. the test Studio of `@basyx/studio-sdk/testing` in a dev server, and
 `{ setup: (app, client) => … }` to install plugins, e.g. a router, before
 the app mounts.

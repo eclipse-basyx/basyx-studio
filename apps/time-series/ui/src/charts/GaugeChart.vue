@@ -30,23 +30,25 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
+  import type { ChartHandle } from '../echarts'
   import type { ChartSeries, LatestValue } from '../timeseries'
   import type { ThemeTokens } from '@basyx/studio-sdk'
   import type { ComponentPublicInstance } from 'vue'
-  import ApexCharts from 'apexcharts'
   import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-  import { gaugeOptions, gaugeTheme } from '../chartOptions'
+  import { GAUGE_HEIGHT, gaugeOptions } from '../chartOptions'
+  import { createChart } from '../echarts'
   import { latestValues, tooltipLabel } from '../timeseries'
 
   const props = defineProps<{
     series: ChartSeries[]
     theme: ThemeTokens
+    locale: string
   }>()
 
   const items = computed(() => latestValues(props.series))
 
   const chartElements: Array<HTMLElement | null> = []
-  const charts: ApexCharts[] = []
+  const charts: ChartHandle[] = []
 
   function setChartElement (element: Element | ComponentPublicInstance | null, index: number): void {
     chartElements[index] = element instanceof HTMLElement ? element : null
@@ -54,7 +56,7 @@ SPDX-License-Identifier: MIT
 
   function destroyCharts (): void {
     for (const chart of charts.splice(0)) {
-      chart.destroy()
+      chart.dispose()
     }
   }
 
@@ -63,9 +65,9 @@ SPDX-License-Identifier: MIT
     for (const [index, item] of items.value.entries()) {
       const element = chartElements[index]
       if (element) {
-        const chart = new ApexCharts(element, gaugeOptions(item, props.theme, index))
+        const chart = createChart(element, props.theme, props.locale, GAUGE_HEIGHT)
+        chart.chart.setOption(gaugeOptions(item))
         charts.push(chart)
-        void chart.render()
       }
     }
   }
@@ -83,12 +85,6 @@ SPDX-License-Identifier: MIT
     renderCharts()
   })
 
-  watch(
-    () => JSON.stringify(props.theme),
-    () => {
-      for (const chart of charts) {
-        void chart.updateOptions(gaugeTheme(props.theme), false, true)
-      }
-    },
-  )
+  // ECharts sets theme and locale only when it creates a chart.
+  watch([() => JSON.stringify(props.theme), () => props.locale], renderCharts)
 </script>

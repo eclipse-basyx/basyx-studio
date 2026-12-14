@@ -5,17 +5,30 @@ SPDX-License-Identifier: MIT
 -->
 
 <template>
-  <!-- The Web UI's Histogram; the view sets the bins and stacking. -->
-  <div ref="container" data-test="histogram-chart" />
+  <!-- The Web UI's Histogram; the view sets the bins and stacking. Its
+       download goes into the header row of the view's chart card. -->
+  <Teleport defer to="#chart-tools">
+    <ChartDownloadMenu :csv="csv" name="histogram" :svg="svg" @save="emit('save', $event)" />
+  </Teleport>
+
+  <div
+    ref="container"
+    :aria-label="t('chart.label', { type: t('chartType.histogram'), names: series.map(entry => entry.name).join(', ') })"
+    data-test="histogram-chart"
+    role="img"
+  />
 </template>
 
 <script lang="ts" setup>
+  import type { ChartHandle } from '../echarts'
   import type { ChartSeries } from '../timeseries'
-  import type { ThemeTokens } from '@basyx/studio-sdk'
-  import ApexCharts from 'apexcharts'
+  import type { Methods, ThemeTokens } from '@basyx/studio-sdk'
   import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-  import { apexLocale, histogramOptions, histogramSeries, themeOptions } from '../chartOptions'
-  import { histogramData } from '../timeseries'
+  import { CHART_HEIGHT, histogramOptions } from '../chartOptions'
+  import { createChart } from '../echarts'
+  import { useI18n } from '../i18n'
+  import { histogramCsv, histogramData } from '../timeseries'
+  import ChartDownloadMenu from './ChartDownloadMenu.vue'
 
   const props = defineProps<{
     series: ChartSeries[]
@@ -25,60 +38,50 @@ SPDX-License-Identifier: MIT
     stacked: boolean
   }>()
 
+  const emit = defineEmits<{
+    save: [file: Methods['studio.ui.saveFile']['params']]
+  }>()
+
+  const { t } = useI18n()
+
   const container = ref<HTMLElement | null>(null)
 
-  let chart: ApexCharts | null = null
+  let handle: ChartHandle | null = null
 
   function render (): void {
-    const data = histogramData(props.series, props.bins)
-    if (!container.value || data.histograms.length === 0) {
-      return
+    handle?.dispose()
+    handle = null
+    if (container.value) {
+      handle = createChart(container.value, props.theme, props.locale, CHART_HEIGHT)
+      update()
     }
-    chart = new ApexCharts(container.value, histogramOptions({
-      data,
-      series: props.series,
-      stacked: props.stacked,
-      theme: props.theme,
-      locale: props.locale,
-    }))
-    void chart.render()
   }
 
   function update (): void {
-    if (!chart) {
-      render()
-      return
-    }
     const data = histogramData(props.series, props.bins)
     if (data.histograms.length === 0) {
       return
     }
-    void chart.updateSeries(histogramSeries({ data, series: props.series }), true)
-    void chart.updateOptions({ xaxis: { categories: data.categories } })
+    handle?.chart.setOption(histogramOptions({ data, series: props.series, stacked: props.stacked }), { replaceMerge: ['series'] })
+  }
+
+  function csv (): string {
+    return histogramCsv(histogramData(props.series, props.bins), props.series, t('csv.bin'))
+  }
+
+  function svg (): string {
+    return handle?.svg() ?? ''
   }
 
   onMounted(render)
 
   onBeforeUnmount(() => {
-    chart?.destroy()
-    chart = null
+    handle?.dispose()
+    handle = null
   })
 
-  watch([() => props.series, () => props.bins], update)
+  watch([() => props.series, () => props.bins, () => props.stacked], update)
 
-  watch(() => props.stacked, value => {
-    void chart?.updateOptions({ chart: { stacked: value } })
-  })
-
-  watch(
-    () => JSON.stringify(props.theme),
-    () => {
-      void chart?.updateOptions(themeOptions(props.theme), false, true)
-    },
-  )
-
-  watch(
-    () => props.locale,
-    locale => chart?.setLocale(apexLocale(locale)),
-  )
+  // ECharts sets theme and locale only when it creates a chart.
+  watch([() => JSON.stringify(props.theme), () => props.locale], render)
 </script>

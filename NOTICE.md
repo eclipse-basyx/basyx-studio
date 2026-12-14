@@ -121,6 +121,11 @@ Apache-2.0:
 * @electric-sql/pglite, @electric-sql/pglite-tools: <https://github.com/electric-sql/pglite>
 * @mdi/font: <https://github.com/Templarian/MaterialDesign-Webfont>
 * drizzle-orm: <https://github.com/drizzle-team/drizzle-orm>
+* echarts: <https://github.com/apache/echarts>
+  (Apache ECharts, Copyright 2017-2026 The Apache Software Foundation. This
+  product includes software developed at The Apache Software Foundation,
+  <https://www.apache.org/>. Parts of it come from d3, BSD-3-Clause:
+  <https://github.com/d3/d3>)
 * jsqr: <https://github.com/cozmo/jsQR>
 * pdfjs-dist: <https://github.com/mozilla/pdf.js>
 
@@ -141,6 +146,10 @@ LGPL-2.1:
 
 * occt-import-js: <https://github.com/kovacsv/occt-import-js>
 
+BSD-3-Clause:
+
+* zrender: <https://github.com/ecomfe/zrender>
+
 BSD-3-Clause OR GPL-2.0:
 
 * node-forge: <https://github.com/digitalbazaar/forge>
@@ -153,13 +162,6 @@ image (MIT) on Debian:
 * <https://github.com/electron/electron>
 * <https://github.com/denoland/deno>
 * <https://github.com/nodejs/docker-node>
-
-ApexCharts dual license (a free Community License with conditions, or a
-commercial license), see the `LICENSE.md` of each package. The Time Series app
-uses it:
-
-* apexcharts: <https://github.com/apexcharts/apexcharts.js>
-* apex-commons, which apexcharts depends on
 
 Proprietary, "© Anthropic PBC. All rights reserved. Use is subject to the
 Legal Agreements outlined here: <https://code.claude.com/docs/en/legal-and-compliance>",

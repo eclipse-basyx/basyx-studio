@@ -13,7 +13,17 @@
     "emptyText": "Wählen Sie einen anderen Zeitraum oder rufen Sie die Daten erneut ab.",
     "interpolation": "Interpolation",
     "bins": "Klassen",
-    "stacked": "Gestapelt"
+    "stacked": "Gestapelt",
+    "cursor": "Diagrammwerkzeug",
+    "zoomSelection": "Auswahl vergrößern",
+    "pan": "Verschieben",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "resetZoom": "Zoom zurücksetzen",
+    "label": "{type} von {names}",
+    "download": "Herunterladen",
+    "csv": "CSV-Datei",
+    "svg": "SVG-Bild"
   },
   "chartType": {
     "line": "Liniendiagramm",
@@ -27,6 +37,10 @@
     "smooth": "Glatt",
     "straight": "Gerade",
     "stepline": "Stufen"
+  },
+  "csv": {
+    "time": "Zeit",
+    "bin": "Klasse"
   },
   "timeRange": {
     "title": "Zeitraum",
@@ -85,6 +99,8 @@
   },
   "errors": {
     "load": "Das Teilmodell konnte nicht gelesen werden: {message}",
-    "fetch": "Die Zeitreihe konnte nicht gelesen werden."
+    "fetch": "Die Zeitreihe konnte nicht gelesen werden.",
+    "fileTooLarge": "Die Datei ist größer als 1 MiB, mehr als Studio speichern kann. Wählen Sie einen kürzeren Zeitraum.",
+    "save": "Die Datei konnte nicht gespeichert werden."
   }
 }
