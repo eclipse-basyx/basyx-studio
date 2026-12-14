@@ -278,11 +278,12 @@ SPDX-License-Identifier: MIT
 
   /** Saves a chart's file; Studio takes up to 1 MiB of text. Called from the click on the menu. */
   function saveFile (file: Methods['studio.ui.saveFile']['params']): void {
-    if (file.text.length > MAX_FILE_LENGTH) {
+    const content = file.text === undefined ? file.data : file.text
+    if (typeof content === 'string' && content.length > MAX_FILE_LENGTH) {
       notify(t('errors.fileTooLarge'), 'error')
       return
     }
-    void props.client.ui.saveFile(file.fileName, file.text, file.contentType).catch((error_: unknown) => {
+    void props.client.ui.saveFile(file.fileName, content, file.contentType).catch((error_: unknown) => {
       notify(error_ instanceof StudioError ? (error_.problem.detail ?? t('errors.save')) : t('errors.save'), 'error')
     })
   }
