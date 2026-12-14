@@ -110,6 +110,22 @@ function glbOf (json: object, bin: Uint8Array): Uint8Array {
 }
 
 describe('withoutExternalImages', () => {
+  it('keeps only resources supplied by exact URI for this load', () => {
+    const resources = new Map([['part.bin', new Blob()], ['color.png', new Blob()]])
+    const json = {
+      buffers: [{ uri: 'part.bin' }, { uri: '../part.bin' }],
+      images: [{ uri: 'color.png' }, { uri: 'https://example.org/color.png' }],
+      textures: [{ source: 0 }, { source: 1 }],
+      materials: [{ emissiveTexture: { index: 0 }, normalTexture: { index: 1 } }],
+    }
+    for (const bytes of [glbOf(json, new Uint8Array(4)), new TextEncoder().encode(JSON.stringify(json))]) {
+      expect(externalResources(bytes, resources)).toEqual({ buffers: ['../part.bin'], images: ['https://example.org/color.png'] })
+      const result = gltfJson(withoutExternalImages(bytes, resources))
+      expect(result?.materials).toEqual([{ emissiveTexture: { index: 0 } }])
+      expect(externalResources(bytes).buffers).toEqual(['part.bin', '../part.bin'])
+    }
+  })
+
   it('removes textures in other files from the materials and keeps their factors', () => {
     const result = withoutExternalImages(fixture('bracket-external-texture.gltf'))
     const json = gltfJson(result) as { materials: Array<Record<string, any>>, images: Array<{ uri: string }> }

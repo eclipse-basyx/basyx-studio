@@ -59,10 +59,43 @@ describe('IFC', () => {
       expect(wall.type).toBe('IfcWall')
       expect(wall.globalId).toMatch(/^1BaSyxStudio\d{10}$/)
       expect(wall.groups).toEqual([
-        { name: 'Attributes', properties: [{ name: 'Description', value: 'Exterior wall' }, { name: 'Tag', value: 'W-01' }, { name: 'PredefinedType', value: 'STANDARD' }] },
+        { name: 'Attributes', properties: [{ name: 'Description', value: 'Exterior wall', dataType: 'IFCTEXT' }, { name: 'Tag', value: 'W-01', dataType: 'IFCIDENTIFIER' }, { name: 'PredefinedType', value: 'STANDARD' }] },
         { name: 'Pset_WallCommon', properties: [{ name: 'IsExternal', value: 'true' }, { name: 'FireRating', value: 'F90' }, { name: 'ThermalTransmittance', value: '0.24' }] },
         { name: 'Qto_WallBaseQuantities', properties: [{ name: 'Length', value: '5' }, { name: 'NetVolume', value: '3' }] },
+        {
+          name: 'IfcBuildingStorey',
+          expressId: 23,
+          relation: 'ContainedInStructure',
+          properties: expect.arrayContaining([
+            { name: 'Name', value: 'Ground floor', dataType: 'IFCLABEL' },
+            { name: 'Elevation', value: '0', dataType: 'IFCLENGTHMEASURE', unit: 'metre' },
+          ]),
+        },
       ])
+    } finally {
+      model.close()
+    }
+  })
+
+  it('resolves the member type and only the immediate spatial relationships', async () => {
+    const source = new TextDecoder().decode(fixture('workshop.ifc'))
+    const typed = source.replace('.LENGTHUNIT.,$', '.LENGTHUNIT.,.MILLI.').replace('#80=', `#93=IFCWALLTYPE('1BaSyxStudio0000000019',#5,'Wall type',$,$,$,$,'T01','T',.STANDARD.);
+#94=IFCRELDEFINESBYTYPE('1BaSyxStudio0000000020',#5,$,$,(#46),#93);
+#80=`)
+    const model = await IfcModel.open(new TextEncoder().encode(typed), wasm)
+    try {
+      const wall = await model.element(46)
+      expect(wall.groups.find(group => group.relation === 'IsTypedBy')).toMatchObject({
+        expressId: 93,
+        name: 'IfcWallType',
+        properties: expect.arrayContaining([expect.objectContaining({ name: 'ElementType', value: 'T' })]),
+      })
+      expect(wall.groups.find(group => group.relation === 'ContainedInStructure')?.properties).toContainEqual(
+        expect.objectContaining({ name: 'Elevation', unit: 'millimetre' }),
+      )
+      const storey = await model.element(23)
+      expect(storey.groups.filter(group => group.relation === 'ContainsElements').map(group => group.expressId)).toEqual([46, 57, 68, 79])
+      expect(storey.groups.find(group => group.relation === 'Decomposes')?.expressId).toBe(21)
     } finally {
       model.close()
     }

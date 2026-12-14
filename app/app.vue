@@ -31,7 +31,7 @@ SPDX-License-Identifier: MIT
   const { locale, localeCodes, setLocale } = useI18n()
   const route = useRoute()
   // The file viewer (ADR 0052) in the UI locale, with Studio's Monaco.
-  provideFileViewer({ locale: () => locale.value, monaco: async () => (await import('~/utils/monaco')).monaco })
+  provideFileViewer({ locale: () => locale.value, copyText: useClipboard(), monaco: async () => (await import('~/utils/monaco')).monaco })
   useHead(() => ({ htmlAttrs: { lang: locales.find(entry => entry.code === locale.value)?.language ?? 'en-US', dir: 'ltr' } }))
 
   // Public files under the deployment's base path. The layer order must come

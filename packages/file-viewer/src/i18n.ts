@@ -35,6 +35,8 @@ export interface FileViewerOptions {
    * for the languages. Without it, texts show without highlighting.
    */
   monaco?: () => Promise<MonacoApi>
+  /** Copies an IFC selection from a click. Omit to hide the copy action. */
+  copyText?: (text: string) => Promise<unknown>
   /**
    * Opens an http(s) link, of an external file or in Markdown, e.g. through
    * an app's `studio.ui.openExternal`, as an app's frame opens no windows;
@@ -50,6 +52,7 @@ export interface FileViewerContext {
   /** The locale for `Intl`, e.g. numbers and sizes. */
   formatLocale: () => string
   monaco: (() => Promise<MonacoApi>) | null
+  copyText?: FileViewerOptions['copyText']
   openLink: ((url: string) => void) | null
 }
 
@@ -110,6 +113,7 @@ export function provideFileViewer (options: FileViewerOptions): FileViewerContex
     t: translator(options.locale),
     formatLocale: () => intlLocale(options.locale()),
     monaco: options.monaco ?? null,
+    copyText: options.copyText,
     openLink: options.openLink ?? null,
   }
   provide(key, context)

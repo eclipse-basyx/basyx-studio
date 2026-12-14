@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.models-3d",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": { "name": "Eclipse BaSyx" },
   "title": { "en": "3D Models", "de": "3D-Modelle", "es": "Modelos 3D", "fr": "Modèles 3D", "ja": "3Dモデル", "nl": "3D-modellen", "zh-Hans": "3D 模型" },
   "description": {
@@ -16,7 +16,7 @@
   },
   "studioApi": "^0.1.13",
   "runtimes": ["hosted", "desktop"],
-  "permissions": ["studio.aas.read", "studio.ui.navigation", "studio.ui.externalFiles"],
+  "permissions": ["studio.aas.read", "studio.ui.navigation", "studio.ui.externalFiles", "studio.ui.clipboard"],
   "sandbox": { "webAssembly": true, "workers": true },
   "contributes": {
     "submodelViews": [

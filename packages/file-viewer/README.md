@@ -89,6 +89,54 @@ await view.load(async () => (await client.ui.readFile(submodelId, path)).bytes, 
 <ModelElementPanel :view="view" />
 ```
 
+The IFC panel searches group titles, names and values. It includes the
+element's type object, spatial containment and decomposition, one step in
+either direction for the spatial relationships. Length attributes such as
+storey elevation keep the project unit and show its name when available.
+To offer **Copy TSV**, pass
+`copyText: text => client.ui.copyText(text)` to `provideFileViewer` and
+declare `studio.ui.clipboard` in the app manifest. Copy includes the element
+identity and the rows matching the search, even in collapsed groups.
+For a custom panel, `ifcPropertiesTsv(element)` from `@basyx/file-viewer`
+returns all rows.
+
+### Optional controls and linked files
+
+`useModelView`, `useModelViewer` and `ModelViewer` accept the same display
+options. Defaults are clickable axes, no grid, opaque STL and OBJ meshes
+and automatic framing. For a fixed STL or OBJ view looking from +Z at the
+origin, set the scale, camera distance and vertical field of view in degrees.
+
+```ts
+const view = useModelView(() => theme, {
+  grid: true,
+  navigation: 'cube',
+  meshOpacity: 0.5,
+  meshView: { scale: 0.03, distance: 5, fov: 75 },
+})
+await view.load(download, 'stl')
+view.viewer.setView('top')
+view.viewer.resetView()
+```
+
+`setView` accepts `front`, `back`, `left`, `right`, `top` and `bottom`.
+It preserves the orbit target and distance. Reset restores the initial view.
+
+For glTF and GLB, `externalResources(bytes)` from `@basyx/file-viewer`
+lists the buffer and image URIs. Treat them as untrusted input. Match
+them against files the host has approved and supply blobs by exact URI
+for this load. Never fetch arbitrary model URIs.
+
+```ts
+const resources = new Map([['part.bin', geometryBlob], ['color.png', imageBlob]])
+await view.load(download, 'gltf', resources)
+// With the non-Vue ModelViewer, the third argument is the progress callback.
+await viewer.load(bytes, 'gltf', undefined, resources)
+```
+
+Missing buffers still cause `missing-buffers`. Missing images appear in
+`missingImages` and the model renders without those textures.
+
 ## Only the formats an app needs
 
 IFC and STEP are parsed with WebAssembly in a worker: web-ifc's module is

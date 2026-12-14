@@ -8,6 +8,7 @@
 
 export * from './formats.ts'
 export * from './gltf.ts'
+export { ifcPropertiesTsv } from './properties.ts'
 export * from './theme.ts'
 export type * from './types.ts'
-export type { LoadResult, ModelViewerErrorCode, ViewerTheme } from './viewer-core.ts'
+export type { LoadResult, ModelViewerErrorCode, ViewDirection, ViewerTheme } from './viewer-core.ts'

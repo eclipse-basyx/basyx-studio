@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { ModelParser } from '../../../packages/file-viewer/src/model/types'
+import type { ModelViewerOptions } from '../../../packages/file-viewer/src/model/viewer-core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import { ifcParser } from '../../../packages/file-viewer/src/model/ifc'
@@ -12,22 +12,26 @@ import { useModelViewer as useViewerCore } from '../../../packages/file-viewer/s
 // The viewer's life in Vue components: only the latest load changes what
 // is shown (packages/file-viewer/src/model/vue.ts). The renderer is mocked.
 
-/** The parsers each viewer was created with. */
-const created: (readonly ModelParser[] | undefined)[] = []
+/** The options each viewer was created with. */
+const created: ModelViewerOptions[] = []
+const setView = vi.fn()
+const resources = vi.fn()
 /** The container of each viewer, and whether it was disposed. */
 const viewers: { container: HTMLElement, disposed: boolean }[] = []
 
 vi.mock('../../../packages/file-viewer/src/model/viewer-core', () => ({
   ModelViewer: class {
+    setView = setView
     readonly #record: { container: HTMLElement, disposed: boolean }
 
-    constructor (container: HTMLElement, options: { parsers?: readonly ModelParser[] }) {
-      created.push(options.parsers)
+    constructor (container: HTMLElement, options: ModelViewerOptions) {
+      created.push(options)
       this.#record = { container, disposed: false }
       viewers.push(this.#record)
     }
 
-    async load (bytes: Uint8Array, format: string) {
+    async load (bytes: Uint8Array, format: string, _progress: unknown, files?: ReadonlyMap<string, Blob>) {
+      resources(files)
       return { format, triangles: bytes.length, missingImages: [], pickable: false }
     }
 
@@ -51,6 +55,21 @@ const theme = () => ({ background: '#000', model: '#888', highlight: '#00f' })
 afterEach(() => vi.restoreAllMocks())
 
 describe('useModelViewer', () => {
+  it('forwards display options and scopes glTF resources to one load', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const options = { grid: true, navigation: 'cube', meshOpacity: 0.5, meshView: { scale: 0.03, distance: 5, fov: 75 } } as const
+    const viewer = useModelViewer(ref({} as HTMLElement), theme, options)
+    const files = new Map([['part.bin', new Blob()]])
+    const download = async () => new Uint8Array(1)
+    await viewer.load(download, 'gltf', files)
+    expect(created.at(-1)).toMatchObject(options)
+    expect(resources).toHaveBeenLastCalledWith(files)
+    viewer.setView('front')
+    expect(setView).toHaveBeenCalledWith('front')
+    await viewer.load(download, 'gltf')
+    expect(resources).toHaveBeenLastCalledWith(undefined)
+  })
+
   it('drops a download that finishes after a later one', async () => {
     // Outside a component, Vue warns about the lifecycle hook.
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -88,7 +107,7 @@ describe('the parsers of the viewer', () => {
     await useModelViewer(ref({} as HTMLElement), theme).load(async () => new Uint8Array(1), 'stl')
     await useViewerCore(ref({} as HTMLElement), theme, { parsers: [ifcParser] }).load(async () => new Uint8Array(1), 'stl')
     await useViewerCore(ref({} as HTMLElement), theme).load(async () => new Uint8Array(1), 'stl')
-    expect(created.map(parsers => parsers?.map(parser => parser.format))).toEqual([['ifc', 'step'], ['ifc'], undefined])
+    expect(created.map(({ parsers }) => parsers?.map(parser => parser.format))).toEqual([['ifc', 'step'], ['ifc'], undefined])
   })
 })
 
