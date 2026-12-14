@@ -5,8 +5,8 @@ SPDX-License-Identifier: MIT
 -->
 
 <template>
-  <!-- The Web UI's ChartDownloadMenu with the files Studio can save: text,
-       so CSV and SVG, not PNG (studio.ui.saveFile). -->
+  <!-- The Web UI's ChartDownloadMenu with CSV and SVG, which are text
+       (studio.ui.saveFile). -->
   <v-btn-group>
     <v-menu location="bottom end">
       <template #activator="{ props: menuProps }">
