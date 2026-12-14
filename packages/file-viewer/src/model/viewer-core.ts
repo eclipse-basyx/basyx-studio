@@ -495,11 +495,11 @@ export class ModelViewer {
     if (resources?.size) {
       loader.register(parser => ({
         name: 'LocalResources',
-        beforeRoot: () => useLocalResources(parser, resources),
+        beforeRoot: () => useLocalResources(parser, resources, images),
       }))
     }
     try {
-      const gltf = await loader.parseAsync(arrayBufferOf(images.length > 0 ? withoutExternalImages(bytes, resources) : bytes), '')
+      const gltf = await loader.parseAsync(arrayBufferOf(images.length > 0 && !resources?.size ? withoutExternalImages(bytes) : bytes), '')
       return { object: gltf.scene, missingImages: images }
     } finally {
       draco.dispose()

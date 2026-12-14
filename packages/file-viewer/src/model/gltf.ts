@@ -83,10 +83,15 @@ function dropTextureReferences (node: unknown, textures: Set<number>): void {
  */
 export function withoutExternalImages (bytes: Uint8Array, supplied?: ReadonlyMap<string, Blob>): Uint8Array {
   const json = gltfJson(bytes)
-  const images = Array.isArray(json?.images) ? json.images as Array<{ uri?: unknown }> : []
+  return json && removeExternalImages(json, supplied) ? encodeGltf(bytes, json) : bytes
+}
+
+/** Remove unavailable texture references from a parsed glTF before creating materials. */
+export function removeExternalImages (json: Record<string, unknown>, supplied?: ReadonlyMap<string, Blob>): boolean {
+  const images = Array.isArray(json.images) ? json.images as Array<{ uri?: unknown }> : []
   const external = new Set(images.flatMap((image, index) => (missing(image?.uri, supplied) ? [index] : [])))
-  if (!json || external.size === 0) {
-    return bytes
+  if (external.size === 0) {
+    return false
   }
   for (const index of external) {
     images[index]!.uri = emptyImage
@@ -120,7 +125,7 @@ export function withoutExternalImages (bytes: Uint8Array, supplied?: ReadonlyMap
     }
   }
   dropTextureReferences(json.materials, dropped)
-  return encodeGltf(bytes, json)
+  return true
 }
 
 /** The same file with new JSON: the text of a `.gltf`, or the JSON chunk of a `.glb`. */

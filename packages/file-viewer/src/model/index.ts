@@ -7,7 +7,8 @@
 // (every format) or `/viewer/core` with the parsers of `/ifc` and `/step`.
 
 export * from './formats.ts'
-export * from './gltf.ts'
+export { emptyImage, externalResources, gltfJson, withoutExternalImages } from './gltf.ts'
+export type { ExternalResources } from './gltf.ts'
 export { ifcPropertiesTsv } from './properties.ts'
 export * from './theme.ts'
 export type * from './types.ts'

@@ -76,17 +76,43 @@ describe('glTF resources in sandboxed apps', () => {
   it('reads supplied and base64 buffers without fetch and leaves the GLB body to the parser', async () => {
     const original = vi.fn(async () => new ArrayBuffer(0))
     const parser = {
-      json: { buffers: [{ uri: 'part.bin' }, { uri: 'data:application/octet-stream;base64,BAU=' }, {}] },
+      json: { buffers: [{ uri: 'part.bin' }, { uri: 'data:application/octet-stream;base64,%2Fw%3D%3D' }, {}] },
       options: {},
       loadBuffer: original,
     } as unknown as Parameters<typeof useLocalResources>[0]
-    await useLocalResources(parser, new Map([['part.bin', new Blob([new Uint8Array([1, 2, 3])])]]))
+    await useLocalResources(parser, new Map([['part.bin', new Blob([new Uint8Array([1, 2, 3])])]]), [])
     expect(parser.textureLoader.constructor.name).toBe('TextureLoader')
     expect(new Uint8Array(await parser.loadBuffer(0))).toEqual(new Uint8Array([1, 2, 3]))
-    expect(new Uint8Array(await parser.loadBuffer(1))).toEqual(new Uint8Array([4, 5]))
+    expect(new Uint8Array(await parser.loadBuffer(1))).toEqual(new Uint8Array([255]))
     expect(original).not.toHaveBeenCalled()
     await parser.loadBuffer(2)
     expect(original).toHaveBeenCalledWith(2)
+  })
+
+  it('drops unreadable images without masking geometry read errors', async () => {
+    const json = {
+      buffers: [{ uri: 'part.bin' }],
+      images: [{ uri: 'color.png' }],
+      textures: [{ source: 0 }],
+      materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    }
+    const parser = { json, options: {}, loadBuffer: vi.fn() } as unknown as Parameters<typeof useLocalResources>[0]
+    const file = new Blob()
+    vi.spyOn(file, 'arrayBuffer').mockRejectedValue(new Error('File removed'))
+    vi.stubGlobal('FileReader', class extends EventTarget {
+      readAsDataURL () {
+        this.dispatchEvent(new Event('error'))
+      }
+    })
+    try {
+      const missing: string[] = []
+      await useLocalResources(parser, new Map([['part.bin', file], ['color.png', file]]), missing)
+      expect(missing).toEqual(['color.png'])
+      expect(json.materials).toEqual([{ pbrMetallicRoughness: {} }])
+      await expect(parser.loadBuffer(0)).rejects.toThrow('File removed')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })
 
