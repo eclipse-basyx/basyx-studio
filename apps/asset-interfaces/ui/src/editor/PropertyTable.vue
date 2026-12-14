@@ -41,7 +41,7 @@
           </v-list>
         </v-menu>
 
-        <!-- OPC UA nodes through DataLink (ADR 0062), where one is bound. -->
+        <!-- OPC UA nodes or MQTT topics through DataLink (ADR 0062), where one is bound. -->
         <v-btn
           v-if="browse"
           data-test="browse-datalink"

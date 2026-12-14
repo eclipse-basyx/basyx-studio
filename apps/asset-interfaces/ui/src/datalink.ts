@@ -35,6 +35,20 @@ export interface BrowseLevel {
   truncated: boolean
 }
 
+/** A topic DataLink got a message on while it listened (API 0.4.0). */
+export interface BrowseTopic {
+  topic: string
+  /** The topic after a `/`, so that a leading `/` or a colon stays part of it. */
+  href: string
+  type?: string
+  contentType?: string
+}
+
+export interface BrowsedTopics {
+  topics: BrowseTopic[]
+  truncated: boolean
+}
+
 /** A source's or sink's outcome in a dry run. */
 export interface DryRunValue {
   id: string
@@ -70,12 +84,13 @@ export function datalinkAvailable (context: AppContext): boolean {
 
 /**
  * Whether DataLink can browse the interface by its `base`: OPC UA over
- * opc.tcp, with only `nosec` schemes, as DataLink browses with security
- * policy None and an anonymous session.
+ * opc.tcp, or MQTT over mqtt or tcp, with only `nosec` schemes, as
+ * DataLink browses with security policy None and an anonymous session, and
+ * subscribes without credentials or TLS.
  */
 export function browsable (item: AidInterface): boolean {
-  return item.binding === 'opcua'
-    && /^opc\.tcp:\/\//i.test(item.base ?? '')
+  const base = item.base ?? ''
+  return (item.binding === 'opcua' ? /^opc\.tcp:\/\//i.test(base) : item.binding === 'mqtt' && /^(?:mqtt|tcp):\/\//i.test(base))
     && item.security.filter(Boolean).every(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme === 'nosec')
 }
 
@@ -140,6 +155,14 @@ export async function browse (client: StudioClient, base: string, node?: BrowseN
   return call<BrowseLevel>(client, 'browse', body)
 }
 
+/**
+ * Lists the topics under `filter` that publish while DataLink listens, for
+ * five seconds; retained ones included.
+ */
+export async function browseTopics (client: StudioClient, base: string, filter: string): Promise<DataLinkResult<BrowsedTopics>> {
+  return call<BrowsedTopics>(client, 'browse', { base, filter })
+}
+
 /** Reads the property of a stored AID once. */
 export async function readOnce (client: StudioClient, property: Reference): Promise<DataLinkResult<{ value: unknown }>> {
   return call(client, 'read', { property: property as unknown as JsonObject })
@@ -178,5 +201,21 @@ export function propertyOfNode (node: BrowseNode): ImportedProperty {
     name,
     fields: { title: name, ...(node.type ? { type: node.type } : {}) },
     form: { href: node.href, terms: node.browsePath ? { uav_browsePath: node.browsePath } : {} },
+  }
+}
+
+/**
+ * The property a picked topic becomes: subscribed, with the href, the type
+ * and the content type DataLink suggests, named by its last level. A type
+ * without a content type means JSON payloads; the form says so, as a form
+ * without one takes the interface's, which may be text or bytes.
+ */
+export function propertyOfTopic (topic: BrowseTopic): ImportedProperty {
+  const name = topic.topic.split('/').findLast(Boolean) ?? topic.topic
+  const contentType = topic.contentType ?? (topic.type ? 'application/json' : undefined)
+  return {
+    name,
+    fields: { title: name, observable: true, ...(topic.type ? { type: topic.type } : {}) },
+    form: { href: topic.href, ...(contentType ? { contentType } : {}), terms: { mqv_controlPacket: 'subscribe' } },
   }
 }

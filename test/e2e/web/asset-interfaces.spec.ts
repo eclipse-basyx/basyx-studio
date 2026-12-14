@@ -473,9 +473,11 @@ test('browses, reads once and runs a mapping with live data through a bound Data
       const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>
       received.push({ path: request.url ?? '', body })
       const answers: Record<string, unknown> = {
-        '/browse': body.node
-          ? { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device.Voltage', href: '?id=ns=2;s=Device.Voltage', browseName: '2:Voltage', browsePath: '/Objects/2:Device/2:Voltage', displayName: 'Voltage', nodeClass: 'Variable', dataType: 'Double', type: 'number' }] }
-          : { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' }] },
+        '/browse': body.filter
+          ? { truncated: false, nodes: [], topics: [{ topic: 'pm200/frequency', href: '/pm200/frequency', type: 'number' }, { topic: 'pm200/state', href: '/pm200/state', type: 'string', contentType: 'text/plain' }] }
+          : (body.node
+              ? { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device.Voltage', href: '?id=ns=2;s=Device.Voltage', browseName: '2:Voltage', browsePath: '/Objects/2:Device/2:Voltage', displayName: 'Voltage', nodeClass: 'Variable', dataType: 'Double', type: 'number' }] }
+              : { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' }] }),
         '/read': { value: 230.4 },
         // The second source fails as a real DataLink reports it.
         '/dry-run': { sources: idsIn(body.mapping, 'SourceId').map((id, index) => (index === 0 ? { id, value: 1830.5 } : { id, error: 'no message arrived on the topic within 10s' })), sinks: idsIn(body.mapping, 'SinkId').map(id => ({ id, value: '1830.5' })) },
@@ -538,6 +540,17 @@ test('browses, reads once and runs a mapping with live data through a bound Data
       { base: 'opc.tcp://pm-200.local:4840', browsePath: '/Objects' },
       { base: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
     ])
+
+    // Browse an MQTT broker: the topics under the filter; the picked topic becomes a subscribed property.
+    await clickInFrame(frame, listMenu)
+    await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 MQTT' }))
+    await clickInFrame(frame, app.locator('[data-test="browse-datalink"]'))
+    await app.locator('[data-test="browse-filter"] input').fill('pm200/#')
+    await clickInFrame(frame, app.locator('[data-test="browse-list"]'))
+    await clickInFrame(frame, app.locator('[data-test="browse-topic"]').filter({ hasText: 'pm200/frequency' }))
+    await clickInFrame(frame, app.locator('[data-test="browse-apply"]'))
+    await expect(app.locator('[data-test="property-row"]').filter({ hasText: 'frequency' })).toContainText('pm200/frequency')
+    expect(received.at(-1)).toEqual({ path: '/browse', body: { base: 'mqtt://broker.local:1883', filter: 'pm200/#' } })
 
     // Run with live data: the mapping as the editor holds it; nothing is saved.
     await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))

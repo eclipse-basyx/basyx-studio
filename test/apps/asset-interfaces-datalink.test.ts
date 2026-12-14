@@ -1,12 +1,13 @@
+import type { AidInterface } from '../../apps/asset-interfaces/ui/src/model/aid'
 import type { JsonObject } from '@basyx/studio-sdk'
 import type { TestOperation } from '@basyx/studio-sdk/testing'
 import { readFileSync } from 'node:fs'
 import { connectionsHandler, createTestStudio, testContext } from '@basyx/studio-sdk/testing'
 import { describe, expect, it } from 'vitest'
 import manifest from '../../apps/asset-interfaces/studio-app.json'
-import { browsable, browse, datalinkAvailable, dryRun, problemText, propertyOfNode, readable, readOnce } from '../../apps/asset-interfaces/ui/src/datalink'
+import { browsable, browse, browseTopics, datalinkAvailable, dryRun, problemText, propertyOfNode, propertyOfTopic, readable, readOnce } from '../../apps/asset-interfaces/ui/src/datalink'
 import { traceText } from '../../apps/asset-interfaces/ui/src/editor/test-inputs'
-import { flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { addressOf, flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
 
@@ -38,13 +39,21 @@ describe('where the app offers DataLink', () => {
     expect(datalinkAvailable(testContext({ mode: 'edit', connections: undefined }))).toBe(false)
   })
 
-  it('browses OPC UA interfaces with nosec only', () => {
+  it('browses OPC UA and plain MQTT interfaces with nosec only', () => {
     const aid = submodel('AssetInterfacesDescription')
     const interfaces = readAid(aid).interfaces
-    expect(interfaces.filter(item => browsable(item)).map(item => item.idShort)).toEqual(['InterfaceOPCUA'])
+    expect(interfaces.filter(item => browsable(item)).map(item => item.idShort)).toEqual(['InterfaceMQTT', 'InterfaceOPCUA'])
+    const basic = (item: AidInterface) => ({ ...item, securitySchemes: item.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) })
     const opcua = interfaces.find(item => item.idShort === 'InterfaceOPCUA')!
-    expect(browsable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) })).toBe(false)
+    expect(browsable(basic(opcua))).toBe(false)
     expect(browsable({ ...opcua, base: 'opc.https://pm-200.local' })).toBe(false)
+    // DataLink subscribes without credentials and without TLS.
+    const mqtt = interfaces.find(item => item.idShort === 'InterfaceMQTT')!
+    expect(browsable({ ...mqtt, base: 'tcp://broker.local' })).toBe(true)
+    expect(browsable(basic(mqtt))).toBe(false)
+    for (const base of ['mqtts://broker.local', 'wss://broker.local/mqtt', 'opc.tcp://broker.local:4840']) {
+      expect(browsable({ ...mqtt, base }), base).toBe(false)
+    }
   })
 
   it('offers Read once only where DataLink reads the property', () => {
@@ -68,7 +77,7 @@ describe('where the app offers DataLink', () => {
     expect(manifest.permissions).toContain('studio.connections')
     expect(manifest.connections).toEqual([expect.objectContaining({ id: 'datalink', api: 'api/datalink.openapi.json', operations: ['browse', 'read', 'dryRun'] })])
     const api = JSON.parse(readFileSync(new URL('../../apps/asset-interfaces/api/datalink.openapi.json', import.meta.url), 'utf8')) as { info: { version: string }, paths: Record<string, Record<string, { operationId?: string }>> }
-    expect(api.info.version).toBe('0.3.0')
+    expect(api.info.version).toBe('0.4.0')
     const operations = Object.values(api.paths).flatMap(path => Object.values(path).map(operation => operation.operationId))
     expect(operations).toEqual(expect.arrayContaining(['browse', 'read', 'dryRun']))
   })
@@ -90,6 +99,19 @@ describe('the calls', () => {
       { base: 'opc.tcp://pm-200.local:4840', browsePath: '/Objects' },
       { base: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
     ])
+  })
+
+  it('lists the topics under a filter', async () => {
+    const answer = { nodes: [], topics: [{ topic: 'pm200/power', href: '/pm200/power', type: 'number' }], truncated: false }
+    let sent: unknown
+    const studio = studioWith({
+      browse: ({ body }) => {
+        sent = body
+        return { body: answer }
+      },
+    })
+    expect(await browseTopics(studio.client, 'mqtt://broker.local:1883', 'pm200/#')).toEqual({ ok: true, value: answer })
+    expect(sent).toEqual({ base: 'mqtt://broker.local:1883', filter: 'pm200/#' })
   })
 
   it('reads a stored property by its reference', async () => {
@@ -181,6 +203,39 @@ describe('a browsed variable', () => {
   it('keeps its type empty where DataLink suggests none', () => {
     const picked = propertyOfNode({ nodeId: 'i=1', href: '?id=i=1', browseName: '0:Blob', displayName: '', nodeClass: 'Variable' })
     expect(picked).toEqual({ name: 'Blob', fields: { title: 'Blob' }, form: { href: '?id=i=1', terms: {} } })
+  })
+})
+
+describe('a browsed topic', () => {
+  it('becomes a subscribed property with the href, type and content type DataLink suggests', () => {
+    const aid = submodel('AssetInterfacesDescription')
+    const mqtt = () => readAid(aid).interfaces.find(item => item.idShort === 'InterfaceMQTT')!
+    const picked = propertyOfTopic({ topic: 'pm200/state', href: '/pm200/state', type: 'string', contentType: 'text/plain' })
+    const path = addProperty(aid, mqtt().path, picked.name, picked.fields, picked.form)
+    const property = flatProperties(mqtt().properties).find(entry => entry.path === path)!
+    expect(property).toMatchObject({ idShort: 'state', title: 'state', type: 'string', observable: true })
+    expect(property.form).toMatchObject({ href: '/pm200/state', contentType: 'text/plain' })
+    expect(property.form?.terms.find(term => term.idShort === 'mqv_controlPacket')?.value).toBe('subscribe')
+    // The table shows the topic, as DataLink reads it.
+    expect(addressOf('mqtt', mqtt().base, property.form)).toBe('pm200/state')
+  })
+
+  it('says JSON where DataLink suggests a type without a content type, so the interface\'s does not apply', () => {
+    expect(propertyOfTopic({ topic: 'pm200/power', href: '/pm200/power', type: 'number' }).form.contentType).toBe('application/json')
+  })
+
+  it('keeps a leading / or a colon part of the topic', () => {
+    expect(propertyOfTopic({ topic: '/plant/temp', href: '//plant/temp', type: 'number' })).toMatchObject({ name: 'temp', form: { href: '//plant/temp' } })
+    expect(propertyOfTopic({ topic: 'dev:1/x', href: '/dev:1/x', type: 'number' })).toMatchObject({ name: 'x', form: { href: '/dev:1/x' } })
+    expect(addressOf('mqtt', 'mqtt://broker.local', { path: '', href: '//plant/temp', contentType: undefined, subprotocol: undefined, security: [], terms: [] })).toBe('/plant/temp')
+  })
+
+  it('is named by its last level and keeps what DataLink does not suggest empty', () => {
+    expect(propertyOfTopic({ topic: 'pm200/image/', href: '/pm200/image/', contentType: 'image/png' })).toEqual({
+      name: 'image',
+      fields: { title: 'image', observable: true },
+      form: { href: '/pm200/image/', contentType: 'image/png', terms: { mqv_controlPacket: 'subscribe' } },
+    })
   })
 })
 

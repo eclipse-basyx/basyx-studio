@@ -192,8 +192,16 @@
       @create="createInterface"
     />
 
+    <browse-topics-dialog
+      v-if="browsing && selected?.base && selected.binding === 'mqtt'"
+      :base="selected.base"
+      :client="client"
+      @apply="applyBrowsed"
+      @close="browsing = false"
+    />
+
     <browse-dialog
-      v-if="browsing && selected?.base"
+      v-else-if="browsing && selected?.base"
       :base="selected.base"
       :client="client"
       @apply="applyBrowsed"
@@ -269,6 +277,7 @@
   import { importThingDescription, toThingDescription } from '../model/td'
   import { validateAid } from '../model/validate'
   import BrowseDialog from './BrowseDialog.vue'
+  import BrowseTopicsDialog from './BrowseTopicsDialog.vue'
   import { changedItems, stateByKey } from './changes'
   import ConflictDialog from './ConflictDialog.vue'
   import ConnectionSection from './ConnectionSection.vue'
