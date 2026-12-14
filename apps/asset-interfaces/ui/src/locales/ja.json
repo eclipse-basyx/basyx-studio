@@ -724,6 +724,8 @@
     "saveFirstTitle": "先に保存しますか？",
     "saveFirstRead": "DataLink は保存済みの記述を読み取ります。変更を保存してからプロパティを読み取りますか？",
     "saveAndRead": "保存して読み取る",
+    "saveFirstBrowse": "DataLink は保存済みの記述とそのセキュリティ、資格情報を使って参照します。変更を保存してから参照しますか？",
+    "saveAndBrowse": "保存して参照",
     "run": "ライブデータで実行",
     "runHint": "DataLink が各ソースを 1 回読み取り、各ターゲットが受け取る値を表示します。何も書き込みません。",
     "liveValue": "ライブ値",

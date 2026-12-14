@@ -724,6 +724,8 @@
     "saveFirstTitle": "¿Guardar primero?",
     "saveFirstRead": "DataLink lee la descripción guardada. ¿Guardar los cambios y luego leer la propiedad?",
     "saveAndRead": "Guardar y leer",
+    "saveFirstBrowse": "DataLink explora con la descripción guardada, su seguridad y sus credenciales. ¿Guardar los cambios y luego explorar?",
+    "saveAndBrowse": "Guardar y explorar",
     "run": "Ejecutar con datos en vivo",
     "runHint": "DataLink lee cada origen una vez y muestra lo que recibiría cada destino. No se escribe nada.",
     "liveValue": "Valor en vivo",

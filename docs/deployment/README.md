@@ -505,10 +505,15 @@ infrastructures:
   submodels.
 - Do not bind DataLink in a deployment [without login](#without-login): with
   no user token, a service identity would give every visitor the role.
-- This app version calls DataLink's admin API 0.4.0 (`POST /browse`,
-  `POST /read`, `POST /dry-run`). With a DataLink whose admin API is 0.3.0,
-  everything works but browsing MQTT topics, which shows DataLink's error. DataLink runs four of
-  these calls at a time and answers the others as busy.
+- This app version calls DataLink's admin API 0.5.0 (`POST /browse`,
+  `POST /read`, `POST /dry-run`). It browses interfaces with security by a
+  reference to the saved interface, so that DataLink uses their security and
+  bound credentials. With an older DataLink, these calls show DataLink's
+  error and everything else works: with 0.4.0, browsing interfaces with
+  security and *Read once* for OPC UA interfaces with security; with
+  0.3.0, also listing MQTT topics.
+  DataLink runs four of these calls at a time and answers the others as
+  busy.
 
 ### Connections or `connectOrigins`
 

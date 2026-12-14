@@ -252,16 +252,19 @@ with auto-refresh on. Without a bound DataLink the editor works as
 described above.
 
 - **Browse**, in the properties of an OPC UA interface whose endpoint is an
-  `opc.tcp://` address and that uses `nosec` only: DataLink lists the nodes
+  `opc.tcp://` address and whose security is `nosec`, `uav_channelsec` or
+  `uav_authentication`: DataLink lists the nodes
   below the Objects folder, one level per click on an object. Tick the
   variables you want and choose *Add*. Each becomes a property with its node
   as the href (`?id=ns=2;s=Device.Temperature`), its browse path
   (`uav_browsePath`) and the type DataLink suggests; variables DataLink
-  cannot read get no type. The interface's endpoint is browsed as the editor
-  holds it, saved or not. Browsing with security needs a newer DataLink and
-  is not offered yet.
+  cannot read get no type. An interface with `nosec` is browsed as the
+  editor holds it, saved or not. Any other is browsed as saved, with its
+  security and the credential bound to it, as a plan connects; with unsaved
+  changes the editor asks to save first.
 - **Browse**, in the properties of an MQTT interface whose endpoint is an
-  `mqtt://` or `tcp://` address and that uses `nosec` only: enter a topic
+  `mqtt://` or `tcp://` address and whose security is `nosec` or `basic`:
+  enter a topic
   filter (`#`, every topic, by default) and choose *List topics*. DataLink
   listens for 5 seconds and lists the topics that get a message meanwhile,
   retained messages included, at most 1000 and none longer than 1024 bytes;
@@ -271,16 +274,17 @@ described above.
   a `/` as the href (`/pm200/power`), and the type and content type DataLink
   suggests from the payloads; JSON payloads get `application/json`, so the
   property does not take a different content type from the interface.
-  Brokers that need
-  credentials or TLS are not browsed yet. This needs a DataLink with admin
-  API 0.4.0 or later.
+  As for OPC UA, an interface with `basic` is browsed as saved, with the
+  credential bound to it. Brokers that need TLS are not browsed yet.
+  Listing topics needs a DataLink with admin API 0.4.0 or later, and
+  browsing an interface with security 0.5.0 or later.
 - **Read once**, in the details of a property: DataLink reads the property
   of the saved description and the value shows below the button. With
   unsaved changes the editor asks to save first. Apply or discard the
   property's own changes before reading. DataLink reads HTTP, MQTT and
   Modbus properties, and OPC UA properties of the interface itself, not
-  nested ones, where the endpoint is an `opc.tcp://` address that uses
-  `nosec` only. Other properties have no *Read once*.
+  nested ones, where the interface can be browsed. Other properties have no
+  *Read once*.
 - **Run with live data**, in the mapping's controls: DataLink reads each
   source once, runs the mapping as the editor holds it, saved or not, and
   answers what each target would get, without writing. The graph and the

@@ -724,6 +724,8 @@
     "saveFirstTitle": "Enregistrer d'abord ?",
     "saveFirstRead": "DataLink lit la description enregistrée. Enregistrer les modifications, puis lire la propriété ?",
     "saveAndRead": "Enregistrer et lire",
+    "saveFirstBrowse": "DataLink parcourt avec la description enregistrée, sa sécurité et ses identifiants. Enregistrer les modifications, puis parcourir ?",
+    "saveAndBrowse": "Enregistrer et parcourir",
     "run": "Exécuter avec des données réelles",
     "runHint": "DataLink lit chaque source une fois et montre ce que chaque cible recevrait. Rien n'est écrit.",
     "liveValue": "Valeur réelle",

@@ -724,6 +724,8 @@
     "saveFirstTitle": "Zuerst speichern?",
     "saveFirstRead": "DataLink liest die gespeicherte Beschreibung. Änderungen speichern und dann die Eigenschaft lesen?",
     "saveAndRead": "Speichern und lesen",
+    "saveFirstBrowse": "DataLink durchsucht mit der gespeicherten Beschreibung, ihrer Sicherheit und ihren Zugangsdaten. Änderungen speichern und dann durchsuchen?",
+    "saveAndBrowse": "Speichern und durchsuchen",
     "run": "Mit Live-Daten ausführen",
     "runHint": "DataLink liest jede Quelle einmal und zeigt, was jedes Ziel bekäme. Es wird nichts geschrieben.",
     "liveValue": "Live-Wert",
