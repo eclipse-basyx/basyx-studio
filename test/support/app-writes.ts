@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Methods } from '@basyx/studio-sdk/protocol'
 import type { JsonObject } from '~~/server/lib/aas/outline'
 import type { AasCallContext, AasMethodName } from '~~/server/lib/apps/calls'

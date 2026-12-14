@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { DeploymentMode } from '#shared/contract'
 import type { StudioDeps } from '../lib/deps'
 import { existsSync } from 'node:fs'

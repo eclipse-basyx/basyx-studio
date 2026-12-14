@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-sheet-full-page>
     <div class="d-flex flex-grow-1 overflow-hidden">

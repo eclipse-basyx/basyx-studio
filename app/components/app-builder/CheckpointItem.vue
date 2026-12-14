@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div :data-test="`app-builder-checkpoint-${item.commit.slice(0, 7)}`">
     <v-btn

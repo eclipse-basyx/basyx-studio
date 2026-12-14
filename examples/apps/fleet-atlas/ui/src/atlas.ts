@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Twin } from './types'
 import type { HierarchyCircularNode } from 'd3-hierarchy'
 import { hierarchy, pack } from 'd3-hierarchy'

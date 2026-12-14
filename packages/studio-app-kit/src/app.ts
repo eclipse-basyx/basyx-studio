@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject, StudioClient, ThemeTokens } from '@basyx/studio-sdk'
 import type { App, Component } from 'vue'
 import { connect, fitHeight } from '@basyx/studio-sdk'

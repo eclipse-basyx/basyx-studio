@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Checks locale files against English (ADR 0026): each directory's `en.json`
 // is the source, every other `<code>.json` next to it a translation.
 //

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # The trust store (ADR 0044): who may sign app packages for this deployment.
 # Studio reads it at startup; removing a key revokes the apps it signed at
 # the next start.

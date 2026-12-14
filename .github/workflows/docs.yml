@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Documentation
 
 # Markdown style and links. The CI workflow skips changes that only touch

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Plain chips, not a chip group: a group makes them selectable. Neutral
        when available, outlined and dimmed when not. -->

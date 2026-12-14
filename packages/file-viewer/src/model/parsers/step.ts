@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { MeshBatch, OpenModel } from '../types.ts'
 // @ts-expect-error occt-import-js ships no types; `Occt` below describes what is used.
 import occtimportjs from 'occt-import-js'

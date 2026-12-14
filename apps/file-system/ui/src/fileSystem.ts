@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '@basyx/studio-sdk'
 
 // The FileSystem submodel as the FileSystem plugin of the BaSyx AAS Web UI

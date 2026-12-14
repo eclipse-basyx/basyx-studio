@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioDeps } from './deps'
 import { randomUUID } from 'node:crypto'
 import { auditEvents } from '../database/schema'

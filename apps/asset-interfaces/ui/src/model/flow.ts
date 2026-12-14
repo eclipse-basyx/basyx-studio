@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { units } from './lua-blocks'
 
 // A transformation as a dataflow graph (`basyx-studio-blocks/2`): block

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppMethodName, EmbeddedView, OpenedView } from '#shared/contract'
 import type { AppCaller, AppCallMode } from '../lib/apps/calls'
 import type { AppInstallationRecord } from '../lib/apps/store'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AgentSetting, ApprovalState, ChangedFile, ConversationEvent, ConversationEventEnvelope, ConversationState, PermissionMode, PlanEntry, ToolCallDiff, ToolCallKind, ToolCallStatus } from '#shared/contract'
 
 // Folds a conversation's events (ADR 0054) into what the chat shows: the

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // How a deployment's branding shapes users' preferences (ADR 0055): defaults
 // for users who keep them, and locked values. The server applies it to
 // stored preferences, the browser to those of anonymous visitors (ADR 0058).

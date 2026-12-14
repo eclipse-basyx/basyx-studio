@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Data Sources and Workspaces
 
 Studio supports live AAS data and desktop-local AASX packages through one target

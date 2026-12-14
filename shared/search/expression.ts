@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The shell search of the BaSyx AAS Web UI (MVP-4 plan, S2): free text plus
 // `field:value` (contains), `field=value` (equals), `field!=value` and
 // `-field:value` (not), with quoted values. Shared by the UI, which shows the

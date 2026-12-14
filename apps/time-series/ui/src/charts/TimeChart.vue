@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The Web UI's LineChart, AreaChart and ScatterChart in one component.
        The view sets the interpolation of line and area charts. -->

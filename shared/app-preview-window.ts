@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { z } from 'zod'
 
 /** The current preview context, carried to another Studio window through the native bridge. */

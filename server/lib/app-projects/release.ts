@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallation, AppPackageInspection, ReleaseSigning } from '#shared/contract'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

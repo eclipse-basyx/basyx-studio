@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Docker Snapshot Image
 
 # Every merge to main publishes eclipsebasyx/basyx-studio:SNAPSHOT, plus

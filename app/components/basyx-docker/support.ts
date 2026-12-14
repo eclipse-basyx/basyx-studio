@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Translate } from './i18n'
 import type { Problem, Stack, StackComponentId, StackSpec, StudioClient } from '@basyx/studio-sdk'
 import type { InjectionKey } from 'vue'

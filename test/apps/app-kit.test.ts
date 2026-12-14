@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Finding } from '@basyx/studio-app-kit/manifest'
 import { execFileSync } from 'node:child_process'
 import { createHash, generateKeyPairSync, randomBytes, verify } from 'node:crypto'

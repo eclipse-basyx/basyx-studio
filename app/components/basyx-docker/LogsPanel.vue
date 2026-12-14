@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-card class="pa-3" data-test="logs">
     <div class="d-flex flex-wrap align-center ga-2 mb-2">

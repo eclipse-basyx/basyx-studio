@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Connection details of the local test environment in `test-setup/`.
 // Tests that need it are skipped unless STUDIO_TESTENV=1.
 

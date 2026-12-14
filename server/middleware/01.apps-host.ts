@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { createError, defineEventHandler, getRequestHost } from 'nuxt/server'
 import { appsHostOf } from '../lib/apps/origins'
 import { useStudio } from '../utils/studio'

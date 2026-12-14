@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Problem } from '#shared/contract'
 import type { MethodName, Methods, StackComponentId, StackFileKind, StackSpec } from '@basyx/studio-sdk'
 import type { DockerClient } from '~/components/basyx-docker/support'

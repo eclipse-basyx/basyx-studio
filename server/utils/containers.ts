@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { appMethodParamsSchemas } from '#shared/contract'
 import type { ContainerMethodName } from '../lib/apps/calls'
 import type { ContainerManager } from '../lib/containers/manager'

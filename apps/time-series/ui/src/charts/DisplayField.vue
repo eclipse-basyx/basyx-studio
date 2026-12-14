@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The Web UI's DisplayField: the latest value of each series. -->
   <v-sheet class="d-flex flex-column align-center justify-center" color="transparent" min-height="350">

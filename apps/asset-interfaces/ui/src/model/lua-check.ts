@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Static checks of a Lua transformation, before it runs anywhere: what keeps
 // it from running in every Data Mapping Processor (features of Lua 5.2 and
 // later, which a processor on Lua 5.1, such as gopher-lua, lacks) and what a

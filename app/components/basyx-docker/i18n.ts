@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InjectionKey, Ref } from 'vue'
 import { inject, provide } from 'vue'
 import { useI18n as useVueI18n } from 'vue-i18n'

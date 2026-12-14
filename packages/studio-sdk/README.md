@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # @basyx/studio-sdk
 
 Build apps for [BaSyx Studio](../../README.md): submodel views, modules and

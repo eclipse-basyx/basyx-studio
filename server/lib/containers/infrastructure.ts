@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EndpointInput, InfrastructureInput, StackSpec } from '#shared/contract'
 import { defaultSyncSettings } from '#shared/contract'
 import { issuerOfSpec, urlsOf } from './plan'

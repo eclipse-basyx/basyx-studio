@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppContributions } from '#shared/contract'
 import { contributionsFor } from '~~/server/lib/apps/contributions'
 import { listActiveInstallations } from '~~/server/lib/apps/store'

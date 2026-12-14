@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppContributions } from '#shared/contract'
 import type { MaybeRefOrGetter } from 'vue'
 import { useQuery } from '@pinia/colada'

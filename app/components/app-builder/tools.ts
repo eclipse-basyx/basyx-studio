@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TranscriptItem } from './transcript'
 
 /** What a tool call worked on: its title, or its files where the agent titles it with only the tool's name ("write"). */

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Api, Application, BoundingBox, Model3DEntry, Model3DVersion, Organization, ReferenceSystem, Vector } from './models3d'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { pickText } from './models3d'

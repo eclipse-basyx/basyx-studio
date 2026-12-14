@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelFormat } from './formats.ts'
 import type { IfcElementInfo, MeshBatch, ModelParser, ProgressCallback } from './types.ts'
 import * as THREE from 'three'

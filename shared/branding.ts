@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A deployment's corporate design (ADR 0055): its name, logos, colours,
 // defaults and locks for the users' appearance settings, and its legal pages.
 // Three sources set it, each value from the first that has it: STUDIO_*

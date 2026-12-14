@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Product Requirements
 
 This document captures the currently agreed BaSyx Studio requirements. Stable IDs allow issues, pull requests, tests, and architecture decisions to reference product intent without copying it.

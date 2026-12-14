@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Inventory: a full-page module with pages
 
 A full-page module (`"layout": "fullPage"`,

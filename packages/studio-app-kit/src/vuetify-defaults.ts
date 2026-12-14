@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Vuetify defaults that Studio (vuetify.config.ts) and its apps
 // (./defaults.ts) share, so controls look the same in both. Studio imports
 // them from this package (ADR 0043).

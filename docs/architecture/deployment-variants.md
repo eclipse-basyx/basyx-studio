@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Deployment Variants
 
 These are the canonical component diagrams for the three primary variants. Each diagram shows only components valid for that variant and uses subgraphs to distinguish deployable/service/process ownership.

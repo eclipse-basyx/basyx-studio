@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { SubmodelTemplateFields } from '#shared/contract'
 import { templateSubmodel } from '~~/server/lib/aas/creation'
 import { defineStudioHandler, routeParam } from '~~/server/utils/handler'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0041: ApexCharts for the Time Series Data view
 
 - Status: Superseded by [ADR 0063](0063-echarts-for-time-series.md)

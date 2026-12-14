@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 import { addServerTemplate, defineNuxtModule } from 'nuxt/kit'

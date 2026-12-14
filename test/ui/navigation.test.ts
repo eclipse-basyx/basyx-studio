@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { sectionOf } from '~~/app/stores/navigation'
 import { mergeOrder, moveKey, orderByKeys, phoneNavLayout, railLayout, reorderShown } from '~~/app/utils/navigation'

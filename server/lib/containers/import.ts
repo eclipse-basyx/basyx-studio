@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StackSpec } from '#shared/contract'
 import type { ArchiveLimits } from '../workspaces/archive'
 import type { StackSecrets, StackUser } from './security'

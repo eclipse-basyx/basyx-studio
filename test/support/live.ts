@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
 import type { OutboundPolicy } from '~~/server/lib/network/guarded-fetch'
 import { defaultSyncSettings } from '#shared/contract'

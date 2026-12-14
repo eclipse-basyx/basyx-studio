@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Observability
 
 Studio reuses the observability conventions and operated services already established by BaSyx Go instead of introducing a separate frontend platform.

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-form class="d-flex flex-column" @submit.prevent="apply()">
     <v-form-fields class="px-4">

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { connectionIdPattern, connectionIdRule } from '@basyx/studio-sdk/protocol'
 import { z } from 'zod'
 import { scopesSchema, secretInputSchema, secretSummarySchema } from './credentials'

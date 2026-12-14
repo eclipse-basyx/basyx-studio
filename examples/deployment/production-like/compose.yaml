@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio as a hosted deployment would run it (ADR 0035 to 0037):
 #
 # - Caddy serves Studio under http://studio.localhost:8080/studio/, Keycloak

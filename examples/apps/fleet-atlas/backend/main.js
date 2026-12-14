@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Fleet Atlas backend: runs in Studio's backend runner, an isolated Deno
 // process that reaches nothing but Studio's capability endpoint, with the
 // rights of the user who calls it. It does the heavy lifting so the UI only

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FlowGraph } from '../../apps/asset-interfaces/ui/src/model/flow'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'

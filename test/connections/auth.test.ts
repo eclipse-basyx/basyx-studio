@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Connection } from '#shared/contract'
 import type { AddressInfo } from 'node:net'
 import type { DatabaseHandle } from '~~/server/lib/database/client'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Nitro-specific: `nuxt/server` has no storage API. Server assets come from
 // Nitro storage (`nitro.serverAssets` in nuxt.config.ts); port this to
 // `nitro/storage` when moving to Nitro v3 (Nuxt 5).

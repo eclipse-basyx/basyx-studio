@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Paging by the AAS API's cursors: no total, so forward and back, as
        Vuetify's table footer looks. -->

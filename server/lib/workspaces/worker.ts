@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BinaryContent } from '../targets/aas-target'
 import type { PackageFiles } from './model'
 import type { OpenedPackage } from './package'

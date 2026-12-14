@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A value, or the elements of one the view combines (an address), changed
        in a form at its pencil; the view stays as it is (ADR 0059). No form

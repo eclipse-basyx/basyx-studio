@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # MVP-6 plan: concept descriptions and data specifications
 
 - Status: Implemented 2026-10-15 (see [implementation status](#implementation-status))

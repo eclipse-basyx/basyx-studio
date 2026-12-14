@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-app :theme="ui.arcade ? 'arcade' : undefined">
     <!-- Framed (useWindowPanel), the bar is the frame's top: compact, in the

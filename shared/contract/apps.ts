@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { MethodName, Methods } from '@basyx/studio-sdk/protocol'
 import { describeConceptsMaxIds, editModeMethods, permissions, protocolVersion, putAttachmentMaxBytes, sandboxOriginKinds, stackFileKinds, unsavedChangesMax } from '@basyx/studio-sdk/protocol'
 import { z } from 'zod'

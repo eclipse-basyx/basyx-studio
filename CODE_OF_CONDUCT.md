@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Code of conduct
 
 BaSyx Studio is an Eclipse Foundation project. Everyone who takes part in it, in

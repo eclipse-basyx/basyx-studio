@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ClientCertificateSummary, ImportResolution, Infrastructure, InfrastructureImportEntry, InfrastructureImportResult, ProbeResult, SecretInput, ServiceProfiles } from '#shared/contract'
 import type { StoredSecurity } from '../database/schema'
 import type { ClientIdentity } from './crypto/pkcs12'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-card :color="active ? 'primary' : undefined" data-test="folder-card" :variant="active ? 'tonal' : undefined">
     <v-toolbar class="cursor-pointer" @click="emit('open')">

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PreviewSelection, PreviewWindowRequest } from '../shared/app-preview-window'
 // The renderer's only native bridge (SEC-009). Its calls let the user pick
 // files in a native dialog and return opaque, single-use handles; the

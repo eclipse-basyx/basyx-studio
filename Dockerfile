@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
 #
 # BaSyx Studio, hosted web deployment (docs/development/deployment-plan.md).
 #

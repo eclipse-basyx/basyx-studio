@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioContext } from '#shared/contract'
 import { useRuntimeConfig } from 'nuxt/server'
 import { brandingContext, resolveBranding } from '~~/server/lib/branding'

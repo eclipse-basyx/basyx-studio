@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElementModelType } from '#shared/aas/defaults'
 import type { EffectiveRights, ElementDetail, SubmodelRef, Target, TargetCapabilities } from '#shared/contract'
 import type { ComputedRef, InjectionKey } from 'vue'

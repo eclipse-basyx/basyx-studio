@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio quick start: Studio without login and one BaSyx Go AAS
 # environment, declared as a managed infrastructure.
 #

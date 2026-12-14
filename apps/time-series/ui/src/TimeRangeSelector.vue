@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Port of the Web UI's TimeRangeSelector: Grafana-style presets, a custom
        relative range and absolute datetime-local ranges. -->

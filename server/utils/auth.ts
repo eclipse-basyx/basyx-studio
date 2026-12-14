@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Actor } from '../lib/deps'
 import type { SessionRecord } from '../lib/sessions'
 import type { RequestEvent } from 'nuxt/server'

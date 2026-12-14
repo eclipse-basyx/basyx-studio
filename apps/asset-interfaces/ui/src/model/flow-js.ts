@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Block, FlowGraph, FlowNode, Ref } from './flow'
 import { inputCount, inputOptional, orderNodes } from './flow'
 import { parsePath } from './flow-lua'

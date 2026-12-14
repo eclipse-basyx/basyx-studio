@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AgentId } from '#shared/contract'
 import type { CommandResult } from './environment'
 import { resolveClaudeAdapter } from './claude-adapter'

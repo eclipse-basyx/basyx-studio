@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppConnectionSummary, AppInstallation, AppPackageInspection, AppPermission } from '#shared/contract'
 import type { AppTrustLevel } from '../../database/schema'
 import type { StudioDatabase } from '../database/client'

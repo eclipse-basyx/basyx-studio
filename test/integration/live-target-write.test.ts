@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { afterAll, describe, expect, it } from 'vitest'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'
 import { delegated, policy, record } from '../support/live'

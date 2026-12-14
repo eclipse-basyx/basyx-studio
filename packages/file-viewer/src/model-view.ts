@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelFormat, ViewerTheme } from './model/index.ts'
 import { computed, shallowRef } from 'vue'
 import { useFileViewerContext } from './i18n.ts'

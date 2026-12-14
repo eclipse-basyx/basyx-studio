@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The Web UI's Histogram; the view sets the bins and stacking. -->
   <div ref="container" data-test="histogram-chart" />

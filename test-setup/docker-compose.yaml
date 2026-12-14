@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Local test environment for BaSyx Studio.
 #
 #   pnpm testenv:up      start everything and wait until healthy

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InjectionKey } from 'vue'
 
 /** Choices of the element forms (MVP-5 plan, U2). */

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { IdScheme } from '#shared/aas/identifiers'
 import type { AppMethodName, AppPermission, TargetCapabilities } from '#shared/contract'
 import type { JsonObject } from '../aas/outline'

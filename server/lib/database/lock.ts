@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Server } from 'node:net'
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'

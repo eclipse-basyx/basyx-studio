@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-4 pa-sm-6" max-width="1200">
     <PageHeader :subtitle="t('about.subtitle')" :title="t('about.title', { name: branding.name.value })" />

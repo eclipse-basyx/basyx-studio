@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AccessGrant } from '#shared/contract'
 import { describe, expect, it } from 'vitest'
 import { isPrincipal, knownRole, rolesFor, sameGrant, sortedGrants } from '~~/app/utils/access-roles'

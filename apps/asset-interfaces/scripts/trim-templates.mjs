@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Writes the templates the app creates submodels from: the submodel of the
 // IDTA AID 1.2.1 and AIMC 2.0.1 templates (CC BY 4.0, admin-shell-io/
 // submodel-templates, kept in test/apps/fixtures/asset-interfaces/), without

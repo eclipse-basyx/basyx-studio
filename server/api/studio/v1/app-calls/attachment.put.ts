@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElementSnapshot } from '@basyx/studio-sdk/protocol'
 import { getRequestHeader } from 'nuxt/server'
 import { getInstallation } from '~~/server/lib/apps/store'

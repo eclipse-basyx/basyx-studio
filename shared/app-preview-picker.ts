@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 export const previewPickerProtocol = 'studio-preview-picker/1'
 export const previewPickerScriptParam = '__studio_preview_picker'
 export const previewElementTag = /^[a-z][a-z\d-]{0,63}$/i

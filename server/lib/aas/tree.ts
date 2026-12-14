@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ElementHit, TreeNode } from '#shared/contract'
 import type { LocatorStep } from './keys'
 import type { JsonObject } from './outline'

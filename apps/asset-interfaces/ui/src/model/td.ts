@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /* eslint-disable unicorn/prefer-https -- the binding vocabularies' namespaces use http by specification; they are names, not network URLs. */
 import type { AidInterface, AidProperty } from './aid'
 import type { FormFields, PropertyFields } from './aid-edit'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ChangedItem } from './editor/changes'
 import type { AppContext, StudioClient, UnsavedChange } from '@basyx/studio-sdk'
 import type { Ref } from 'vue'

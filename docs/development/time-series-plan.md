@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Time series plan: the Time Series Data view in Studio
 
 - Status: Implemented 2026-10-19 (see [implementation status](#implementation-status))

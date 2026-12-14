@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { appSettingLimits, appSettingTypes } from '@basyx/studio-sdk/protocol'
 import { z } from 'zod'
 import { connectionBindingSchema } from './connections'

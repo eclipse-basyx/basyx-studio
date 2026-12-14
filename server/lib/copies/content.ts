@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '../aas/outline'
 import { semanticKey } from '../aas/edits'
 import { formatLocator } from '../aas/keys'

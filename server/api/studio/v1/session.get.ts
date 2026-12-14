@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioSession } from '#shared/contract'
 import { StudioProblem } from '~~/server/lib/problem'
 import { currentSession } from '~~/server/utils/auth'

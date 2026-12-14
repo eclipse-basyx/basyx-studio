@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PreviewWindowRequest } from '../shared/app-preview-window'
 import { previewWindowRequestSchema } from '../shared/app-preview-window'
 

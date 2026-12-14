@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PermissionMode, ToolCallKind } from '#shared/contract'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 

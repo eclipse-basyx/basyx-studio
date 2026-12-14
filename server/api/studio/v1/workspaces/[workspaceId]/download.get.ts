@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { allRoots, exportEnvironment } from '~~/server/lib/copies/serialize'
 import { StudioProblem } from '~~/server/lib/problem'
 import { isWorkspaceId } from '~~/server/lib/workspaces/manager'

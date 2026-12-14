@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A shell's actions and their dialogs: the shell page's header and the
        shell list's row menu use them alike, the list without opening the shell. -->

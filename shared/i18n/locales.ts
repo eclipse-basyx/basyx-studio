@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * The UI locales (ADR 0026). `code` names the locale files
  * (`i18n/locales/<code>.json`), `language` is the BCP 47 tag for browser

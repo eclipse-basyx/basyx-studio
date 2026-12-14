@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A mock work-order service for the work-orders example app (ADR 0047):
 // the API of ../api/work-orders.openapi.json, in memory, with Node only.
 // Studio calls it through an http connection; the browser never does.

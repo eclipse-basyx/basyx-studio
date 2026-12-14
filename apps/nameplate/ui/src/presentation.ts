@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Marking, Nameplate, NameplateFieldKey, PropertyNode } from './nameplate'
 import type { FileRef, TextField } from '@basyx/studio-app-kit/aas'
 import type { ContactChannel, ContactFieldKey, ContactInformation, ContactLink } from '@basyx/studio-app-kit/contacts'

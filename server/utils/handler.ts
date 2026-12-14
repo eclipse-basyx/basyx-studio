@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Problem } from '#shared/contract'
 import type { ResolvedSession } from './auth'
 import type { RequestEvent } from 'nuxt/server'

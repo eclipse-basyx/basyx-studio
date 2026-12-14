@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 
 /** A part of the muted line under a resource's title (`ResourceHeader`). */

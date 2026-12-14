@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { mountApp } from '@basyx/studio-app-kit'
 import { VAlert } from 'vuetify/components/VAlert'
 import { VApp } from 'vuetify/components/VApp'

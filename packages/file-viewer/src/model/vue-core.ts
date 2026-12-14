@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelFormat } from './formats.ts'
 import type { IfcElementInfo, ModelParser } from './types.ts'
 import type { LoadResult, ModelViewer, ModelViewerErrorCode, ViewerTheme } from './viewer-core.ts'

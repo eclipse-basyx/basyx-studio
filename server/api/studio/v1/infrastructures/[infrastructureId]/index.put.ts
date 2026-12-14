@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Infrastructure } from '#shared/contract'
 import { getRequestHeader, readBody } from 'nuxt/server'
 import { toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppWritesTarget } from '../support/app-writes'
 import { afterAll, describe, expect, it } from 'vitest'
 import { executeAasMethod } from '~~/server/lib/apps/calls'

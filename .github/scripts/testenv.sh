@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # The test environment (test-setup/) in CI. `start` boots it in the
 # background, so it comes up while the job installs dependencies; `wait`
 # blocks until its services are healthy:

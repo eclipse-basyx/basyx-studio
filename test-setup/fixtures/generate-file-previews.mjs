@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the file preview fixture (open/studio-file-previews.aasx): a
 // shell with an IDTA 02026 Models3D submodel, an IDTA 02004 Handover
 // Documentation, a FileSystem submodel as the BaSyx AAS Web UI writes it, and

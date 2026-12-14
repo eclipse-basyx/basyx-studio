@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-grow-1 align-center justify-center overflow-hidden pa-4" data-test="file-viewer-image">
     <v-alert v-if="failed" :text="t('image.failed')" type="warning" />

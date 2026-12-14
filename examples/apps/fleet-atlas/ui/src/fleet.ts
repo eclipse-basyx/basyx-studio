@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Clause, Op, Signal, Status, Twin } from './types'
 
 // The fleet as the UI sees it: twins, their structure (parts and parents by

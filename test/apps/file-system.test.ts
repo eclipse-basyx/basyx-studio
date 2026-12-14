@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FolderEntry } from '../../apps/file-system/ui/src/fileSystem'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { putAttachmentMaxBytes } from '@basyx/studio-sdk'

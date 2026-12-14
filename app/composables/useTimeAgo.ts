@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** "just now", "5 min ago", "3 h ago", "2 d ago" for an ISO timestamp. */
 export function useTimeAgo () {
   const { t } = useI18n()

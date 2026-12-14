@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { z } from 'zod'
 
 // Secret material of infrastructures and their connections (ADR 0020,

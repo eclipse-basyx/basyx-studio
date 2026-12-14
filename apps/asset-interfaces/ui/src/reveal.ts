@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { nextTick, ref } from 'vue'
 
 // Showing what a finding is about in a view of panels: the panel it is in

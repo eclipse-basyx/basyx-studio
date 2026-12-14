@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 

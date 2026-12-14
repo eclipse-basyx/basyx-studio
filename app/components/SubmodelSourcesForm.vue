@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The submodels to create, and the fields of the one selected in the
        list beside them: every field belongs to the highlighted submodel.

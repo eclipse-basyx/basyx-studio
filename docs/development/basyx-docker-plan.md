@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # BaSyx Docker plan: local BaSyx instances from Studio
 
 - Status: Implemented; engine and OS qualification (phase G) open, so

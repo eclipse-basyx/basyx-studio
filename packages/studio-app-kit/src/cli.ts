@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Finding } from './manifest.ts'
 import type { AppManifest } from '@basyx/studio-sdk/protocol'
 import type { KeyObject } from 'node:crypto'

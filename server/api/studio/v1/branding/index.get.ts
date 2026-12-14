@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BrandingAdminView } from '#shared/branding'
 import { brandingAdminView } from '~~/server/lib/branding'
 import { requireAdmin } from '~~/server/utils/auth'

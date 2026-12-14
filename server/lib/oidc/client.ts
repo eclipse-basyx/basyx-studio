@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ClientCertificate } from '../network/guarded-fetch'
 import * as oidc from 'openid-client'
 import { createGuardedFetch, NetworkFailure } from '../network/guarded-fetch'

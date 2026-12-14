@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Runs a command in the background of a CI job, so that it overlaps with the
 # next steps, and waits for it in a later step with its log and exit code:
 #   bash .github/scripts/background.sh start <name> <command>

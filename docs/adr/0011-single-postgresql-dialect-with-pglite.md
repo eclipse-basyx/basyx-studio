@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0011: Single PostgreSQL dialect with embedded PGlite on desktop
 
 - Status: Accepted

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CollisionPolicy, CopyDependencies, CopyResourcePlan, CopyResourceType } from '#shared/contract'
 import type { JsonObject } from '../aas/outline'
 import type { AasTarget } from '../targets/aas-target'

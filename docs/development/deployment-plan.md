@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Deployment plan: container image, configuration and managed infrastructures
 
 - Status: Implemented (phases A to H). Open outside this repository: the

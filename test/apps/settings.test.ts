@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppManifest, AppSetting } from '@basyx/studio-sdk/protocol'
 import type { DatabaseHandle } from '~~/server/lib/database/client'
 import type { Actor, StudioDeps } from '~~/server/lib/deps'

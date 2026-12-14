@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineEventHandler, setResponseStatus } from 'nuxt/server'
 import { databaseReachable } from '~~/server/lib/database/client'
 import { useStudio } from '~~/server/utils/studio'
