@@ -677,6 +677,19 @@ describe('chart files (Web UI EChartsExport)', () => {
     ].join('\r\n'))
   })
 
+  it('keeps two points of a series at the same time in two rows', () => {
+    const repeated: ChartSeries[] = [
+      { key: 'a', name: 'A', unit: '', points: [[1000, 1], [1000, 2], [2000, 3]] },
+      { key: 'b', name: 'B', unit: '', points: [[1000, 9]] },
+    ]
+    expect(seriesCsv(repeated, 'Time')).toBe([
+      '\uFEFFTime,A,B',
+      '1970-01-01T00:00:01.000Z,1,9',
+      '1970-01-01T00:00:01.000Z,2,',
+      '1970-01-01T00:00:02.000Z,3,',
+    ].join('\r\n'))
+  })
+
   it('saves a valid SVG on the surface, with escaped names and the quoted font', () => {
     registerChartTheme(theme, '"Roboto", sans-serif')
     const svg = chartSvg({

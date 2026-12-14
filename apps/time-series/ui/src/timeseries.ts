@@ -258,19 +258,29 @@ export function toCsv (rows: unknown[][]): string {
   return `\uFEFF${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\r\n')}`
 }
 
-/** The series as CSV: a row per time (ISO 8601) with a column per series, empty where a series has no value then. */
+/**
+ * The series as CSV: a row per time (ISO 8601) with a column per series,
+ * empty where a series has no value then. A series with two points at the
+ * same time gets a second row for that time, as the chart shows both.
+ */
 export function seriesCsv (series: ChartSeries[], timeTitle: string): string {
-  const rows = new Map<number, Array<number | null>>()
+  // `undefined` marks a free cell; `null` is a gap the series has at that time.
+  const rows = new Map<number, Array<Array<number | null | undefined>>>()
   for (const [index, entry] of series.entries()) {
     for (const [time, value] of entry.points) {
-      const row = rows.get(time) ?? Array.from({ length: series.length }, () => null)
+      const rowsAtTime = rows.get(time) ?? []
+      let row = rowsAtTime.find(candidate => candidate[index] === undefined)
+      if (!row) {
+        row = Array.from({ length: series.length }, () => undefined)
+        rowsAtTime.push(row)
+      }
       row[index] = value
-      rows.set(time, row)
+      rows.set(time, rowsAtTime)
     }
   }
   return toCsv([
     [timeTitle, ...series.map(entry => legendLabel(entry.name, entry.unit))],
-    ...[...rows].toSorted(([a], [b]) => a - b).map(([time, values]) => [new Date(time).toISOString(), ...values]),
+    ...[...rows].toSorted(([a], [b]) => a - b).flatMap(([time, rowsAtTime]) => rowsAtTime.map(values => [new Date(time).toISOString(), ...values])),
   ])
 }
 
