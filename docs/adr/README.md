@@ -49,7 +49,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0038](0038-webassembly-workers-and-file-reads-for-apps.md) | Proposed, amended by 0045 | `studio.ui.readFile`, and WebAssembly and `blob:` workers for app frames that declare them |
 | [0039](0039-3d-viewer-libraries.md) | Proposed | three.js, web-ifc and OpenCascade (occt-import-js) for the 3D view of File elements |
 | [0040](0040-connections-on-infrastructures.md) | Proposed | Connections to third-party services on infrastructures, used only by Studio-side adapters; `studio.timeseries.read` |
-| [0041](0041-apexcharts-for-time-series.md) | Proposed | ApexCharts in the bundled Time Series Data app, not in Studio |
+| [0041](0041-apexcharts-for-time-series.md) | Superseded by 0063 | ApexCharts in the bundled Time Series Data app, not in Studio |
 | [0042](0042-external-files-through-studio.md) | Proposed | Files that AAS content names at other hosts, fetched by Studio's server for origins the deployment lists |
 | [0043](0043-published-sdk-and-app-kit.md) | Proposed, amended by 0053 | `@basyx/studio-sdk`, `@basyx/studio-app-kit` and `@basyx/file-viewer` on npm with provenance; a test transport; the `studio-app` command |
 | [0044](0044-app-package-signatures-trust-store-and-updates.md) | Proposed | cosign-compatible package signatures, a trust store of publisher keys per app ID, in-place updates with consent, managed packages |
@@ -71,6 +71,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0060](0060-shell-app-tabs-and-unsaved-changes.md) | Proposed | Shell modules are tabs of the shell's page, shown where the shell has their submodels and added with *Add a tab* elsewhere; apps report unsaved changes, and Studio asks before leaving and can save for them |
 | [0061](0061-auto-refresh-for-app-frames.md) | Proposed | Studio's auto-refresh reaches app frames as `context.refreshSeconds`, set while it is on and the frame shows the present on screen; apps read their values again at that pace |
 | [0062](0062-datalink-for-the-asset-interfaces-app.md) | Proposed | The Asset Interfaces app browses OPC UA nodes and MQTT topics, reads properties once and dry runs mappings through BaSyx DataLink, an `http` connection of ADR 0047 bound per infrastructure; Studio still connects to no device; interfaces with security are browsed by reference to the stored AID |
+| [0063](0063-echarts-for-time-series.md) | Proposed | ECharts (Apache-2.0) instead of the dual-licensed ApexCharts in the bundled Time Series Data app, not in Studio; charts follow Studio's theme and its seven locales; no CSP change |
 
 ## Template
 

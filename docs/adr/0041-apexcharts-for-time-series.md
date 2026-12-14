@@ -1,6 +1,6 @@
 # 0041: ApexCharts for the Time Series Data view
 
-- Status: Proposed
+- Status: Superseded by [ADR 0063](0063-echarts-for-time-series.md)
 - Date: 2026-10-19
 - Deciders: BaSyx Studio maintainers
 - Requirements: PROD-001, ARCH-002, ARCH-005

@@ -58,7 +58,7 @@ Verified on `main` (d8a77e0) for each gap the pilot reported:
 | 9 | Signing in CI other than GitHub | `examples/deployment/signed-app/ci/release-app.yml` is for GitHub Actions; the README says only that other CI systems run the same cosign commands. GitLab masks single-line variables only, and cosign's container image has no shell for CI jobs | W2 |
 | 10 | Whether a connection is bound | Only a failed call says so (`connection_not_bound`, ADR 0047) | G4 |
 | 11 | Other apps' submodel views in an app's pages | Not possible; `studio.ui.openShell` leaves the app for Studio's shell page (external apps plan X2) | E1, E2 |
-| 12 | Charts of time series in an app | The app brings its own chart code; the Time Series app's chart is not reusable (ADR 0041 keeps ApexCharts in that app) | E3 |
+| 12 | Charts of time series in an app | The app brings its own chart code; the Time Series app's chart is not reusable (ADR 0063 keeps ECharts in that app) | E3 |
 | 13 | Embeds that need the third party's sign-in | Documented as unsupported in ADR 0045 and the SDK README (*Third-party origins*); nothing else changed | E4 |
 | 14 | Packages on npm and a released image | The `@basyx` scope exists on npm, but the packages are not published yet, so trusted publishing for `release.yml` cannot be set up; no Studio release exists, only snapshot images from `main` | O1, O2 |
 
