@@ -173,7 +173,7 @@ SPDX-License-Identifier: MIT
   import type { ResolvedTimeRange, TimeRangeSelection } from './timeRange'
   import type { AppContext, JsonObject, Methods, StudioClient, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
   import { langText, loadSubmodel } from '@basyx/studio-app-kit'
-  import { StudioError } from '@basyx/studio-sdk'
+  import { saveFileTextMaxLength, StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import {
     autoRefreshIntervalMs,
@@ -251,9 +251,6 @@ SPDX-License-Identifier: MIT
   const hasData = computed(() => hasPoints(series.value))
   const viewportResetKey = computed(() => JSON.stringify(committedTimeRangeSelection.value))
 
-  /** The most text `studio.ui.saveFile` takes. */
-  const MAX_FILE_LENGTH = 1024 * 1024
-
   const requests = new RequestCounter()
   let stopAutoRefresh: (() => void) | null = null
   /** What the last read reported, so that auto refresh does not repeat the same notifications. */
@@ -278,11 +275,12 @@ SPDX-License-Identifier: MIT
 
   /** Saves a chart's file; Studio takes up to 1 MiB of text. Called from the click on the menu. */
   function saveFile (file: Methods['studio.ui.saveFile']['params']): void {
-    if (file.text.length > MAX_FILE_LENGTH) {
+    const content = file.text === undefined ? file.data : file.text
+    if (typeof content === 'string' && content.length > saveFileTextMaxLength) {
       notify(t('errors.fileTooLarge'), 'error')
       return
     }
-    void props.client.ui.saveFile(file.fileName, file.text, file.contentType).catch((error_: unknown) => {
+    void props.client.ui.saveFile(file.fileName, content, file.contentType).catch((error_: unknown) => {
       notify(error_ instanceof StudioError ? (error_.problem.detail ?? t('errors.save')) : t('errors.save'), 'error')
     })
   }
