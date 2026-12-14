@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { IfcModel } from '../../../packages/file-viewer/src/model/parsers/ifc'
 import { readStep } from '../../../packages/file-viewer/src/model/parsers/step'
+import { ifcPropertiesTsv } from '../../../packages/file-viewer/src/model/properties'
 
 // The IFC (web-ifc) and STEP (OpenCascade) parsers of the 3D view, run in
 // Node on the fixtures of test-setup/fixtures/generate-models3d.mjs.
@@ -60,8 +61,8 @@ describe('IFC', () => {
       expect(wall.globalId).toMatch(/^1BaSyxStudio\d{10}$/)
       expect(wall.groups).toEqual([
         { name: 'Attributes', properties: [{ name: 'Description', value: 'Exterior wall', dataType: 'IFCTEXT' }, { name: 'Tag', value: 'W-01', dataType: 'IFCIDENTIFIER' }, { name: 'PredefinedType', value: 'STANDARD' }] },
-        { name: 'Pset_WallCommon', properties: [{ name: 'IsExternal', value: 'true' }, { name: 'FireRating', value: 'F90' }, { name: 'ThermalTransmittance', value: '0.24' }] },
-        { name: 'Qto_WallBaseQuantities', properties: [{ name: 'Length', value: '5' }, { name: 'NetVolume', value: '3' }] },
+        { name: 'Pset_WallCommon', properties: [{ name: 'IsExternal', value: 'true', dataType: 'IFCBOOLEAN' }, { name: 'FireRating', value: 'F90', dataType: 'IFCLABEL' }, { name: 'ThermalTransmittance', value: '0.24', dataType: 'IFCTHERMALTRANSMITTANCEMEASURE' }] },
+        { name: 'Qto_WallBaseQuantities', properties: [{ name: 'Length', value: '5', dataType: 'IFCLENGTHMEASURE', unit: 'metre' }, { name: 'NetVolume', value: '3', dataType: 'IFCVOLUMEMEASURE', unit: 'cubic metre' }] },
         {
           name: 'IfcBuildingStorey',
           expressId: 23,
@@ -79,8 +80,13 @@ describe('IFC', () => {
 
   it('resolves the member type and only the immediate spatial relationships', async () => {
     const source = new TextDecoder().decode(fixture('workshop.ifc'))
-    const typed = source.replace('.LENGTHUNIT.,$', '.LENGTHUNIT.,.MILLI.').replace('#80=', `#93=IFCWALLTYPE('1BaSyxStudio0000000019',#5,'Wall type',$,$,$,$,'T01','T',.STANDARD.);
+    const typed = source.replace('.LENGTHUNIT.,$', '.LENGTHUNIT.,.MILLI.')
+      .replace('\'Length\',$,$,5.', '\'Length\',$,#97,5.')
+      .replace('#80=', `#93=IFCWALLTYPE('1BaSyxStudio0000000019',#5,'Wall type',$,$,(#95),$,'T01','T',.STANDARD.);
 #94=IFCRELDEFINESBYTYPE('1BaSyxStudio0000000020',#5,$,$,(#46),#93);
+#95=IFCPROPERTYSET('1BaSyxStudio0000000021',#5,'Pset_WallCommon',$,(#96));
+#96=IFCPROPERTYSINGLEVALUE('FireRating',$,IFCLABEL('F60'),$);
+#97=IFCSIUNIT(*,.LENGTHUNIT.,$,.METRE.);
 #80=`)
     const model = await IfcModel.open(new TextEncoder().encode(typed), wasm)
     try {
@@ -93,6 +99,10 @@ describe('IFC', () => {
       expect(wall.groups.find(group => group.relation === 'ContainedInStructure')?.properties).toContainEqual(
         expect.objectContaining({ name: 'Elevation', unit: 'millimetre' }),
       )
+      const tsv = ifcPropertiesTsv(wall)
+      expect(tsv).toContain('46\t\tPset_WallCommon\tFireRating\tF90\tIFCLABEL')
+      expect(tsv).toContain('93\tIsTypedBy\tPset_WallCommon\tFireRating\tF60\tIFCLABEL')
+      expect(tsv).toContain('46\t\tQto_WallBaseQuantities\tLength\t5\tIFCLENGTHMEASURE\tmetre')
       const storey = await model.element(23)
       expect(storey.groups.filter(group => group.relation === 'ContainsElements').map(group => group.expressId)).toEqual([46, 57, 68, 79])
       expect(storey.groups.find(group => group.relation === 'Decomposes')?.expressId).toBe(21)

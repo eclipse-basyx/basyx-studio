@@ -135,6 +135,21 @@ describe('withoutExternalImages', () => {
     expect(externalResources(result)).toEqual({ buffers: [], images: [] })
   })
 
+  it('keeps a supplied PNG or WebP when the alternative is missing', () => {
+    const json = {
+      images: [{ uri: 'color.png' }, { uri: 'color.webp' }],
+      textures: [{ source: 0, extensions: { EXT_texture_webp: { source: 1 } } }],
+      materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(json))
+    for (const uri of ['color.png', 'color.webp']) {
+      const result = gltfJson(withoutExternalImages(bytes, new Map([[uri, new Blob()]])))
+      expect(result?.materials).toEqual(json.materials)
+      expect(result?.textures).toEqual([uri === 'color.png' ? { source: 0, extensions: {} } : { extensions: { EXT_texture_webp: { source: 1 } } }])
+    }
+    expect(gltfJson(withoutExternalImages(bytes))?.materials).toEqual([{ pbrMetallicRoughness: {} }])
+  })
+
   it('keeps embedded textures and extension textures of other images', () => {
     const json = {
       asset: { version: '2.0' },

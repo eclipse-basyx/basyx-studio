@@ -22,9 +22,17 @@ interface ColorGroup {
   triangles: number
 }
 
+function unitName (unit: Record<string, any> | null): string | undefined {
+  const name = unit?.Name?.value
+  if (typeof name === 'string') {
+    const prefix = unit?.Prefix?.value ?? ''
+    return name.replace(/^(SQUARE_|CUBIC_)?/, (match: string) => match + prefix).toLowerCase().replaceAll('_', ' ')
+  }
+}
+
 /** An open IFC model; `close` frees its memory in the WebAssembly module. */
 export class IfcModel {
-  private readonly lengthUnit?: string
+  private readonly units = new Map<string, string>()
 
   private constructor (private readonly api: IfcAPI, private readonly modelId: number) {
     // Scalar lengths such as storey elevation are in project units, unlike the mesh.
@@ -34,9 +42,10 @@ export class IfcModel {
       const units = this.resolve(project?.UnitsInContext)?.Units ?? []
       for (const reference of units) {
         const unit = this.resolve(reference)
-        if (unit?.UnitType?.value === 'LENGTHUNIT' && unit.Name?.value) {
-          this.lengthUnit = `${unit.Prefix?.value ?? ''}${unit.Name.value}`.toLowerCase()
-          break
+        const name = unitName(unit)
+        const kind = unit?.UnitType?.value
+        if (name && typeof kind === 'string' && kind.endsWith('UNIT')) {
+          this.units.set(`IFC${kind.slice(0, -4)}MEASURE`, name)
         }
       }
     }
@@ -109,25 +118,35 @@ export class IfcModel {
   /** The attributes, property sets and quantity sets of an element. */
   async element (expressId: number): Promise<IfcElementInfo> {
     const line = this.api.GetLine(this.modelId, expressId, false, true) as Record<string, any>
-    const attributes = scalarAttributes(line, false, this.lengthUnit)
+    const attributes = scalarAttributes(line, false, this.units)
     const groups: IfcPropertyGroup[] = attributes.length > 0 ? [{ name: 'Attributes', properties: attributes }] : []
     // Not recursive: web-ifc 0.0.78 returns no sets at all when asked to
     // resolve them together with the type's; references are resolved here.
     const sets = await this.api.properties.getPropertySets(this.modelId, expressId, false) as Array<Record<string, any>>
     const types = await this.api.properties.getTypeProperties(this.modelId, expressId, false) as Array<Record<string, any>>
-    const typeSets = types.flatMap(type => ((type.HasPropertySets ?? []) as unknown[]).map(reference => this.resolve(reference)))
-    for (const set of [...sets, ...typeSets]) {
+    const addSet = (set: Record<string, any> | null, typeId?: number) => {
       if (!set) {
-        continue
+        return
       }
-      const items = ((set.HasProperties ?? set.Quantities ?? []) as unknown[]).map(reference => this.resolve(reference))
-      const properties = items
-        .filter((item): item is Record<string, any> => item !== null)
-        .map(item => ({ name: text(item.Name) ?? '', value: propertyValue(item) }))
-        .filter(property => property.name !== '')
+      const properties: IfcProperty[] = []
+      for (const reference of set.HasProperties ?? set.Quantities ?? []) {
+        const item = this.resolve(reference)
+        const name = text(item?.Name)
+        if (item && name) {
+          properties.push(propertyValue(name, item, this.units, unitName(this.resolve(item.Unit))))
+        }
+      }
       if (properties.length > 0) {
-        groups.push({ name: text(set.Name) ?? this.api.GetNameFromTypeCode(set.type), properties })
+        const group: IfcPropertyGroup = { name: text(set.Name) ?? this.api.GetNameFromTypeCode(set.type), properties }
+        if (typeId !== undefined) {
+          group.relation = 'IsTypedBy'
+          group.expressId = typeId
+        }
+        groups.push(group)
       }
+    }
+    for (const set of sets) {
+      addSet(set)
     }
     // Follow one hop only. Objects refer back to their parents and siblings.
     const addRelated = (relation: string, item: Record<string, any> | null) => {
@@ -136,12 +155,15 @@ export class IfcModel {
           relation,
           expressId: item.expressID,
           name: this.api.GetNameFromTypeCode(item.type),
-          properties: scalarAttributes(item, true, this.lengthUnit),
+          properties: scalarAttributes(item, true, this.units),
         })
       }
     }
     for (const type of types) {
       addRelated('IsTypedBy', type)
+      for (const reference of type.HasPropertySets ?? []) {
+        addSet(this.resolve(reference), type.expressID)
+      }
     }
     for (const [relation, key] of Object.entries({
       ContainedInStructure: 'RelatingStructure',
@@ -210,7 +232,7 @@ function merge (group: ColorGroup): MeshBatch {
 }
 
 /** Scalar attributes only. Leave geometry, placements and other handles in the model. */
-function scalarAttributes (line: Record<string, any>, includeIdentity: boolean, lengthUnit?: string): IfcProperty[] {
+function scalarAttributes (line: Record<string, any>, includeIdentity: boolean, units: Map<string, string>): IfcProperty[] {
   const properties: IfcProperty[] = []
   for (const [name, field] of Object.entries(line)) {
     if (!includeIdentity && (name === 'Name' || name === 'GlobalId')) {
@@ -221,14 +243,7 @@ function scalarAttributes (line: Record<string, any>, includeIdentity: boolean, 
     }
     const value = text(field)
     if (value !== null) {
-      const property: IfcProperty = { name, value }
-      if (field.name) {
-        property.dataType = field.name
-      }
-      if (lengthUnit && field.name === 'IFCLENGTHMEASURE') {
-        property.unit = lengthUnit
-      }
-      properties.push(property)
+      properties.push(typedProperty(name, value, field.name, units))
     }
   }
   return properties
@@ -249,17 +264,31 @@ function text (value: unknown): string | null {
 
 const valueKeys = ['NominalValue', 'LengthValue', 'AreaValue', 'VolumeValue', 'CountValue', 'WeightValue', 'TimeValue', 'UpperBoundValue', 'LowerBoundValue']
 
-function propertyValue (item: Record<string, any>): string {
+function typedProperty (name: string, value: string, dataType: string | undefined, units: Map<string, string>, explicitUnit?: string): IfcProperty {
+  const property: IfcProperty = { name, value }
+  if (dataType) {
+    property.dataType = dataType
+  }
+  const unit = explicitUnit ?? (dataType && units.get(dataType))
+  if (unit) {
+    property.unit = unit
+  }
+  return property
+}
+
+function propertyValue (name: string, item: Record<string, any>, units: Map<string, string>, unit?: string): IfcProperty {
   for (const key of valueKeys) {
-    const value = text(item[key])
+    const field = item[key]
+    const value = text(field)
     if (value !== null) {
-      return value
+      return typedProperty(name, value, field.name, units, unit)
     }
   }
   for (const key of ['EnumerationValues', 'ListValues']) {
-    if (Array.isArray(item[key])) {
-      return (item[key] as unknown[]).map(entry => text(entry)).filter(Boolean).join(', ')
+    const fields = item[key]
+    if (Array.isArray(fields)) {
+      return typedProperty(name, fields.map(entry => text(entry)).filter(Boolean).join(', '), fields[0]?.name, units, unit)
     }
   }
-  return ''
+  return { name, value: '' }
 }

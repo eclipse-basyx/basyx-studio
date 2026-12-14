@@ -93,10 +93,32 @@ export function withoutExternalImages (bytes: Uint8Array, supplied?: ReadonlyMap
   }
   // A texture's image is its `source`, or that of an extension (WebP, KTX2, …).
   const textures = Array.isArray(json.textures) ? json.textures as Array<Record<string, unknown>> : []
-  const dropped = new Set(textures.flatMap((texture, index) => {
-    const sources = [texture?.source, ...Object.values((texture?.extensions ?? {}) as Record<string, { source?: unknown }>).map(extension => extension?.source)]
-    return sources.some(source => typeof source === 'number' && external.has(source)) ? [index] : []
-  }))
+  const dropped = new Set<number>()
+  for (const [index, texture] of textures.entries()) {
+    if (!texture) {
+      continue
+    }
+    if (typeof texture.source === 'number' && external.has(texture.source)) {
+      Reflect.deleteProperty(texture, 'source')
+    }
+    let available = typeof texture.source === 'number'
+    const extensions = texture.extensions as Record<string, { source?: number }> | undefined
+    for (const key of ['EXT_texture_webp', 'EXT_texture_avif', 'KHR_texture_basisu']) {
+      const source = extensions?.[key]?.source
+      if (typeof source !== 'number') {
+        continue
+      }
+      if (external.has(source)) {
+        Reflect.deleteProperty(extensions!, key)
+      } else if (key !== 'KHR_texture_basisu') {
+        // This viewer has no KTX2 decoder. Keep its PNG fallback if present.
+        available = true
+      }
+    }
+    if (!available) {
+      dropped.add(index)
+    }
+  }
   dropTextureReferences(json.materials, dropped)
   return encodeGltf(bytes, json)
 }

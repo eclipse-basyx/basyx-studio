@@ -277,25 +277,14 @@ export class ModelViewer {
 
   /** Look along an axis around the current orbit target, keeping the zoom. */
   setView (direction: ViewDirection): void {
-    const target = this.#controls.target
+    const target = this.#controls.target.clone()
     const radius = this.#camera.position.distanceTo(target)
-    if (this.#viewHelper instanceof ViewHelper) {
-      this.#viewHelper.animating = false
-    }
-    this.#camera.position.fromArray(directions[direction]).multiplyScalar(radius).add(target)
-    this.#controls.update()
-    this.requestRender()
+    this.#applyView(new THREE.Vector3().fromArray(directions[direction]).multiplyScalar(radius).add(target), target)
   }
 
   /** Back to the view the model was framed in. */
   resetView (): void {
-    if (this.#viewHelper instanceof ViewHelper) {
-      this.#viewHelper.animating = false
-    }
-    this.#camera.position.copy(this.#home.position)
-    this.#controls.target.copy(this.#home.target)
-    this.#controls.update()
-    this.requestRender()
+    this.#applyView(this.#home.position, this.#home.target)
   }
 
   setTheme (theme: ViewerTheme): void {
@@ -337,6 +326,20 @@ export class ModelViewer {
     // Browsers keep only a few WebGL contexts; give this one back now.
     this.#renderer.forceContextLoss()
     this.#renderer.domElement.remove()
+  }
+
+  #applyView (position: THREE.Vector3, target: THREE.Vector3): void {
+    if (this.#viewHelper instanceof ViewHelper) {
+      this.#viewHelper.animating = false
+    }
+    // Consume pending drag and pan deltas before setting the exact pose.
+    this.#controls.enableDamping = false
+    this.#controls.update()
+    this.#controls.enableDamping = true
+    this.#camera.position.copy(position)
+    this.#controls.target.copy(target)
+    this.#controls.update()
+    this.requestRender()
   }
 
   /** The registered parser of a format, started on first use. */
@@ -414,8 +417,8 @@ export class ModelViewer {
     if (fixed) {
       this.#home.position.set(0, 0, fixed.distance)
       this.#home.target.set(0, 0, 0)
-      this.#camera.near = 0.1
-      this.#camera.far = 1000
+      this.#camera.near = fixed.distance / 100
+      this.#camera.far = Math.max(fixed.distance * 100, fixed.distance + sphere.center.length() + radius)
       this.#camera.updateProjectionMatrix()
       this.#controls.minDistance = 0
       this.#controls.maxDistance = Infinity
