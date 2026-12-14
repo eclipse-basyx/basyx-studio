@@ -58,7 +58,9 @@ authors and operators of live shells.
 - **Apps.** Install apps at runtime to add submodel views, pages and backend
   services. Studio ships with apps for the Digital Nameplate, Technical Data,
   Carbon Footprint, Handover Documentation, bills of material, 3D models,
-  time series and more. Packages are signed, and you decide which publishers
+  time series and more. In IFC models, select an element to search its
+  properties, inspect related objects and copy rows to a spreadsheet.
+  Packages are signed, and you decide which publishers
   you trust.
 - **Your own apps.** Write apps with
   [`@basyx/studio-sdk`](packages/studio-sdk/README.md) and

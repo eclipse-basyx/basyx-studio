@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.handover-documentation",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "publisher": { "name": "Eclipse BaSyx" },
   "title": { "en": "Documents", "de": "Dokumente", "es": "Documentos", "fr": "Documents", "ja": "ドキュメント", "nl": "Documenten", "zh-Hans": "文档" },
   "description": {
@@ -16,7 +16,7 @@
   },
   "studioApi": "^0.1.13",
   "runtimes": ["hosted", "desktop"],
-  "permissions": ["studio.aas.read", "studio.ui.navigation", "studio.ui.externalFiles"],
+  "permissions": ["studio.aas.read", "studio.ui.navigation", "studio.ui.externalFiles", "studio.ui.clipboard"],
   "sandbox": { "webAssembly": true, "workers": true },
   "contributes": {
     "submodelViews": [

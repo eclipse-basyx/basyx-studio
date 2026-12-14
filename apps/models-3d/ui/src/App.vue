@@ -90,7 +90,10 @@ SPDX-License-Identifier: MIT
   const props = defineProps<{ client: StudioClient }>()
 
   const { t, locale } = provideI18n(props.client)
-  provideFileViewer({ locale: () => locale.value })
+  provideFileViewer({
+    copyText: text => props.client.ui.copyText(text),
+    locale: () => locale.value,
+  })
 
   const context = ref<AppContext>(props.client.context)
   props.client.onContext(value => {

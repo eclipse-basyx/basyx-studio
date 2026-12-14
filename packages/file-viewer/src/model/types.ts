@@ -20,11 +20,16 @@ export interface MeshBatch {
 
 /** A value of an IFC property or quantity. */
 export interface IfcProperty {
+  dataType?: string
+  unit?: string
   name: string
   value: string
 }
 
 export interface IfcPropertyGroup {
+  /** Direct IFC relationship and the related object's express ID, if any. */
+  relation?: string
+  expressId?: number
   name: string
   properties: IfcProperty[]
 }

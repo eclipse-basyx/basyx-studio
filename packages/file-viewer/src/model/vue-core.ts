@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT
 
 import type { ModelFormat } from './formats.ts'
-import type { IfcElementInfo, ModelParser } from './types.ts'
-import type { LoadResult, ModelViewer, ModelViewerErrorCode, ViewerTheme } from './viewer-core.ts'
+import type { IfcElementInfo } from './types.ts'
+import type { LoadResult, ModelViewer, ModelViewerErrorCode, ModelViewerOptions, ViewDirection, ViewerTheme } from './viewer-core.ts'
 import type { Ref } from 'vue'
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 
@@ -21,10 +21,7 @@ export interface ModelViewerProblem {
   details: string[]
 }
 
-export interface UseModelViewerOptions {
-  /** The parsers of IFC and STEP to use, e.g. `[ifcParser]` of `@basyx/file-viewer/model/ifc`. */
-  parsers?: readonly ModelParser[]
-}
+export type UseModelViewerOptions = Omit<ModelViewerOptions, 'theme' | 'onSelect'>
 
 export function useModelViewer (container: Ref<HTMLElement | null | undefined>, theme: () => ViewerTheme, options: UseModelViewerOptions = {}) {
   const status = ref<ModelViewerStatus>('idle')
@@ -50,7 +47,7 @@ export function useModelViewer (container: Ref<HTMLElement | null | undefined>, 
       throw new Error('The viewer is not mounted.')
     }
     host = container.value
-    viewer = new ModelViewer(host, { theme: theme(), onSelect, parsers: options.parsers })
+    viewer = new ModelViewer(host, { ...options, theme: theme(), onSelect })
     return viewer
   }
 
@@ -91,7 +88,7 @@ export function useModelViewer (container: Ref<HTMLElement | null | undefined>, 
    * call changes the state: an earlier download that finishes later is
    * dropped before it is parsed.
    */
-  async function load (download: () => Promise<Uint8Array>, format: ModelFormat): Promise<void> {
+  async function load (download: () => Promise<Uint8Array>, format: ModelFormat, resources?: ReadonlyMap<string, Blob>): Promise<void> {
     const request = ++requests
     const latest = () => request === requests && !unmounted
     problem.value = null
@@ -125,7 +122,7 @@ export function useModelViewer (container: Ref<HTMLElement | null | undefined>, 
         if (latest()) {
           progress.value = value
         }
-      })
+      }, resources)
       if (latest()) {
         result.value = loaded
         status.value = 'ready'
@@ -164,6 +161,7 @@ export function useModelViewer (container: Ref<HTMLElement | null | undefined>, 
     selected,
     selecting,
     load,
+    setView: (direction: ViewDirection) => viewer?.setView(direction),
     resetView: () => viewer?.resetView(),
     clearSelection: () => viewer?.clearSelection(),
   }

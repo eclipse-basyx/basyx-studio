@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT
 
 // A glTF may reference buffers and images in files next to it. A File
-// element holds one file only, so those cannot be loaded; these helpers find
-// them before the model is parsed.
+// element holds one file only. A host with access to more files can pass
+// them by their exact URI for a single load.
 
 export interface ExternalResources {
   /** Geometry the model cannot be shown without. */
@@ -37,25 +37,27 @@ export function gltfJson (bytes: Uint8Array): Record<string, unknown> | null {
   }
 }
 
-function uris (items: unknown): string[] {
+function missing (uri: unknown, supplied?: ReadonlyMap<string, Blob>): uri is string {
+  return typeof uri === 'string' && !uri.startsWith('data:') && !supplied?.has(uri)
+}
+
+function uris (items: unknown, supplied?: ReadonlyMap<string, Blob>): string[] {
   if (!Array.isArray(items)) {
     return []
   }
   return items
     .map(item => (item && typeof item === 'object' ? (item as { uri?: unknown }).uri : undefined))
-    .filter((uri): uri is string => typeof uri === 'string' && !uri.startsWith('data:'))
+    .filter(uri => missing(uri, supplied))
 }
 
 /** Buffers and images the glTF references by URI instead of embedding them. */
-export function externalResources (bytes: Uint8Array): ExternalResources {
+export function externalResources (bytes: Uint8Array, supplied?: ReadonlyMap<string, Blob>): ExternalResources {
   const json = gltfJson(bytes)
-  return { buffers: uris(json?.buffers), images: uris(json?.images) }
+  return { buffers: uris(json?.buffers, supplied), images: uris(json?.images, supplied) }
 }
 
 /** A transparent pixel, in place of images in other files; no material uses it. */
 export const emptyImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
-
-const isExternal = (uri: unknown) => typeof uri === 'string' && !uri.startsWith('data:')
 
 /** Deletes every texture reference (`{ index }`) to one of `textures` below `node`. */
 function dropTextureReferences (node: unknown, textures: Set<number>): void {
@@ -79,24 +81,51 @@ function dropTextureReferences (node: unknown, textures: Set<number>): void {
  * transparent one hides parts with `alphaMode` MASK or BLEND, a black one
  * darkens them, and normal or emissive maps go wrong with any.
  */
-export function withoutExternalImages (bytes: Uint8Array): Uint8Array {
+export function withoutExternalImages (bytes: Uint8Array, supplied?: ReadonlyMap<string, Blob>): Uint8Array {
   const json = gltfJson(bytes)
-  const images = Array.isArray(json?.images) ? json.images as Array<{ uri?: unknown }> : []
-  const external = new Set(images.flatMap((image, index) => (isExternal(image?.uri) ? [index] : [])))
-  if (!json || external.size === 0) {
-    return bytes
+  return json && removeExternalImages(json, supplied) ? encodeGltf(bytes, json) : bytes
+}
+
+/** Remove unavailable texture references from a parsed glTF before creating materials. */
+export function removeExternalImages (json: Record<string, unknown>, supplied?: ReadonlyMap<string, Blob>): boolean {
+  const images = Array.isArray(json.images) ? json.images as Array<{ uri?: unknown }> : []
+  const external = new Set(images.flatMap((image, index) => (missing(image?.uri, supplied) ? [index] : [])))
+  if (external.size === 0) {
+    return false
   }
   for (const index of external) {
     images[index]!.uri = emptyImage
   }
   // A texture's image is its `source`, or that of an extension (WebP, KTX2, …).
   const textures = Array.isArray(json.textures) ? json.textures as Array<Record<string, unknown>> : []
-  const dropped = new Set(textures.flatMap((texture, index) => {
-    const sources = [texture?.source, ...Object.values((texture?.extensions ?? {}) as Record<string, { source?: unknown }>).map(extension => extension?.source)]
-    return sources.some(source => typeof source === 'number' && external.has(source)) ? [index] : []
-  }))
+  const dropped = new Set<number>()
+  for (const [index, texture] of textures.entries()) {
+    if (!texture) {
+      continue
+    }
+    if (typeof texture.source === 'number' && external.has(texture.source)) {
+      Reflect.deleteProperty(texture, 'source')
+    }
+    let available = typeof texture.source === 'number'
+    const extensions = texture.extensions as Record<string, { source?: number }> | undefined
+    for (const key of ['EXT_texture_webp', 'EXT_texture_avif', 'KHR_texture_basisu']) {
+      const source = extensions?.[key]?.source
+      if (typeof source !== 'number') {
+        continue
+      }
+      if (external.has(source)) {
+        Reflect.deleteProperty(extensions!, key)
+      } else if (key !== 'KHR_texture_basisu') {
+        // This viewer has no KTX2 decoder. Keep its PNG fallback if present.
+        available = true
+      }
+    }
+    if (!available) {
+      dropped.add(index)
+    }
+  }
   dropTextureReferences(json.materials, dropped)
-  return encodeGltf(bytes, json)
+  return true
 }
 
 /** The same file with new JSON: the text of a `.gltf`, or the JSON chunk of a `.glb`. */

@@ -22,6 +22,13 @@ published with [`@basyx/file-viewer`](../../packages/file-viewer/README.md), the
 so apps can be built outside this repository
 ([ADR 0043](../adr/0043-published-sdk-and-app-kit.md)).
 
+The shared [3D viewer](../../packages/file-viewer/README.md#the-3d-view-in-an-apps-own-frame)
+accepts glTF buffers and images as blobs chosen by the host for one load.
+The viewer never requests a file named by the model from the network.
+The IFC element panel can send tab-separated rows to the host on a click.
+Bundled apps that enable this action request `studio.ui.clipboard` and use
+`client.ui.copyText`.
+
 ## Installation scope
 
 - Hosted: an app version is installed for one Studio deployment. Visibility and execution authorization are evaluated per user/group.

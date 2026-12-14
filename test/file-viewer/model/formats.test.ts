@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { detectModelFormat, fileExtension, refineModelFormat } from '../../../packages/file-viewer/src/model/formats'
 import { externalResources, gltfJson, withoutExternalImages } from '../../../packages/file-viewer/src/model/gltf'
+import { useLocalResources } from '../../../packages/file-viewer/src/model/gltf-resources'
 
 // Which files the 3D view offers and reads (packages/file-viewer/src/model).
 
@@ -71,6 +72,50 @@ describe('refineModelFormat', () => {
   })
 })
 
+describe('glTF resources in sandboxed apps', () => {
+  it('reads supplied and base64 buffers without fetch and leaves the GLB body to the parser', async () => {
+    const original = vi.fn(async () => new ArrayBuffer(0))
+    const parser = {
+      json: { buffers: [{ uri: 'part.bin' }, { uri: 'data:application/octet-stream;base64,%2Fw%3D%3D' }, {}] },
+      options: {},
+      loadBuffer: original,
+    } as unknown as Parameters<typeof useLocalResources>[0]
+    await useLocalResources(parser, new Map([['part.bin', new Blob([new Uint8Array([1, 2, 3])])]]), [])
+    expect(parser.textureLoader.constructor.name).toBe('TextureLoader')
+    expect(new Uint8Array(await parser.loadBuffer(0))).toEqual(new Uint8Array([1, 2, 3]))
+    expect(new Uint8Array(await parser.loadBuffer(1))).toEqual(new Uint8Array([255]))
+    expect(original).not.toHaveBeenCalled()
+    await parser.loadBuffer(2)
+    expect(original).toHaveBeenCalledWith(2)
+  })
+
+  it('drops unreadable images without masking geometry read errors', async () => {
+    const json = {
+      buffers: [{ uri: 'part.bin' }],
+      images: [{ uri: 'color.png' }],
+      textures: [{ source: 0 }],
+      materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    }
+    const parser = { json, options: {}, loadBuffer: vi.fn() } as unknown as Parameters<typeof useLocalResources>[0]
+    const file = new Blob()
+    vi.spyOn(file, 'arrayBuffer').mockRejectedValue(new Error('File removed'))
+    vi.stubGlobal('FileReader', class extends EventTarget {
+      readAsDataURL () {
+        this.dispatchEvent(new Event('error'))
+      }
+    })
+    try {
+      const missing: string[] = []
+      await useLocalResources(parser, new Map([['part.bin', file], ['color.png', file]]), missing)
+      expect(missing).toEqual(['color.png'])
+      expect(json.materials).toEqual([{ pbrMetallicRoughness: {} }])
+      await expect(parser.loadBuffer(0)).rejects.toThrow('File removed')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('externalResources', () => {
   it('finds geometry in other files', () => {
     expect(externalResources(fixture('bracket-external.gltf'))).toEqual({ buffers: ['bracket.bin'], images: [] })
@@ -110,6 +155,22 @@ function glbOf (json: object, bin: Uint8Array): Uint8Array {
 }
 
 describe('withoutExternalImages', () => {
+  it('keeps only resources supplied by exact URI for this load', () => {
+    const resources = new Map([['part.bin', new Blob()], ['color.png', new Blob()]])
+    const json = {
+      buffers: [{ uri: 'part.bin' }, { uri: '../part.bin' }],
+      images: [{ uri: 'color.png' }, { uri: 'https://example.org/color.png' }],
+      textures: [{ source: 0 }, { source: 1 }],
+      materials: [{ emissiveTexture: { index: 0 }, normalTexture: { index: 1 } }],
+    }
+    for (const bytes of [glbOf(json, new Uint8Array(4)), new TextEncoder().encode(JSON.stringify(json))]) {
+      expect(externalResources(bytes, resources)).toEqual({ buffers: ['../part.bin'], images: ['https://example.org/color.png'] })
+      const result = gltfJson(withoutExternalImages(bytes, resources))
+      expect(result?.materials).toEqual([{ emissiveTexture: { index: 0 } }])
+      expect(externalResources(bytes).buffers).toEqual(['part.bin', '../part.bin'])
+    }
+  })
+
   it('removes textures in other files from the materials and keeps their factors', () => {
     const result = withoutExternalImages(fixture('bracket-external-texture.gltf'))
     const json = gltfJson(result) as { materials: Array<Record<string, any>>, images: Array<{ uri: string }> }
@@ -117,6 +178,21 @@ describe('withoutExternalImages', () => {
     expect(json.materials[0]!.pbrMetallicRoughness.baseColorTexture).toBeUndefined()
     // The loader fetches nothing next to the file.
     expect(externalResources(result)).toEqual({ buffers: [], images: [] })
+  })
+
+  it('keeps a supplied PNG or WebP when the alternative is missing', () => {
+    const json = {
+      images: [{ uri: 'color.png' }, { uri: 'color.webp' }],
+      textures: [{ source: 0, extensions: { EXT_texture_webp: { source: 1 } } }],
+      materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(json))
+    for (const uri of ['color.png', 'color.webp']) {
+      const result = gltfJson(withoutExternalImages(bytes, new Map([[uri, new Blob()]])))
+      expect(result?.materials).toEqual(json.materials)
+      expect(result?.textures).toEqual([uri === 'color.png' ? { source: 0, extensions: {} } : { extensions: { EXT_texture_webp: { source: 1 } } }])
+    }
+    expect(gltfJson(withoutExternalImages(bytes))?.materials).toEqual([{ pbrMetallicRoughness: {} }])
   })
 
   it('keeps embedded textures and extension textures of other images', () => {

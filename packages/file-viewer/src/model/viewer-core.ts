@@ -12,8 +12,10 @@ import { ViewHelper } from 'three/addons/helpers/ViewHelper.js'
 import dracoWasm from 'three/addons/libs/draco/gltf/draco_decoder.wasm?url'
 import dracoJs from 'three/addons/libs/draco/gltf/draco_wasm_wrapper.js?url'
 import { refineModelFormat } from './formats.ts'
+import { useLocalResources } from './gltf-resources.ts'
 import { emptyImage, externalResources, withoutExternalImages } from './gltf.ts'
 import { ParserClient } from './parsers/client.ts'
+import { ViewCube } from './view-cube.ts'
 
 // The 3D viewer of Studio and its apps (three.js, MIT License): orbit
 // controls, a view cube, framing and picking of IFC elements. The scene,
@@ -34,7 +36,21 @@ export interface ViewerTheme {
   highlight: string
 }
 
+const directions = {
+  front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0], bottom: [0, -1, 0],
+} as const
+
+export type ViewDirection = keyof typeof directions
+
 export interface ModelViewerOptions {
+  /** Draw a ground grid under the model. */
+  grid?: boolean
+  /** Clickable axes (default) or a colored cube. */
+  navigation?: 'axes' | 'cube'
+  /** Opacity of STL and OBJ meshes, from 0 to 1. */
+  meshOpacity?: number
+  /** For STL and OBJ, look at the origin from +Z instead of fitting the bounds. */
+  meshView?: { scale: number, distance: number, fov: number }
   theme: ViewerTheme
   /** An IFC element was picked (its express ID), or the selection was cleared (`null`). */
   onSelect?: (expressId: number | null) => void
@@ -118,7 +134,7 @@ export class ModelViewer {
   readonly #scene = new THREE.Scene()
   readonly #camera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000)
   readonly #controls: OrbitControls
-  readonly #viewHelper: ViewHelper
+  readonly #viewHelper: ViewHelper | ViewCube
   readonly #outline: OutlineEffect
   readonly #environment: THREE.WebGLRenderTarget
   readonly #resizeObserver: ResizeObserver
@@ -126,6 +142,7 @@ export class ModelViewer {
   readonly #highlightMaterial: THREE.MeshBasicMaterial
   readonly #home = { position: new THREE.Vector3(3, 2, 3), target: new THREE.Vector3() }
   #model: THREE.Object3D | null = null
+  #grid: THREE.GridHelper | null = null
   #highlight: THREE.Mesh | null = null
   #outlined = false
   readonly #parsers = new Map<ModelFormat, ParserClient>()
@@ -168,9 +185,13 @@ export class ModelViewer {
     this.#controls.dampingFactor = 0.1
     this.#controls.addEventListener('change', () => this.requestRender())
 
-    this.#viewHelper = new ViewHelper(this.#camera, renderer.domElement)
-    this.#viewHelper.center = this.#controls.target
-    this.#viewHelper.setLabels('X', 'Y', 'Z')
+    if (options.navigation === 'cube') {
+      this.#viewHelper = new ViewCube(this.#camera, renderer.domElement, direction => this.setView(direction))
+    } else {
+      this.#viewHelper = new ViewHelper(this.#camera, renderer.domElement)
+      this.#viewHelper.center = this.#controls.target
+      this.#viewHelper.setLabels('X', 'Y', 'Z')
+    }
 
     this.#outline = new OutlineEffect(renderer, { defaultThickness: 0.003, defaultColor: [0, 0, 0] })
     this.#highlightMaterial = new THREE.MeshBasicMaterial({
@@ -196,7 +217,7 @@ export class ModelViewer {
    * the file's first bytes may refine it. The bytes are handed to a worker
    * for IFC and STEP, so the array is unusable afterwards.
    */
-  async load (bytes: Uint8Array, format: ModelFormat, onProgress?: ProgressCallback): Promise<LoadResult> {
+  async load (bytes: Uint8Array, format: ModelFormat, onProgress?: ProgressCallback, resources?: ReadonlyMap<string, Blob>): Promise<LoadResult> {
     const load = ++this.#loads
     this.#clearModel()
     const actual = refineModelFormat(format, bytes)
@@ -214,7 +235,7 @@ export class ModelViewer {
         }
         case 'gltf':
         case 'glb': {
-          ({ object, missingImages } = await this.#gltf(bytes))
+          ({ object, missingImages } = await this.#gltf(bytes, resources))
           break
         }
         case 'ifc':
@@ -242,7 +263,7 @@ export class ModelViewer {
     this.#model = object
     this.#outlined = outlined.has(actual)
     this.#scene.add(object)
-    this.#frame3d(object)
+    this.#frame3d(object, actual)
     this.requestRender()
     return { format: actual, triangles: triangleCount(object), missingImages, pickable: actual === 'ifc' }
   }
@@ -255,12 +276,16 @@ export class ModelViewer {
     return this.#parser.element(expressId)
   }
 
+  /** Look along an axis around the current orbit target, keeping the zoom. */
+  setView (direction: ViewDirection): void {
+    const target = this.#controls.target.clone()
+    const radius = this.#camera.position.distanceTo(target)
+    this.#applyView(new THREE.Vector3().fromArray(directions[direction]).multiplyScalar(radius).add(target), target)
+  }
+
   /** Back to the view the model was framed in. */
   resetView (): void {
-    this.#camera.position.copy(this.#home.position)
-    this.#controls.target.copy(this.#home.target)
-    this.#controls.update()
-    this.requestRender()
+    this.#applyView(this.#home.position, this.#home.target)
   }
 
   setTheme (theme: ViewerTheme): void {
@@ -304,6 +329,20 @@ export class ModelViewer {
     this.#renderer.domElement.remove()
   }
 
+  #applyView (position: THREE.Vector3, target: THREE.Vector3): void {
+    if (this.#viewHelper instanceof ViewHelper) {
+      this.#viewHelper.animating = false
+    }
+    // Consume pending drag and pan deltas before setting the exact pose.
+    this.#controls.enableDamping = false
+    this.#controls.update()
+    this.#controls.enableDamping = true
+    this.#camera.position.copy(position)
+    this.#controls.target.copy(target)
+    this.#controls.update()
+    this.requestRender()
+  }
+
   /** The registered parser of a format, started on first use. */
   #parserOf (format: 'ifc' | 'step'): ParserClient {
     let client = this.#parsers.get(format)
@@ -324,7 +363,7 @@ export class ModelViewer {
     this.#lastFrame = time
     // With damping, the camera keeps moving for a few frames after input.
     let again = this.#controls.update()
-    if (this.#viewHelper.animating) {
+    if (this.#viewHelper instanceof ViewHelper && this.#viewHelper.animating) {
       this.#viewHelper.update(delta)
       again = true
     }
@@ -355,13 +394,38 @@ export class ModelViewer {
   }
 
   /** Frames an object of any size and position from an isometric direction. */
-  #frame3d (object: THREE.Object3D): void {
+  #frame3d (object: THREE.Object3D, format: ModelFormat): void {
+    const fixed = format === 'obj' || format === 'stl' ? this.#options.meshView : undefined
+    this.#camera.fov = fixed?.fov ?? 45
+    if (fixed) {
+      object.scale.multiplyScalar(fixed.scale)
+    }
     const box = new THREE.Box3().setFromObject(object)
     if (box.isEmpty()) {
       return
     }
     const sphere = box.getBoundingSphere(new THREE.Sphere())
     const radius = Math.max(sphere.radius, 1e-6)
+    if (this.#options.grid) {
+      const grid = new THREE.GridHelper(radius * 4, 40)
+      grid.material.transparent = true
+      grid.material.opacity = 0.4
+      grid.material.depthWrite = false
+      grid.position.set(sphere.center.x, box.min.y, sphere.center.z)
+      this.#scene.add(grid)
+      this.#grid = grid
+    }
+    if (fixed) {
+      this.#home.position.set(0, 0, fixed.distance)
+      this.#home.target.set(0, 0, 0)
+      this.#camera.near = fixed.distance / 100
+      this.#camera.far = Math.max(fixed.distance * 100, fixed.distance + sphere.center.length() + radius)
+      this.#camera.updateProjectionMatrix()
+      this.#controls.minDistance = 0
+      this.#controls.maxDistance = Infinity
+      this.resetView()
+      return
+    }
     const verticalFov = THREE.MathUtils.degToRad(this.#camera.fov)
     const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * this.#camera.aspect)
     const distance = (radius / Math.sin(Math.min(verticalFov, horizontalFov) / 2)) * 1.1
@@ -375,10 +439,12 @@ export class ModelViewer {
     this.resetView()
   }
 
-  #defaultMaterial (vertexColors = false): THREE.MeshStandardMaterial {
+  #defaultMaterial (vertexColors = false, opacity = 1): THREE.MeshStandardMaterial {
     const material = new THREE.MeshStandardMaterial({
       color: vertexColors ? 0xFF_FF_FF : this.#options.theme.model,
       vertexColors,
+      transparent: opacity < 1,
+      opacity,
       metalness: 0.1,
       roughness: 0.6,
       side: THREE.DoubleSide,
@@ -392,7 +458,7 @@ export class ModelViewer {
   async #stl (bytes: Uint8Array): Promise<THREE.Object3D> {
     const { STLLoader } = await import('three/addons/loaders/STLLoader.js')
     const geometry = new STLLoader().parse(arrayBufferOf(bytes))
-    return new THREE.Mesh(geometry, this.#defaultMaterial(geometry.hasAttribute('color')))
+    return new THREE.Mesh(geometry, this.#defaultMaterial(geometry.hasAttribute('color'), this.#options.meshOpacity))
   }
 
   async #obj (bytes: Uint8Array): Promise<THREE.Object3D> {
@@ -405,14 +471,14 @@ export class ModelViewer {
         for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
           material.dispose()
         }
-        mesh.material = this.#defaultMaterial(mesh.geometry.hasAttribute('color'))
+        mesh.material = this.#defaultMaterial(mesh.geometry.hasAttribute('color'), this.#options.meshOpacity)
       }
     })
     return object
   }
 
-  async #gltf (bytes: Uint8Array): Promise<{ object: THREE.Object3D, missingImages: string[] }> {
-    const { buffers, images } = externalResources(bytes)
+  async #gltf (bytes: Uint8Array, resources?: ReadonlyMap<string, Blob>): Promise<{ object: THREE.Object3D, missingImages: string[] }> {
+    const { buffers, images } = externalResources(bytes, resources)
     if (buffers.length > 0) {
       throw new ModelViewerError('missing-buffers', 'The glTF file references geometry in other files.', buffers)
     }
@@ -421,14 +487,19 @@ export class ModelViewer {
       import('three/addons/loaders/DRACOLoader.js'),
       import('three/addons/libs/meshopt_decoder.module.js'),
     ])
-    // Embedded data only: materials lose their textures in other files, and
-    // the loader never requests a URL next to the file.
+    // Never fetch a URI from the model. The host chooses the bytes for this load.
     const manager = new THREE.LoadingManager()
     manager.setURLModifier(url => (url.startsWith('data:') || url.startsWith('blob:') ? url : emptyImage))
     const draco = new DRACOLoader().setDecoderPath({ js: absolute(dracoJs), wasm: absolute(dracoWasm) })
     const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder)
+    if (resources?.size) {
+      loader.register(parser => ({
+        name: 'LocalResources',
+        beforeRoot: () => useLocalResources(parser, resources, images),
+      }))
+    }
     try {
-      const gltf = await loader.parseAsync(arrayBufferOf(images.length > 0 ? withoutExternalImages(bytes) : bytes), '')
+      const gltf = await loader.parseAsync(arrayBufferOf(images.length > 0 && !resources?.size ? withoutExternalImages(bytes) : bytes), '')
       return { object: gltf.scene, missingImages: images }
     } finally {
       draco.dispose()
@@ -475,6 +546,11 @@ export class ModelViewer {
 
   #clearModel (): void {
     this.#select(null)
+    if (this.#grid) {
+      this.#grid.removeFromParent()
+      this.#grid.dispose()
+      this.#grid = null
+    }
     if (this.#model) {
       this.#scene.remove(this.#model)
       disposeObject(this.#model)
