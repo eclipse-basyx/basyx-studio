@@ -133,7 +133,7 @@ export class IfcModel {
         const item = this.resolve(reference)
         const name = text(item?.Name)
         if (item && name) {
-          properties.push(propertyValue(name, item, this.units, unitName(this.resolve(item.Unit))))
+          properties.push(...propertyValues(name, item, this.units, unitName(this.resolve(item.Unit))))
         }
       }
       if (properties.length > 0) {
@@ -262,33 +262,47 @@ function text (value: unknown): string | null {
   return String(raw)
 }
 
-const valueKeys = ['NominalValue', 'LengthValue', 'AreaValue', 'VolumeValue', 'CountValue', 'WeightValue', 'TimeValue', 'UpperBoundValue', 'LowerBoundValue']
+const valueKeys = ['NominalValue', 'LengthValue', 'AreaValue', 'VolumeValue', 'CountValue', 'WeightValue', 'TimeValue']
+const bounds = ['LowerBoundValue', 'UpperBoundValue', 'SetPointValue']
 
 function typedProperty (name: string, value: string, dataType: string | undefined, units: Map<string, string>, explicitUnit?: string): IfcProperty {
   const property: IfcProperty = { name, value }
   if (dataType) {
     property.dataType = dataType
   }
-  const unit = explicitUnit ?? (dataType && units.get(dataType))
+  // A constraint on the value does not change the project's unit.
+  const measure = dataType?.replace(/^IFC(POSITIVE|NONNEGATIVE)/, 'IFC')
+  const unit = explicitUnit ?? (measure && units.get(measure))
   if (unit) {
     property.unit = unit
   }
   return property
 }
 
-function propertyValue (name: string, item: Record<string, any>, units: Map<string, string>, unit?: string): IfcProperty {
+function propertyValues (name: string, item: Record<string, any>, units: Map<string, string>, unit?: string): IfcProperty[] {
+  const limits: IfcProperty[] = []
+  for (const key of bounds) {
+    const field = item[key]
+    const value = text(field)
+    if (value !== null) {
+      limits.push(typedProperty(`${name}.${key}`, value, field.name, units, unit))
+    }
+  }
+  if (limits.length > 0) {
+    return limits
+  }
   for (const key of valueKeys) {
     const field = item[key]
     const value = text(field)
     if (value !== null) {
-      return typedProperty(name, value, field.name, units, unit)
+      return [typedProperty(name, value, field.name, units, unit)]
     }
   }
   for (const key of ['EnumerationValues', 'ListValues']) {
     const fields = item[key]
     if (Array.isArray(fields)) {
-      return typedProperty(name, fields.map(entry => text(entry)).filter(Boolean).join(', '), fields[0]?.name, units, unit)
+      return [typedProperty(name, fields.map(entry => text(entry)).filter(Boolean).join(', '), fields[0]?.name, units, unit)]
     }
   }
-  return { name, value: '' }
+  return [{ name, value: '' }]
 }

@@ -110,6 +110,28 @@ describe('IFC', () => {
       model.close()
     }
   })
+
+  it('keeps door dimensions, property bounds and set points in project units', async () => {
+    const source = new TextDecoder().decode(fixture('workshop.ifc'))
+    const door = source.replace('.LENGTHUNIT.,$', '.LENGTHUNIT.,.MILLI.')
+      .replace('(#46,#57,#68,#79)', '(#46,#57,#68,#79,#93)')
+      .replace('#80=', `#93=IFCDOOR('1BaSyxStudio0000000019',#5,'Door',$,$,#45,$,$,2100.,900.,.DOOR.,.SINGLE_SWING_LEFT.,$);
+#94=IFCPROPERTYBOUNDEDVALUE('Clearance',$,IFCLENGTHMEASURE(20.),IFCLENGTHMEASURE(2.),$,IFCLENGTHMEASURE(5.));
+#95=IFCPROPERTYSET('1BaSyxStudio0000000020',#5,'Door dimensions',$,(#94));
+#96=IFCRELDEFINESBYPROPERTIES('1BaSyxStudio0000000021',#5,$,$,(#93),#95);
+#80=`)
+    const model = await IfcModel.open(new TextEncoder().encode(door), wasm)
+    try {
+      const tsv = ifcPropertiesTsv(await model.element(93))
+      expect(tsv).toContain('OverallWidth\t900\tIFCPOSITIVELENGTHMEASURE\tmillimetre')
+      expect(ifcPropertiesTsv(await model.element(23))).toContain('OverallHeight\t2100\tIFCPOSITIVELENGTHMEASURE\tmillimetre')
+      expect(tsv).toContain('Clearance.LowerBoundValue\t2\tIFCLENGTHMEASURE\tmillimetre')
+      expect(tsv).toContain('Clearance.UpperBoundValue\t20\tIFCLENGTHMEASURE\tmillimetre')
+      expect(tsv).toContain('Clearance.SetPointValue\t5\tIFCLENGTHMEASURE\tmillimetre')
+    } finally {
+      model.close()
+    }
+  })
 })
 
 describe('STEP', () => {
