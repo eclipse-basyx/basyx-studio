@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { BlurTarget } from '@basyx/studio-sdk'
 import { closeMenusOnBlur } from '@basyx/studio-sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,30 +9,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // reaches the menu's document, so the window that loses the focus clicks its
 // own body, which closes menus (Vuetify's click-outside) and not dialogs.
 
-/** A window with a body that records the events it gets. */
-function fakeWindow () {
-  const window = new EventTarget()
+let received: string[]
+const blur = () => window.dispatchEvent(new Event('blur'))
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  // A window whose body records the events it gets.
   const body = new EventTarget()
-  const received: string[] = []
+  received = []
   for (const type of ['mousedown', 'click']) {
     body.addEventListener(type, event => received.push(`${event.type}${event.bubbles ? ' bubbles' : ''}`))
   }
-  const target = Object.assign(window, { document: { body }, MouseEvent: Event as unknown as typeof MouseEvent }) as unknown as BlurTarget
-  return { target, received, blur: () => window.dispatchEvent(new Event('blur')) }
-}
+  vi.stubGlobal('window', new EventTarget())
+  vi.stubGlobal('document', { body })
+  vi.stubGlobal('MouseEvent', Event)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 describe('closing menus when the focus leaves the window', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
   it('clicks the body once the focus has moved, as Vuetify needs: mousedown, then click', () => {
-    const { target, received, blur } = fakeWindow()
-    closeMenusOnBlur(target)
+    closeMenusOnBlur()
 
     blur()
     expect(received).toEqual([])
@@ -42,10 +41,9 @@ describe('closing menus when the focus leaves the window', () => {
   })
 
   it('asks the condition after the blur, and clicks nothing when it says no', () => {
-    const { target, received, blur } = fakeWindow()
     let focusInFrame = false
     const when = vi.fn(() => focusInFrame)
-    closeMenusOnBlur(target, when)
+    closeMenusOnBlur(when)
 
     blur()
     focusInFrame = true
@@ -61,8 +59,7 @@ describe('closing menus when the focus leaves the window', () => {
   })
 
   it('stops when turned off', () => {
-    const { target, received, blur } = fakeWindow()
-    closeMenusOnBlur(target)()
+    closeMenusOnBlur()()
 
     blur()
     vi.runAllTimers()

@@ -12,6 +12,6 @@ import { closeMenusOnBlur } from '@basyx/studio-sdk'
 export default defineNuxtPlugin({
   name: 'studio:frame-clicks',
   setup () {
-    closeMenusOnBlur(window, () => document.activeElement instanceof HTMLIFrameElement)
+    closeMenusOnBlur(() => document.activeElement instanceof HTMLIFrameElement)
   },
 })
