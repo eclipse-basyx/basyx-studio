@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
-
-SPDX-License-Identifier: MIT
--->
-
 # Datenschutzerklärung
 
 Verantwortlich: Example GmbH, Musterstraße 1, 12345 Musterstadt.

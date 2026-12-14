@@ -1,9 +1,3 @@
-<!--
-SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
-
-SPDX-License-Identifier: MIT
--->
-
 # Privacy policy
 
 This page is part of the Example Twin Studio demonstration. Replace it with the privacy information for your own deployment.

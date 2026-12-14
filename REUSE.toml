@@ -46,7 +46,8 @@ SPDX-License-Identifier = "MIT"
 
 # Written by pnpm, or read by tools that do not expect a comment. The release
 # workflow puts release-notes.md at the top of each release, and a comment in
-# the pull request template would end up in every pull request.
+# the pull request template would end up in every pull request. Studio shows
+# the example legal pages without raw HTML, so a comment would be visible.
 [[annotations]]
 path = [
   "pnpm-lock.yaml",
@@ -54,6 +55,7 @@ path = [
   "examples/apps/starter/pnpm-workspace.yaml",
   ".github/pull_request_template.md",
   ".github/release-notes.md",
+  "examples/deployment/branding/legal/*.md",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 the Eclipse BaSyx Authors"
