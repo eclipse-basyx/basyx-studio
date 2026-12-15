@@ -113,6 +113,7 @@
   "build": {
     "copyright": "Copyright (C) 2026 the Eclipse BaSyx Authors",
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "beforeBuild": "./scripts/electron-before-build.mjs",
     "directories": {
       "output": "dist"
     },

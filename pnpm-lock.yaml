@@ -181,6 +181,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@anthropic-ai/claude-agent-sdk-*:optional': '-'
+  '@openai/codex-*:optional': '-'
+
 patchedDependencies:
   vuetify@4.2.6: b38d9461aa6dd0e33f8dde3a31e3cc6edbb1acfc432894b391b1750f568c4687
 
@@ -8496,10 +8500,6 @@ packages:
 
   zrender@6.1.0:
     resolution: {integrity: sha512-oEGMDB6pOP2S6OwRR4PdVv610zrjnA3Bh+JnSG12fYJlBKjtNAoEb5fSUoCOOINlH96I2fU38/A2UpRKs67xYQ==}
-
-ignoredOptionalDependencies:
-  - '@anthropic-ai/claude-agent-sdk-*'
-  - '@openai/codex-*'
 
 snapshots:
 
