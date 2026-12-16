@@ -16,6 +16,8 @@ SPDX-License-Identifier: MIT
   [ADR 0047](0047-http-connections-for-apps.md), the connection status of
   [ADR 0048](0048-app-settings-and-connection-status.md)
 - Requirements: APP-027 (new), CON-002, CON-003, CON-006, CON-007, SEC-008
+- Amended by: [ADR 0064](0064-writing-to-assets-in-the-asset-interfaces-app.md)
+  (dry runs and status of mappings that write to devices)
 
 ## Context
 

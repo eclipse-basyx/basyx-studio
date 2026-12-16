@@ -92,6 +92,7 @@ Priority terms follow this meaning:
 | APP-025 | Should | An app shall be able to declare settings that an administrator sets per installation and per infrastructure. Studio shall validate the values and pass them to the app. Settings shall not carry secrets. |
 | APP-026 | Could | An app shall be able to show the submodel views of other installed apps, which run with their own permissions and the user's rights. |
 | APP-027 | Should | The Asset Interfaces app shall let users browse device endpoints, read an AID property once and run a mapping with live data through a BaSyx DataLink that an administrator binds to the infrastructure. Studio shall not connect to devices itself. |
+| APP-028 | Should | The Asset Interfaces app shall let users configure mappings that write to AID properties, as BaSyx DataLink runs them, and show through a bound DataLink what each write would send and what the device answered. Studio shall not write to devices itself. |
 
 ## Standalone app products
 
