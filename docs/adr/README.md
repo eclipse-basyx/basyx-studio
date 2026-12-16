@@ -78,6 +78,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0061](0061-auto-refresh-for-app-frames.md) | Proposed | Studio's auto-refresh reaches app frames as `context.refreshSeconds`, set while it is on and the frame shows the present on screen; apps read their values again at that pace |
 | [0062](0062-datalink-for-the-asset-interfaces-app.md) | Proposed | The Asset Interfaces app browses OPC UA nodes and MQTT topics, reads properties once and dry runs mappings through BaSyx DataLink, an `http` connection of ADR 0047 bound per infrastructure; Studio still connects to no device; interfaces with security are browsed by reference to the stored AID |
 | [0063](0063-echarts-for-time-series.md) | Proposed | ECharts (Apache-2.0) instead of the dual-licensed ApexCharts in the bundled Time Series Data app, not in Studio; charts follow Studio's theme and its seven locales; no CSP change |
+| [0064](0064-writing-to-assets-in-the-asset-interfaces-app.md) | Proposed | The Asset Interfaces app configures mappings that write to AID properties, as BaSyx DataLink plans them: device sinks in the editor, writes in order, a warning for OPC UA without channel security, DataLink's write status in the AIMC view and dry runs that show the request; Node-RED exports leave such mappings out; waits for DataLink's admin API |
 
 ## Template
 
