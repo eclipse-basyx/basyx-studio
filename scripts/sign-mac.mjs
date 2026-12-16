@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // electron-builder's mac.sign hook (package.json). It signs the app as
 // electron-builder would, with @electron/osx-sign: every nested binary from
 // the inside out, with the hardened runtime, a secure timestamp and the
