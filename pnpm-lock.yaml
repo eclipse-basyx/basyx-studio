@@ -199,8 +199,8 @@ importers:
         specifier: 0.117.1
         version: 0.117.1(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))
       '@agentclientprotocol/codex-acp':
-        specifier: 2.14.1
-        version: 2.14.1
+        specifier: 2.15.0
+        version: 2.15.0
       '@agentclientprotocol/sdk':
         specifier: 2.15.0
         version: 2.15.0(zod@4.6.7)
@@ -985,8 +985,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@agentclientprotocol/codex-acp@2.14.1':
-    resolution: {integrity: sha512-EMERhUTjDFSj1w/yt5f/dp3uSri+cn0qmrPpGE0ez5dDjdmDUouqGYKDJBcWwAcD1NXJ0CG4wspCilLct+hxuw==}
+  '@agentclientprotocol/codex-acp@2.15.0':
+    resolution: {integrity: sha512-OVSf/4r1x0C9qPABdJTxmcMk18JlkabAAvYFGo5T9/zXqKEtcqwbwDc07XtUJVRstfj/+U8jHLmj4a1DlV3uIg==}
     hasBin: true
 
   '@agentclientprotocol/sdk@2.14.0':
@@ -8639,7 +8639,7 @@ snapshots:
       - '@modelcontextprotocol/sdk'
       - '@modelcontextprotocol/server'
 
-  '@agentclientprotocol/codex-acp@2.14.1':
+  '@agentclientprotocol/codex-acp@2.15.0':
     dependencies:
       '@agentclientprotocol/sdk': 2.14.0(zod@4.6.7)
       '@openai/codex': 0.177.4
