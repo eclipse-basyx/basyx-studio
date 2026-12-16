@@ -294,10 +294,11 @@ jobs:
           SIGNING_IDENTITY: ${{ env.STUDIO_MAC_SIGN_IDENTITY }}
         run: bash .github/scripts/signpath-ctk.sh start
 
-      # The version comes from package.json, which the check job compared
-      # with the tag.
+      # electron-builder skips mac.sign when it cannot discover the token.
+      # The "-" identity lets the hook run. scripts/sign-mac.mjs replaces it
+      # with STUDIO_MAC_SIGN_IDENTITY before signing with the Developer ID.
       - name: Build ${{ matrix.platform }} binaries
-        run: pnpm ${{ matrix.build_script }}
+        run: pnpm ${{ matrix.build_script }} ${{ steps.ctk.outcome == 'success' && '--config.mac.identity=-' || '' }}
 
       # electron-builder notarized and stapled the app before it made the
       # disk image and the zip. The disk image is signed, notarized and
