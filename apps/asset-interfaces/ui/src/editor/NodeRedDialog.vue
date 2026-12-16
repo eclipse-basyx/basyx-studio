@@ -54,7 +54,7 @@ SPDX-License-Identifier: MIT
           <span class="text-label-large font-weight-semibold">{{ t('nodeRed.notes') }}</span>
 
           <div v-for="(note, index) in exported.notes" :key="index" class="d-flex align-start ga-2" data-test="node-red-note">
-            <v-icon aria-hidden="true" :color="note.code.startsWith('lua') || note.code.endsWith('Unresolved') ? 'warning' : undefined" :icon="noteIcons[note.code]" />
+            <v-icon aria-hidden="true" :color="note.code.startsWith('lua') || note.code.endsWith('Unresolved') || note.code === 'deviceSinks' ? 'warning' : undefined" :icon="noteIcons[note.code]" />
             <div class="text-body-medium">{{ noteText(note) }}</div>
           </div>
         </section>
@@ -115,6 +115,7 @@ SPDX-License-Identifier: MIT
     sinkUnresolved: 'mdi-link-variant-off',
     pollingAssumed: 'mdi-timer-outline',
     unpaired: 'mdi-link-variant-off',
+    deviceSinks: 'mdi-pencil-off-outline',
   }
 
   function noteText (note: Parameters<typeof describeNote>[0]): string {

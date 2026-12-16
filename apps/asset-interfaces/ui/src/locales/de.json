@@ -89,7 +89,15 @@
     "sinkNotWritten": "Die Transformation schreibt das Ziel {id} nicht.",
     "blocksUnknownSink": "Die Blöcke schreiben {id}, das kein Ziel des Mappings ist.",
     "opcuaNodeId": "{name}: Die Adresse ist keine OPC-UA-Node-ID wie ?id=ns=2;s=Name.",
-    "blockInputMissing": "Der Block {id} hat einen Eingang, der einen Wert braucht und nicht verbunden ist."
+    "blockInputMissing": "Der Block {id} hat einen Eingang, der einen Wert braucht und nicht verbunden ist.",
+    "deviceSinkNested": "Das Ziel {id} ist eine verschachtelte Eigenschaft; nur Eigenschaften der Schnittstelle selbst lassen sich schreiben.",
+    "deviceSinkType": "Das Ziel {id} hat den Typ {type}; nur boolean, integer, number oder string lassen sich schreiben.",
+    "deviceSinkConst": "Das Ziel {id} hat einen const-Wert und lässt sich nicht schreiben.",
+    "deviceSinkForm": "Das Formular des Ziels {id} schreibt nicht: HTTP braucht PUT, POST oder PATCH, MQTT publish und Modbus eine Schreibfunktion oder die Entität Coil oder HoldingRegister.",
+    "deviceSinkAction": "Das Ziel {id} ist eine Aktion einer Schnittstelle; AID 1.2 definiert keine Aktionen, daher lässt sie sich nicht schreiben.",
+    "deviceSinkInsecure": "Das Ziel {id} wird über OPC UA ohne Kanalsicherheit geschrieben: Jeder auf dem Netzwerkpfad kann den Wert ändern.",
+    "deviceSinksMixed": "Die Abbildung schreibt in Eigenschaften von Schnittstellen und in AAS-Elemente; eine, die in beide schreibt, sind zwei Abbildungen.",
+    "deviceSinkTwice": "Die Ziele {first} und {second} schreiben dieselbe Eigenschaft; das braucht In Reihenfolge schreiben."
   },
   "editor": {
     "newDescription": "Neue Beschreibung",
@@ -313,7 +321,7 @@
     "sourceChange": "Quelle wählen",
     "targetChange": "Ziel wählen",
     "sourceHint": "Was die Abbildung liest: Eigenschaften der Schnittstellen des Assets oder Elemente beliebiger Verwaltungsschalen",
-    "targetHint": "Wohin die Abbildung schreibt: Elemente, die einen Wert aufnehmen",
+    "targetHint": "Wohin die Abbildung schreibt: Elemente, die einen Wert aufnehmen, oder Eigenschaften von Schnittstellen, die sich schreiben lassen",
     "shell": "Verwaltungsschale",
     "thisShell": "{name} (diese Verwaltungsschale)",
     "search": "Elemente suchen",
@@ -380,7 +388,14 @@
     "sourcesOfLua": "Quellen, die das Skript liest",
     "targetsOfLua": "Ziele, die das Skript schreibt",
     "hasWarnings": "Diese Abbildung hat Warnungen",
-    "removeTransformationHint": "Quellen und Ziele wieder nach ID paaren"
+    "removeTransformationHint": "Quellen und Ziele wieder nach ID paaren",
+    "ordered": "In Reihenfolge schreiben",
+    "orderedHint": "Schreibt die Ziele in ihrer Reihenfolge (orderRelevant der Sinks-Liste); dann dürfen zwei Ziele dieselbe Eigenschaft schreiben, etwa für einen Impuls.",
+    "deviceSinkNote": "Das Schreiben in Assets ist eine BaSyx-Erweiterung der Abbildungskonfiguration. Andere Data Mapping Processors als BaSyx DataLink lehnen diese Abbildung möglicherweise ab.",
+    "order": "Reihenfolge der Schreibvorgänge",
+    "orderHint": "DataLink schreibt die Ziele in dieser Reihenfolge.",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten"
   },
   "targets": {
     "title": "Ziele anlegen",
@@ -665,7 +680,8 @@
       "sourceUnresolved": "Mapping {mapping}: Die Quelle {id} konnte nicht aufgelöst werden und fehlt.",
       "sinkUnresolved": "Mapping {mapping}: Das Ziel {id} konnte nicht aufgelöst werden und wird nicht geschrieben.",
       "pollingAssumed": "Mapping {mapping}: {id} hat kein Abfrageintervall; der Flow liest es alle {seconds} s.",
-      "unpaired": "Mapping {mapping}: Die Quelle {id} hat kein Ziel mit ihrer ID und wird nicht geschrieben."
+      "unpaired": "Mapping {mapping}: Die Quelle {id} hat kein Ziel mit ihrer ID und wird nicht geschrieben.",
+      "deviceSinks": "Mapping {mapping}: Es schreibt in Assets und wird ausgelassen. Ein Flow würde in jedes Gerät der Beschreibung schreiben, ohne dass ein Betreiber es wie in DataLink erlaubt; fügen Sie Schreib-Nodes bei Bedarf selbst hinzu."
     }
   },
   "opcua": {
@@ -733,6 +749,44 @@
     "forbidden": "DataLink hat abgelehnt: Ihnen fehlt die Rolle datalink-device, oder die Adresse steht nicht auf der Allowlist von DataLink.",
     "forbiddenRun": "DataLink hat abgelehnt: Ihnen fehlt die Rolle datalink-device.",
     "findings": "DataLink kann die Abbildung nicht ausführen: {findings}",
-    "unexpected": "DataLink hat mit HTTP {status} geantwortet, aber ohne ein Ergebnis, das die App versteht."
+    "unexpected": "DataLink hat mit HTTP {status} geantwortet, aber ohne ein Ergebnis, das die App versteht.",
+    "forbiddenStatus": "Sie dürfen den Status von DataLink nicht sehen: Dafür ist die Rolle datalink-viewer nötig.",
+    "modbusFunction": "Funktion {code}",
+    "registers": "Register {values}",
+    "coils": "Coils {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink liest die Gerätequellen einmal, führt die Abbildung aus und zeigt, was jedes Ziel bekäme.",
+    "nothingSent": "Es wird nichts an ein Gerät gesendet: DataLink zeigt die Anfrage, die es senden würde, und schreibt nichts.",
+    "inputs": "Werte der AAS-Quellen",
+    "inputsHint": "DataLink nimmt diese Werte, statt die AAS zu lesen. Sie beginnen mit den Werten, die die App gelesen hat; ändern Sie sie wie im Lua-Test: eine Zahl, true oder false, Text in Anführungszeichen oder leer für keinen Wert.",
+    "noInputs": "Die Abbildung hat keine AAS-Quellen: DataLink liest jede Quelle selbst.",
+    "run": "Ausführen",
+    "requests": "Anfragen, die DataLink senden würde",
+    "noRequest": "Kein Wert für dieses Ziel in diesem Lauf."
+  },
+  "status": {
+    "title": "DataLink: {state}",
+    "notRun": "Dieses DataLink führt diese Abbildung nicht aus. Bei mehreren DataLink-Replikaten führt sie möglicherweise ein anderes aus.",
+    "since": "seit {time}",
+    "last": "Letzter Wert",
+    "result": "Ergebnis",
+    "pending": "Ausstehend",
+    "answer": "Das Gerät antwortete: {answer}",
+    "state": {
+      "starting": "startet",
+      "running": "läuft",
+      "degraded": "eingeschränkt",
+      "failing": "fehlerhaft",
+      "invalid": "ungültig"
+    },
+    "results": {
+      "written": "Geschrieben",
+      "sent": "Gesendet",
+      "refused": "Abgelehnt",
+      "failed": "Fehlgeschlagen",
+      "unknown": "Unbekannt",
+      "loop": "Schleife"
+    }
   }
 }

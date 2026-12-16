@@ -47,6 +47,36 @@ SPDX-License-Identifier: MIT
             :text="t('mapping.change')"
             @click="emit('pick', kind!, position!)"
           />
+
+          <!-- A device sink (ADR 0064). -->
+          <v-alert
+            v-if="kind === 'sink' && resolved?.aid"
+            data-test="device-sink-note"
+            density="compact"
+            :text="t('mapping.deviceSinkNote')"
+            type="info"
+          />
+        </form-section>
+
+        <!-- Ordered writes: the sink's place in the order. -->
+        <form-section v-if="kind === 'sink' && configuration.ordered && resolved?.aid && canEdit" :hint="t('mapping.orderHint')" :title="t('mapping.order')">
+          <v-btn-group class="align-self-start">
+            <v-btn
+              data-test="move-sink-up"
+              :disabled="position === 0"
+              prepend-icon="mdi-arrow-up"
+              :text="t('mapping.moveUp')"
+              @click="emit('move', position!, position! - 1)"
+            />
+
+            <v-btn
+              data-test="move-sink-down"
+              :disabled="position === configuration.sinks.length - 1"
+              prepend-icon="mdi-arrow-down"
+              :text="t('mapping.moveDown')"
+              @click="emit('move', position!, position! + 1)"
+            />
+          </v-btn-group>
         </form-section>
 
         <form-section :hint="kind === 'source' ? t('mapping.sourceIdHint') : t('mapping.sinkIdHint')" :title="t('mapping.id')">
@@ -183,6 +213,8 @@ SPDX-License-Identifier: MIT
     suggest: [sourcePosition: number, target: TargetCandidate]
     /** A block on the pair's line: the mapping gets a transformation. */
     insert: [block: Block]
+    /** A sink to another place in the order of writes. */
+    move: [from: number, to: number]
   }>()
   const { t } = useI18n()
 

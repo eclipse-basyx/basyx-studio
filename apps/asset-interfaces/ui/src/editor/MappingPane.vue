@@ -88,6 +88,17 @@ SPDX-License-Identifier: MIT
           @update:model-value="seconds => emit('default-polling', seconds)"
         />
 
+        <!-- Ordered writes to assets: orderRelevant of the Sinks list (ADR 0064). -->
+        <v-switch
+          v-if="devices"
+          v-tooltip="t('mapping.orderedHint')"
+          data-test="write-in-order"
+          :disabled="!canEdit"
+          :label="t('mapping.ordered')"
+          :model-value="configuration.ordered"
+          @update:model-value="value => emit('ordered', value === true)"
+        />
+
         <v-spacer />
 
         <v-btn
@@ -107,7 +118,7 @@ SPDX-License-Identifier: MIT
           :loading="live.running"
           prepend-icon="mdi-play-network-outline"
           :text="t('datalink.run')"
-          @click="emit('run-live')"
+          @click="devices ? (writeRun = true) : emit('run-live')"
         />
 
         <v-btn
@@ -131,6 +142,28 @@ SPDX-License-Identifier: MIT
       <div v-if="liveAlert" class="px-6 pb-3">
         <v-alert data-test="live-result" density="compact" :text="liveAlert.text" :type="liveAlert.type" />
       </div>
+
+      <!-- DataLink's status of the saved mapping, where one is bound (ADR 0064). -->
+      <div v-if="status" class="px-6 pb-3">
+        <mapping-status v-if="status.ok" :status="status.value.get(configuration.index)" />
+
+        <v-alert
+          v-else
+          data-test="status-problem"
+          density="compact"
+          :text="problemText(t, 'listMappings', status.problem)"
+          type="warning"
+        />
+      </div>
+
+      <write-run-dialog
+        v-if="writeRun && live"
+        :configuration="configuration"
+        :live="live"
+        :resolve="resolve"
+        @close="writeRun = false"
+        @run="values => emit('run-live', values)"
+      />
 
       <v-divider />
 
@@ -370,7 +403,7 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
-  import type { DryRun } from '../datalink'
+  import type { DataLinkResult, DryRun, MappingStatus as Status } from '../datalink'
   import type { MappingConfiguration } from '../model/aimc'
   import type { Block, FlowGraph } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
@@ -382,12 +415,15 @@ SPDX-License-Identifier: MIT
   import { computed, defineComponent, h, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
+  import { problemText } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { runLua } from '../lua-runner'
+  import MappingStatus from '../MappingStatus.vue'
   import { bindingOf } from '../model/bindings'
   import { addNode, blockKinds, missingInputs, unplaced, wireInput, wireOutput } from '../model/flow'
   import { blocksOf, compileFlow, flowToLua, nodeAtLine } from '../model/flow-lua'
+  import { writesToDevices } from '../model/validate'
   import AddBlockMenu from './AddBlockMenu.vue'
   import { blockSummary, blockTitle, inputLabels, pairsAsFlow, parseRefKey, refItems, refKey } from './blocks'
   import MappingGraph from './MappingGraph.vue'
@@ -395,6 +431,7 @@ SPDX-License-Identifier: MIT
   import { describeEndpoint } from './presentation'
   import { parseInput, testInputs, traceText } from './test-inputs'
   import TransformationView from './TransformationView.vue'
+  import WriteRunDialog from './WriteRunDialog.vue'
 
   /** The outcome of a run with live data: DataLink's dry run, or why there is none. */
   export interface LiveRun {
@@ -415,9 +452,13 @@ SPDX-License-Identifier: MIT
     canEdit: boolean
     /** Run with live data through DataLink, where one is bound: the run in flight and this mapping's outcome. */
     live?: { running: boolean, result?: LiveRun }
+    /** DataLink's status of the AIMC's mappings by index, where one is bound. */
+    status?: DataLinkResult<Map<number, Status>>
   }>()
   const emit = defineEmits<{
-    'run-live': []
+    /** With the values of the AAS sources of a mapping that writes to assets. */
+    'run-live': [values?: Record<string, unknown>]
+    'ordered': [ordered: boolean]
     'select': [id: string | null]
     'show': [path: string]
     'connect': [sourcePosition: number, sinkPosition: number]
@@ -453,6 +494,9 @@ SPDX-License-Identifier: MIT
   })
 
   const lua = computed(() => props.configuration.transformation !== undefined)
+  /** The mapping writes to assets; its run with live data asks for the AAS sources' values first. */
+  const devices = computed(() => writesToDevices(props.configuration, props.resolve))
+  const writeRun = ref(false)
   const layout = ref<'graph' | 'table' | 'transformation'>('graph')
 
   /** The transformation's blocks, while the code is theirs. */
@@ -557,13 +601,14 @@ SPDX-License-Identifier: MIT
   /** The graph is drawn again when sources or targets change, so it fits them. */
   const graphKey = computed(() => `${props.configuration.sources.length}:${props.configuration.sinks.length}`)
 
-  /** The interfaces and submodels the mapping connects, for the header. */
+  /** The interfaces and submodels the mapping connects, for the header; device sinks by their interface too. */
   const summary = computed(() => {
-    const from = new Set(props.configuration.sources.map(source => {
-      const aid = props.resolve(source.reference).aid
-      return aid ? `${aid.item.title || aid.item.idShort} (${aid.item.binding ? bindingOf(aid.item.binding).label : '—'})` : props.resolve(source.reference).submodelIdShort
-    }).filter(Boolean))
-    const to = new Set(props.configuration.sinks.map(sink => props.resolve(sink.reference).submodelIdShort).filter(Boolean))
+    const label = (reference: Reference | null) => {
+      const aid = props.resolve(reference).aid
+      return aid ? `${aid.item.title || aid.item.idShort} (${aid.item.binding ? bindingOf(aid.item.binding).label : '—'})` : props.resolve(reference).submodelIdShort
+    }
+    const from = new Set(props.configuration.sources.map(source => label(source.reference)).filter(Boolean))
+    const to = new Set(props.configuration.sinks.map(sink => label(sink.reference)).filter(Boolean))
     return from.size > 0 || to.size > 0 ? `${[...from].join(', ') || '—'} → ${[...to].join(', ') || '—'}` : ''
   })
 

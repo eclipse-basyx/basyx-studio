@@ -155,6 +155,25 @@ export function removeSink (submodel: JsonObject, index: number, position: numbe
   setChildren(sinks, children(sinks).filter((_, item) => item !== position))
 }
 
+/**
+ * Sets `orderRelevant` of a mapping's Sinks list: with it, DataLink writes
+ * device sinks in the list's order (ADR 0064). Other lists keep theirs.
+ */
+export function setOrdered (submodel: JsonObject, index: number, ordered: boolean): void {
+  list(configuration(submodel, index), 'Sinks').orderRelevant = ordered
+}
+
+/** Moves a sink to another position in its list, for ordered writes. */
+export function moveSink (submodel: JsonObject, index: number, from: number, to: number): void {
+  const sinks = list(configuration(submodel, index), 'Sinks')
+  const items = children(sinks)
+  const [moved] = items.splice(from, 1)
+  if (moved) {
+    items.splice(to, 0, moved)
+    setChildren(sinks, items)
+  }
+}
+
 function item (submodel: JsonObject, index: number, kind: 'Sources' | 'Sinks', position: number): JsonObject {
   const found = children(list(configuration(submodel, index), kind))[position]
   if (!found) {

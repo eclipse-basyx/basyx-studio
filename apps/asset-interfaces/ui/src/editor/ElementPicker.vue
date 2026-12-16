@@ -92,6 +92,7 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
+  import type { AidInterface, AidProperty } from '../model/aid'
   import type { Reference } from '../model/references'
   import type { Catalog } from './catalog'
   import type { JsonObject, ShellSummary } from '@basyx/studio-sdk'
@@ -104,6 +105,7 @@ SPDX-License-Identifier: MIT
   import { locate, referenceTo } from '../model/references'
   import { displayValue } from '../model/resolve'
   import { valueElements } from '../model/targets'
+  import { deviceSinkProblems } from '../model/validate'
   import { shellName } from './catalog'
 
   /** An element the user picked, with a name for its ID in the mapping. */
@@ -116,7 +118,8 @@ SPDX-License-Identifier: MIT
   // the current shell or any other of the target: for sources the
   // properties of the shell's interfaces first, then any element with a
   // value (an AAS-to-AAS mapping); for targets the elements with a value of
-  // the other submodels. Elements already in the mapping are marked.
+  // the other submodels, then the interface properties DataLink can write
+  // (ADR 0064). Elements already in the mapping are marked.
 
   const props = defineProps<{
     catalog: Catalog
@@ -129,6 +132,10 @@ SPDX-License-Identifier: MIT
     multiple: boolean
     /** A title of the caller's own, e.g. the step of adding a pair. */
     title?: string
+    /** The kind of targets offered, once the mapping has a sink: AAS elements or AID properties; both without. */
+    targets?: 'aas' | 'device'
+    /** Offers elements already in the mapping again, for ordered writes to one property. */
+    repeat?: boolean
   }>()
   const emit = defineEmits<{ pick: [elements: PickedElement[]], close: [] }>()
   const { t, locale } = useI18n()
@@ -152,7 +159,7 @@ SPDX-License-Identifier: MIT
     const location = locate(reference)
     return location ? `${location.submodelId}#${location.idShortPath}` : ''
   }
-  const taken = computed(() => new Set(props.existing.map(reference => keyOf(reference)).filter(Boolean)))
+  const taken = computed(() => new Set(props.repeat ? [] : props.existing.map(reference => keyOf(reference)).filter(Boolean)))
 
   interface Entry { key: string, title: string, subtitle: string, icon: string, picked: PickedElement }
   interface Group { key: string, title: string, icon: string, entries: Entry[] }
@@ -160,42 +167,46 @@ SPDX-License-Identifier: MIT
   const groups = computed<Group[]>(() => {
     const query = search.value.trim().toLowerCase()
     const matches = (entry: Entry) => !query || `${entry.title} ${entry.subtitle}`.toLowerCase().includes(query)
+    /** The interfaces' properties that `offered` takes, by interface. */
+    const interfaceGroups = (offered: (item: AidInterface, property: AidProperty) => boolean): Group[] => submodels.value.filter(item => aidVersionOf(semanticId(item))).flatMap(submodel => readAid(submodel).interfaces.map(item => {
+      const entries = item.properties.filter(property => offered(item, property)).map(property => {
+        const reference = referenceTo(submodel, property.path)!
+        return {
+          key: keyOf(reference),
+          title: property.title || property.idShort,
+          subtitle: [property.idShort, addressOf(item.binding, item.base, property.form), property.unit].filter(Boolean).join(' · '),
+          icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
+          picked: { reference, name: property.key ?? property.idShort },
+        }
+      }).filter(entry => matches(entry))
+      return { key: `${String(submodel.id)}#${item.path}`, title: `${item.title || item.idShort} · ${item.binding ? bindingOf(item.binding).label : '—'}`, icon: 'mdi-connection', entries }
+    })).filter(group => group.entries.length > 0)
     const result: Group[] = []
     // Interfaces first: what an asset offers is what a mapping reads most.
     if (props.mode === 'source') {
-      for (const submodel of submodels.value.filter(item => aidVersionOf(semanticId(item)))) {
-        for (const item of readAid(submodel).interfaces) {
-          const entries = item.properties.filter(property => property.form).map(property => {
-            const reference = referenceTo(submodel, property.path)!
-            return {
-              key: keyOf(reference),
-              title: property.title || property.idShort,
-              subtitle: [property.idShort, addressOf(item.binding, item.base, property.form), property.unit].filter(Boolean).join(' · '),
-              icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
-              picked: { reference, name: property.key ?? property.idShort },
-            }
-          }).filter(entry => matches(entry))
-          if (entries.length > 0) {
-            result.push({ key: `${String(submodel.id)}#${item.path}`, title: `${item.title || item.idShort} · ${item.binding ? bindingOf(item.binding).label : '—'}`, icon: 'mdi-connection', entries })
+      result.push(...interfaceGroups((_, property) => property.form !== undefined))
+    }
+    if (props.mode === 'source' || props.targets !== 'device') {
+      for (const submodel of submodels.value.filter(item => !aidVersionOf(semanticId(item)) && !aimcVersionOf(semanticId(item)))) {
+        const entries = valueElements(submodel).map(candidate => {
+          const reference = referenceTo(submodel, candidate.path)!
+          const value = displayValue(candidate.element)
+          return {
+            key: keyOf(reference),
+            title: candidate.path,
+            subtitle: [String(candidate.element.modelType), value === undefined || value === '' ? undefined : value].filter(Boolean).join(' · '),
+            icon: 'mdi-tag-outline',
+            picked: { reference, name: String(candidate.element.idShort ?? candidate.path) },
           }
+        }).filter(entry => matches(entry))
+        if (entries.length > 0) {
+          result.push({ key: String(submodel.id), title: String(submodel.idShort ?? submodel.id), icon: 'mdi-folder-outline', entries })
         }
       }
     }
-    for (const submodel of submodels.value.filter(item => !aidVersionOf(semanticId(item)) && !aimcVersionOf(semanticId(item)))) {
-      const entries = valueElements(submodel).map(candidate => {
-        const reference = referenceTo(submodel, candidate.path)!
-        const value = displayValue(candidate.element)
-        return {
-          key: keyOf(reference),
-          title: candidate.path,
-          subtitle: [String(candidate.element.modelType), value === undefined || value === '' ? undefined : value].filter(Boolean).join(' · '),
-          icon: 'mdi-tag-outline',
-          picked: { reference, name: String(candidate.element.idShort ?? candidate.path) },
-        }
-      }).filter(entry => matches(entry))
-      if (entries.length > 0) {
-        result.push({ key: String(submodel.id), title: String(submodel.idShort ?? submodel.id), icon: 'mdi-folder-outline', entries })
-      }
+    // Writing to assets: after the AAS elements, the properties whose form writes.
+    if (props.mode === 'target' && props.targets !== 'aas') {
+      result.push(...interfaceGroups((item, property) => deviceSinkProblems(item, property).length === 0))
     }
     return result
   })
