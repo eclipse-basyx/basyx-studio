@@ -44,6 +44,7 @@ package version.
 | 0.2.3 | 0.1.16 |
 | 0.3.0 | 0.1.18 |
 | 0.4.0 | 0.1.21 |
+| 0.4.1 | 0.1.21 |
 
 New features of Studio or the packages are a new minor version, fixes a
 patch version. An app keeps running on a newer Studio with the packages it
