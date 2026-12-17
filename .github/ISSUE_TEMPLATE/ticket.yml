@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Ticket
 description: Planned work for the backlog, written as a user story.
 title: "[Ticket]: "

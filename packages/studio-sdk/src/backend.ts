@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Types for backend apps, which run in an isolated Deno process. A backend
 // module exports one async function per method; the UI part of the same app
 // calls them with `client.backend.call(name, params)`.

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column flex-grow-1 overflow-hidden">
     <div class="d-flex align-center ga-2 ps-4 pe-2 py-1">

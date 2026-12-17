@@ -89,7 +89,17 @@
     "sinkNotWritten": "変換はターゲット {id} に書き込みません。",
     "blocksUnknownSink": "ブロックが {id} に書き込みますが、マッピングのターゲットではありません。",
     "opcuaNodeId": "{name}: アドレスが ?id=ns=2;s=Name のような OPC UA ノード ID ではありません。",
-    "blockInputMissing": "ブロック {id} に、値が必要なのに接続されていない入力があります。"
+    "blockInputMissing": "ブロック {id} に、値が必要なのに接続されていない入力があります。",
+    "deviceSinkNested": "ターゲット {id} は入れ子のプロパティです。書き込めるのはインターフェース直下のプロパティだけです。",
+    "deviceSinkType": "ターゲット {id} の型は {type} です。書き込めるのは boolean、integer、number、string だけです。",
+    "deviceSinkConst": "ターゲット {id} には const の値があるため書き込めません。",
+    "deviceSinkForm": "ターゲット {id} のフォームは書き込みません。HTTP には PUT、POST、PATCH、MQTT には publish、Modbus には書き込み関数か Coil または HoldingRegister のエンティティが必要です。",
+    "deviceSinkSingle": "ターゲット {id} は複数のコイルまたはレジスタを使いますが、writeSingleCoil と writeSingleHoldingRegister は 1 つだけ書き込みます。writeMultipleCoils または writeMultipleHoldingRegisters を使ってください。",
+    "deviceSinkOneValue": "ターゲット {id} は複数のコイル、または modv_type のない複数のレジスタを使います。DataLink は値を 1 つのコイル、または modv_type がない場合は 1 つのレジスタに書き込みます。",
+    "deviceSinkAction": "ターゲット {id} はインターフェースのアクションです。AID 1.2 はアクションを定義しないため書き込めません。",
+    "deviceSinkInsecure": "ターゲット {id} はチャネルセキュリティなしの OPC UA で書き込まれます。ネットワーク経路上の誰でも値を変更できます。",
+    "deviceSinksMixed": "マッピングがインターフェースのプロパティと AAS 要素の両方に書き込みます。両方に書き込むものは 2 つのマッピングに分けます。",
+    "deviceSinkTwice": "ターゲット {first} と {second} が同じプロパティに書き込みます。これには「順番に書き込む」が必要です。"
   },
   "editor": {
     "newDescription": "新しい記述",
@@ -271,6 +281,8 @@
     "digest": "Digest 認証",
     "bearer": "Bearer トークン",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "OPC UA セキュアチャネル",
+    "uav_authentication": "OPC UA ユーザー認証",
     "undefined": "不明なスキーム"
   },
   "schemeField": {
@@ -284,7 +296,10 @@
     "format": "トークン形式",
     "token": "トークンエンドポイント",
     "refresh": "更新エンドポイント",
-    "flow": "フロー"
+    "flow": "フロー",
+    "uav_securityMode": "セキュリティモード",
+    "uav_securityPolicy": "セキュリティポリシー",
+    "uav_userIdentityToken": "ユーザー ID トークン"
   },
   "page": {
     "interfaces": "インターフェース",
@@ -308,12 +323,13 @@
     "sourceChange": "ソースを選択",
     "targetChange": "ターゲットを選択",
     "sourceHint": "マッピングが読み取るもの: アセットのインターフェースのプロパティ、または任意のシェルの要素",
-    "targetHint": "マッピングが書き込む先: 値を保持する要素",
+    "targetHint": "マッピングが書き込む先: 値を保持する要素、または書き込み可能なインターフェースのプロパティ",
     "shell": "シェル",
     "thisShell": "{name}（このシェル）",
     "search": "要素を検索",
     "sourceNone": "このシェルにはインターフェースのプロパティも値を持つ要素もありません。",
     "targetNone": "このシェルには、インターフェースとマッピング以外に値を保持できる要素がありません。",
+    "targetDeviceNone": "このシェルには書き込み可能なインターフェースプロパティがありません。",
     "inMapping": "マッピング内",
     "selected": "選択: {count}",
     "add": "{count} 件を追加"
@@ -375,7 +391,14 @@
     "sourcesOfLua": "スクリプトが読み取るソース",
     "targetsOfLua": "スクリプトが書き込むターゲット",
     "hasWarnings": "このマッピングには警告があります",
-    "removeTransformationHint": "ソースとターゲットを再び ID で対応付け"
+    "removeTransformationHint": "ソースとターゲットを再び ID で対応付け",
+    "ordered": "順番に書き込む",
+    "orderedHint": "ターゲットを順番に書き込みます (Sinks リストの orderRelevant)。パルスのように、2 つのターゲットが同じプロパティに書き込めます。",
+    "deviceSinkNote": "アセットへの書き込みはマッピング構成の BaSyx 拡張です。BaSyx DataLink 以外の Data Mapping Processor はこのマッピングを拒否する場合があります。",
+    "order": "書き込みの順番",
+    "orderHint": "DataLink はこの順番でターゲットに書き込みます。",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動"
   },
   "targets": {
     "title": "ターゲットを作成",
@@ -660,7 +683,8 @@
       "sourceUnresolved": "マッピング {mapping}: ソース {id} を解決できなかったため省略されます。",
       "sinkUnresolved": "マッピング {mapping}: ターゲット {id} を解決できなかったため書き込まれません。",
       "pollingAssumed": "マッピング {mapping}: {id} にはポーリング間隔がありません。フローは {seconds} 秒ごとに読み取ります。",
-      "unpaired": "マッピング {mapping}: ソース {id} には同じ ID のターゲットがないため書き込まれません。"
+      "unpaired": "マッピング {mapping}: ソース {id} には同じ ID のターゲットがないため書き込まれません。",
+      "deviceSinks": "マッピング {mapping}: アセットに書き込むため除外されます。フローは、DataLink と違って運用者の許可なしに、記述のすべての機器に書き込んでしまいます。必要なら書き込みノードを自分で追加してください。"
     }
   },
   "opcua": {
@@ -700,5 +724,74 @@
     "toConnection": "次へ: 接続",
     "toSecurity": "次へ: セキュリティ",
     "create": "インターフェースを作成"
+  },
+  "datalink": {
+    "browse": "参照",
+    "browseTitle": "OPC UA サーバーを参照",
+    "truncated": "このノードには一覧の 1000 ノードより多くのノードがあります。",
+    "noNodes": "このノードの下にオブジェクトや変数はありません。",
+    "browseTopicsTitle": "MQTT ブローカーを参照",
+    "topicFilter": "トピックフィルター",
+    "topicFilterHint": "DataLink は 5 秒間受信し、その間にメッセージが届いたトピックを一覧にします (retained メッセージを含む)。その間にメッセージのないトピックは表示されません。",
+    "listTopics": "トピックを一覧表示",
+    "topicsTruncated": "すべてのトピックは表示されていません。1000 件を超えるトピックにメッセージが届いたか、1024 バイトを超えるトピックがあります。フィルターを絞り込んでください。",
+    "noTopics": "DataLink の受信中、このフィルターではメッセージが届きませんでした。",
+    "notReadable": "DataLink は読み取れません",
+    "addPicked": "{count} 件を追加",
+    "readOnce": "1 回読み取る",
+    "value": "値: {value}",
+    "saveFirstTitle": "先に保存しますか？",
+    "saveFirstRead": "DataLink は保存済みの記述を読み取ります。変更を保存してからプロパティを読み取りますか？",
+    "saveAndRead": "保存して読み取る",
+    "saveFirstBrowse": "DataLink は保存済みの記述とそのセキュリティ、資格情報を使って参照します。変更を保存してから参照しますか？",
+    "saveAndBrowse": "保存して参照",
+    "run": "ライブデータで実行",
+    "runHint": "DataLink が各ソースを 1 回読み取り、各ターゲットが受け取る値を表示します。何も書き込みません。",
+    "liveValue": "ライブ値",
+    "busy": "DataLink は混み合っています。しばらくしてからもう一度お試しください。",
+    "forbidden": "DataLink が拒否しました: ロール datalink-device がないか、アドレスが DataLink の許可リストにありません。",
+    "forbiddenRun": "DataLink が拒否しました: ロール datalink-device がありません。",
+    "findings": "DataLink はマッピングを実行できません: {findings}",
+    "unexpected": "DataLink は HTTP {status} を返しましたが、アプリが理解できる結果がありません。",
+    "forbiddenStatus": "DataLink の状態を表示できません。ロール datalink-viewer が必要です。",
+    "modbusFunction": "ファンクションコード {code}",
+    "registers": "レジスタ {values}",
+    "coils": "コイル {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink が機器のソースを 1 回読み取り、マッピングを実行して、各ターゲットが受け取る値を返します。",
+    "nothingSent": "機器には何も送信されません。DataLink は送信するはずのリクエストを示すだけで、何も書き込みません。",
+    "inputs": "AAS ソースの値",
+    "inputsHint": "DataLink は AAS を読み取る代わりにこれらの値を使います。初期値はアプリが読み取った値です。Lua テストと同じように変更できます: 数値、true または false、引用符付きテキスト、値なしは空。",
+    "noInputs": "マッピングに AAS ソースはありません。DataLink が各ソースを自分で読み取ります。",
+    "run": "実行",
+    "requests": "DataLink が送信するリクエスト",
+    "noRequest": "この実行ではこのターゲットに値がありません。"
+  },
+  "status": {
+    "title": "DataLink: {state}",
+    "notRun": "この DataLink はこのマッピングを実行していません。DataLink のレプリカが複数ある場合は、別のレプリカが実行している可能性があります。",
+    "since": "{time} から",
+    "ofSource": "ソース {id}: {error}",
+    "ofSink": "ターゲット {id}: {error}",
+    "last": "最後の値",
+    "result": "結果",
+    "pending": "保留中",
+    "answer": "機器の応答: {answer}",
+    "state": {
+      "starting": "開始中",
+      "running": "実行中",
+      "degraded": "低下",
+      "failing": "失敗中",
+      "invalid": "無効"
+    },
+    "results": {
+      "written": "書き込み済み",
+      "sent": "送信済み",
+      "refused": "拒否",
+      "failed": "失敗",
+      "unknown": "不明",
+      "loop": "ループ"
+    }
   }
 }

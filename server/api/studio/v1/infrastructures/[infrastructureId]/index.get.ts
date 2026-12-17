@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Infrastructure } from '#shared/contract'
 import { getInfrastructure, toInfrastructure } from '~~/server/lib/infrastructures'
 import { requireAdmin } from '~~/server/utils/auth'

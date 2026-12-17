@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallation, AppPackageInspection } from '#shared/contract'
 import { maxSignatureLength } from '@basyx/studio-app-kit/signature'
 import { getQuery, getRequestHeader, setResponseStatus } from 'nuxt/server'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column overflow-hidden" data-test="mapping-pane">
     <div class="d-flex align-center ga-3 px-6 pt-4 pb-3">
@@ -82,6 +88,18 @@
           @update:model-value="seconds => emit('default-polling', seconds)"
         />
 
+        <!-- Ordered writes to assets: orderRelevant of the Sinks list (ADR 0064). -->
+        <!-- Also without device sinks while it is on, so that it can be turned off. -->
+        <v-switch
+          v-if="devices || configuration.ordered"
+          v-tooltip="t('mapping.orderedHint')"
+          data-test="write-in-order"
+          :disabled="!canEdit"
+          :label="t('mapping.ordered')"
+          :model-value="configuration.ordered"
+          @update:model-value="value => emit('ordered', value === true)"
+        />
+
         <v-spacer />
 
         <v-btn
@@ -94,6 +112,17 @@
         />
 
         <v-btn
+          v-if="live"
+          v-tooltip="t('datalink.runHint')"
+          data-test="run-live"
+          :disabled="configuration.sources.length === 0"
+          :loading="live.running"
+          prepend-icon="mdi-play-network-outline"
+          :text="t('datalink.run')"
+          @click="devices ? (writeRun = true) : emit('run-live')"
+        />
+
+        <v-btn
           v-if="lua && selection !== 'transformation'"
           data-test="open-test"
           prepend-icon="mdi-play-outline"
@@ -102,13 +131,40 @@
         />
 
         <v-btn-primary
-          v-if="canEdit && !lua && unpaired > 0"
+          v-if="canEdit && !lua && unpaired > 0 && !devices"
           data-test="create-targets"
           prepend-icon="mdi-auto-fix"
           :text="t('mapping.createTargets', { count: unpaired })"
           @click="emit('create-targets')"
         />
       </div>
+
+      <!-- What a run with live data could not do: DataLink's answer, or why the evaluation failed. -->
+      <div v-if="liveAlert" class="px-6 pb-3">
+        <v-alert data-test="live-result" density="compact" :text="liveAlert.text" :type="liveAlert.type" />
+      </div>
+
+      <!-- DataLink's status of the saved mapping, where one is bound (ADR 0064). -->
+      <div v-if="status" class="px-6 pb-3">
+        <mapping-status v-if="status.ok" :status="status.value.get(configuration.index) ?? status.value.get(-1)" />
+
+        <v-alert
+          v-else
+          data-test="status-problem"
+          density="compact"
+          :text="problemText(t, 'listMappings', status.problem)"
+          type="warning"
+        />
+      </div>
+
+      <write-run-dialog
+        v-if="writeRun && live"
+        :configuration="configuration"
+        :live="live"
+        :resolve="resolve"
+        @close="writeRun = false"
+        @run="values => emit('run-live', values)"
+      />
 
       <v-divider />
 
@@ -140,7 +196,7 @@
         :problems="problems"
         :resolve="resolve"
         :selected="selection"
-        :trace="trace"
+        :trace="shownTrace"
         @add="kind => emit('pick-many', kind)"
         @add-block="addBlock"
         @connect="(source, sink) => emit('connect', source, sink)"
@@ -160,6 +216,7 @@
                 <th>{{ t('aimc.id') }}</th>
                 <th />
                 <th>{{ t('aimc.sink') }}</th>
+                <th v-if="shownTrace" class="text-no-wrap">{{ valueHeading }}</th>
               </tr>
             </thead>
 
@@ -188,10 +245,12 @@
                   <endpoint-cell v-if="row.sink" :problem="row.sinkProblem" :selected="row.selects.includes(selection ?? '')" :text="row.sink" />
                   <span v-else class="text-medium-emphasis">—</span>
                 </td>
+
+                <td v-if="shownTrace" class="text-mono text-body-medium" data-test="row-value">{{ traceText(shownTrace.get(row.sink ? `sink:${row.id}` : `source:${row.id}`)) }}</td>
               </tr>
 
               <tr v-if="canEdit">
-                <td class="py-2" colspan="4">
+                <td class="py-2" colspan="5">
                   <v-btn-secondary data-test="add-pair" prepend-icon="mdi-plus" :text="t('mapping.addPair')" @click="emit('add-pair')" />
                 </td>
               </tr>
@@ -208,7 +267,7 @@
                     <th>{{ block.kind === 'source' ? t('mapping.sourcesOfLua') : t('mapping.targetsOfLua') }}</th>
                     <th>{{ t('aimc.id') }}</th>
                     <th v-if="flowGraph && block.kind === 'sink'">{{ t('blocks.reads') }}</th>
-                    <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                    <th v-if="shownTrace">{{ valueHeading }}</th>
                   </tr>
                 </thead>
 
@@ -246,7 +305,7 @@
                       />
                     </td>
 
-                    <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`${block.kind}:${entry.id}`)) }}</td>
+                    <td v-if="shownTrace" class="text-mono text-body-medium" data-test="row-value">{{ traceText(shownTrace.get(`${block.kind}:${entry.id}`)) }}</td>
                   </tr>
 
                   <tr v-if="canEdit">
@@ -271,7 +330,7 @@
                     <tr>
                       <th>{{ t('blocks.blocks') }}</th>
                       <th>{{ t('blocks.inputs') }}</th>
-                      <th v-if="trace">{{ t('blocks.testValue') }}</th>
+                      <th v-if="shownTrace">{{ valueHeading }}</th>
                     </tr>
                   </thead>
 
@@ -321,7 +380,7 @@
                         </div>
                       </td>
 
-                      <td v-if="trace" class="text-mono text-body-medium">{{ traceText(trace.get(`node:${node.id}`)) }}</td>
+                      <td v-if="shownTrace" class="text-mono text-body-medium">{{ traceText(shownTrace.get(`node:${node.id}`)) }}</td>
                     </tr>
 
                     <tr v-if="canEdit">
@@ -345,6 +404,7 @@
 </template>
 
 <script lang="ts" setup>
+  import type { DataLinkResult, DryRun, MappingStatus as Status } from '../datalink'
   import type { MappingConfiguration } from '../model/aimc'
   import type { Block, FlowGraph } from '../model/flow'
   import type { LuaValue } from '../model/lua-run'
@@ -356,12 +416,15 @@
   import { computed, defineComponent, h, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
   import { VAvatar } from 'vuetify/components/VAvatar'
   import { VIcon } from 'vuetify/components/VIcon'
+  import { problemText } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { runLua } from '../lua-runner'
+  import MappingStatus from '../MappingStatus.vue'
   import { bindingOf } from '../model/bindings'
   import { addNode, blockKinds, missingInputs, unplaced, wireInput, wireOutput } from '../model/flow'
   import { blocksOf, compileFlow, flowToLua, nodeAtLine } from '../model/flow-lua'
+  import { writesToDevices } from '../model/validate'
   import AddBlockMenu from './AddBlockMenu.vue'
   import { blockSummary, blockTitle, inputLabels, pairsAsFlow, parseRefKey, refItems, refKey } from './blocks'
   import MappingGraph from './MappingGraph.vue'
@@ -369,6 +432,13 @@
   import { describeEndpoint } from './presentation'
   import { parseInput, testInputs, traceText } from './test-inputs'
   import TransformationView from './TransformationView.vue'
+  import WriteRunDialog from './WriteRunDialog.vue'
+
+  /** The outcome of a run with live data: DataLink's dry run, or why there is none. */
+  export interface LiveRun {
+    run?: DryRun
+    problem?: string
+  }
 
   // One mapping: a header with what it reads and writes and its findings,
   // its default polling interval, and its sources and targets as a graph or
@@ -381,8 +451,15 @@
     findings: Finding[]
     selection: string | null
     canEdit: boolean
+    /** Run with live data through DataLink, where one is bound: the run in flight and this mapping's outcome. */
+    live?: { running: boolean, result?: LiveRun }
+    /** DataLink's status of the AIMC's mappings by index, where one is bound. */
+    status?: DataLinkResult<Map<number, Status>>
   }>()
   const emit = defineEmits<{
+    /** With the values of the AAS sources of a mapping that writes to assets. */
+    'run-live': [values?: Record<string, unknown>]
+    'ordered': [ordered: boolean]
     'select': [id: string | null]
     'show': [path: string]
     'connect': [sourcePosition: number, sinkPosition: number]
@@ -418,6 +495,9 @@
   })
 
   const lua = computed(() => props.configuration.transformation !== undefined)
+  /** The mapping writes to assets; its run with live data asks for the AAS sources' values first. */
+  const devices = computed(() => writesToDevices(props.configuration, props.resolve))
+  const writeRun = ref(false)
   const layout = ref<'graph' | 'table' | 'transformation'>('graph')
 
   /** The transformation's blocks, while the code is theirs. */
@@ -492,16 +572,44 @@
   }, { deep: true, immediate: true })
   onBeforeUnmount(() => clearTimeout(timer))
 
+  // A run with live data replaces the test's values while it fits the mapping.
+  const liveRun = computed(() => props.live?.result?.run)
+  const shownTrace = computed<Map<string, unknown> | undefined>(() => {
+    const run = liveRun.value
+    if (!run) {
+      return trace.value
+    }
+    return new Map<string, unknown>([
+      ...run.sources.filter(entry => entry.value !== undefined).map(entry => [`source:${entry.id}`, entry.value] as const),
+      ...run.sinks.filter(entry => entry.value !== undefined).map(entry => [`sink:${entry.id}`, entry.value] as const),
+    ])
+  })
+  const valueHeading = computed(() => (liveRun.value ? t('datalink.liveValue') : t('blocks.testValue')))
+  const liveAlert = computed(() => {
+    const result = props.live?.result
+    if (result?.problem) {
+      return { type: 'error' as const, text: result.problem }
+    }
+    // DataLink's own messages, so a source it could not read is readable
+    // without hovering its icon. With run.error (the Lua failed, or a value
+    // does not fit its target) DataLink would write nothing.
+    const run = result?.run
+    const failed = [...run?.sources ?? [], ...run?.sinks ?? []].filter(entry => entry.error).map(entry => `${entry.id}: ${entry.error}`)
+    const texts = [run?.error, ...failed].filter(Boolean)
+    return texts.length > 0 ? { type: 'error' as const, text: texts.join('; ') } : undefined
+  })
+
   /** The graph is drawn again when sources or targets change, so it fits them. */
   const graphKey = computed(() => `${props.configuration.sources.length}:${props.configuration.sinks.length}`)
 
-  /** The interfaces and submodels the mapping connects, for the header. */
+  /** The interfaces and submodels the mapping connects, for the header; device sinks by their interface too. */
   const summary = computed(() => {
-    const from = new Set(props.configuration.sources.map(source => {
-      const aid = props.resolve(source.reference).aid
-      return aid ? `${aid.item.title || aid.item.idShort} (${aid.item.binding ? bindingOf(aid.item.binding).label : '—'})` : props.resolve(source.reference).submodelIdShort
-    }).filter(Boolean))
-    const to = new Set(props.configuration.sinks.map(sink => props.resolve(sink.reference).submodelIdShort).filter(Boolean))
+    const label = (reference: Reference | null) => {
+      const aid = props.resolve(reference).aid
+      return aid ? `${aid.item.title || aid.item.idShort} (${aid.item.binding ? bindingOf(aid.item.binding).label : '—'})` : props.resolve(reference).submodelIdShort
+    }
+    const from = new Set(props.configuration.sources.map(source => label(source.reference)).filter(Boolean))
+    const to = new Set(props.configuration.sinks.map(sink => label(sink.reference)).filter(Boolean))
     return from.size > 0 || to.size > 0 ? `${[...from].join(', ') || '—'} → ${[...to].join(', ') || '—'}` : ''
   })
 
@@ -518,8 +626,17 @@
         map.set(node, { severity: finding.severity, text: t(`finding.${finding.code}`, finding.params) })
       }
     }
-    if (runError.value) {
+    if (runError.value && !liveRun.value) {
       map.set(`node:${runError.value.node}`, { severity: 'error', text: runError.value.text })
+    }
+    // A source DataLink could not read, or a value that does not fit its target.
+    for (const [kind, entries, ids] of [['source', liveRun.value?.sources, props.configuration.sources.map(source => source.sourceId)], ['sink', liveRun.value?.sinks, props.configuration.sinks.map(sink => sink.sinkId)]] as const) {
+      for (const entry of entries ?? []) {
+        const index = ids.indexOf(entry.id)
+        if (entry.error && index !== -1) {
+          map.set(`${kind}:${index}`, { severity: 'error', text: entry.error })
+        }
+      }
     }
     return map
   })

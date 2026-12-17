@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import vuetify from 'eslint-config-vuetify'
 import withNuxt from './.nuxt/eslint.config.mjs'
 import { appDefaults } from './packages/studio-app-kit/src/defaults.ts'
@@ -44,6 +48,12 @@ const styledButtonGroups = ['v-btn-toggle', 'v-btn-group'].flatMap(element => bu
 const iconButtonsInToggles = ['key.name', 'key.argument.name'].map(attribute => ({
   selector: `VElement[rawName='v-btn-toggle'] VElement[rawName='v-btn'] > VStartTag > VAttribute[${attribute}='icon']`,
   message: 'An icon-only button in <v-btn-toggle> is <v-btn-toggle-icon>, which keeps room around its icon (see AGENTS.md).',
+}))
+
+/** Icon-only actions in a group are <v-btn-group-icon>, for the same reason. */
+const iconButtonsInGroups = ['key.name', 'key.argument.name'].map(attribute => ({
+  selector: `VElement[rawName='v-btn-group'] VElement[rawName='v-btn'] > VStartTag > VAttribute[${attribute}='icon']`,
+  message: 'An icon-only button in <v-btn-group> is <v-btn-group-icon>, the same size as <v-btn-toggle-icon> (see AGENTS.md).',
 }))
 
 /**
@@ -109,7 +119,7 @@ export default withNuxt(
   // other example apps bring their own defaults (examples/apps/shared/vuetify.ts).
   files: ['app/**/*.vue', ...kitApps],
   rules: {
-    'vue/no-restricted-syntax': ['error', ...iconButtonsInToggles, ...styledMenus, ...spacedMenuParts, ...cardsInFullscreenDialogs],
+    'vue/no-restricted-syntax': ['error', ...iconButtonsInToggles, ...iconButtonsInGroups, ...styledMenus, ...spacedMenuParts, ...cardsInFullscreenDialogs],
   },
 }).append({
   // Apps (apps/, examples/apps/) create their own Vuetify instance, so only
@@ -135,6 +145,16 @@ export default withNuxt(
       ...restatedDefaults(appDefaults, '@basyx/studio-app-kit/defaults'),
       ...styledButtonGroups,
     ],
+  },
+}).append({
+  // App frames are sandboxed without allow-forms (app/components/AppFrame.vue,
+  // server/lib/apps/csp.ts), so the browser never submits a form there.
+  files: ['apps/**/*.vue', 'examples/apps/**/*.vue'],
+  rules: {
+    'vue/no-restricted-html-elements': ['error', {
+      element: ['form', 'v-form'],
+      message: 'App frames are sandboxed without allow-forms: a form is never submitted. Use @click and @keydown.enter.',
+    }],
   },
 }).append({
   // Example apps bring their own defaults (examples/apps/shared/vuetify.ts).

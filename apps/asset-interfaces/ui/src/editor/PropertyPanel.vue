@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column h-100" data-test="property-panel">
     <v-toolbar class="px-1 flex-shrink-0">
@@ -110,6 +116,27 @@
         />
 
         <v-text-field v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
+
+        <!-- The stored property's value, read once through DataLink (ADR 0062). -->
+        <div v-if="read && target.mode === 'edit'" class="d-flex flex-column ga-2">
+          <v-btn
+            class="align-self-start"
+            data-test="read-once"
+            :disabled="dirty"
+            :loading="read.loading"
+            prepend-icon="mdi-play-outline"
+            :text="t('datalink.readOnce')"
+            @click="emit('read')"
+          />
+
+          <v-alert
+            v-if="read.result"
+            data-test="read-once-result"
+            density="compact"
+            :text="read.result.text"
+            :type="read.result.ok ? 'success' : 'error'"
+          />
+        </div>
       </form-section>
     </div>
 
@@ -147,8 +174,14 @@
   // function. Nested properties of objects have no form of their own.
   // Changes apply to the draft with Apply (Create for a new one).
 
-  const props = defineProps<{ item: AidInterface, target: PanelTarget, canEdit: boolean }>()
-  const emit = defineEmits<{ apply: [apply: (submodel: JsonObject) => string], close: [], dirty: [dirty: boolean] }>()
+  const props = defineProps<{
+    item: AidInterface
+    target: PanelTarget
+    canEdit: boolean
+    /** Read once through DataLink, where one is bound: the read in flight and its outcome. */
+    read?: { loading: boolean, result?: { ok: boolean, text: string } }
+  }>()
+  const emit = defineEmits<{ apply: [apply: (submodel: JsonObject) => string], close: [], dirty: [dirty: boolean], read: [] }>()
   const { t } = useI18n()
 
   const types = ['number', 'integer', 'boolean', 'string', 'object', 'array', 'null']

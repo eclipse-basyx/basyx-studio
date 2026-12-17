@@ -1,4 +1,10 @@
 /*
+ * SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Theme of grid-layout-plus, the Overview's grid (ADR 0032). The library
  * brings its own styles and exposes only these custom properties; this file
  * maps them to Vuetify's theme, as settings.scss does for Vuetify's Sass

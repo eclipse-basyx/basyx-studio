@@ -89,7 +89,17 @@
     "sinkNotWritten": "The transformation does not write the target {id}.",
     "blocksUnknownSink": "The blocks write {id}, which is no target of the mapping.",
     "opcuaNodeId": "{name}: the address is no OPC UA node ID such as ?id=ns=2;s=Name.",
-    "blockInputMissing": "The block {id} has an input that needs a value and is not wired."
+    "blockInputMissing": "The block {id} has an input that needs a value and is not wired.",
+    "deviceSinkNested": "The target {id} is a nested property; only a property of the interface itself can be written.",
+    "deviceSinkType": "The target {id} has the type {type}; only boolean, integer, number or string can be written.",
+    "deviceSinkConst": "The target {id} has a const value and cannot be written.",
+    "deviceSinkForm": "The form of the target {id} does not write: HTTP needs PUT, POST or PATCH, MQTT publish, and Modbus a write function or a Coil or HoldingRegister entity.",
+    "deviceSinkSingle": "The target {id} takes several coils or registers, but writeSingleCoil and writeSingleHoldingRegister write one; use writeMultipleCoils or writeMultipleHoldingRegisters.",
+    "deviceSinkOneValue": "The target {id} takes several coils, or several registers without modv_type; DataLink writes a value to one coil, or without modv_type to one register.",
+    "deviceSinkAction": "The target {id} is an action of an interface; AID 1.2 defines no actions, so it cannot be written.",
+    "deviceSinkInsecure": "The target {id} is written over OPC UA without channel security: anyone on the network path can change the value.",
+    "deviceSinksMixed": "The mapping writes to interface properties and to AAS elements; one that writes to both is two mappings.",
+    "deviceSinkTwice": "The targets {first} and {second} write the same property, which needs Write in order."
   },
   "editor": {
     "newDescription": "New description",
@@ -271,6 +281,8 @@
     "digest": "Digest authentication",
     "bearer": "Bearer token",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "OPC UA secure channel",
+    "uav_authentication": "OPC UA user authentication",
     "undefined": "Unknown scheme"
   },
   "schemeField": {
@@ -284,7 +296,10 @@
     "format": "Token format",
     "token": "Token endpoint",
     "refresh": "Refresh endpoint",
-    "flow": "Flow"
+    "flow": "Flow",
+    "uav_securityMode": "Security mode",
+    "uav_securityPolicy": "Security policy",
+    "uav_userIdentityToken": "User identity token"
   },
   "page": {
     "interfaces": "Interfaces",
@@ -308,12 +323,13 @@
     "sourceChange": "Choose the source",
     "targetChange": "Choose the target",
     "sourceHint": "What the mapping reads: properties of the asset's interfaces, or elements of any shell",
-    "targetHint": "Where the mapping writes: elements that hold a value",
+    "targetHint": "Where the mapping writes: elements that hold a value, or interface properties that can be written",
     "shell": "Shell",
     "thisShell": "{name} (this shell)",
     "search": "Search elements",
     "sourceNone": "This shell has no interface properties or elements with a value.",
     "targetNone": "This shell has no elements that can hold a value outside its interfaces and mappings.",
+    "targetDeviceNone": "This shell has no interface properties that can be written.",
     "inMapping": "In the mapping",
     "selected": "Selected: {count}",
     "add": "Add {count}"
@@ -375,7 +391,14 @@
     "sourcesOfLua": "Sources the script reads",
     "targetsOfLua": "Targets the script writes",
     "hasWarnings": "This mapping has warnings",
-    "removeTransformationHint": "Pair sources and targets by ID again"
+    "removeTransformationHint": "Pair sources and targets by ID again",
+    "ordered": "Write in order",
+    "orderedHint": "Writes the targets in their order (orderRelevant of the Sinks list); two targets may then write the same property, such as for a pulse.",
+    "deviceSinkNote": "Writing to assets is a BaSyx extension of the mapping configuration. Data Mapping Processors other than BaSyx DataLink may refuse this mapping.",
+    "order": "Order of writes",
+    "orderHint": "DataLink writes the targets in this order.",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "targets": {
     "title": "Create targets",
@@ -660,7 +683,8 @@
       "sourceUnresolved": "Mapping {mapping}: the source {id} could not be resolved and is left out.",
       "sinkUnresolved": "Mapping {mapping}: the target {id} could not be resolved and is not written.",
       "pollingAssumed": "Mapping {mapping}: {id} has no polling interval; the flow reads it every {seconds} s.",
-      "unpaired": "Mapping {mapping}: the source {id} has no target with its ID and is not written."
+      "unpaired": "Mapping {mapping}: the source {id} has no target with its ID and is not written.",
+      "deviceSinks": "Mapping {mapping}: it writes to assets and is left out. A flow would write to every device the description names, without an operator allowing it as in DataLink; add write nodes yourself if you need them."
     }
   },
   "opcua": {
@@ -700,5 +724,74 @@
     "toConnection": "Next: Connection",
     "toSecurity": "Next: Security",
     "create": "Create interface"
+  },
+  "datalink": {
+    "browse": "Browse",
+    "browseTitle": "Browse the OPC UA server",
+    "truncated": "This node has more than the 1000 nodes listed.",
+    "noNodes": "No objects or variables below this node.",
+    "browseTopicsTitle": "Browse the MQTT broker",
+    "topicFilter": "Topic filter",
+    "topicFilterHint": "DataLink listens for 5 seconds and lists the topics that get a message meanwhile, retained messages included. Topics without a message in that time are not listed.",
+    "listTopics": "List topics",
+    "topicsTruncated": "Not every topic is listed: more than 1000 got a message, or some are longer than 1024 bytes. Narrow the filter.",
+    "noTopics": "No message arrived under this filter while DataLink listened.",
+    "notReadable": "DataLink cannot read it",
+    "addPicked": "Add {count}",
+    "readOnce": "Read once",
+    "value": "Value: {value}",
+    "saveFirstTitle": "Save first?",
+    "saveFirstRead": "DataLink reads the saved description. Save your changes and then read the property?",
+    "saveAndRead": "Save and read",
+    "saveFirstBrowse": "DataLink browses with the saved description, its security and its credentials. Save your changes and then browse?",
+    "saveAndBrowse": "Save and browse",
+    "run": "Run with live data",
+    "runHint": "DataLink reads each source once and shows what each target would get. Nothing is written.",
+    "liveValue": "Live value",
+    "busy": "DataLink is busy. Try again in a moment.",
+    "forbidden": "DataLink refused: you lack the role datalink-device, or the address is not on DataLink's allowlist.",
+    "forbiddenRun": "DataLink refused: you lack the role datalink-device.",
+    "findings": "DataLink cannot run the mapping: {findings}",
+    "unexpected": "DataLink answered HTTP {status} without a result the app understands.",
+    "forbiddenStatus": "You may not see DataLink's status: it needs the role datalink-viewer.",
+    "modbusFunction": "function {code}",
+    "registers": "registers {values}",
+    "coils": "coils {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink reads the device sources once, runs the mapping and answers what each target would get.",
+    "nothingSent": "Nothing is sent to a device: DataLink shows the request it would send, and writes nothing.",
+    "inputs": "Values of the AAS sources",
+    "inputsHint": "DataLink takes these values instead of reading the AAS. They start with the values the app read; change them as in the Lua test: a number, true or false, quoted text, or empty for no value.",
+    "noInputs": "The mapping has no AAS sources: DataLink reads each source itself.",
+    "run": "Run",
+    "requests": "Requests DataLink would send",
+    "noRequest": "No value for this target in this run."
+  },
+  "status": {
+    "title": "DataLink: {state}",
+    "notRun": "This DataLink does not run this mapping. With several DataLink replicas, another one may run it.",
+    "since": "since {time}",
+    "ofSource": "Source {id}: {error}",
+    "ofSink": "Target {id}: {error}",
+    "last": "Last value",
+    "result": "Result",
+    "pending": "Pending",
+    "answer": "The device answered: {answer}",
+    "state": {
+      "starting": "starting",
+      "running": "running",
+      "degraded": "degraded",
+      "failing": "failing",
+      "invalid": "invalid"
+    },
+    "results": {
+      "written": "Written",
+      "sent": "Sent",
+      "refused": "Refused",
+      "failed": "Failed",
+      "unknown": "Unknown",
+      "loop": "Loop"
+    }
   }
 }

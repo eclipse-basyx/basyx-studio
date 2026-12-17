@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ShellAvailability } from '#shared/contract'
 import { shellAvailability } from '~~/server/lib/aas/availability'
 import { defineStudioHandler, readValidated } from '~~/server/utils/handler'

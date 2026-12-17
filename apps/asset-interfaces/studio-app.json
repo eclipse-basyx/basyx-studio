@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.asset-interfaces",
-  "version": "1.1.0",
+  "version": "1.6.0",
   "publisher": {
     "name": "Eclipse BaSyx"
   },
@@ -32,9 +32,25 @@
   "permissions": [
     "studio.aas.read",
     "studio.aas.write",
+    "studio.connections",
     "studio.ui.navigation",
     "studio.ui.notifications",
     "studio.ui.saveFiles"
+  ],
+  "connections": [
+    {
+      "id": "datalink",
+      "title": {
+        "en": "BaSyx DataLink"
+      },
+      "api": "api/datalink.openapi.json",
+      "operations": [
+        "browse",
+        "read",
+        "dryRun",
+        "listMappings"
+      ]
+    }
   ],
   "sandbox": {
     "webAssembly": true,

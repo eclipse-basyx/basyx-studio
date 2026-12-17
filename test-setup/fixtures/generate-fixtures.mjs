@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Generates the AAS fixtures preloaded into the BaSyx test infrastructures and
 // verifies every environment with AAS Core 3.1 before writing it.
 //

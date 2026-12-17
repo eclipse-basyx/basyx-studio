@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { MarkdownIt as Markdown, Token } from 'markdown-it'
 import DOMPurify from 'dompurify'
 import MarkdownIt from 'markdown-it'

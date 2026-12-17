@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0039: three.js, web-ifc and OpenCascade for the 3D view
 
 - Status: Proposed

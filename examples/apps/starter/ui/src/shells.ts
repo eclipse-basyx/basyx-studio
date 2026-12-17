@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelFormat } from '@basyx/file-viewer'
 import type { Node } from '@basyx/studio-app-kit/aas'
 import type { JsonObject } from '@basyx/studio-sdk'

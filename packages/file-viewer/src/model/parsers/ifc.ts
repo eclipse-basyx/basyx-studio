@@ -1,5 +1,9 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { IfcElementInfo, IfcProperty, IfcPropertyGroup, MeshBatch, OpenModel, ProgressCallback } from '../types.ts'
-import { IfcAPI } from 'web-ifc'
+import { IfcAPI, IFCMONETARYUNIT, IFCPROJECT, IFCSIUNIT } from 'web-ifc'
 
 // Reads IFC with web-ifc (MPL-2.0) in a worker: the triangles of every
 // element, merged per color, and the properties of one element on request.
@@ -18,9 +22,38 @@ interface ColorGroup {
   triangles: number
 }
 
+function unitName (unit: Record<string, any> | null): string | undefined {
+  const name = unit?.type === IFCMONETARYUNIT ? unit.Currency?.value : unit?.Name?.value
+  if (typeof name !== 'string') {
+    return undefined
+  }
+  if (unit?.type !== IFCSIUNIT) {
+    return name
+  }
+  const prefix = unit.Prefix?.value ?? ''
+  return name.replace(/^(SQUARE_|CUBIC_)?/, (match: string) => match + prefix).toLowerCase().replaceAll('_', ' ')
+}
+
 /** An open IFC model; `close` frees its memory in the WebAssembly module. */
 export class IfcModel {
-  private constructor (private readonly api: IfcAPI, private readonly modelId: number) {}
+  private readonly units = new Map<string, string>()
+
+  private constructor (private readonly api: IfcAPI, private readonly modelId: number) {
+    // Scalar lengths such as storey elevation are in project units, unlike the mesh.
+    const projects = api.GetLineIDsWithType(modelId, IFCPROJECT)
+    if (projects.size() > 0) {
+      const project = api.GetLine(modelId, projects.get(0))
+      const units = this.resolve(project?.UnitsInContext)?.Units ?? []
+      for (const reference of units) {
+        const unit = this.resolve(reference)
+        const name = unitName(unit)
+        const kind = unit?.type === IFCMONETARYUNIT ? 'MONETARYUNIT' : unit?.UnitType?.value
+        if (name && typeof kind === 'string' && kind.endsWith('UNIT')) {
+          this.units.set(`IFC${kind.slice(0, -4)}MEASURE`, name)
+        }
+      }
+    }
+  }
 
   static async open (bytes: Uint8Array, wasmUrl: string): Promise<IfcModel> {
     const api = new IfcAPI()
@@ -88,31 +121,79 @@ export class IfcModel {
 
   /** The attributes, property sets and quantity sets of an element. */
   async element (expressId: number): Promise<IfcElementInfo> {
-    const line = this.api.GetLine(this.modelId, expressId, false) as Record<string, any>
-    const attributes: IfcProperty[] = []
-    for (const key of ['Description', 'ObjectType', 'Tag', 'PredefinedType', 'LongName']) {
-      const value = text(line[key])
-      if (value) {
-        attributes.push({ name: key, value })
-      }
-    }
+    const line = this.api.GetLine(this.modelId, expressId, false, true) as Record<string, any>
+    const attributes = scalarAttributes(line, false, this.units)
     const groups: IfcPropertyGroup[] = attributes.length > 0 ? [{ name: 'Attributes', properties: attributes }] : []
     // Not recursive: web-ifc 0.0.78 returns no sets at all when asked to
     // resolve them together with the type's; references are resolved here.
     const sets = await this.api.properties.getPropertySets(this.modelId, expressId, false) as Array<Record<string, any>>
     const types = await this.api.properties.getTypeProperties(this.modelId, expressId, false) as Array<Record<string, any>>
-    const typeSets = types.flatMap(type => ((type.HasPropertySets ?? []) as unknown[]).map(reference => this.resolve(reference)))
-    for (const set of [...sets, ...typeSets]) {
+    const addSet = (set: Record<string, any> | null, typeId?: number) => {
       if (!set) {
-        continue
+        return
       }
-      const items = ((set.HasProperties ?? set.Quantities ?? []) as unknown[]).map(reference => this.resolve(reference))
-      const properties = items
-        .filter((item): item is Record<string, any> => item !== null)
-        .map(item => ({ name: text(item.Name) ?? '', value: propertyValue(item) }))
-        .filter(property => property.name !== '')
+      const properties: IfcProperty[] = []
+      for (const reference of set.HasProperties ?? set.Quantities ?? []) {
+        const item = this.resolve(reference)
+        const name = text(item?.Name)
+        if (item && name) {
+          if (item.DefiningValues || item.DefinedValues) {
+            // An index keeps the two sides paired even when search hides one.
+            for (const side of ['Defining', 'Defined']) {
+              const unit = unitName(this.resolve(item[`${side}Unit`]))
+              const fields = item[`${side}Values`] ?? []
+              for (const [index, field] of fields.entries()) {
+                properties.push(typedProperty(`${name}[${index + 1}].${side}Values`, text(field) ?? '', field?.name, this.units, unit))
+              }
+            }
+          } else {
+            const unit = item.Unit ?? this.resolve(item.EnumerationReference)?.Unit
+            for (const property of propertyValues(name, item, this.units, unitName(this.resolve(unit)))) {
+              properties.push(property)
+            }
+          }
+        }
+      }
       if (properties.length > 0) {
-        groups.push({ name: text(set.Name) ?? this.api.GetNameFromTypeCode(set.type), properties })
+        const group: IfcPropertyGroup = { name: text(set.Name) ?? this.api.GetNameFromTypeCode(set.type), properties }
+        if (typeId !== undefined) {
+          group.relation = 'IsTypedBy'
+          group.expressId = typeId
+        }
+        groups.push(group)
+      }
+    }
+    for (const set of sets) {
+      addSet(set)
+    }
+    // Follow one hop only. Objects refer back to their parents and siblings.
+    const addRelated = (relation: string, item: Record<string, any> | null) => {
+      if (item) {
+        groups.push({
+          relation,
+          expressId: item.expressID,
+          name: this.api.GetNameFromTypeCode(item.type),
+          properties: scalarAttributes(item, true, this.units),
+        })
+      }
+    }
+    for (const type of types) {
+      addRelated('IsTypedBy', type)
+      for (const reference of type.HasPropertySets ?? []) {
+        addSet(this.resolve(reference), type.expressID)
+      }
+    }
+    for (const [relation, key] of Object.entries({
+      ContainedInStructure: 'RelatingStructure',
+      ContainsElements: 'RelatedElements',
+      Decomposes: 'RelatingObject',
+      IsDecomposedBy: 'RelatedObjects',
+    })) {
+      for (const ref of line[relation] ?? []) {
+        const target = this.resolve(ref)?.[key]
+        for (const item of Array.isArray(target) ? target : [target]) {
+          addRelated(relation, this.resolve(item))
+        }
       }
     }
     return {
@@ -168,38 +249,83 @@ function merge (group: ColorGroup): MeshBatch {
   return { name: null, positions, normals, indices, color: group.color, vertexColors: null, ids }
 }
 
+/** Scalar attributes only. Leave geometry, placements and other handles in the model. */
+function scalarAttributes (line: Record<string, any>, includeIdentity: boolean, units: Map<string, string>): IfcProperty[] {
+  const properties: IfcProperty[] = []
+  for (const [name, field] of Object.entries(line)) {
+    if (!includeIdentity && (name === 'Name' || name === 'GlobalId')) {
+      continue
+    }
+    if (!field || typeof field !== 'object' || field.type === 5 || !('value' in field)) {
+      continue
+    }
+    const value = text(field)
+    if (value !== null) {
+      properties.push(typedProperty(name, value, field.name, units))
+    }
+  }
+  return properties
+}
+
 /** The text of an IFC value (`{ type, value }`), or `null`. */
 function text (value: unknown): string | null {
   const raw = value && typeof value === 'object' && 'value' in value ? (value as { value: unknown }).value : value
+  const type = value && typeof value === 'object' && 'name' in value ? value.name : undefined
+  // web-ifc exposes .U. as a typed logical with an undefined value.
+  if (type === 'IFCLOGICAL' && (raw === undefined || raw === 'U')) {
+    return 'unknown'
+  }
   if ([null, undefined, ''].includes(raw as string | null | undefined)) {
     return null
   }
-  if (typeof raw === 'number') {
-    return Number.isInteger(raw) ? String(raw) : String(Number(raw.toPrecision(10)))
-  }
-  // IFC booleans and logicals: .T. and .F.
-  if (['T', true].includes(raw as string | boolean)) {
-    return 'true'
-  }
-  if (['F', false].includes(raw as string | boolean)) {
-    return 'false'
+  // A label can also be the literal letter T or F.
+  if ((type === 'IFCBOOLEAN' || type === 'IFCLOGICAL') && (raw === 'T' || raw === 'F')) {
+    return String(raw === 'T')
   }
   return String(raw)
 }
 
-const valueKeys = ['NominalValue', 'LengthValue', 'AreaValue', 'VolumeValue', 'CountValue', 'WeightValue', 'TimeValue', 'UpperBoundValue', 'LowerBoundValue']
+const valueKeys = ['NominalValue', 'LengthValue', 'AreaValue', 'VolumeValue', 'CountValue', 'WeightValue', 'TimeValue']
+const bounds = ['LowerBoundValue', 'UpperBoundValue', 'SetPointValue']
 
-function propertyValue (item: Record<string, any>): string {
-  for (const key of valueKeys) {
-    const value = text(item[key])
+function typedProperty (name: string, value: string, dataType: string | undefined, units: Map<string, string>, explicitUnit?: string): IfcProperty {
+  const property: IfcProperty = { name, value }
+  if (dataType) {
+    property.dataType = dataType
+  }
+  // A constraint on the value does not change the project's unit.
+  const measure = dataType?.replace(/^IFC(POSITIVE|NONNEGATIVE)/, 'IFC')
+  const unit = explicitUnit ?? (measure && units.get(measure))
+  if (unit) {
+    property.unit = unit
+  }
+  return property
+}
+
+function propertyValues (name: string, item: Record<string, any>, units: Map<string, string>, unit?: string): IfcProperty[] {
+  const limits: IfcProperty[] = []
+  for (const key of bounds) {
+    const field = item[key]
+    const value = text(field)
     if (value !== null) {
-      return value
+      limits.push(typedProperty(`${name}.${key}`, value, field.name, units, unit))
+    }
+  }
+  if (limits.length > 0) {
+    return limits
+  }
+  for (const key of valueKeys) {
+    const field = item[key]
+    const value = text(field)
+    if (value !== null) {
+      return [typedProperty(name, value, field.name, units, unit)]
     }
   }
   for (const key of ['EnumerationValues', 'ListValues']) {
-    if (Array.isArray(item[key])) {
-      return (item[key] as unknown[]).map(entry => text(entry)).filter(Boolean).join(', ')
+    const fields = item[key]
+    if (Array.isArray(fields) && fields.length > 0) {
+      return fields.map(field => typedProperty(name, text(field) ?? '', field?.name, units, unit))
     }
   }
-  return ''
+  return [{ name, value: '' }]
 }

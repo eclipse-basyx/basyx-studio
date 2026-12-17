@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { GridBox, OverviewBreakpoint, OverviewItem, OverviewRow, OverviewSnapshot, OverviewWidgetSize } from '#shared/overview'
 import type { Ref } from 'vue'
 import { dropInRows, fitRow, groupRows, itemsAt, layoutRows, mergeOverviewLayout, moveInRows, overviewChromeHeight, overviewColumns, overviewGap, overviewMinColumns, overviewRows, overviewRowStep, readingOrder, resizeInRows, rowHeight, sameRows } from '#shared/overview'

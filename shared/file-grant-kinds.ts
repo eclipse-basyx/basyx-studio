@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StackFileKind } from '@basyx/studio-sdk/protocol'
 import { stackFileKinds } from '@basyx/studio-sdk/protocol'
 

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Shapes exchanged with the Fleet Atlas backend (backend/digest.js, backend/ask.js).
 
 export interface Fix {

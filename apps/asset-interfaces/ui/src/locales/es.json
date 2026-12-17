@@ -89,7 +89,17 @@
     "sinkNotWritten": "La transformación no escribe el destino {id}.",
     "blocksUnknownSink": "Los bloques escriben {id}, que no es un destino del mapeo.",
     "opcuaNodeId": "{name}: la dirección no es un node ID de OPC UA como ?id=ns=2;s=Nombre.",
-    "blockInputMissing": "El bloque {id} tiene una entrada que necesita un valor y no está conectada."
+    "blockInputMissing": "El bloque {id} tiene una entrada que necesita un valor y no está conectada.",
+    "deviceSinkNested": "El destino {id} es una propiedad anidada; solo se pueden escribir propiedades de la propia interfaz.",
+    "deviceSinkType": "El destino {id} tiene el tipo {type}; solo se pueden escribir boolean, integer, number o string.",
+    "deviceSinkConst": "El destino {id} tiene un valor const y no se puede escribir.",
+    "deviceSinkForm": "El formulario del destino {id} no escribe: HTTP necesita PUT, POST o PATCH, MQTT publish y Modbus una función de escritura o la entidad Coil o HoldingRegister.",
+    "deviceSinkSingle": "El destino {id} ocupa varias bobinas o registros, pero writeSingleCoil y writeSingleHoldingRegister escriben uno; use writeMultipleCoils o writeMultipleHoldingRegisters.",
+    "deviceSinkOneValue": "El destino {id} ocupa varias bobinas, o varios registros sin modv_type; DataLink escribe un valor en una bobina o, sin modv_type, en un registro.",
+    "deviceSinkAction": "El destino {id} es una acción de una interfaz; AID 1.2 no define acciones, así que no se puede escribir.",
+    "deviceSinkInsecure": "El destino {id} se escribe por OPC UA sin seguridad de canal: cualquiera en la ruta de red puede cambiar el valor.",
+    "deviceSinksMixed": "La asignación escribe en propiedades de interfaces y en elementos de la AAS; una que escribe en ambos son dos asignaciones.",
+    "deviceSinkTwice": "Los destinos {first} y {second} escriben la misma propiedad, lo que necesita Escribir en orden."
   },
   "editor": {
     "newDescription": "Nueva descripción",
@@ -271,6 +281,8 @@
     "digest": "Autenticación Digest",
     "bearer": "Token Bearer",
     "oauth2": "OAuth 2.0",
+    "uav_channelsec": "Canal seguro OPC UA",
+    "uav_authentication": "Autenticación de usuario OPC UA",
     "undefined": "Esquema desconocido"
   },
   "schemeField": {
@@ -284,7 +296,10 @@
     "format": "Formato del token",
     "token": "Punto de acceso del token",
     "refresh": "Punto de acceso de renovación",
-    "flow": "Flujo"
+    "flow": "Flujo",
+    "uav_securityMode": "Modo de seguridad",
+    "uav_securityPolicy": "Política de seguridad",
+    "uav_userIdentityToken": "Token de identidad de usuario"
   },
   "page": {
     "interfaces": "Interfaces",
@@ -308,12 +323,13 @@
     "sourceChange": "Elegir el origen",
     "targetChange": "Elegir el destino",
     "sourceHint": "Lo que lee la asignación: propiedades de las interfaces del activo o elementos de cualquier shell",
-    "targetHint": "Dónde escribe la asignación: elementos que contienen un valor",
+    "targetHint": "Dónde escribe la asignación: elementos que contienen un valor, o propiedades de interfaces que se pueden escribir",
     "shell": "Shell",
     "thisShell": "{name} (este shell)",
     "search": "Buscar elementos",
     "sourceNone": "Este shell no tiene propiedades de interfaz ni elementos con valor.",
     "targetNone": "Este shell no tiene elementos que puedan contener un valor fuera de sus interfaces y asignaciones.",
+    "targetDeviceNone": "Este shell no tiene propiedades de interfaz que se puedan escribir.",
     "inMapping": "En la asignación",
     "selected": "Seleccionados: {count}",
     "add": "Añadir {count}"
@@ -375,7 +391,14 @@
     "sourcesOfLua": "Orígenes que lee el script",
     "targetsOfLua": "Destinos que escribe el script",
     "hasWarnings": "Esta asignación tiene advertencias",
-    "removeTransformationHint": "Volver a emparejar fuentes y destinos por ID"
+    "removeTransformationHint": "Volver a emparejar fuentes y destinos por ID",
+    "ordered": "Escribir en orden",
+    "orderedHint": "Escribe los destinos en su orden (orderRelevant de la lista Sinks); así dos destinos pueden escribir la misma propiedad, por ejemplo para un pulso.",
+    "deviceSinkNote": "Escribir en activos es una extensión de BaSyx de la configuración de asignación. Otros Data Mapping Processors distintos de BaSyx DataLink pueden rechazar esta asignación.",
+    "order": "Orden de escritura",
+    "orderHint": "DataLink escribe los destinos en este orden.",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "targets": {
     "title": "Crear destinos",
@@ -660,7 +683,8 @@
       "sourceUnresolved": "Mapeo {mapping}: la fuente {id} no se pudo resolver y se omite.",
       "sinkUnresolved": "Mapeo {mapping}: el destino {id} no se pudo resolver y no se escribe.",
       "pollingAssumed": "Mapeo {mapping}: {id} no tiene intervalo de sondeo; el flow lo lee cada {seconds} s.",
-      "unpaired": "Mapeo {mapping}: la fuente {id} no tiene ningún destino con su ID y no se escribe."
+      "unpaired": "Mapeo {mapping}: la fuente {id} no tiene ningún destino con su ID y no se escribe.",
+      "deviceSinks": "Mapeo {mapping}: escribe en activos y se deja fuera. Un flujo escribiría en cada dispositivo de la descripción sin que un operador lo permita como en DataLink; añada nodos de escritura usted mismo si los necesita."
     }
   },
   "opcua": {
@@ -700,5 +724,74 @@
     "toConnection": "Siguiente: conexión",
     "toSecurity": "Siguiente: seguridad",
     "create": "Crear interfaz"
+  },
+  "datalink": {
+    "browse": "Explorar",
+    "browseTitle": "Explorar el servidor OPC UA",
+    "truncated": "Este nodo tiene más de los 1000 nodos listados.",
+    "noNodes": "No hay objetos ni variables bajo este nodo.",
+    "browseTopicsTitle": "Explorar el broker MQTT",
+    "topicFilter": "Filtro de topics",
+    "topicFilterHint": "DataLink escucha durante 5 segundos y lista los topics que reciben un mensaje en ese tiempo, incluidos los mensajes retenidos. Los topics sin mensajes en ese tiempo no aparecen.",
+    "listTopics": "Listar topics",
+    "topicsTruncated": "No se listan todos los topics: más de 1000 recibieron un mensaje o algunos superan los 1024 bytes. Acote el filtro.",
+    "noTopics": "No llegó ningún mensaje bajo este filtro mientras DataLink escuchaba.",
+    "notReadable": "DataLink no puede leerla",
+    "addPicked": "Añadir {count}",
+    "readOnce": "Leer una vez",
+    "value": "Valor: {value}",
+    "saveFirstTitle": "¿Guardar primero?",
+    "saveFirstRead": "DataLink lee la descripción guardada. ¿Guardar los cambios y luego leer la propiedad?",
+    "saveAndRead": "Guardar y leer",
+    "saveFirstBrowse": "DataLink explora con la descripción guardada, su seguridad y sus credenciales. ¿Guardar los cambios y luego explorar?",
+    "saveAndBrowse": "Guardar y explorar",
+    "run": "Ejecutar con datos en vivo",
+    "runHint": "DataLink lee cada origen una vez y muestra lo que recibiría cada destino. No se escribe nada.",
+    "liveValue": "Valor en vivo",
+    "busy": "DataLink está ocupado. Inténtelo de nuevo en un momento.",
+    "forbidden": "DataLink lo rechazó: le falta el rol datalink-device o la dirección no está en la lista de permitidos de DataLink.",
+    "forbiddenRun": "DataLink lo rechazó: le falta el rol datalink-device.",
+    "findings": "DataLink no puede ejecutar la asignación: {findings}",
+    "unexpected": "DataLink respondió HTTP {status} sin un resultado que la app entienda.",
+    "forbiddenStatus": "No puede ver el estado de DataLink: necesita el rol datalink-viewer.",
+    "modbusFunction": "función {code}",
+    "registers": "registros {values}",
+    "coils": "bobinas {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink lee una vez los orígenes de dispositivos, ejecuta la asignación y muestra lo que recibiría cada destino.",
+    "nothingSent": "No se envía nada a ningún dispositivo: DataLink muestra la solicitud que enviaría y no escribe nada.",
+    "inputs": "Valores de los orígenes de la AAS",
+    "inputsHint": "DataLink toma estos valores en lugar de leer la AAS. Empiezan con los valores que leyó la aplicación; cámbielos como en la prueba de Lua: un número, true o false, texto entre comillas o vacío para ningún valor.",
+    "noInputs": "La asignación no tiene orígenes de la AAS: DataLink lee cada origen por sí mismo.",
+    "run": "Ejecutar",
+    "requests": "Solicitudes que DataLink enviaría",
+    "noRequest": "Ningún valor para este destino en esta ejecución."
+  },
+  "status": {
+    "title": "DataLink: {state}",
+    "notRun": "Este DataLink no ejecuta esta asignación. Con varias réplicas de DataLink, puede que la ejecute otra.",
+    "since": "desde {time}",
+    "ofSource": "Origen {id}: {error}",
+    "ofSink": "Destino {id}: {error}",
+    "last": "Último valor",
+    "result": "Resultado",
+    "pending": "Pendiente",
+    "answer": "El dispositivo respondió: {answer}",
+    "state": {
+      "starting": "iniciando",
+      "running": "en ejecución",
+      "degraded": "degradado",
+      "failing": "fallando",
+      "invalid": "no válido"
+    },
+    "results": {
+      "written": "Escrito",
+      "sent": "Enviado",
+      "refused": "Rechazado",
+      "failed": "Fallido",
+      "unknown": "Desconocido",
+      "loop": "Bucle"
+    }
   }
 }

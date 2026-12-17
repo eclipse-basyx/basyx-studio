@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { z } from 'zod'
 import { accentNames, backgroundNames, hexColorPattern, shapes } from '../appearance'
 import { localeCodes } from '../i18n/locales'

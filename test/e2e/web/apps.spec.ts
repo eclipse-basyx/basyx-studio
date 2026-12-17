@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FrameLocator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -440,6 +444,21 @@ test('changes structure and uploads files through the bridge (ADR 0049)', async 
   } finally {
     await client.end()
   }
+})
+
+test('saves a binary file an app created through Studio\'s page (app API 0.1.21)', async ({ page }) => {
+  const installationId = await installApp(page, await zipDirectory(join(fixturesDirectory, 'writer')))
+  await page.goto(`/targets/${openTargetId}/apps/${installationId}/writer`)
+  const frame = appFrame(page, 'Structure writer')
+  await expect(frame.getByRole('button', { name: 'Save' })).toBeEnabled()
+
+  const download = page.waitForEvent('download')
+  await clickInFrame(page.locator('iframe[title="App: Structure writer"]'), frame.getByRole('button', { name: 'Save' }))
+  const file = await download
+  expect(file.suggestedFilename()).toBe('chart.png')
+  expect(await readFile((await file.path())!)).toEqual(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0xFF, 0xFE, 0x80]))
+  // Text and bytes at once are refused before anything is saved.
+  await expect(frame.locator('#results')).toHaveText('{"both":"invalid_request"}')
 })
 
 test('rejects invalid packages through the API and leaves nothing installed (DoD 7)', async ({ page }) => {

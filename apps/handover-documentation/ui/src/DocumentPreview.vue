@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex flex-column ga-2" data-test="document-preview">
     <!-- The version's files and its preview image (the Web UI's "Preview File /

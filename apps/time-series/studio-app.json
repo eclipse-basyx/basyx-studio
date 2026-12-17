@@ -14,9 +14,9 @@
     "nl": "Toont de tijdreeksen van een asset (IDTA 02008, tijdreeksgegevens) als lijn-, vlak-, spreidings-, histogram-, meter- of weergaveveldgrafiek, uit interne, gekoppelde en externe segmenten, met tijdsbereiken en automatisch vernieuwen.",
     "zh-Hans": "以折线图、面积图、散点图、直方图、仪表盘或显示字段显示资产的时间序列（IDTA 02008，时间序列数据），数据来自内部、链接和外部分段，支持时间范围和自动刷新。"
   },
-  "studioApi": "^0.1.2",
+  "studioApi": "^0.1.14",
   "runtimes": ["hosted", "desktop"],
-  "permissions": ["studio.aas.read", "studio.timeseries.read", "studio.ui.notifications"],
+  "permissions": ["studio.aas.read", "studio.timeseries.read", "studio.ui.notifications", "studio.ui.saveFiles"],
   "contributes": {
     "submodelViews": [
       {

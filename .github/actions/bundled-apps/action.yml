@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 name: Restore the bundled apps
 description: >-
   server/bundled-apps from the cache, keyed by everything the bundled apps are

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0055: Corporate design: branding sources, locked appearance, legal pages and About
 
 - Status: Proposed

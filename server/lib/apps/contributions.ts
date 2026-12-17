@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppContributions, SubmodelViewContributionInfo } from '#shared/contract'
 import type { AppInstallationRecord } from './store'
 import { StudioProblem } from '../problem'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog v-model="open" max-width="720" persistent scrollable>
     <DialogCard :title="t('cd.newTitle')">

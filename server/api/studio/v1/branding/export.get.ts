@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { resolveBrandingForExport } from '~~/server/lib/branding'
 import { exportBrandingArchive } from '~~/server/lib/branding/archive'
 import { requireAdmin } from '~~/server/utils/auth'

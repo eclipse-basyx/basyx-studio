@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio time series example (ADR 0040): Studio without login, a
 # BaSyx Go AAS environment with an IDTA Time Series Data submodel, and an
 # InfluxDB 2.7 that a sensor writes to every two seconds. Studio reads the

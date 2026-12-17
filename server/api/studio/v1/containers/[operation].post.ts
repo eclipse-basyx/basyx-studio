@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { z } from 'zod'
 import type { ContainerMethodName } from '~~/server/lib/apps/calls'
 import { StudioProblem } from '~~/server/lib/problem'

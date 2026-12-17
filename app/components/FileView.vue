@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <FileViewer maximizable min-height="360" :state="state" @maximize="dialog.open(state)" />
 </template>

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InfrastructureRecord } from './infrastructures'
 import type { YAMLMap, YAMLSeq } from 'yaml'
 import type { z } from 'zod'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Continuous integration
 
 `.github/workflows/ci.yml` checks every pull request against `main`, every
@@ -66,6 +72,12 @@ and once a week for links that broke on their own.
 | --- | --- |
 | Markdown style | `pnpm lint:md`: `markdownlint-cli2` with `.markdownlint-cli2.jsonc` |
 | Markdown links | `pnpm lint:links`: relative links, anchors and external URLs of every tracked Markdown file, with `.markdown-link-check.json` |
+
+## Licensing
+
+`.github/workflows/reuse.yml` runs [`reuse lint`](https://reuse.software) on
+every pull request and push to `main`: every file has its copyright and
+license, in an SPDX header or in `REUSE.toml`.
 
 ## CI result
 

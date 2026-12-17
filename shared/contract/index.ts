@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Versioned Studio UI <-> BFF contract (`/api/studio/v1`). These Zod schemas
 // are the authoritative source for implemented routes.
 export * from './app-builder'

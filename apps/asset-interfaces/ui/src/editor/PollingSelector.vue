@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- As the time series view's auto refresh: a button with the interval, a menu to set it. -->
   <v-menu v-model="open" :close-on-content-click="false" location="bottom start" width="min(340px, calc(100vw - 32px))">
@@ -50,7 +56,6 @@
 
 <script lang="ts" setup>
   import { computed, ref, watch } from 'vue'
-  import { closeOnBlur } from '../closeOnBlur'
   import { useI18n } from '../i18n'
 
   // A polling interval in seconds, as AIMC stores it: the mapping's default
@@ -96,7 +101,6 @@
   })
 
   const open = ref(false)
-  closeOnBlur(open)
   const enabled = ref(false)
   const amount = ref(1)
   const unit = ref<Unit>('s')

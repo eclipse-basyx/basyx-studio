@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppPackageInspection, AppSettingSummary, AppSettingValue, AppSettingValues, AppTargetContext, InfrastructureAppSettings } from '#shared/contract'
 import type { Actor, StudioDeps } from '../deps'
 import type { InfrastructureRecord } from '../infrastructures'

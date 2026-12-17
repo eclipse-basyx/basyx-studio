@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-app>
     <!-- Studio's card shows the view's title. Layout of the BaSyx AAS Web UI's
@@ -117,6 +123,7 @@
   const { t, locale, formatLocale } = provideI18n(props.client)
   // The frame opens no windows: Studio opens external files and Markdown links in the browser.
   provideFileViewer({
+    copyText: text => props.client.ui.copyText(text),
     locale: () => locale.value,
     openLink: url => void props.client.ui.openExternal(url).catch(() => {
       // Not https, or not from a click: nothing opens.

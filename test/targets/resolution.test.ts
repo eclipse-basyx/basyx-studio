@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
 import type { TargetHttp } from '~~/server/lib/targets/http'
 import { Configuration } from 'basyx-typescript-sdk'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** Slots of the phones' bottom bar (Material: three to five). */
 export const phoneNavSlots = 5
 

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AasTarget } from '~~/server/lib/targets/aas-target'
 import type { WorkspaceInfo } from '~~/server/lib/workspaces/protocol'
 import { readFileSync } from 'node:fs'

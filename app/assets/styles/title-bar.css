@@ -1,4 +1,10 @@
 /*
+ * SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * The desktop app's title bar: Studio's app bar takes the place of the
  * native one (electron/main.ts). Dragging the window and
  * keeping clear of the window controls are things only CSS can express

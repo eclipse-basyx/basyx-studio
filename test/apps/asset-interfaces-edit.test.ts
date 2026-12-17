@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'
@@ -130,6 +134,35 @@ describe('editing an AID', () => {
     expect(item.security).toEqual([])
     expect(item.securitySchemes.map(scheme => scheme.name)).toEqual(['nosec_sc'])
   })
+
+  it('adds the OPC UA security schemes as the template writes them, for OPC UA only', () => {
+    const submodel = demoAid()
+    const path = addInterface(submodel, 'opcua', 'Controller', 'opc.tcp://device:4840')
+    expect(() => addSecurityScheme(submodel, 'InterfaceMQTT', 'opcua_channel_sc')).toThrow()
+    addSecurityScheme(submodel, path, 'opcua_authentication_sc')
+    addSecurityScheme(submodel, path, 'opcua_channel_sc')
+    setSchemeField(submodel, path, 'opcua_channel_sc', 'uav_securityMode', 'SignAndEncrypt')
+    setSchemeField(submodel, path, 'opcua_channel_sc', 'uav_securityPolicy', 'http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256')
+    setSchemeField(submodel, path, 'opcua_authentication_sc', 'uav_userIdentityToken', 'username')
+    setEndpointSecurity(submodel, path, ['opcua_channel_sc', 'opcua_authentication_sc'])
+
+    const definitions = childNamed(childNamed(elementAt(submodel, path), 'EndpointMetadata'), 'securityDefinitions')
+    // In the template's order, ahead of the WoT schemes.
+    expect(children(definitions).map(definition => definition.idShort)).toEqual(['opcua_channel_sc', 'opcua_authentication_sc', 'nosec_sc'])
+    const channel = childNamed(definitions, 'opcua_channel_sc')!
+    expect(channel.semanticId).toEqual({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'http://opcfoundation.org/UA/WoT-Binding/OPCUASecurityChannelScheme' }] })
+    expect(children(channel).map(term => [term.idShort, term.value, (term.semanticId as { keys: Array<{ value: string }> }).keys[0]!.value])).toEqual([
+      ['scheme', 'uav_channelsec', 'https://www.w3.org/2019/wot/security#SecurityScheme'],
+      ['uav_securityMode', 'SignAndEncrypt', 'http://opcfoundation.org/UA/WoT-Binding/securityMode'],
+      ['uav_securityPolicy', 'http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256', 'http://opcfoundation.org/UA/WoT-Binding/securityPolicy'],
+    ])
+    expect(children(childNamed(definitions, 'opcua_authentication_sc')).map(term => [term.idShort, term.value])).toEqual([['scheme', 'uav_authentication'], ['uav_userIdentityToken', 'username']])
+
+    const item = readAid(submodel).interfaces.find(entry => entry.path === path)!
+    expect(item.security).toEqual(['opcua_channel_sc', 'opcua_authentication_sc'])
+    expect(item.securitySchemes.find(scheme => scheme.name === 'opcua_authentication_sc')).toMatchObject({ scheme: 'uav_authentication', fields: [{ idShort: 'uav_userIdentityToken', value: 'username' }] })
+    expect(verify(submodel)).toEqual([])
+  })
 })
 
 describe('Thing Descriptions', () => {
@@ -171,22 +204,46 @@ describe('Thing Descriptions', () => {
     }
   })
 
+  it('round-trips the OPC UA security schemes through Thing Descriptions', () => {
+    const source = newAidSubmodel('urn:test:aid')
+    const path = addInterface(source, 'opcua', 'Controller', 'opc.tcp://device:4840')
+    addSecurityScheme(source, path, 'opcua_channel_sc')
+    addSecurityScheme(source, path, 'opcua_authentication_sc')
+    setSchemeField(source, path, 'opcua_channel_sc', 'uav_securityMode', 'SignAndEncrypt')
+    setSchemeField(source, path, 'opcua_channel_sc', 'uav_securityPolicy', 'Basic256Sha256')
+    setSchemeField(source, path, 'opcua_authentication_sc', 'uav_userIdentityToken', 'username')
+    setEndpointSecurity(source, path, ['opcua_channel_sc', 'opcua_authentication_sc'])
+    const item = readAid(source).interfaces[0]!
+
+    const submodel = newAidSubmodel('urn:test:aid')
+    const { notes } = importThingDescription(submodel, toThingDescription(item))
+    const imported = readAid(submodel).interfaces[0]!
+    expect(notes).toEqual([])
+    expect(imported.binding).toBe('opcua')
+    expect(imported.security).toEqual(item.security)
+    expect(imported.securitySchemes.map(scheme => [scheme.name, scheme.fields.map(field => [field.idShort, field.value])])).toEqual(item.securitySchemes.map(scheme => [scheme.name, scheme.fields.map(field => [field.idShort, field.value])]))
+    expect(verify(submodel)).toEqual([])
+  })
+
   it('splits a Thing Description by binding and keeps names that are no idShorts as key', () => {
     const submodel = newAidSubmodel('urn:test:aid')
     const { interfaces, notes } = importThingDescription(submodel, {
       title: 'Lamp',
       base: 'http://lamp.local/',
-      securityDefinitions: { basic: { scheme: 'basic', in: 'header' }, custom: { scheme: 'uma' } },
+      securityDefinitions: { basic: { scheme: 'basic', in: 'header' }, chan: { scheme: 'uav_channelsec' }, custom: { scheme: 'uma' } },
       security: ['basic'],
       properties: {
         'on/off': { type: 'boolean', forms: [{ 'href': 'state', 'htv:methodName': 'GET' }] },
         'brightness': { type: 'integer', minimum: 0, maximum: 100, forms: [{ 'href': 'mqtt://broker/lamp/brightness', 'mqv:qos': '1' }] },
+        'hours': { type: 'number', forms: [{ href: 'opc.tcp://lamp.local:4840/?id=ns=2;s=Hours' }] },
       },
       actions: { toggle: { forms: [{ href: 'toggle' }] } },
     })
-    expect(interfaces).toEqual(['InterfaceHTTP', 'InterfaceMQTT'])
+    expect(interfaces).toEqual(['InterfaceHTTP', 'InterfaceMQTT', 'InterfaceOPCUA'])
+    // `chan` is skipped for HTTP and MQTT but taken by OPC UA, so only `custom` is left out.
     expect(notes).toEqual([{ code: 'actionsSkipped', params: { count: 1 } }, { code: 'schemeSkipped', params: { name: 'custom' } }])
-    const [http, mqtt] = readAid(submodel).interfaces
+    const [http, mqtt, opcua] = readAid(submodel).interfaces
+    expect(opcua!.securitySchemes.map(scheme => scheme.name)).toContain('opcua_channel_sc')
     expect(http).toMatchObject({ title: 'Lamp (HTTP)', base: 'http://lamp.local/', security: ['basic_sc'] })
     expect(http!.securitySchemes.map(scheme => scheme.name)).toEqual(['basic_sc'])
     expect(http!.properties[0]).toMatchObject({ idShort: 'on_off', key: 'on/off', type: 'boolean' })

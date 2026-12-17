@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { LocationQuery } from 'vue-router'
 
 export type PanelName = 'settings' | 'infrastructures' | 'apps' | 'branding'

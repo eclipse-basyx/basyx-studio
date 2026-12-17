@@ -1,5 +1,9 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { MethodName, Methods } from '@basyx/studio-sdk/protocol'
-import { describeConceptsMaxIds, editModeMethods, permissions, protocolVersion, putAttachmentMaxBytes, sandboxOriginKinds, stackFileKinds, unsavedChangesMax } from '@basyx/studio-sdk/protocol'
+import { describeConceptsMaxIds, editModeMethods, permissions, protocolVersion, putAttachmentMaxBytes, sandboxOriginKinds, saveFileMaxBytes, saveFileTextMaxLength, stackFileKinds, unsavedChangesMax } from '@basyx/studio-sdk/protocol'
 import { z } from 'zod'
 import { displayBreakpoints } from '../overview'
 import { connectionCallParamsSchema } from './connections'
@@ -359,6 +363,13 @@ const mediaType = z.string().min(1).max(200).transform(value => value.split(';',
 /** A file name without directories, as the attachment route takes it. */
 const fileName = z.string().min(1).max(255).refine(name => !/[/\\\0]/.test(name), 'must not contain / or \\')
 
+/**
+ * The name and media type of a file an app saves (`studio.ui.saveFile`).
+ * Studio's server authorizes the call with them alone; the content stays in
+ * Studio's page, which checks it against the method's schema.
+ */
+export const savedFileNameSchema = z.object({ fileName, contentType: mediaType }).strict()
+
 /** Parameters of every capability method; anything else is rejected. */
 export const appMethodParamsSchemas = {
   'studio.ui.getContext': z.object({}).strict(),
@@ -434,7 +445,14 @@ export const appMethodParamsSchemas = {
   }).strict().refine(view => view.viewId === undefined || view.appId !== undefined, { message: 'needs appId', path: ['viewId'] }),
   'studio.ui.openExternal': z.object({ url: z.url({ protocol: /^(?:https?|mailto|tel)$/ }).max(2000).refine(isExternalUrl, 'must be an https URL, an http URL of this computer, an email address (mailto:) or a phone number (tel:)') }).strict(),
   'studio.ui.copyText': z.object({ text: z.string().max(10_000) }).strict(),
-  'studio.ui.saveFile': z.object({ fileName, contentType: mediaType, text: z.string().max(1024 * 1024) }).strict(),
+  // Text (app API 0.1.14) or the bytes of a binary file (app API 0.1.21), never both.
+  'studio.ui.saveFile': savedFileNameSchema.extend({
+    text: z.string().max(saveFileTextMaxLength).optional(),
+    data: z.union([z.instanceof(ArrayBuffer), z.instanceof(Uint8Array)])
+      .transform(data => data instanceof Uint8Array ? data : new Uint8Array(data))
+      .refine(data => data.byteLength <= saveFileMaxBytes, `must be at most ${saveFileMaxBytes / 1024 / 1024} MiB`)
+      .optional(),
+  }).strict().refine(file => (file.text === undefined) !== (file.data === undefined), 'needs either text or data'),
   'studio.containers.listEngines': z.object({}).strict(),
   'studio.containers.selectEngine': z.object({ host: engineHostSchema.nullable() }).strict(),
   'studio.containers.listStacks': z.object({}).strict(),
@@ -518,4 +536,4 @@ export const appCallResultSchema = z.object({
 })
 export type AppCallResult = z.infer<typeof appCallResultSchema>
 
-export { type AppContext, type MethodName as AppMethodName, protocolVersion as appProtocol, editModeMethods, embedTokenParameter, methodPermissions, putAttachmentMaxBytes, readFileMaxBytes, type UnsavedAction, unsavedActionTimeoutMs, type UnsavedChange, unsavedChangesMax } from '@basyx/studio-sdk/protocol'
+export { type AppContext, type MethodName as AppMethodName, protocolVersion as appProtocol, editModeMethods, embedTokenParameter, methodPermissions, putAttachmentMaxBytes, readFileMaxBytes, saveFileMaxBytes, type UnsavedAction, unsavedActionTimeoutMs, type UnsavedChange, unsavedChangesMax } from '@basyx/studio-sdk/protocol'

@@ -1,4 +1,9 @@
 #!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Separate databases and users for Studio and BaSyx on one server.
 set -eu
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" <<SQL

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The About page's facts about Eclipse BaSyx (ADR 0055): the developer team,
 // the organisations behind BaSyx and the project's channels. Kept here, apart
 // from the page, so updating the team needs no change to the UI. Photos

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Project Rules
 
 ## General
@@ -5,6 +11,10 @@
 - Follow the existing code style and patterns.
 - Use pnpm for running project commands.
 - Keep code in TypeScript unless migration is required.
+- Start every new file with the SPDX header of the files next to it
+  (MIT, 2026 the Eclipse BaSyx Authors; see CONTRIBUTING.md). Files that
+  can not carry a comment get their license in `REUSE.toml`; `reuse lint`
+  must pass.
 
 ## Stack
 
@@ -27,9 +37,11 @@
   `size`) and do not build a toggle from separate buttons with `:active`.
   In a `<v-btn-toggle>`, choices with text are `<v-btn>`; icon-only
   choices are `<v-btn-toggle-icon>` with an `aria-label` and a `v-tooltip`,
-  never `<v-btn icon>` (as on the targets page, `app/pages/index.vue`). This
-  holds in Studio and in the bundled apps, whose kit registers the same
-  alias and the `v-tooltip` directive.
+  never `<v-btn icon>` (as on the targets page, `app/pages/index.vue`).
+  Icon-only actions in a `<v-btn-group>` are `<v-btn-group-icon>`, likewise
+  with an `aria-label` and a `v-tooltip`, so they match the toggle's icons
+  beside them. This holds in Studio and in the bundled apps, whose kit
+  registers the same aliases and the `v-tooltip` directive.
   The look comes from `packages/studio-app-kit/src/vuetify-defaults.ts`.
 - Menus are a `<v-menu>` with a bare `<v-list>` of `<v-list-item>`s
   (`prepend-icon`, `title`, `subtitle`), grouped by bare `<v-divider>`s
@@ -56,6 +68,14 @@
   `packages/studio-app-kit/src/defaults.ts`, and the rules above apply
   there too. Studio's Vuetify Sass settings are in the kit's
   `settings.scss` and shared with the apps (ADR 0043).
+- A click in Studio's page never reaches an app's frame, and a click in a
+  frame never reaches Studio's page, so Vuetify cannot see it to close a
+  menu. Apps mount with the kit's `mountApp`, which closes the app's menus
+  when the focus leaves its frame (`closeMenusOnBlur` from
+  `@basyx/studio-sdk`); an app that mounts its UI itself, such as the
+  examples in `examples/apps`, calls `closeMenusOnBlur()`. Studio does the
+  same for its own menus when the focus moves into a frame
+  (`app/plugins/frame-clicks.client.ts`).
 - Vue single-file components are ordered `<template>`, `<script>`, `<style>`.
 - ESLint enforces these rules (`eslint.config.js`); restated defaults are
   derived from `vuetify.config.ts` and the kit's `defaults.ts`

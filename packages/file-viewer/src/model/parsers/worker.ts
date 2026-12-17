@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { OpenModel } from '../types.ts'
 import type { ParserRequest, ParserResponse, WorkerMessage } from './protocol.ts'
 import { createParserHandler } from './handler.ts'

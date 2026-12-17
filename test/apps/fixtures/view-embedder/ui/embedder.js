@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A test app that embeds other apps' views in its page (ADR 0051): the
 // Time Series view and the embed probe of the shell the end-to-end test
 // creates. It tries to get at the views' connections and writes what

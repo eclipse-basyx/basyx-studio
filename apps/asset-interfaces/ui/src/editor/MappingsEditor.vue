@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-layout class="h-screen bg-surface" data-test="mappings-editor">
     <list-bar
@@ -137,11 +143,12 @@
         :configuration="selectedConfiguration"
         :resolve="resolve"
         :selection="selection"
-        :suggest="suggest"
+        :suggest="sinkKind === 'device' ? () => [] : suggest"
         @close="selection = null"
         @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
         @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
         @insert="insertOnPairLine"
+        @move="moveSelectedSink"
         @pick="(kind, position) => (picker = { kind, position })"
         @polling="(position, seconds) => change(submodel => setSourcePolling(submodel, selectedIndex, position, seconds))"
         @remove="removeEndpoint"
@@ -183,16 +190,20 @@
           class="flex-grow-1"
           :configuration="selectedConfiguration"
           :findings="findings.filter(finding => finding.path === selectedConfiguration!.path || finding.path.startsWith(`${selectedConfiguration!.path}.`))"
+          :live="datalink ? { running, result: live?.path === selectedConfiguration.path ? live.result : undefined } : undefined"
           :resolve="resolve"
           :selection="selection"
+          :status="dirty ? undefined : status"
           @add-pair="picker = { kind: 'source', position: null, pair: true }"
           @connect="(source, sink) => change(submodel => connect(submodel, selectedIndex, source, sink))"
           @create-targets="createTargets = true"
           @default-polling="seconds => change(submodel => setDefaultPolling(submodel, selectedIndex, seconds))"
           @disconnect="sink => change(submodel => disconnect(submodel, selectedIndex, sink))"
           @duplicate="duplicateMapping"
+          @ordered="ordered => change(submodel => setOrdered(submodel, selectedIndex, ordered))"
           @pick-many="kind => (picker = { kind, position: null })"
           @remove="removeMapping"
+          @run-live="runLive"
           @select="id => (selection = id)"
           @show="show"
           @transformation="script => change(submodel => setTransformation(submodel, selectedIndex, script))"
@@ -219,7 +230,9 @@
       :existing="picker.kind === 'source' ? (selectedConfiguration?.sources ?? []).map(source => source.reference) : (selectedConfiguration?.sinks ?? []).map(sink => sink.reference)"
       :mode="picker.kind === 'source' ? 'source' : 'target'"
       :multiple="picker.position === null && !picker.pair"
+      :repeat="picker.kind === 'sink' && sinkKind === 'device' && selectedConfiguration?.ordered === true"
       :shell-id="client.context.shell?.id ?? null"
+      :targets="sinkKind"
       :title="picker.pair ? (picker.kind === 'source' ? t('mapping.pairSourceStep') : t('mapping.pairTargetStep')) : undefined"
       @close="picker = null"
       @pick="applyPicked"
@@ -277,22 +290,24 @@
   import type { TargetRequest } from './CreateTargetsDialog.vue'
   import type { PickedElement } from './ElementPicker.vue'
   import type { ListBarItem } from './ListBar.vue'
+  import type { LiveRun } from './MappingPane.vue'
   import type { JsonObject, StudioClient } from '@basyx/studio-sdk'
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
   import { useAutoRefresh, useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { datalinkAvailable, dryRun, problemText, useMappingStatus } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { aidVersionOf } from '../model/aid'
   import { aimcVersionOf, fillBlobValues, readAimc } from '../model/aimc'
-  import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
+  import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, moveSink, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setOrdered, setReference, setSourcePolling, setTransformation } from '../model/aimc-edit'
   import { bindingOf } from '../model/bindings'
   import { clone } from '../model/elements'
   import { blocksOf, compileFlow } from '../model/flow-lua'
-  import { referenceTo } from '../model/references'
+  import { elementAt, referenceTo } from '../model/references'
   import { resolvedFor, resolveReferences, valueSubmodels } from '../model/resolve'
   import { suggestTargets, valueElements, valueTypeFor } from '../model/targets'
-  import { validateAimcResolved } from '../model/validate'
+  import { targetKind, validateAimcResolved } from '../model/validate'
   import { insertOnPair } from './blocks'
   import { createCatalog } from './catalog'
   import { changedItems, stateByKey } from './changes'
@@ -363,6 +378,14 @@
     return draft.value !== null && isAimcV1(draft.value)
   })
   const canEditMappings = computed(() => canEdit.value && !version1.value)
+  /** Run with live data through DataLink (ADR 0062), where one is bound; AIMC 2.0 only. */
+  const datalink = computed(() => canEditMappings.value && datalinkAvailable(context.value))
+  /**
+   * DataLink's status of the saved mappings, where one is bound (ADR 0064).
+   * It is by index, so the editor shows it only without unsaved changes,
+   * which may move mappings to other indexes.
+   */
+  const { status } = useMappingStatus(props.client, context, props.submodelId)
   const selectedConfiguration = computed<MappingConfiguration | undefined>(() => model.value.configurations[selectedIndex.value])
   // After Discard, a reload or a removal, the selection stays on a mapping that exists.
   watch(() => model.value.configurations.length, count => {
@@ -448,6 +471,33 @@
 
   watch(dirty, value => emit('dirty', value))
 
+  // Run with live data: DataLink reads each source once, runs the mapping as
+  // the editor holds it and answers what each target would get, writing
+  // nothing. One run per click, never on auto-refresh; a change to the draft
+  // drops the outcome, which no longer fits it. DataLink reads the stored
+  // AID: the page holds one editor at a time and asks before it leaves an
+  // AID with unsaved changes, so the AID here is always the stored one.
+  const live = shallowRef<{ path: string, result: LiveRun } | null>(null)
+  const running = ref(false)
+  watch(version, () => (live.value = null))
+
+  /** `values` of the AAS sources, for a mapping that writes to assets (ADR 0064). */
+  async function runLive (values?: Record<string, unknown>) {
+    const configuration = selectedConfiguration.value
+    const element = configuration && draft.value ? elementAt(draft.value, configuration.path) : undefined
+    if (!configuration || !element || running.value) {
+      return
+    }
+    running.value = true
+    const sent = version.value
+    const result = await dryRun(props.client, clone(element), values)
+    running.value = false
+    if (version.value !== sent) {
+      return
+    }
+    live.value = { path: configuration.path, result: result.ok ? { run: result.value } : { problem: problemText(t, 'dryRun', result.problem) } }
+  }
+
   /** Runs a change on the draft and reads the model again. */
   function change (apply: (submodel: JsonObject) => void) {
     if (!draft.value || !canEditMappings.value) {
@@ -511,6 +561,14 @@
   function removeMapping () {
     change(submodel => removeConfiguration(submodel, selectedIndex.value))
     selectMapping(Math.max(0, Math.min(selectedIndex.value, model.value.configurations.length - 1)))
+  }
+
+  /** Once a mapping has a sink, the picker offers targets of its kind only: AAS elements or AID properties (ADR 0064). */
+  const sinkKind = computed(() => selectedConfiguration.value && targetKind(selectedConfiguration.value, resolve, picker.value?.position ?? undefined))
+
+  function moveSelectedSink (from: number, to: number) {
+    change(submodel => moveSink(submodel, selectedIndex.value, from, to))
+    selection.value = `sink:${to}`
   }
 
   function removeEndpoint (kind: 'source' | 'sink', position: number) {
@@ -673,6 +731,8 @@
       const sent = clone(draft.value)
       const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: sent, revision: revision.value })
       saved.value = JSON.stringify(sent)
+      // DataLink's status is of the mappings before the save, maybe at other indexes.
+      status.value = undefined
       revision.value = snapshot.revision
       version.value++
       await props.client.ui.notify(t('mapping.saved'), 'success')

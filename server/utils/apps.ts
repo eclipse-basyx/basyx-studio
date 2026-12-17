@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppMethodName, EmbeddedView, OpenedView } from '#shared/contract'
 import type { AppCaller, AppCallMode } from '../lib/apps/calls'
 import type { AppInstallationRecord } from '../lib/apps/store'
@@ -5,7 +9,7 @@ import type { Actor } from '../lib/deps'
 import type { StudioRuntime } from './studio'
 import type { Methods } from '@basyx/studio-sdk/protocol'
 import type { RequestEvent } from 'nuxt/server'
-import { appMethodParamsSchemas, embedTokenParameter } from '#shared/contract'
+import { appMethodParamsSchemas, embedTokenParameter, savedFileNameSchema } from '#shared/contract'
 import { authorizeAppCall, checkShellToOpen, checkViewToOpen, executeAasMethod, isAasMethod, isContainerMethod, isWriteMethod, requireInstalledRevision } from '../lib/apps/calls'
 import { viewToOpen } from '../lib/apps/contributions'
 import { isEmbeddable, issueEmbedToken } from '../lib/apps/embeds'
@@ -104,7 +108,8 @@ export async function performAppCall (event: RequestEvent, call: AppCall): Promi
     throw error
   }
 
-  const parsed = appMethodParamsSchemas[method].safeParse(call.params ?? {})
+  // Studio's page checks and keeps the content of a saved file; it sends only the name and type.
+  const parsed = (method === 'studio.ui.saveFile' ? savedFileNameSchema : appMethodParamsSchemas[method]).safeParse(call.params ?? {})
   if (!parsed.success) {
     const problem = new StudioProblem('invalid_request', `Invalid parameters for ${method}.`, {
       violations: parsed.error.issues.map(issue => ({ path: issue.path.join('.'), message: issue.message })),

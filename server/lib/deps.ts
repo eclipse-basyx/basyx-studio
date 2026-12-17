@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioConfig } from './config'
 import type { SecretCipher } from './crypto/cipher'
 import type { StudioDatabase } from './database/client'

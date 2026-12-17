@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TimeRangeSelection } from './timeRange'
 import type { JsonObject, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
 import { langText } from '@basyx/studio-app-kit/aas'
@@ -121,8 +125,13 @@ export interface ChartSeries {
   key: string
   name: string
   unit: string
-  /** `[epochMs, value]`, in time order. */
-  points: Array<[number, number]>
+  /** `[epochMs, value]`, in time order; `null` is a gap. */
+  points: Array<[number, number | null]>
+}
+
+/** A finite number, else `null`. */
+function finite (value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
 }
 
 /** Studio's series with their names and units, in the order of the selected values. */
@@ -136,7 +145,10 @@ export function prepareSeries (result: TimeSeriesResult | null, records: TimeSer
       key: series.key,
       name: recordName(record, series.key, locale),
       unit: series.unit ?? '',
-      points: series.points.map(([time, value]) => [time, value] as [number, number]),
+      // ECharts reads objects in series data as options, HTML tooltips
+      // included, so only numbers reach the charts: other values are gaps,
+      // points without a time are left out.
+      points: series.points.flatMap(([time, value]) => (finite(time) === null ? [] : [[time, finite(value)] as [number, number | null]])),
     }
   })
 }
@@ -172,8 +184,8 @@ export interface LatestValue {
 /** The last point of each series that has one (gauge and display field). */
 export function latestValues (series: ChartSeries[]): LatestValue[] {
   return series.flatMap(entry => {
-    const last = entry.points.at(-1)
-    return last && Number.isFinite(last[1]) ? [{ key: entry.key, name: entry.name, unit: entry.unit, value: last[1] }] : []
+    const value = entry.points.at(-1)?.[1]
+    return typeof value === 'number' ? [{ key: entry.key, name: entry.name, unit: entry.unit, value }] : []
   })
 }
 
@@ -199,7 +211,7 @@ export interface HistogramData {
  * bin. When all values are equal, they fall into the first bin.
  */
 export function histogramData (series: ChartSeries[], bins: number): HistogramData {
-  const values = series.flatMap(entry => entry.points.map(([, value]) => value)).filter(value => Number.isFinite(value))
+  const values = series.flatMap(entry => entry.points.flatMap(([, value]) => (value === null ? [] : [value])))
   if (values.length === 0 || !Number.isInteger(bins) || bins < 1) {
     return { histograms: [], categories: [] }
   }
@@ -214,7 +226,7 @@ export function histogramData (series: ChartSeries[], bins: number): HistogramDa
   const histograms = series.map(entry => {
     const histogram = Array.from({ length: bins }, () => 0)
     for (const [, value] of entry.points) {
-      if (!Number.isFinite(value)) {
+      if (value === null) {
         continue
       }
       const index = interval > 0 ? Math.min(Math.floor((value - minValue) / interval), bins - 1) : 0
@@ -229,4 +241,53 @@ export function histogramData (series: ChartSeries[], bins: number): HistogramDa
   })
 
   return { histograms, categories }
+}
+
+/** A CSV cell: empty for gaps, guarded against formulas, quoted where needed (RFC 4180). */
+function csvCell (value: unknown): string {
+  let text = value === null || value === undefined || Number.isNaN(value) ? '' : String(value)
+  // Text from the AAS must not run as a spreadsheet formula; numbers such as -1.5 stay as they are.
+  if (/^[=+\-@\t\r]/.test(text) && !Number.isFinite(Number(text))) {
+    text = `'${text}`
+  }
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+/** The Web UI's `toCsv`: RFC 4180 with CRLF and a byte order mark, so spreadsheet programs read units like °C. */
+export function toCsv (rows: unknown[][]): string {
+  return `\uFEFF${rows.map(row => row.map(value => csvCell(value)).join(',')).join('\r\n')}`
+}
+
+/**
+ * The series as CSV: a row per time (ISO 8601) with a column per series,
+ * empty where a series has no value then. A series with two points at the
+ * same time gets a second row for that time, as the chart shows both.
+ */
+export function seriesCsv (series: ChartSeries[], timeTitle: string): string {
+  // `undefined` marks a free cell; `null` is a gap the series has at that time.
+  const rows = new Map<number, Array<Array<number | null | undefined>>>()
+  for (const [index, entry] of series.entries()) {
+    for (const [time, value] of entry.points) {
+      const rowsAtTime = rows.get(time) ?? []
+      let row = rowsAtTime.find(candidate => candidate[index] === undefined)
+      if (!row) {
+        row = Array.from({ length: series.length }, () => undefined)
+        rowsAtTime.push(row)
+      }
+      row[index] = value
+      rows.set(time, rowsAtTime)
+    }
+  }
+  return toCsv([
+    [timeTitle, ...series.map(entry => legendLabel(entry.name, entry.unit))],
+    ...[...rows].toSorted(([a], [b]) => a - b).flatMap(([time, rowsAtTime]) => rowsAtTime.map(values => [new Date(time).toISOString(), ...values])),
+  ])
+}
+
+/** The histogram as CSV: a row per bin with the count of each series. */
+export function histogramCsv (data: HistogramData, series: ChartSeries[], binTitle: string): string {
+  return toCsv([
+    [binTitle, ...series.map(entry => legendLabel(entry.name, entry.unit))],
+    ...data.categories.map((category, bin) => [category, ...data.histograms.map(histogram => histogram[bin])]),
+  ])
 }

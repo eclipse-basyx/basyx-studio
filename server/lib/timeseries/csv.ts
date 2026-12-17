@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // CSV of ExternalSegments: a header row with the record idShorts, then one
 // row per point. RFC 4180 quoting, including quoted line breaks, which the
 // BaSyx AAS Web UI's comma split does not handle.

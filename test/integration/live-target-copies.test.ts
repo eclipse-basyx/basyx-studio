@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CopyDependencies } from '#shared/contract'
 import { afterAll, describe, expect, it } from 'vitest'
 import { executeCopy, newCopyRun } from '~~/server/lib/copies/execute'

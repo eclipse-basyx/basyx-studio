@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The search of the shell list, with the fields the query language knows
        for concept descriptions (id, idShort), the source as a facet filter

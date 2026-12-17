@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <!-- markdownlint-disable-next-line MD041 -->
 <div align="center">
   <img src="app/assets/basyx-logo.svg" alt="" width="112">
@@ -52,7 +58,9 @@ authors and operators of live shells.
 - **Apps.** Install apps at runtime to add submodel views, pages and backend
   services. Studio ships with apps for the Digital Nameplate, Technical Data,
   Carbon Footprint, Handover Documentation, bills of material, 3D models,
-  time series and more. Packages are signed, and you decide which publishers
+  time series and more. In IFC models, select an element to search its
+  properties, inspect related objects and copy rows to a spreadsheet.
+  Packages are signed, and you decide which publishers
   you trust.
 - **Your own apps.** Write apps with
   [`@basyx/studio-sdk`](packages/studio-sdk/README.md) and
@@ -87,9 +95,8 @@ Download the installer for your system from the
 | macOS (Apple silicon) | `BaSyx.Studio-<version>-mac-arm64.dmg` |
 | Linux (x86-64, Arm64) | `BaSyx.Studio-<version>-linux-<arch>.AppImage` |
 
-The Windows installers are signed by the Eclipse Foundation. The macOS and
-Linux binaries are not yet signed: on macOS, allow the app under *System
-Settings → Privacy & Security* after the first start.
+The Windows and macOS binaries are signed by the Eclipse Foundation, and the
+macOS app is notarized by Apple. The Linux AppImages are not signed.
 
 ### Docker
 
@@ -228,8 +235,7 @@ Everyone taking part follows the
 
 ## Security
 
-Report vulnerabilities privately as the
-[Eclipse BaSyx security policy](https://github.com/eclipse-basyx/.github/blob/main/SECURITY.md)
+Report vulnerabilities privately as the [security policy](SECURITY.md)
 describes, not in a public issue. Container images are signed keyless with
 Cosign and carry SLSA provenance and an SBOM; each GitHub release also attaches
 SPDX and CycloneDX files. The deployment guide shows how to
@@ -237,4 +243,6 @@ SPDX and CycloneDX files. The deployment guide shows how to
 
 ## License
 
-BaSyx Studio is licensed under the [MIT License](LICENSE.md).
+BaSyx Studio is licensed under the [MIT License](LICENSE.md), see
+[NOTICE.md](NOTICE.md) for third-party content. [REUSE.toml](REUSE.toml) and
+the SPDX header of each file give its license.

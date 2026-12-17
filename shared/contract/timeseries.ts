@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { z } from 'zod'
 
 // IDTA 02008 Time Series Data 1.1, read through `studio.timeseries.read`

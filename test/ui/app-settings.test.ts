@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppSettingSummary } from '#shared/contract'
 import { describe, expect, it } from 'vitest'
 import { copySettingValues, obsoleteSettingKeys, settingFormOf, settingProblem, settingValuesOf } from '~~/app/utils/app-settings'

@@ -1,9 +1,13 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { childMatching, conceptOf, fieldText, matchesSpec, textFieldOf } from '@basyx/studio-app-kit/aas'
 import { addressLines, addressText, channelType, channelTypeText, contactMatches, contactName, contactRole, contactRows, contactText, contactVCard, countryName, linkUrl, mailtoUrl, mapUrl, parseContactInformation, parseContactInformations, roleText, telUrl, vCardFileName } from '@basyx/studio-app-kit/contacts'
 import { describe, expect, it } from 'vitest'
-import { appMethodParamsSchemas, isExternalUrl } from '#shared/contract'
+import { appMethodParamsSchemas, isExternalUrl, savedFileNameSchema, saveFileMaxBytes } from '#shared/contract'
 import { contactHeading } from '../../apps/contact-information/ui/src/presentation'
 
 // The app kit's reading of IDTA 02002 Contact Information (`./contacts`),
@@ -227,6 +231,24 @@ describe('links', () => {
     expect(appMethodParamsSchemas['studio.ui.saveFile'].safeParse({ fileName: 'Jane Doe.vcf', contentType: 'text/vcard', text: 'BEGIN:VCARD' }).success).toBe(true)
     expect(appMethodParamsSchemas['studio.ui.saveFile'].safeParse({ fileName: '../Jane.vcf', contentType: 'text/vcard', text: '' }).success).toBe(false)
     expect(appMethodParamsSchemas['studio.ui.saveFile'].safeParse({ fileName: 'big.txt', contentType: 'text/plain', text: 'x'.repeat(1024 * 1024 + 1) }).success).toBe(false)
+  })
+
+  it('saves binary files too, up to 8 MiB, with text or bytes but not both (app API 0.1.21)', () => {
+    const schema = appMethodParamsSchemas['studio.ui.saveFile']
+    const png = new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x00, 0xFF])
+    expect(schema.parse({ fileName: 'chart.png', contentType: 'image/png', data: png })).toEqual({ fileName: 'chart.png', contentType: 'image/png', data: png })
+    // An ArrayBuffer arrives as the bytes Studio's page saves.
+    expect(schema.parse({ fileName: 'chart.png', contentType: 'Image/PNG', data: png.buffer })).toEqual({ fileName: 'chart.png', contentType: 'image/png', data: png })
+    expect(schema.safeParse({ fileName: 'empty.bin', contentType: 'application/octet-stream', data: new ArrayBuffer(0) }).success).toBe(true)
+    expect(schema.safeParse({ fileName: 'big.bin', contentType: 'application/octet-stream', data: new ArrayBuffer(saveFileMaxBytes + 1) }).success).toBe(false)
+    expect(schema.safeParse({ fileName: 'both.png', contentType: 'image/png', text: 'x', data: png }).success).toBe(false)
+    expect(schema.safeParse({ fileName: 'none.png', contentType: 'image/png' }).success).toBe(false)
+    // Bytes as JSON, e.g. from a page that sent them to Studio's server, are no file.
+    expect(schema.safeParse({ fileName: 'chart.png', contentType: 'image/png', data: { 0: 0x89, 1: 0x50, 2: 0x4E, 3: 0x47, 4: 0x00, 5: 0xFF } }).success).toBe(false)
+    expect(schema.safeParse({ fileName: '../chart.png', contentType: 'image/png', data: png }).success).toBe(false)
+    // Studio's server authorizes a saved file by its name and type; the content stays in the page.
+    expect(savedFileNameSchema.parse({ fileName: 'chart.png', contentType: 'image/png' })).toEqual({ fileName: 'chart.png', contentType: 'image/png' })
+    expect(savedFileNameSchema.safeParse({ fileName: 'chart.png', contentType: 'image/png', text: 'x' }).success).toBe(false)
   })
 })
 

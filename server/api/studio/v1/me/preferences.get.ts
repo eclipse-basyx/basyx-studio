@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Preferences } from '#shared/contract'
 import { resolveBranding } from '~~/server/lib/branding'
 import { getPreferences } from '~~/server/lib/preferences'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Builds examples/apps/starter as a repository of its own would (ADR 0043,
 // P6): packs @basyx/studio-sdk, @basyx/studio-app-kit and @basyx/file-viewer,
 // installs them from the tarballs into a copy of the example outside this

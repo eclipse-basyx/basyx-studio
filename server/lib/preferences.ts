@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { LockableSetting } from '#shared/branding'
 import type { Preferences } from '#shared/contract'
 import type { PreferencePolicy, StoredPreferences } from '#shared/preference-policy'

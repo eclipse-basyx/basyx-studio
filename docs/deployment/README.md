@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Deploying BaSyx Studio
 
 The hosted Studio Service ships as one container image,
@@ -453,6 +459,75 @@ signed-in user:
   user's token unchanged, but only if its `aud` already contains `audience`.
   The service could then replay it against the AAS server; prefer the
   exchange. The audit says which of the two was used.
+
+### BaSyx DataLink for the Asset Interfaces app
+
+The bundled Asset Interfaces app browses OPC UA servers, reads AID
+properties once and runs mappings with live data through
+[Eclipse BaSyx DataLink](https://github.com/eclipse-basyx/basyx-datalink)
+([ADR 0062](../adr/0062-datalink-for-the-asset-interfaces-app.md)). Studio
+connects to no device; DataLink does, through its allowlist and with the
+credentials its configuration binds to AID interfaces. Bind a DataLink per
+infrastructure:
+
+```yaml
+infrastructures:
+  - key: plant
+    # name, template, endpoints and security as above
+    connections:
+      - key: datalink
+        type: http
+        url: https://datalink.plant.example:8081   # DataLink's admin API
+        auth: { scheme: delegatedUser, audience: datalink-admin, scopes: [datalink-admin] }
+        apps:
+          - { app: org.eclipse.basyx.studio.asset-interfaces, connection: datalink }
+```
+
+- DataLink must read the same AAS servers as the infrastructure. Reads and
+  dry runs resolve the references of the AID and the mapping against the
+  submodels DataLink reads; Studio cannot check this, and a DataLink that
+  reads other servers answers that it cannot resolve them.
+- `delegatedUser` is the recommended scheme: DataLink sees the user for its
+  role check and checks the role `datalink-device` itself. Give the role at
+  the identity provider to those who may write AIMC submodels, since a dry
+  run runs the user's Lua in DataLink. Set up the token exchange as
+  [above](#the-signed-in-users-identity), with DataLink's admin audience
+  (`admin.oidc` in DataLink's configuration) as `audience`.
+- DataLink reads the AIDs and the references of a mapping with its own
+  access to the AAS servers, not with the user's token. A holder of
+  `datalink-device` can read device values behind any AID that DataLink can
+  read, also where the AAS server's access rules would not let that user
+  read the AID. Give the role, and bind DataLink at all, only where its
+  holders may read every AID that DataLink can read.
+- `oauth2ClientCredentials`, or `bearer` with DataLink's static token, let
+  every user who can open the infrastructure act with the role. Use them
+  only where all of them may also write the infrastructure's AIMC
+  submodels.
+- Do not bind DataLink in a deployment [without login](#without-login): with
+  no user token, a service identity would give every visitor the role.
+- The status of the mappings (`GET /mappings`) needs the role
+  `datalink-viewer`, also for users who may only view the AIMC. With a
+  service identity on the connection, everyone who can open the
+  infrastructure sees the status, values written to devices included.
+  DataLink answers with every mapping its replica runs, with the last values
+  read and written, and Studio passes the answer to the app unfiltered: a
+  holder of the role can see values of submodels that the AAS server's
+  rules hide from them. Give the role only where its holders may read every
+  submodel the AIMCs read and write.
+  With auto-refresh on, the AIMC view reads the status at its pace, and
+  every read is a `connection.call` audit record. After a `403`, it stops
+  reading until the view is opened again.
+- This app version calls DataLink's admin API 0.7.0 (`POST /browse`,
+  `POST /read`, `POST /dry-run`, `GET /mappings`). It browses interfaces
+  with security by a reference to the saved interface, so that DataLink
+  uses their security and bound credentials. With an older DataLink, these
+  calls show DataLink's error or findings and everything else works: with
+  0.6.0 (DataLink 0.1.0) or 0.5.0, mappings that write to assets, which it
+  does not run; with 0.4.0,
+  also browsing interfaces with security and *Read once* for OPC UA
+  interfaces with security; with 0.3.0, also listing MQTT topics.
+  DataLink runs four of these calls at a time and answers the others as
+  busy.
 
 ### Connections or `connectOrigins`
 

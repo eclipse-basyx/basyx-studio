@@ -1,7 +1,11 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { edgeCasesShell, key, registerOpenEnvironment, signIn, studioApi } from './support'
+import { clickInFrame, edgeCasesShell, key, registerOpenEnvironment, signIn, studioApi } from './support'
 
 // The AAS viewer port (docs/development/mvp-4-plan.md) in the
 // hosted build, against the open test environment registered as an AAS
@@ -109,6 +113,28 @@ test('runs app views of a past state read-only', async ({ page }) => {
   await widget.scrollIntoViewIfNeeded()
   await expect(nameplate.locator('[data-field="SerialNumber"]')).toContainText('SN-2024-DM3000-0042')
   await expect(nameplate.getByRole('button', { name: 'Edit Serial number' })).toHaveCount(0)
+})
+
+test('closes menus on a click on the other side of an app frame\'s border', async ({ page }) => {
+  await page.goto(`/targets/${targetId}/shells/${key(motorShell)}?tab=overview`)
+  const widget = page.locator('[data-test="overview-widget-view"]').filter({ hasText: 'Digital Nameplate' }).first()
+  const frameElement = widget.locator('iframe[title="App: Digital Nameplate"]')
+  const nameplate = page.frameLocator('iframe[title="App: Digital Nameplate"]').first()
+  const title = widget.getByText('Digital Nameplate', { exact: true }).first()
+
+  // The app's menu closes on a click in Studio's page beside the frame (closeMenusOnBlur in mountApp).
+  await clickInFrame(frameElement, nameplate.getByRole('button', { name: 'Edit Serial number' }))
+  const appMenu = nameplate.locator('[data-test="edit-menu"]')
+  await expect(appMenu).toBeVisible()
+  await title.click()
+  await expect(appMenu).toBeHidden()
+
+  // Studio's menu closes on a click in the app (app/plugins/frame-clicks.client.ts).
+  await widget.locator('[data-test="overview-widget-menu"]').click()
+  const studioMenu = page.locator('.v-overlay--active').filter({ has: page.getByText('Move earlier', { exact: true }) })
+  await expect(studioMenu).toBeVisible()
+  await clickInFrame(frameElement, nameplate.locator('[data-field="SerialNumber"]'))
+  await expect(studioMenu).toBeHidden()
 })
 
 test('exports a shell and imports the export again', async ({ page }) => {

@@ -1,6 +1,6 @@
 {
   "name": "@basyx/studio-app-handover-documentation",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,6 +18,6 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
     "sass": "^1.109.0",
-    "vite": "^8.4.1"
+    "vite": "^8.4.4"
   }
 }

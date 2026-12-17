@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { EntryKey } from '@pinia/colada'
 import { useQueryCache } from '@pinia/colada'
 

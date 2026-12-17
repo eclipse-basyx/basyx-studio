@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { afterAll, describe, expect, it } from 'vitest'
 import { addSubmodel, convertSubmodelToInstance, createInstance, createShell, removeSubmodel } from '~~/server/lib/aas/creation'
 import { shellMetadata } from '~~/server/lib/aas/edits'

@@ -1,5 +1,10 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StudioClient, ThemeTokens } from '@basyx/studio-sdk'
 import type { Component } from 'vue'
+import { closeMenusOnBlur } from '@basyx/studio-sdk'
 import { createVuetify } from 'vuetify'
 import { VBtn } from 'vuetify/components/VBtn'
 import { aliases, mdi } from 'vuetify/iconsets/mdi'
@@ -8,6 +13,8 @@ import 'vuetify/styles'
 
 /** Vuetify with the same defaults and aliases as Studio, so apps look native. */
 export function createAppVuetify (components: Record<string, Component>) {
+  // A click in Studio's page beside the frame closes the app's menus.
+  closeMenusOnBlur()
   return createVuetify({
     components,
     aliases: { VBtnPrimary: VBtn },

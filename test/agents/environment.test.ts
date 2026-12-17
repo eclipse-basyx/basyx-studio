@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { agentProcessEnv, cmdShimArgument, commandLaunch, findExecutable, loginShellPath, mergePaths, pathFromShellOutput, versionFromOutput } from '../../server/lib/agents/environment'
 import { opencodeDesktopCli } from '../../server/lib/agents/manager'

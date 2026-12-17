@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Describing and mapping asset interfaces
 
 The *Asset Interfaces* app, bundled with BaSyx Studio, works with two IDTA
@@ -13,8 +19,13 @@ submodels of a shell:
 Studio describes and configures; it never connects to the asset, a broker or
 a device named in an AID. A *Data Mapping Processor* runs the mappings: a
 separate service that reads the AID and AIMC of a shell. Until one runs in
-your setup, the mappings can be exported as a Node-RED flow. How the app is
-built is in [ADR 0056](adr/0056-asset-interfaces-configurator.md) and the
+your setup, the mappings can be exported as a Node-RED flow. Where an
+administrator binds Eclipse BaSyx DataLink to the infrastructure, the app
+browses OPC UA servers, reads a property once and runs a mapping with live
+data through DataLink, which connects to the devices
+([below](#live-data-through-datalink)). How the app is built is in
+[ADR 0056](adr/0056-asset-interfaces-configurator.md),
+[ADR 0062](adr/0062-datalink-for-the-asset-interfaces-app.md) and the
 [plan](development/asset-interfaces-plan.md).
 
 ## Where to find it
@@ -60,6 +71,14 @@ to leave them; closing the window asks too.
 3. On *Security*, define the schemes the endpoint needs (basic, bearer, API
    key, …) and choose the ones it requires. Passwords and tokens never go into
    an AID; it only says which kind of credential a client needs.
+   An OPC UA interface also offers the binding's two schemes: the *secure
+   channel* (`uav_channelsec`) with its security mode (None, Sign,
+   SignAndEncrypt) and security policy (None, Basic256Sha256,
+   Aes128_Sha256_RsaOaep, Aes256_Sha256_RsaPss, or the policy's URI), and the
+   *user authentication* (`uav_authentication`) with its user identity token
+   (anonymous, username, certificate, issuedtoken). An endpoint usually
+   requires both. DataLink logs in with a username only over SignAndEncrypt
+   and supports no certificate or issued tokens yet.
    Later, the interface's page shows both as summaries; *Edit* opens them in
    a side sheet.
 4. Under *Properties*, add the values the asset offers. Each has a name, a type,
@@ -133,7 +152,34 @@ value), shown as a graph or as a table.
   the mappings stays as it is. With auto-refresh off, in a view of a past
   date, while the tab or the details drawer is not open, or when a read
   fails, the values stay as they were read.
-  AID properties show no value: Studio never reads the device.
+  AID properties show no value: Studio never reads the device. With a
+  bound DataLink, *Run with live data* shows them once
+  ([below](#live-data-through-datalink)).
+
+### Writing to assets
+
+A target can also be a property of an AID interface: the mapping then
+writes to the device
+([ADR 0064](adr/0064-writing-to-assets-in-the-asset-interfaces-app.md)).
+Studio itself never writes to a device; a Data Mapping Processor such as
+BaSyx DataLink does, once its operator allows writes to the interface.
+
+- *Add targets* lists, after the AAS elements, the interface properties
+  that can be written: top-level properties of type `boolean`, `integer`,
+  `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
+  `POST` or `PATCH`, MQTT `publish`, a Modbus write function or a `Coil` or
+  `HoldingRegister` entity, any OPC UA property). Once a mapping has a
+  target, it offers only targets of the same kind: a mapping writes to
+  devices or to the AAS, not both.
+- The mapping's findings name targets that cannot be written, and two
+  targets of one property without *Write in order*. A property written over
+  OPC UA without channel security gets a warning: anyone on the network
+  path can change the value.
+- *Write in order* sets `orderRelevant` of the mapping's Sinks list: the
+  targets are written in their order, which the details of a target change,
+  and two targets may write the same property, such as for a pulse.
+- Writing to assets is a BaSyx extension of AIMC 2.0 and AID 1.2. Other
+  Data Mapping Processors may refuse such a mapping.
 
 Drag the empty graph to move it. Scroll with Ctrl held, or pinch on a
 trackpad, to zoom it.
@@ -221,6 +267,90 @@ back to pairs by ID.
   With blocks, the graph and the table also show each source's, block's and
   target's value for these inputs, after the test is closed too.
 
+## Live data through DataLink
+
+Where the infrastructure has a DataLink bound to the app
+([deployment guide](deployment/README.md#basyx-datalink-for-the-asset-interfaces-app))
+and you may change the shell, the editor offers three more actions. Each
+one is a single call when you click; nothing repeats on its own, also not
+with auto-refresh on. Without a bound DataLink the editor works as
+described above.
+
+- **Browse**, in the properties of an OPC UA interface whose endpoint is an
+  `opc.tcp://` address and whose security is `nosec`, `uav_channelsec` or
+  `uav_authentication`: DataLink lists the nodes
+  below the Objects folder, one level per click on an object. Tick the
+  variables you want and choose *Add*. Each becomes a property with its node
+  as the href (`?id=ns=2;s=Device.Temperature`), its browse path
+  (`uav_browsePath`) and the type DataLink suggests; variables DataLink
+  cannot read get no type. An interface with `nosec` is browsed as the
+  editor holds it, saved or not. Any other is browsed as saved, with its
+  security and the credential bound to it, as a plan connects; with unsaved
+  changes the editor asks to save first.
+- **Browse**, in the properties of an MQTT interface whose endpoint is an
+  `mqtt://` or `tcp://` address and whose security is `nosec` or `basic`:
+  enter a topic
+  filter (`#`, every topic, by default) and choose *List topics*. DataLink
+  listens for 5 seconds and lists the topics that get a message meanwhile,
+  retained messages included, at most 1000 and none longer than 1024 bytes;
+  topics without a message in that time are missing. Tick the topics you
+  want, from one listing or several, and choose *Add*. Each becomes a
+  subscribed property named by the topic's last level, with the topic after
+  a `/` as the href (`/pm200/power`), and the type and content type DataLink
+  suggests from the payloads; JSON payloads get `application/json`, so the
+  property does not take a different content type from the interface.
+  As for OPC UA, an interface with `basic` is browsed as saved, with the
+  credential bound to it. Brokers that need TLS are not browsed yet.
+  Listing topics needs a DataLink with admin API 0.4.0 or later, and
+  browsing an interface with security 0.5.0 or later.
+- **Read once**, in the details of a property: DataLink reads the property
+  of the saved description and the value shows below the button. With
+  unsaved changes the editor asks to save first. Apply or discard the
+  property's own changes before reading. DataLink reads HTTP, MQTT and
+  Modbus properties, and OPC UA properties of the interface itself, not
+  nested ones, where the interface can be browsed. Other properties have no
+  *Read once*.
+- **Run with live data**, in the mapping's controls: DataLink reads each
+  source once, runs the mapping as the editor holds it, saved or not, and
+  answers what each target would get, without writing. The graph and the
+  table show each value; a source DataLink could not read, or a value that
+  does not fit its target, is marked with its error, and the errors are
+  listed above the graph. A change to the
+  mapping clears the values. DataLink reads the saved description of the
+  interfaces; the page asks before it leaves unsaved interfaces, so the
+  mapping always runs against the saved ones. The Lua test stays for runs
+  with values you enter.
+  For a mapping that writes to assets, a dialog first shows the values of
+  its AAS sources, filled from what the app read; change them as in the Lua
+  test. DataLink takes them, reads the device sources and answers with the
+  request it would send to each device: method and URL, Modbus function and
+  registers, OPC UA node and data type, or MQTT topic, with the payload.
+  Nothing is sent to a device.
+
+Where a DataLink is bound, the AIMC overview and the mapping editor also
+show its **status** of each saved mapping, whether or not you may edit:
+the plan's state since when, why it fails or is invalid, and for each
+target on a device the last value and its result (written, sent, refused
+with the device's answer, failed, unknown or loop), and a value waiting to
+be written. It is read again at the pace of Studio's auto-refresh. The
+status needs the role `datalink-viewer`. A mapping the answering DataLink
+does not run shows as such; with several DataLink replicas, another one
+may run it.
+
+When DataLink cannot answer, the editor says why: DataLink is busy (it runs
+four of these calls at a time), you lack the role `datalink-device`, the
+device's address is not on DataLink's allowlist (browse and read), or the
+mapping has findings that keep DataLink from running it. Other errors show
+DataLink's message. An answer the editor cannot use, such as a proxy's
+page, shows its HTTP status.
+
+DataLink reads the descriptions and the mappings' references with its own
+access to the AAS servers, not with yours. With the role `datalink-device`
+you can read the device values behind any description DataLink can read,
+also one the AAS server would not show you. The
+[deployment guide](deployment/README.md#basyx-datalink-for-the-asset-interfaces-app)
+says where to give the role.
+
 ## Running mappings with Node-RED
 
 *Node-RED* in the mapping editor's bar, or the export icon of the AIMC
@@ -234,7 +364,9 @@ overview, saves the mappings as a Node-RED flow, one tab per mapping:
   kept in a comment, and its node stops with an error until you write it in
   JavaScript;
 - targets are written with the Submodel Repository API
-  (`PATCH …/submodel-elements/{path}/$value`).
+  (`PATCH …/submodel-elements/{path}/$value`);
+- mappings that write to assets are left out, and the export dialog lists
+  them: a flow would write to every device without an operator allowing it.
 
 The flow reads the repository's address and an optional bearer token from
 the environment variables `AAS_REPOSITORY_URL` and `AAS_TOKEN` of the
@@ -247,6 +379,9 @@ nodes change their options between versions.
 ## Permissions
 
 The app asks to read and write AAS content, to navigate within Studio, to
-show notifications and to save files. Its sandbox allows workers and
-WebAssembly, for the code editor and the Lua test. It has no access to the
-network beyond Studio.
+show notifications, to save files and to call its connection `datalink`
+(the operations `browse`, `read`, `dryRun` and `listMappings` of DataLink's
+admin API). Its
+sandbox allows workers and WebAssembly, for the code editor and the Lua
+test. It has no access to the network beyond Studio: Studio's server calls
+DataLink, and only where an administrator binds one.

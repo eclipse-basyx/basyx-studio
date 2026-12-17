@@ -1,5 +1,11 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
-  <v-menu v-if="findings.length > 0" v-model="open" location="bottom end" max-width="520">
+  <v-menu v-if="findings.length > 0" location="bottom end" max-width="520">
     <template #activator="{ props: menuProps }">
       <v-btn
         :color="errors > 0 ? 'error' : 'warning'"
@@ -27,8 +33,7 @@
 
 <script lang="ts" setup>
   import type { Finding } from './model/validate'
-  import { computed, ref } from 'vue'
-  import { closeOnBlur } from './closeOnBlur'
+  import { computed } from 'vue'
   import { useI18n } from './i18n'
 
   // The findings of a submodel or of a part of it as a button that lists
@@ -39,9 +44,6 @@
   const props = defineProps<{ findings: Finding[] }>()
   const emit = defineEmits<{ show: [path: string] }>()
   const { t } = useI18n()
-  const open = ref(false)
-  closeOnBlur(open)
-
   const errors = computed(() => props.findings.filter(finding => finding.severity === 'error').length)
   const warnings = computed(() => props.findings.length - errors.value)
   const label = computed(() => [

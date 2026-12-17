@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallationList } from '#shared/contract'
 import { hasInstallationOrigins } from '~~/server/lib/apps/origins'
 import { describeInstallation, listInstallations } from '~~/server/lib/apps/store'

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Dependency patches
 
 Patches applied by pnpm (`patchedDependencies` in `pnpm-workspace.yaml`).

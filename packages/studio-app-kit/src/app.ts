@@ -1,6 +1,10 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject, StudioClient, ThemeTokens } from '@basyx/studio-sdk'
 import type { App, Component } from 'vue'
-import { connect, fitHeight } from '@basyx/studio-sdk'
+import { closeMenusOnBlur, connect, fitHeight } from '@basyx/studio-sdk'
 import { createApp } from 'vue'
 import { createVuetify } from 'vuetify'
 import { VBadge } from 'vuetify/components/VBadge'
@@ -45,7 +49,7 @@ export async function mountApp (app: Component, components: Record<string, Compo
     components: { ...components, VBtn, VBtnGroup, VBtnToggle, VCard, VCardItem, VTable },
     // `v-tooltip` as Studio uses it, e.g. on icon-only buttons.
     directives: { Tooltip },
-    aliases: { VBadgeUnsaved: VBadge, VBtnPrimary: VBtn, VBtnSecondary: VBtn, VBtnToggleIcon: VBtn, VBtnLink: VBtn, VCardFullscreen: VCard, VCardHeader: VCardItem, VCardSection: VCard, VDividerTabs: VDivider, VViewCard: VCard, VTableDetails: VTable, VTableSheet: VTable, VTextFieldSearch: VTextField },
+    aliases: { VBadgeUnsaved: VBadge, VBtnPrimary: VBtn, VBtnSecondary: VBtn, VBtnToggleIcon: VBtn, VBtnGroupIcon: VBtn, VBtnLink: VBtn, VCardFullscreen: VCard, VCardHeader: VCardItem, VCardSection: VCard, VDividerTabs: VDivider, VViewCard: VCard, VTableDetails: VTable, VTableSheet: VTable, VTextFieldSearch: VTextField },
     defaults: appDefaults,
     icons: { defaultSet: 'mdi', aliases, sets: { mdi } },
   })
@@ -78,6 +82,8 @@ export async function mountApp (app: Component, components: Record<string, Compo
   // The content, not the root: v-app is at least as tall as the frame, so a
   // frame sized to it could grow but never shrink to shorter content.
   fitHeight(client, root.querySelector<HTMLElement>('.v-application__wrap > *') ?? root)
+  // A click in Studio's page beside the frame closes the app's menus.
+  closeMenusOnBlur()
   return client
 }
 

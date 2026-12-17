@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The AAS icon of the BaSyx AAS Web UI (aas-web-ui/src/assets/Icons/AASIcon.vue),
 // © the Eclipse BaSyx Authors, MIT License. Its paths are scaled from the
 // original 90×90 view box to Vuetify's 24×24 and moved 0.307 down, so the

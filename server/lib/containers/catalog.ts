@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { StackComponentId } from '#shared/contract'
 
 // The only images and components Studio starts (ADR 0033). The digests are

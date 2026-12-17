@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { DatabaseHandle } from '~~/server/lib/database/client'
 import { sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it } from 'vitest'

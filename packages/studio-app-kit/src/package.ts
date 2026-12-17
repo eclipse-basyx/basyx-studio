@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ArchiveLimits, Finding } from './manifest.ts'
 import type { AppManifest } from '@basyx/studio-sdk/protocol'
 import { existsSync } from 'node:fs'

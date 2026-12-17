@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { WorkspaceManager } from '../lib/workspaces/manager'
 import type { StudioRuntime } from './studio'
 import type { RequestEvent } from 'nuxt/server'

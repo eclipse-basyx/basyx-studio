@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CopyDependencies, CopyPlan, CopyTargetFacts } from '#shared/contract'
 import type { CopyRoot } from '../lib/copies/plan'
 import type { EnvironmentReader } from '../lib/copies/source'

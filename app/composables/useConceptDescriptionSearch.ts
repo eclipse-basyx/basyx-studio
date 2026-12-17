@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConceptDescriptionSummary, Page, TargetCapabilities } from '#shared/contract'
 import type { ConceptDescriptionSource } from '#shared/search/expression'
 import type { MaybeRefOrGetter, Ref } from 'vue'

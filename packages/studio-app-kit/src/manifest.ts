@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ApiIndex, OperationValidators } from './openapi.ts'
 import type { AppManifest, AppSetting, SandboxOriginKind } from '@basyx/studio-sdk/protocol'
 import type { ErrorObject, ValidateFunction } from 'ajv/dist/2020.js'

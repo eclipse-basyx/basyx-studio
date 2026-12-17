@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PreviewElement } from '#shared/app-preview-picker'
 import type { AppContributions } from '#shared/contract'
 

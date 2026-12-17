@@ -1,6 +1,6 @@
 {
   "name": "@basyx/file-viewer",
-  "version": "0.3.0",
+  "version": "0.4.1",
   "description": "File viewer of BaSyx Studio and its apps: text in Monaco, Markdown, CSV, images, PDF, 3D models (STL, OBJ, glTF, IFC, STEP), audio and video",
   "license": "MIT",
   "repository": {
@@ -51,7 +51,7 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "monaco-editor": "^0.58.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vue": "^3.5.47",
     "vue-tsc": "^3.3.12",
     "vuetify": "^4.2.6"

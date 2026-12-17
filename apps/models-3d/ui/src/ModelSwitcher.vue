@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-slide-group mandatory :model-value="selectedKey" show-arrows @update:model-value="key => emit('select', String(key))">
     <v-slide-group-item v-for="(model, index) in models" :key="model.key" v-slot="{ isSelected, toggle }" :value="model.key">

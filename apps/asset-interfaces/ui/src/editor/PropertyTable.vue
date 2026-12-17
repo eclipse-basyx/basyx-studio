@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-card data-test="properties">
     <div class="d-flex align-center flex-wrap ga-2 pa-3">
@@ -40,6 +46,15 @@
             />
           </v-list>
         </v-menu>
+
+        <!-- OPC UA nodes or MQTT topics through DataLink (ADR 0062), where one is bound. -->
+        <v-btn
+          v-if="browse"
+          data-test="browse-datalink"
+          prepend-icon="mdi-file-tree-outline"
+          :text="t('datalink.browse')"
+          @click="emit('browse')"
+        />
 
         <v-btn-primary data-test="add-property" prepend-icon="mdi-plus" :text="t('editor.addProperty')" @click="emit('add', item.path)" />
       </template>
@@ -184,12 +199,13 @@
   // mode each row's menu adds nested properties to objects, reorders,
   // duplicates and removes (Studio's structure actions sit in row menus).
 
-  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[], states: Map<string, ChangeState> }>()
+  const props = defineProps<{ item: AidInterface, canEdit: boolean, selected: string | null, findings: Finding[], states: Map<string, ChangeState>, browse?: boolean }>()
   const emit = defineEmits<{
     change: [apply: (submodel: JsonObject) => void]
     select: [path: string]
     add: [parentPath: string]
     import: [kind: 'csv' | 'topics']
+    browse: []
   }>()
   const { t } = useI18n()
 

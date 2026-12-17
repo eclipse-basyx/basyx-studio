@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Evidence for the PGlite qualification gate of ADR 0011: crash safety,
 // footprint, and the dump/restore path for engine upgrades.
 

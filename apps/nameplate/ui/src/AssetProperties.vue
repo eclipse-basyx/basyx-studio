@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-expansion-panels v-if="groups.length > 0" v-model="panel" data-test="asset-specific-properties" static>
     <v-expansion-panel value="open">

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { chatRuleKey, commandsOf, decidePermission, isAllowedCommand, isFolderCommand, isInside, permissionSubject, pickOption } from '../../server/lib/agents/policy'
 

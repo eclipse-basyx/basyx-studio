@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConceptDescriptionSummary, ConceptDescriptionUsages, ElementHit, ElementValueInput, Page, ShellSummary, SubmodelSummary } from '#shared/contract'
 import type { ConceptDescriptionSource } from '#shared/search/expression'
 import type { LocatorStep } from '../aas/keys'

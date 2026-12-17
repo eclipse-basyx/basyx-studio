@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Checks the server build's database engines (ADR 0011): `.output` must run
 // the installed PGlite, and carry the PostgreSQL 18 engine and its pg_dump
 // beside it under their aliases for engine upgrades. Both are named

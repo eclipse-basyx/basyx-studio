@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * The vue-i18n plural rule for a BCP 47 language (ADR 0026). The number of
  * choices in a message has one meaning in every locale:

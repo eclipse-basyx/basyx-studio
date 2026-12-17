@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ProjectFileEntry, ProjectTextFile } from '#shared/contract'
 import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'

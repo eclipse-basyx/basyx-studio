@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Target } from '#shared/contract'
 import { getInfrastructure } from '~~/server/lib/infrastructures'
 import { isWorkspaceId, toWorkspaceTarget } from '~~/server/lib/workspaces/manager'

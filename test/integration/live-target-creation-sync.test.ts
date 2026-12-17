@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { afterAll, describe, expect, it } from 'vitest'
 import { addSubmodel, createShell, removeSubmodel } from '~~/server/lib/aas/creation'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type * as Sdk from '@basyx/studio-sdk/protocol'
 import { presetSpec as sdkPresetSpec } from '@basyx/studio-sdk/protocol'
 import { z } from 'zod'

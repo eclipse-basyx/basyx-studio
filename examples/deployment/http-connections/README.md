@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # HTTP connections example
 
 Studio with Keycloak login, a BaSyx Go AAS environment with two pump shells,

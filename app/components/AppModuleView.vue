@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A full-page module (ADR 0045): only the frame, from the rail to the
        window's edges. Anything Studio shows instead keeps the standard page. -->

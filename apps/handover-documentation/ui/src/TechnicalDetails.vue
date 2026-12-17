@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-expansion-panels v-if="groups.length > 0" data-test="technical-details" static>
     <v-expansion-panel :title="t('details.title')">

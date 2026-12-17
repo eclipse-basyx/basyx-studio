@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CopyPlan } from '#shared/contract'
 import { setResponseStatus } from 'nuxt/server'
 import { EnvironmentReader } from '~~/server/lib/copies/source'

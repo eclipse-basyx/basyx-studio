@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-layout class="h-screen bg-surface" data-test="interfaces-editor">
     <list-bar
@@ -102,10 +108,12 @@
         :key="panelKey"
         :can-edit="canEdit"
         :item="selected"
+        :read="readState"
         :target="panel"
         @apply="applyProperty"
         @close="panel = null"
         @dirty="value => (panelDirty = value)"
+        @read="requestRead"
       />
 
       <div v-else-if="section && selected" class="d-flex flex-column h-100" data-test="section-sheet">
@@ -149,12 +157,14 @@
             v-if="selected"
             :key="selected.path"
             ref="pane"
+            :browse="datalink && browsable(selected)"
             :can-edit="canEdit"
             :findings="findings.filter(finding => finding.path === selected!.path || finding.path.startsWith(`${selected!.path}.`))"
             :item="selected"
             :selected="panel?.mode === 'edit' ? panel.path : null"
             :states="propertyStates"
             @add="parentPath => openPanel({ mode: 'add', parentPath })"
+            @browse="requestBrowse"
             @change="change"
             @export="exportThingDescription"
             @import="kind => (importKind = kind)"
@@ -188,7 +198,61 @@
       @create="createInterface"
     />
 
+    <browse-topics-dialog
+      v-if="browsing && selected?.base && selected.binding === 'mqtt'"
+      :base="selected.base"
+      :client="client"
+      :target="browsing"
+      @apply="applyBrowsed"
+      @close="browsing = null"
+    />
+
+    <browse-dialog
+      v-else-if="browsing && selected?.base"
+      :base="selected.base"
+      :client="client"
+      :target="browsing"
+      @apply="applyBrowsed"
+      @close="browsing = null"
+    />
+
     <import-dialog v-if="importKind" :kind="importKind" @apply="applyImport" @close="importKind = null" />
+
+    <!-- DataLink reads and browses the stored AID: unsaved changes are saved first. -->
+    <v-dialog max-width="480" :model-value="saveFirst !== null" @update:model-value="saveFirst = null">
+      <v-card>
+        <v-card-header>
+          <v-card-title>{{ t('datalink.saveFirstTitle') }}</v-card-title>
+        </v-card-header>
+
+        <v-divider />
+
+        <v-card-text class="pa-4">{{ saveFirst?.kind === 'browse' ? t('datalink.saveFirstBrowse') : t('datalink.saveFirstRead') }}</v-card-text>
+
+        <v-divider />
+
+        <v-card-actions>
+          <v-spacer />
+          <v-btn :text="t('editor.cancel')" @click="saveFirst = null" />
+
+          <v-btn-primary
+            v-if="saveFirst?.kind === 'browse'"
+            data-test="save-and-browse"
+            :loading="saving"
+            :text="t('datalink.saveAndBrowse')"
+            @click="saveThen(startBrowse)"
+          />
+
+          <v-btn-primary
+            v-else
+            data-test="save-and-read"
+            :loading="saving"
+            :text="t('datalink.saveAndRead')"
+            @click="saveThen(read)"
+          />
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <conflict-dialog v-if="conflict" @close="conflict = false" @reload="reloadAfterConflict" />
 
@@ -215,8 +279,10 @@
 </template>
 
 <script lang="ts" setup>
+  import type { BrowseTarget } from '../datalink'
   import type { AidModel } from '../model/aid'
   import type { BindingId } from '../model/bindings'
+  import type { ImportedProperty } from '../model/imports'
   import type { ImportKind, ImportPayload } from './ImportDialog.vue'
   import type { ListBarItem } from './ListBar.vue'
   import type { PanelTarget } from './PropertyPanel.vue'
@@ -224,14 +290,18 @@
   import { StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
   import { useEditorLayout, useStudioContext, useUnsavedChanges } from '../context'
+  import { browsable, datalinkAvailable, problemText, readable, readOnce, secured } from '../datalink'
   import FindingsButton from '../FindingsButton.vue'
   import { useI18n } from '../i18n'
   import { flatProperties, readAid } from '../model/aid'
   import { addProperty, removeElement } from '../model/aid-edit'
   import { bindingOf, bindings } from '../model/bindings'
   import { clone } from '../model/elements'
+  import { referenceTo } from '../model/references'
   import { importThingDescription, toThingDescription } from '../model/td'
   import { validateAid } from '../model/validate'
+  import BrowseDialog from './BrowseDialog.vue'
+  import BrowseTopicsDialog from './BrowseTopicsDialog.vue'
   import { changedItems, stateByKey } from './changes'
   import ConflictDialog from './ConflictDialog.vue'
   import ConnectionSection from './ConnectionSection.vue'
@@ -242,6 +312,7 @@
   import NewInterfaceDialog from './NewInterfaceDialog.vue'
   import PropertyPanel from './PropertyPanel.vue'
   import SecuritySection from './SecuritySection.vue'
+  import { traceText } from './test-inputs'
 
   // The editor of an Asset Interfaces Description: a bar on top, the
   // selected interface on the page, whose title opens the list of all of
@@ -282,6 +353,24 @@
 
   const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
+  /** DataLink's browse and read (ADR 0062), where one is bound and the user may edit. */
+  const datalink = computed(() => canEdit.value && datalinkAvailable(context.value))
+  /**
+   * What is being browsed: the base, or the saved interface with its
+   * security. Shallow, as a reactive proxy can not be posted to Studio.
+   */
+  const browsing = shallowRef<BrowseTarget | null>(null)
+  /** What waits for unsaved changes to be saved; dismissing the dialog drops it. */
+  const saveFirst = shallowRef<{ kind: 'read' | 'browse', path: string } | null>(null)
+
+  /** Saves, then runs the waiting request unless the dialog was dismissed meanwhile. */
+  async function saveThen (run: (path: string) => unknown) {
+    const request = saveFirst.value
+    if (request && await save() && saveFirst.value === request) {
+      saveFirst.value = null
+      await run(request.path)
+    }
+  }
 
   const model = computed<AidModel>(() => {
     void version.value
@@ -539,15 +628,88 @@
       }
       return
     }
+    addProperties(payload.properties)
+  }
+
+  /** Adds properties to the selected interface, as imported or browsed. */
+  function addProperties (properties: ImportedProperty[]) {
     const target = selected.value
     if (!target) {
       return
     }
     change(submodel => {
-      for (const property of payload.properties) {
+      for (const property of properties) {
         addProperty(submodel, target.path, property.name, property.fields, property.form)
       }
     })
+  }
+
+  function applyBrowsed (properties: ImportedProperty[]) {
+    browsing.value = null
+    addProperties(properties)
+  }
+
+  // Browse (ADR 0062): an interface with security by its stored version,
+  // whose security and credential DataLink uses; others by their base.
+  function requestBrowse () {
+    const item = selected.value
+    if (!item) {
+      return
+    }
+    if (item.base && !secured(item)) {
+      browsing.value = { base: item.base }
+    } else if (dirty.value) {
+      saveFirst.value = { kind: 'browse', path: item.path }
+    } else {
+      startBrowse(item.path)
+    }
+  }
+
+  function startBrowse (path: string) {
+    const reference = saved.value ? referenceTo(JSON.parse(saved.value) as JsonObject, path) : null
+    browsing.value = reference ? { interface: reference } : null
+  }
+
+  // Read once: DataLink reads the stored property (ADR 0062).
+  const reading = ref(false)
+  const readResult = ref<{ path: string, ok: boolean, text: string } | null>(null)
+  // A changed property may have another href: its last value no longer fits.
+  watch(version, () => (readResult.value = null))
+  const readState = computed(() => {
+    const shown = panel.value
+    const item = shown?.mode === 'edit' ? model.value.interfaces.find(entry => flatProperties(entry.properties).some(property => property.path === shown.path)) : undefined
+    if (!datalink.value || shown?.mode !== 'edit' || !item || !readable(item, shown.path)) {
+      return undefined
+    }
+    const result = readResult.value?.path === shown.path ? readResult.value : undefined
+    return { loading: reading.value, result }
+  })
+
+  function requestRead () {
+    if (dirty.value && panel.value?.mode === 'edit') {
+      saveFirst.value = { kind: 'read', path: panel.value.path }
+    } else {
+      void read()
+    }
+  }
+
+  async function read () {
+    const path = panel.value?.mode === 'edit' ? panel.value.path : undefined
+    const reference = path && saved.value ? referenceTo(JSON.parse(saved.value) as JsonObject, path) : null
+    // Enter on a loading button still clicks it.
+    if (!path || !reference || reading.value) {
+      return
+    }
+    reading.value = true
+    const started = version.value
+    const result = await readOnce(props.client, reference)
+    reading.value = false
+    if (version.value !== started) {
+      return
+    }
+    readResult.value = result.ok
+      ? { path, ok: true, text: t('datalink.value', { value: traceText(result.value.value) }) }
+      : { path, ok: false, text: problemText(t, 'read', result.problem) }
   }
 
   async function exportThingDescription (path: string) {

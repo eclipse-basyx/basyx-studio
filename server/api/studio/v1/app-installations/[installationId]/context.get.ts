@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppTargetContext } from '#shared/contract'
 import { userTargetContext } from '~~/server/lib/apps/settings'
 import { getInstallation } from '~~/server/lib/apps/store'

@@ -1,7 +1,12 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { FrameLocator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { expect, test } from '@playwright/test'
-import { clickInFrame, key, registerOpenEnvironment, setAtSource, signIn, studioApi } from './support'
+import { clickInFrame, key, openTargetUrl, registerOpenEnvironment, setAtSource, signIn, studioApi } from './support'
 
 // The bundled Asset Interfaces app on the power meter demo of the test
 // environment (test-setup/fixtures/open/studio-asset-interfaces.json): the AID
@@ -198,6 +203,81 @@ test('edits a node ID and tests a transformation\'s blocks in Lua on the shell\'
   await expect(app.locator('[data-test="mapping-pane"]')).toContainText('Pairs by ID')
   await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
   await clickInFrame(frame, app.locator('[data-test="page-interfaces"]'))
+  await clickInFrame(frame, listMenu)
+  await expect(interfaces).toHaveCount(4)
+})
+
+test('adds the OPC UA security schemes to a new OPC UA interface, and to OPC UA interfaces only', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 })
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+  const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+  await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+  const listMenu = app.locator('[data-test="list-menu"]')
+  const interfaces = app.locator('[data-test="interface-item"]')
+
+  // An MQTT interface offers the WoT schemes, not OPC UA's.
+  await clickInFrame(frame, listMenu)
+  await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 MQTT' }))
+  await clickInFrame(frame, app.locator('[data-test="edit-security"]'))
+  await clickInFrame(frame, app.locator('[data-test="section-sheet"] [data-test="add-scheme"]'))
+  await expect(app.locator('[data-test="add-scheme-apikey_sc"]')).toBeVisible()
+  await expect(app.locator('[data-test="add-scheme-opcua_channel_sc"], [data-test="add-scheme-opcua_authentication_sc"]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await clickInFrame(frame, app.locator('[data-test="section-close"]'))
+
+  // A new OPC UA interface: both schemes come first, with their choices.
+  await clickInFrame(frame, app.locator('[data-test="add-interface"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-opcua"]'))
+  const dialog = app.locator('[data-test="new-interface-dialog"]')
+  await dialog.locator('[data-test="new-interface-name"] input').fill('Secured controller')
+  await clickInFrame(frame, dialog.locator('[data-test="new-interface-next"]'))
+  await dialog.locator('[data-test="field-base"] input').fill('opc.tcp://controller:4840')
+  await clickInFrame(frame, dialog.locator('[data-test="new-interface-next"]'))
+  await clickInFrame(frame, dialog.locator('[data-test="add-scheme"]'))
+  const offered = app.locator('[data-test^="add-scheme-"]')
+  await expect(offered.first()).toHaveAttribute('data-test', 'add-scheme-opcua_channel_sc')
+  await expect(offered.nth(1)).toHaveAttribute('data-test', 'add-scheme-opcua_authentication_sc')
+  await clickInFrame(frame, app.locator('[data-test="add-scheme-opcua_channel_sc"]'))
+  await expect(offered).toHaveCount(0)
+  await clickInFrame(frame, dialog.locator('[data-test="add-scheme"]'))
+  await clickInFrame(frame, app.locator('[data-test="add-scheme-opcua_authentication_sc"]'))
+  await expect(offered).toHaveCount(0)
+  for (const title of ['OPC UA secure channel', 'OPC UA user authentication']) {
+    await clickInFrame(frame, dialog.locator('[data-test="scheme"]').filter({ hasText: title }).locator('.v-expansion-panel-title'))
+  }
+  const field = (name: string) => dialog.locator(`[data-test="scheme-field-${name}"] input[type="text"]`)
+  for (const [name, value] of [['uav_securityMode', 'SignAndEncrypt'], ['uav_userIdentityToken', 'username']] as const) {
+    await clickInFrame(frame, field(name))
+    await clickInFrame(frame, app.getByRole('option', { name: value, exact: true }))
+    await expect(field(name)).toHaveValue(value)
+  }
+  // A policy that is not in the list, such as its URI, can be typed.
+  await field('uav_securityPolicy').fill('http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256')
+  await field('uav_securityPolicy').press('Enter')
+  await clickInFrame(frame, dialog.locator('[data-test="endpoint-security"]'))
+  for (const title of ['OPC UA secure channel', 'OPC UA user authentication', 'No security']) {
+    await clickInFrame(frame, app.getByRole('option', { name: title }))
+  }
+  await page.keyboard.press('Escape')
+  await clickInFrame(frame, dialog.locator('[data-test="new-interface-create"]'))
+
+  // The interface's page shows them in use; the side sheet keeps their settings.
+  await expect(app.locator('[data-test="interface-title"]')).toHaveText('Secured controller')
+  await expect(app.locator('[data-test="security-summary"]')).toContainText('OPC UA secure channel, OPC UA user authentication')
+  await clickInFrame(frame, app.locator('[data-test="edit-security"]'))
+  const sheet = app.locator('[data-test="section-sheet"]')
+  await expect(sheet.locator('[data-test="scheme"]').filter({ hasText: 'OPC UA secure channel' })).toContainText('In use')
+  await clickInFrame(frame, sheet.locator('[data-test="scheme"]').filter({ hasText: 'OPC UA secure channel' }).locator('.v-expansion-panel-title'))
+  await expect(sheet.locator('[data-test="scheme-field-uav_securityMode"] input[type="text"]')).toHaveValue('SignAndEncrypt')
+  await expect(sheet.locator('[data-test="scheme-field-uav_securityPolicy"] input[type="text"]')).toHaveValue('http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256')
+  await clickInFrame(frame, app.locator('[data-test="section-close"]'))
+
+  // Nothing is saved.
+  await page.locator('[data-test="shell-tab-discard"]').click()
+  await page.locator('[data-test="shell-tab-discard-confirm"]').click()
+  await expect(page.locator('[data-test="shell-tab-discard"]')).toHaveCount(0)
   await clickInFrame(frame, listMenu)
   await expect(interfaces).toHaveCount(4)
 })
@@ -434,4 +514,136 @@ test('keeps an app tab opened from a link on a shell without its submodels, with
   await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
   await expect(iframe).toBeVisible()
   expect(await (await (await iframe.elementHandle())!.contentFrame())!.evaluate(() => (window as unknown as { e2eEdit?: string }).e2eEdit)).toBe('kept')
+})
+
+/** The IDs of a MappingConfiguration's sources or sinks, as the mock DataLink reads them. */
+function idsIn (element: unknown, idShort: string): string[] {
+  if (Array.isArray(element)) {
+    return element.flatMap(child => idsIn(child, idShort))
+  }
+  const item = element as { idShort?: string, value?: unknown } | null
+  return item?.idShort === idShort && typeof item.value === 'string' ? [item.value] : idsIn(item?.value ?? [], idShort)
+}
+
+test('browses, reads once and runs a mapping with live data through a bound DataLink (ADR 0062)', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  const app = page.frameLocator('iframe[title="App: Asset Interfaces"]').first()
+  const frame = page.locator('iframe[title="App: Asset Interfaces"]').first()
+  const interfaces = app.locator('[data-test="interface-item"]')
+  const listMenu = app.locator('[data-test="list-menu"]')
+
+  // Without a bound DataLink the editor offers none of it.
+  await page.goto(`/targets/${targetId}/shells/${key(shell)}`)
+  await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+  await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+  await clickInFrame(frame, listMenu)
+  await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 OPC UA' }))
+  await expect(app.locator('[data-test="property-row"]').first()).toBeVisible()
+  // The editor is editable here, so the missing binding is why Browse is missing.
+  await expect(app.locator('[data-test="add-property"]')).toBeVisible()
+  await expect(app.locator('[data-test="browse-datalink"]')).toHaveCount(0)
+
+  // A mock of DataLink's admin API, bound to the app without a credential.
+  const received: Array<{ path: string, body: Record<string, unknown> }> = []
+  const datalink = createServer((request, response) => {
+    let text = ''
+    request.on('data', chunk => (text += chunk))
+    request.on('end', () => {
+      const body = (text ? JSON.parse(text) : {}) as Record<string, unknown>
+      received.push({ path: request.url ?? '', body })
+      const answers: Record<string, unknown> = {
+        '/browse': body.filter
+          ? { truncated: false, nodes: [], topics: [{ topic: 'pm200/frequency', href: '/pm200/frequency', type: 'number' }, { topic: 'pm200/state', href: '/pm200/state', type: 'string', contentType: 'text/plain' }] }
+          : (body.node
+              ? { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device.Voltage', href: '?id=ns=2;s=Device.Voltage', browseName: '2:Voltage', browsePath: '/Objects/2:Device/2:Voltage', displayName: 'Voltage', nodeClass: 'Variable', dataType: 'Double', type: 'number' }] }
+              : { truncated: false, nodes: [{ nodeId: 'ns=2;s=Device', href: '?id=ns=2;s=Device', browseName: '2:Device', browsePath: '/Objects/2:Device', displayName: 'Device', nodeClass: 'Object' }] }),
+        '/read': { value: 230.4 },
+        // The second source fails as a real DataLink reports it.
+        '/dry-run': { sources: idsIn(body.mapping, 'SourceId').map((id, index) => (index === 0 ? { id, value: 1830.5 } : { id, error: 'no message arrived on the topic within 10s' })), sinks: idsIn(body.mapping, 'SinkId').map(id => ({ id, value: '1830.5' })) },
+      }
+      const answer = answers[request.url ?? '']
+      response.writeHead(answer ? 200 : 404, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(answer ?? { error: 'not found' }))
+    })
+  })
+  await new Promise<void>(resolve => datalink.listen(18_592, '127.0.0.1', resolve))
+  try {
+    const api = await studioApi(page)
+    const name = 'E2E asset interfaces with DataLink'
+    const existing = await (await api.get('/infrastructures')).json() as { items: Array<{ id: string, name: string }> }
+    for (const item of existing.items.filter(item => item.name === name)) {
+      await api.delete(`/infrastructures/${item.id}`)
+    }
+    const created = await api.post('/infrastructures', {
+      name,
+      template: 'mono-all',
+      endpoints: [{ type: 'aasEnvironment', url: openTargetUrl }],
+      listSource: 'repository',
+      security: { mode: 'unsecured' },
+      allowPrivateNetwork: true,
+      connections: [{
+        key: 'datalink',
+        type: 'http',
+        url: 'http://127.0.0.1:18592',
+        auth: { scheme: 'none' },
+        allowPrivateNetwork: true,
+        apps: [{ app: 'org.eclipse.basyx.studio.asset-interfaces', connection: 'datalink' }],
+      }],
+    })
+    expect(created.status(), await created.text()).toBe(201)
+    const boundId = (await created.json() as { id: string }).id
+
+    await page.goto(`/targets/${boundId}/shells/${key(shell)}`)
+    await page.getByRole('tab', { name: 'Asset Interfaces', exact: true }).click()
+    await expect(app.locator('[data-test="interfaces-editor"]')).toBeVisible({ timeout: 30_000 })
+    await clickInFrame(frame, listMenu)
+    await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 OPC UA' }))
+
+    // Read once: the stored property, by its reference.
+    await clickInFrame(frame, app.locator('[data-test="property-row"]').first())
+    await clickInFrame(frame, app.locator('[data-test="read-once"]'))
+    await expect(app.locator('[data-test="read-once-result"]')).toContainText('Value: 230.4')
+    expect(received.at(-1)).toEqual({ path: '/read', body: { property: { type: 'ModelReference', keys: [
+      { type: 'Submodel', value: aid },
+      ...['InterfaceOPCUA', 'InteractionMetadata', 'properties', 'temperature'].map(value => ({ type: 'SubmodelElementCollection', value })),
+    ] } } })
+    await clickInFrame(frame, app.locator('[data-test="property-close"]'))
+
+    // Browse: one level per click from the Objects folder; the picked variable becomes a property.
+    await clickInFrame(frame, app.locator('[data-test="browse-datalink"]'))
+    await clickInFrame(frame, app.locator('[data-test="browse-object"]'))
+    await clickInFrame(frame, app.locator('[data-test="browse-variable"]').filter({ hasText: 'Voltage' }))
+    await clickInFrame(frame, app.locator('[data-test="browse-apply"]'))
+    await expect(app.locator('[data-test="property-row"]').filter({ hasText: 'Voltage' })).toHaveCount(1)
+    expect(received.filter(entry => entry.path === '/browse').map(entry => entry.body)).toEqual([
+      { base: 'opc.tcp://pm-200.local:4840', browsePath: '/Objects' },
+      { base: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Device', browsePath: '/Objects/2:Device' },
+    ])
+
+    // Browse an MQTT broker: the topics under the filter; the picked topic becomes a subscribed property.
+    await clickInFrame(frame, listMenu)
+    await clickInFrame(frame, interfaces.filter({ hasText: 'PM-200 MQTT' }))
+    await clickInFrame(frame, app.locator('[data-test="browse-datalink"]'))
+    await app.locator('[data-test="browse-filter"] input').fill('pm200/#')
+    await clickInFrame(frame, app.locator('[data-test="browse-list"]'))
+    await clickInFrame(frame, app.locator('[data-test="browse-topic"]').filter({ hasText: 'pm200/frequency' }))
+    await clickInFrame(frame, app.locator('[data-test="browse-apply"]'))
+    await expect(app.locator('[data-test="property-row"]').filter({ hasText: 'frequency' })).toContainText('pm200/frequency')
+    expect(received.at(-1)).toEqual({ path: '/browse', body: { base: 'mqtt://broker.local:1883', filter: 'pm200/#' } })
+
+    // Run with live data: the mapping as the editor holds it; nothing is saved.
+    await clickInFrame(frame, app.locator('[data-test="page-mappings"]'))
+    await clickInFrame(frame, app.locator('[data-test="confirm-switch"]'))
+    await expect(app.locator('[data-test="mapping-title"]')).toHaveText('Mapping 1', { timeout: 30_000 })
+    await clickInFrame(frame, app.locator('[data-test="run-live"]'))
+    await expect(app.locator('[data-test="graph-value"]').first()).toContainText('1830.5')
+    // The mapping as the editor holds it, unchanged here, so the stored one.
+    const stored = await (await fetch(`${openTargetUrl}/submodels/${key('urn:studio:test:sm:asset-interfaces:aimc')}`)).json() as { submodelElements: Array<{ value: unknown[] }> }
+    expect(received.at(-1)).toEqual({ path: '/dry-run', body: { mapping: stored.submodelElements[0]!.value[0] } })
+    await expect(app.locator('[data-test="live-result"]')).toContainText('energy_total: no message arrived on the topic within 10s')
+    await clickInFrame(frame, app.locator('[data-test="layout-table"]'))
+    await expect(app.locator('[data-test="row-value"]').first()).toHaveText('"1830.5"')
+  } finally {
+    datalink.close()
+  }
 })

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A test app for one origin per installation and declared third-party
 // origins (ADR 0045). It embeds a page and fetches from its declared origin
 // (embed.localhost, served by the end-to-end test), tries the same at an

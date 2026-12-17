@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConnectionTestResult } from '#shared/contract'
 import { testConnection } from '~~/server/lib/connections/test'
 import { getInfrastructure } from '~~/server/lib/infrastructures'

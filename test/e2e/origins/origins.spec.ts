@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Page, TestInfo } from '@playwright/test'
 import type { Server } from 'node:http'
 import { readFile } from 'node:fs/promises'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Binding, BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bindingOf, bindings, genericFormTerms } from './bindings'
@@ -302,7 +306,8 @@ export function addressOf (binding: BindingId | undefined, base: string | undefi
       return method && url ? `${method} ${url}` : url
     }
     case 'mqtt': {
-      return href
+      // The topic: `/a/b` and `a/b` both name `a/b`, as DataLink and the Node-RED export read them.
+      return href?.replace(/^\//, '')
     }
     case 'modbus': {
       // `1?quantity=2` or `/1/40001?quantity=2`: an address with an optional unit and quantity.

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Smoke test for the local Studio test environment.
 //
 // Verifies that the targets, the OIDC provider configuration and the BaSyx

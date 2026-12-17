@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { decodeKey } from '~~/server/lib/aas/keys'
 import { sendBinary } from '~~/server/utils/files'
 import { defineStudioHandler, queryValidated, routeParam } from '~~/server/utils/handler'

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * The request-aware fetch: server-side rendering forwards the browser's
  * cookies to Studio's own API. A session that this request itself just got

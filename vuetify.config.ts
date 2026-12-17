@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { badgeDefaults, buttonGroupDefaults, fieldDefaults, fullscreenDefaults, layoutDefaults, menuDefaults } from '@basyx/studio-app-kit/vuetify-defaults'
 import { defineVuetifyConfiguration } from 'vuetify-nuxt-module/custom-configuration'
 import { themeColors, withOnColors } from './shared/appearance.ts'
@@ -109,6 +113,8 @@ export default defineVuetifyConfiguration({
     // An icon-only choice in a v-btn-toggle; its defaults are shared with
     // the apps (@basyx/studio-app-kit/vuetify-defaults).
     VBtnToggleIcon: 'VBtn',
+    // An icon-only action in a v-btn-group, the same size as VBtnToggleIcon.
+    VBtnGroupIcon: 'VBtn',
     // A small icon action in a compact header, e.g. of an Overview widget or
     // a value tile: comfortable density keeps the header one line high.
     VBtnWidgetIcon: 'VBtn',
@@ -175,7 +181,7 @@ export default defineVuetifyConfiguration({
     VBtnSecondary: { color: 'surface-light', variant: 'flat', border: true, rounded: 'lg', class: 'text-none' },
     // One bordered group, divided between its buttons. Only the group is
     // rounded: the buttons' own rounding (VBtn above) would show at the dividers.
-    // VBtnToggle, VBtnGroup and VBtnToggleIcon, shared with the bundled apps.
+    // VBtnToggle, VBtnGroup, VBtnToggleIcon and VBtnGroupIcon, shared with the bundled apps.
     ...buttonGroupDefaults,
     VBtnWidgetIcon: { variant: 'text', rounded: 'lg', density: 'comfortable', size: 'small' },
     VBtnHistory: { variant: 'plain', rounded: 'lg', density: 'compact' },

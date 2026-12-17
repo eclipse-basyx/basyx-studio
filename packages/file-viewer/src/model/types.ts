@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** Triangles of one color, as the IFC and STEP parsers hand them to the viewer. */
 export interface MeshBatch {
   name: string | null
@@ -16,11 +20,16 @@ export interface MeshBatch {
 
 /** A value of an IFC property or quantity. */
 export interface IfcProperty {
+  dataType?: string
+  unit?: string
   name: string
   value: string
 }
 
 export interface IfcPropertyGroup {
+  /** Direct IFC relationship and the related object's express ID, if any. */
+  relation?: string
+  expressId?: number
   name: string
   properties: IfcProperty[]
 }

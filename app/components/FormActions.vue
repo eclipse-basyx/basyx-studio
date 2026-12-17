@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Drawer actions stay in the drawer footer. An inline row scrolls with
        the form; the remaining forms use a sticky row. -->

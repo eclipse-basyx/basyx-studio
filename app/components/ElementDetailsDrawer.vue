@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Selecting an element changes the URL; that must not close the drawer.
        Open only with something to show, and never by a change of breakpoint. -->

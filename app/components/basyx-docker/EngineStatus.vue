@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The engine at the bottom of the sidebar, as the App Builder lists its agents. -->
   <v-sheet class="d-flex flex-column flex-shrink-0 pa-3" data-test="engine-footer" height="72">

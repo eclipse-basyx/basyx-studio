@@ -1,6 +1,6 @@
 {
   "name": "@basyx/studio-app-kit",
-  "version": "0.3.0",
+  "version": "0.4.1",
   "description": "Build BaSyx Studio apps: Studio's look for Vue and Vuetify, a Vite preset, and the studio-app command to pack, sign and verify app packages",
   "license": "MIT",
   "repository": {
@@ -47,7 +47,7 @@
   "peerDependencies": {
     "@basyx/studio-sdk": "workspace:^",
     "sass": "^1.109.0",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vue": "^3.5.47",
     "vue-router": "^4.5.0 || ^5.0.0",
     "vuetify": "^4.2.6"
@@ -65,13 +65,13 @@
   },
   "devDependencies": {
     "@basyx/studio-sdk": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/semver": "^7.8.0",
     "sass": "^1.109.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.1",
+    "vite": "^8.4.4",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1",
+    "vue-router": "^5.7.1",
     "vuetify": "^4.2.6"
   },
   "publishConfig": {

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConceptDescriptionSummary, ElementSearchResult, Page, ShellSearchPage, SubmodelSearchPage } from '#shared/contract'
 import { defineStudioHandler, readValidated } from '~~/server/utils/handler'
 import { openTarget } from '~~/server/utils/target'

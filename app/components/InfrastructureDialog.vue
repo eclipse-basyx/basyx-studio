@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog v-model="open" max-width="720" scrollable>
     <DialogCard :title="readonly ? t('admin.view') : (existing ? t('admin.edit') : t('admin.add'))">

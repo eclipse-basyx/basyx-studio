@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // A hostile test app (MVP-3 DoD 5 and 6). It declares only studio.aas.read,
 // tries to break out of its sandbox, and writes what happened into
 // #results, where the end-to-end tests read it.

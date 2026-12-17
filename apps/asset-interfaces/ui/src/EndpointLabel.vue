@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div class="d-flex align-center ga-2" data-test="endpoint">
     <v-icon aria-hidden="true" :color="resolved.found ? undefined : 'error'" :icon="icon" size="small" />

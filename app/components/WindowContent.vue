@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- In the desktop app, and in a browser from md up, the page is a panel
        inset in the frame, rounded and bordered where it meets the frame; a

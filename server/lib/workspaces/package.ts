@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '../aas/outline'
 import type { ArchiveLimits } from './archive'
 import type { PackageReadWrite, Part } from 'aas-package3-typescript'

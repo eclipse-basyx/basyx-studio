@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { PiniaColadaOptions } from '@pinia/colada'
 
 // Pinia Colada options, read by @pinia/colada-nuxt.

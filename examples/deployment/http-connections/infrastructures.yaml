@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Infrastructures declared by this deployment (ADR 0037), each with an http
 # connection to the work-order service bound to the work-orders app
 # (ADR 0047). Studio applies the file at every start; it is read-only in

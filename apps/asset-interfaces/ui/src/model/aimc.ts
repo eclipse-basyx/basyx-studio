@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Reference } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { childNamed, children, childText, clone, decodeBase64, encodeBase64, globalReference, itemPath, joinPath, numberOf, semanticId } from './elements'
@@ -61,6 +65,8 @@ export interface MappingConfiguration {
   transformation: string | undefined
   sources: MappingSource[]
   sinks: MappingSink[]
+  /** `orderRelevant` of the Sinks list: write device sinks in its order (ADR 0064). */
+  ordered: boolean
   /** AIMC 1.0 only: the interface the configuration reads. */
   interfaceReference: Reference | null
 }
@@ -106,6 +112,8 @@ function readV2 (element: JsonObject, path: string, index: number): MappingConfi
       sinkId: childText(sink, 'SinkId') ?? '',
       reference: referenceOf(childNamed(sink, 'Sink')?.value),
     })),
+    // Missing, orderRelevant is true in the metamodel, as DataLink reads it.
+    ordered: childNamed(element, 'Sinks')?.orderRelevant !== false,
     interfaceReference: null,
   }
 }
@@ -135,6 +143,7 @@ function readV1 (element: JsonObject, path: string, index: number): MappingConfi
     transformation: undefined,
     sources: pairs.map(pair => ({ path: undefined, sourceId: pair.id, reference: pair.first, pollingInterval: undefined })),
     sinks: pairs.map(pair => ({ path: undefined, sinkId: pair.id, reference: pair.second })),
+    ordered: false,
     interfaceReference: referenceOf(childNamed(element, 'InterfaceReference')?.value),
   }
 }

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AidForm, AidInterface, AidProperty } from './aid'
 import type { AimcModel, MappingConfiguration } from './aimc'
 import type { Reference } from './references'
@@ -10,6 +14,7 @@ import { readFlow } from './flow-lua'
 import { payloadTypeOf } from './imports'
 import { codeHash, commentText } from './lua-blocks'
 import { formatNodeId, nodeIdOfHref } from './opcua'
+import { writesToDevices } from './validate'
 
 // An AIMC as a Node-RED flow (ADR 0056): a tab per mapping configuration,
 // each source read with its protocol's nodes and named by its SourceId, the
@@ -22,7 +27,7 @@ import { formatNodeId, nodeIdOfHref } from './opcua'
 // Modbus and OPC UA need contrib nodes, which the export names. A starting
 // point: contrib nodes change their options between versions.
 
-export type NodeRedNoteCode = 'luaKept' | 'luaBlock' | 'bindingUnsupported' | 'sourceUnresolved' | 'sinkUnresolved' | 'pollingAssumed' | 'unpaired'
+export type NodeRedNoteCode = 'luaKept' | 'luaBlock' | 'bindingUnsupported' | 'sourceUnresolved' | 'sinkUnresolved' | 'pollingAssumed' | 'unpaired' | 'deviceSinks'
 
 export interface NodeRedNote {
   code: NodeRedNoteCode
@@ -695,13 +700,18 @@ function exportConfiguration (builder: FlowBuilder, configuration: MappingConfig
 
 /**
  * The flow for an AIMC: a tab per mapping configuration, named after the
- * submodel (`label`). `resolve` gives each source's AID property or element
- * and each sink's element.
+ * submodel (`label`), except for mappings that write to assets. `resolve`
+ * gives each source's AID property or element and each sink's element.
  */
 export function exportNodeRed (model: AimcModel, resolve: (reference: Reference | null) => Resolved, label: string): NodeRedExport {
   const builder = new FlowBuilder()
   for (const configuration of model.configurations) {
-    exportConfiguration(builder, configuration, resolve, label)
+    // A flow has no operator's allowance of writes (ADR 0064): mappings that write to assets are left out.
+    if (writesToDevices(configuration, resolve)) {
+      builder.notes.push({ code: 'deviceSinks', mapping: configuration.index + 1, params: {} })
+    } else {
+      exportConfiguration(builder, configuration, resolve, label)
+    }
   }
   return { flow: builder.nodes, requirements: [...builder.requirements].toSorted(), notes: builder.notes }
 }

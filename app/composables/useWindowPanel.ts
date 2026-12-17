@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { useDisplay, useRtl } from 'vuetify'
 import { panelRadius } from '#shared/window-panel'
 

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-card border="0" color="surface-light" data-test="file-value">
     <v-list-item class="py-3" :subtitle="subtitle" :title="title">

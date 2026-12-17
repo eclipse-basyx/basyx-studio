@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import { clickInFrame, key, registerOpenTarget, runningBlobWorkers, signIn, waitUntilSettled } from './support'
@@ -61,7 +65,26 @@ test('shows STL, OBJ, glTF, GLB, STEP and IFC files in 3D', async ({ page, baseU
     }
   }
   // IFC elements can be picked.
-  await expect(page.locator('[data-test="model-view-element"]')).toContainText('Click an element to see its properties.')
+  const panel = page.locator('[data-test="model-view-element"]')
+  await expect(panel).toContainText('Click an element to see its properties.')
+  await page.locator('[data-test="model-view-canvas"] canvas').click()
+  await panel.getByRole('button', { name: 'Expand all' }).click()
+  await expect(panel.getByText('Ground floor')).toBeVisible()
+  await panel.getByRole('button', { name: 'Collapse all' }).click()
+  await expect(panel.getByText('Ground floor')).toBeHidden()
+  const search = panel.getByRole('textbox', { name: 'Search properties' })
+  await search.fill('roof')
+  await expect(panel).toContainText('No matching properties.')
+  await search.fill('elevation')
+  await expect(panel.getByText('Elevation')).toBeVisible()
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async text => {
+      document.body.dataset.copied = text
+    }
+  })
+  await panel.getByRole('button', { name: 'Copy TSV' }).click()
+  await expect(page.locator('body')).toHaveAttribute('data-copied', /23\tContainedInStructure\tIfcBuildingStorey\tElevation\t0\tIFCLENGTHMEASURE\tmetre/)
+  await expect(page.locator('body')).not.toHaveAttribute('data-copied', /Ground floor/)
 })
 
 test('offers the file view from the File card and explains files it cannot show', async ({ page }) => {

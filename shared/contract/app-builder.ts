@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppInstallation, AppPackageInspection } from './apps'
 import { z } from 'zod'
 import { planningStages } from '../app-builder-planning'

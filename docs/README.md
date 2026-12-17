@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # BaSyx Studio Documentation
 
 This directory is the central source of product, architecture, decision, and development documentation for BaSyx Studio.

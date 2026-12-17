@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-app>
     <!-- Layout of the BaSyx AAS Web UI's Time Series Data plugin: the
@@ -93,10 +99,6 @@
                 <v-select v-model="chartType" data-test="chart-type" :items="chartTypeItems" :label="t('chart.type')" />
               </v-col>
 
-              <v-col v-if="chartType === 'line' || chartType === 'area'" cols="12" md="4" sm="6">
-                <v-select v-model="curve" data-test="interpolation" :items="curveItems" :label="t('chart.interpolation')" />
-              </v-col>
-
               <template v-if="chartType === 'histogram'">
                 <v-col cols="12" md="4" sm="6">
                   <v-text-field
@@ -113,10 +115,13 @@
                   />
                 </v-col>
 
-                <v-col class="d-flex align-center" cols="12" md="4" sm="6">
+                <v-col class="d-flex align-center" cols="auto">
                   <v-switch v-model="stacked" :label="t('chart.stacked')" />
                 </v-col>
               </template>
+
+              <!-- The chart's own tools, which it teleports here: right-aligned, wrapping on narrow widths. -->
+              <v-col id="chart-tools" class="d-flex flex-wrap align-center justify-end ga-2 ms-auto" cols="auto" />
             </v-row>
 
             <v-empty-state
@@ -131,13 +136,14 @@
               <TimeChart
                 v-if="chartType === 'line' || chartType === 'area' || chartType === 'scatter'"
                 :key="chartType"
-                :curve="curve"
+                v-model:curve="curve"
                 :locale="locale"
                 :range="resolvedRange"
                 :series="series"
                 :theme="theme"
                 :type="chartType"
                 :viewport-reset-key="viewportResetKey"
+                @save="saveFile"
               />
 
               <HistogramChart
@@ -147,9 +153,10 @@
                 :series="series"
                 :stacked="stacked"
                 :theme="theme"
+                @save="saveFile"
               />
 
-              <GaugeChart v-else-if="chartType === 'gauge'" :series="series" :theme="theme" />
+              <GaugeChart v-else-if="chartType === 'gauge'" :locale="locale" :series="series" :theme="theme" />
 
               <DisplayField v-else :series="series" />
             </div>
@@ -164,9 +171,9 @@
   import type { AutoRefreshSelection } from './autoRefresh'
   import type { ChartType, Interpolation } from './chartOptions'
   import type { ResolvedTimeRange, TimeRangeSelection } from './timeRange'
-  import type { AppContext, JsonObject, StudioClient, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
+  import type { AppContext, JsonObject, Methods, StudioClient, TimeSeriesReadParams, TimeSeriesResult } from '@basyx/studio-sdk'
   import { langText, loadSubmodel } from '@basyx/studio-app-kit'
-  import { StudioError } from '@basyx/studio-sdk'
+  import { saveFileTextMaxLength, StudioError } from '@basyx/studio-sdk'
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import {
     autoRefreshIntervalMs,
@@ -177,7 +184,7 @@
     validateAutoRefreshSelection,
   } from './autoRefresh'
   import AutoRefreshSelector from './AutoRefreshSelector.vue'
-  import { CHART_TYPES, INTERPOLATIONS } from './chartOptions'
+  import { CHART_TYPES } from './chartOptions'
   import DisplayField from './charts/DisplayField.vue'
   import GaugeChart from './charts/GaugeChart.vue'
   import HistogramChart from './charts/HistogramChart.vue'
@@ -228,7 +235,6 @@
   const result = ref<TimeSeriesResult | null>(null)
   const chartType = ref<ChartType>('line')
   const curve = ref<Interpolation>('smooth')
-  const curveItems = computed(() => INTERPOLATIONS.map(value => ({ title: t(`interpolation.${value}`), value })))
   const bins = ref(DEFAULT_HISTOGRAM_BINS)
   const binsInput = ref<string | number>(DEFAULT_HISTOGRAM_BINS)
   const binsError = computed(() => (parseBins(binsInput.value) === null ? t('validation.bins', { max: MAX_HISTOGRAM_BINS }) : undefined))
@@ -265,6 +271,18 @@
       }
     }
     lastReport = key
+  }
+
+  /** Saves a chart's file; Studio takes up to 1 MiB of text. Called from the click on the menu. */
+  function saveFile (file: Methods['studio.ui.saveFile']['params']): void {
+    const content = file.text === undefined ? file.data : file.text
+    if (typeof content === 'string' && content.length > saveFileTextMaxLength) {
+      notify(t('errors.fileTooLarge'), 'error')
+      return
+    }
+    void props.client.ui.saveFile(file.fileName, content, file.contentType).catch((error_: unknown) => {
+      notify(error_ instanceof StudioError ? (error_.problem.detail ?? t('errors.save')) : t('errors.save'), 'error')
+    })
   }
 
   /** The Web UI applies the bins on blur and Enter. */

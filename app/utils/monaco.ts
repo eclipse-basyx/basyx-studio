@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The Monaco editor for code views (MVP-4: JSON, XML, PlantUML source and the
 // advanced query; YAML for infrastructure imports) and the file viewer's text
 // view (ADR 0052, the languages of @basyx/file-viewer/monaco), set up as in

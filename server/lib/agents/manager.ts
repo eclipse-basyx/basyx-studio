@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AgentId, AgentSetting, AgentSettingKind, AgentStatus, AppBuilderOperationResults, AppBuilderStatus, AppInstallation, AppPreview, AppProject, ApprovalDecision, ConversationEvent, ConversationEventEnvelope, ConversationSummary, PermissionMode, ReleaseInfo, ReleaseSigning, ToolStatus } from '#shared/contract'
 import type { PreviewInstaller } from '../app-projects/previews'
 import type { PreparedRelease, ReleaseCaller, ReleaseInstaller, VersionBump } from '../app-projects/release'

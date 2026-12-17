@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # MVP-1 plan: live AAS access through the Studio BFF
 
 - Status: Implemented; decision gate closed in MVP-2 (see [results](#results))

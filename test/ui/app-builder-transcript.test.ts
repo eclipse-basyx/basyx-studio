@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConversationEvent } from '#shared/contract'
 import { describe, expect, it } from 'vitest'
 import { applyEvent, emptyTranscript, pendingApprovals } from '../../app/components/app-builder/transcript'

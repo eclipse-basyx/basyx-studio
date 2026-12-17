@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { Target } from '#shared/contract'
 import type { DesktopBridge } from '~/composables/useDesktopBridge'
 import { useQueryCache } from '@pinia/colada'

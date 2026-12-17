@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- Live values: numeric properties whose values changed while auto-refresh re-read them. -->
   <div class="d-flex flex-wrap ga-3 pa-3">

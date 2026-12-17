@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AddressInfo } from 'node:net'
 import type { AasTarget } from '~~/server/lib/targets/aas-target'
 import { createServer } from 'node:http'

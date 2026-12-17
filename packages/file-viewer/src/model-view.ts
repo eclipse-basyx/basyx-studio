@@ -1,4 +1,9 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModelFormat, ViewerTheme } from './model/index.ts'
+import type { UseModelViewerOptions } from './model/vue.ts'
 import { computed, shallowRef } from 'vue'
 import { useFileViewerContext } from './i18n.ts'
 import { useModelViewer } from './model/vue.ts'
@@ -8,10 +13,10 @@ import { useModelViewer } from './model/vue.ts'
 // into (bound by `ModelCanvas`), and why a model cannot be shown, in the
 // viewer's texts.
 
-export function useModelView (theme: () => ViewerTheme) {
+export function useModelView (theme: () => ViewerTheme, options?: UseModelViewerOptions) {
   const { t } = useFileViewerContext()
   const host = shallowRef<HTMLElement | null>(null)
-  const viewer = useModelViewer(host, theme)
+  const viewer = useModelViewer(host, theme, options)
 
   const problemText = computed(() => {
     const problem = viewer.problem.value
@@ -35,8 +40,8 @@ export function useModelView (theme: () => ViewerTheme) {
   })
 
   /** Reads and shows a model; a later call replaces it. */
-  function load (download: () => Promise<Uint8Array>, format: ModelFormat): Promise<void> {
-    return viewer.load(download, format)
+  function load (download: () => Promise<Uint8Array>, format: ModelFormat, resources?: ReadonlyMap<string, Blob>): Promise<void> {
+    return viewer.load(download, format, resources)
   }
 
   /** Where the viewer draws; `ModelCanvas` binds its element here. */

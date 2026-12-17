@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppPermission, AppRevocation } from '#shared/contract'
 import type { SigningKey } from '@basyx/studio-app-kit/signature'
 import type { AppManifest } from '@basyx/studio-sdk/protocol'

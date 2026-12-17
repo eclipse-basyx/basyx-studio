@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Package editing plan: details pane, headers, several packages, clipboard and copies
 
 - Status: Implemented

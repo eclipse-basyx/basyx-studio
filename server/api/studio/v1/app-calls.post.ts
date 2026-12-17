@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AppCallResult } from '#shared/contract'
 import type { AppCall } from '~~/server/utils/apps'
 import { getRequestHeader } from 'nuxt/server'

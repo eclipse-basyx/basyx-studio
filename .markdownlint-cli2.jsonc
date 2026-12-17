@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Markdown style, checked by `pnpm lint:md` and the Documentation workflow.
 {
   "config": {

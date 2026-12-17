@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # 0056: Asset interfaces app: a configurator for AID and AIMC, Lua tested in the browser
 
 - Status: Accepted
@@ -10,6 +16,8 @@
   workers in app frames ([ADR 0038](0038-webassembly-workers-and-file-reads-for-apps.md)),
   the shared Monaco setup ([ADR 0052](0052-one-file-viewer-for-studio-and-apps.md))
 - Requirements: APP-006, APP-009, APP-017, APP-021, APP-024, SEC-008, UX-006
+- Amended by: [ADR 0062](0062-datalink-for-the-asset-interfaces-app.md)
+  (browsing, single reads and dry runs through BaSyx DataLink)
 
 ## Context
 

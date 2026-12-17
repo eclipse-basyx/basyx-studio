@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // The `studio-sdk/0` protocol between an app frame and BaSyx Studio. Studio
 // validates every message it receives against its own schemas
 // (shared/contract/apps.ts in the Studio repository); these types describe
@@ -6,7 +10,7 @@
 export const protocolVersion = 'studio-sdk/0'
 
 /** Version of the Studio app API that manifests name in `studioApi`. */
-export const studioAppApiVersion = '0.1.20'
+export const studioAppApiVersion = '0.1.21'
 
 /** The most changes `studio.ui.setUnsavedChanges` takes; Studio refuses a longer list (Studio app API 0.1.19). */
 export const unsavedChangesMax = 50
@@ -19,6 +23,12 @@ export const readFileMaxBytes = 200 * 1024 * 1024
 
 /** The largest file `studio.aas.putAttachment` takes per call (8 MiB, Studio app API 0.1.5). */
 export const putAttachmentMaxBytes = 8 * 1024 * 1024
+
+/** The most text `studio.ui.saveFile` takes, in characters (1 Mi, Studio app API 0.1.14). */
+export const saveFileTextMaxLength = 1024 * 1024
+
+/** The largest binary file `studio.ui.saveFile` takes (8 MiB, Studio app API 0.1.21). */
+export const saveFileMaxBytes = 8 * 1024 * 1024
 
 export const permissions = [
   'studio.aas.read',
@@ -873,12 +883,14 @@ export interface Methods {
   /** Copies text to the clipboard; needs a click in the app just before. */
   'studio.ui.copyText': { params: { text: string }, result: null }
   /**
-   * Saves a text file the app created, e.g. a contact as vCard, to the
-   * user's computer: the browser's download, or the desktop app's save
-   * dialog. Up to 1 MiB of text; needs a click in the app just before
-   * (Studio app API 0.1.14).
+   * Saves a file the app created, e.g. a contact as vCard, to the user's
+   * computer: the browser's download, or the desktop app's save dialog.
+   * Either `text`, up to `saveFileTextMaxLength` characters (Studio app API
+   * 0.1.14), or `data`, the bytes of a binary file such as a PNG, up to
+   * `saveFileMaxBytes` (Studio app API 0.1.21; an older Studio refuses
+   * `data` as invalid parameters). Needs a click in the app just before.
    */
-  'studio.ui.saveFile': { params: { fileName: string, contentType: string, text: string }, result: null }
+  'studio.ui.saveFile': { params: { fileName: string, contentType: string } & ({ text: string, data?: never } | { data: ArrayBuffer | Uint8Array, text?: never }), result: null }
   'studio.containers.listEngines': { params: Record<string, never>, result: Engines }
   /** Uses this engine (`unix:///…` or `npipe:////./pipe/…`); `null` picks automatically. */
   'studio.containers.selectEngine': { params: { host: string | null }, result: Engines }

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { OperationVariableGroup } from '#shared/contract'
 import { operationVariableGroups } from '#shared/contract'
 import { StudioProblem } from '../problem'

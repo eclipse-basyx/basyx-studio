@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container max-width="960">
     <PageHeader :subtitle="t('settings.subtitle')" :title="t('settings.title')">

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Runtime-Installable App Platform
 
 The app platform allows independent publishers to extend Studio at runtime without turning the trusted Studio process into a mutable Node.js host.
@@ -15,6 +21,13 @@ UI apps (submodel views and modules) and Deno backend apps. Its decisions are
 published with [`@basyx/file-viewer`](../../packages/file-viewer/README.md), the file and 3D viewer,
 so apps can be built outside this repository
 ([ADR 0043](../adr/0043-published-sdk-and-app-kit.md)).
+
+The shared [3D viewer](../../packages/file-viewer/README.md#the-3d-view-in-an-apps-own-frame)
+accepts glTF buffers and images as blobs chosen by the host for one load.
+The viewer never requests a file named by the model from the network.
+The IFC element panel can send tab-separated rows to the host on a click.
+Bundled apps that enable this action request `studio.ui.clipboard` and use
+`client.ui.copyText`.
 
 ## Installation scope
 
@@ -49,7 +62,7 @@ Until the marketplace exists, deployments install signed packages directly
 
 ### UI-only app
 
-Runs in a sandboxed iframe on a separate origin: its installation's own origin, or an opaque one when all apps share one apps origin ([ADR 0045](../adr/0045-app-origins-embeds-and-full-page-modules.md)). It has no access to host cookies, Pinia, Nuxt internals, DOM, tokens, or unrestricted browser APIs. It communicates using a versioned message protocol. A click in a frame never reaches Studio's page, so when the window loses the focus to a frame, Studio clicks its page's body (`app/plugins/frame-clicks.client.ts`): menus open over the frame close as on a click beside them, and dialogs still close only on their scrim.
+Runs in a sandboxed iframe on a separate origin: its installation's own origin, or an opaque one when all apps share one apps origin ([ADR 0045](../adr/0045-app-origins-embeds-and-full-page-modules.md)). It has no access to host cookies, Pinia, Nuxt internals, DOM, tokens, or unrestricted browser APIs. It communicates using a versioned message protocol. A click in a frame never reaches Studio's page, so when the window loses the focus to a frame, Studio clicks its page's body (`app/plugins/frame-clicks.client.ts`): menus open over the frame close as on a click beside them, and dialogs still close only on their scrim. The other way round, an app's menus close when the focus leaves its frame (dialogs stay open: the click is sent only when a menu is the topmost overlay): the app kit's `mountApp` calls `closeMenusOnBlur` from `@basyx/studio-sdk`, which Studio's plugin uses too.
 
 Its manifest may declare third-party origins in `sandbox`: pages it embeds (`frameOrigins`), keyless public APIs it reads (`connectOrigins`), and images and media (`imageOrigins`, `mediaOrigins`). Each extends one directive of the frame's Content Security Policy, and the install dialog lists them with a data-egress note. Services with secrets or per-deployment endpoints stay with connections: the manifest's `connections` name OpenAPI documents in the package and the operations the app calls, an administrator binds them to an `http` connection of an infrastructure, and Studio's server sends the calls ([ADR 0047](../adr/0047-http-connections-for-apps.md)). A module may set `layout: fullPage` to fill the page without Studio's header and card, and `list: true` when it shows a list beside its page: Studio's app bar then shows the list's toggle and the frame reads `context.listOpen` ([ADR 0057](../adr/0057-list-toggle-for-app-modules.md)). What differs between deployments, such as asset types or external IDs, the manifest declares as `settings`: an administrator sets their values per installation and, for `infrastructure` settings, per infrastructure in the dialog or the declared YAML, and the app reads them from its context together with whether each of its connections is bound ([ADR 0048](../adr/0048-app-settings-and-connection-status.md)). Settings are not for secrets.
 

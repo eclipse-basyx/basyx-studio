@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { TimeSeriesReadOutcome, TimeSeriesReadParams } from '../lib/timeseries/read'
 import type { AppCall } from './apps'
 import type { StudioRuntime } from './studio'

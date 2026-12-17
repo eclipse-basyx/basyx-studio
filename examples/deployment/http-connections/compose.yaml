@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio HTTP connections example (ADR 0047): the work-orders example
 # app keeps work orders for the shells of a BaSyx Go AAS environment in a
 # mock work-order service. Studio calls the service through http

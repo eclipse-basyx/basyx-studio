@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonObject } from '~~/server/lib/aas/outline'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'

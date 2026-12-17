@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /** Languages offered for language strings: code and name; any other code can be typed. */
 export const languages: ReadonlyArray<{ code: string, name: string }> = [
   { code: 'en', name: 'English' },

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ActionResultMessage, AppContext, HostMessage, Problem, RequestMessage, UnsavedAction } from './protocol.ts'
 
 /** A capability call that Studio refused or that failed. */

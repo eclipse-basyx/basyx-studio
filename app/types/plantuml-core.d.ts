@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Types of @plantuml/core (TeaVM build, no declarations of its own), as the
 // BaSyx AAS Web UI declares them.
 declare module '@plantuml/core' {

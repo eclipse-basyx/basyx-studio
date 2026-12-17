@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { I18n } from '@basyx/studio-app-kit/i18n'
 import type { StudioClient } from '@basyx/studio-sdk'
 import { provideI18n as provideAppI18n } from '@basyx/studio-app-kit/i18n'

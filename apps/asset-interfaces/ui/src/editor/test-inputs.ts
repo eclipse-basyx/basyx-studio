@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { LuaValue } from '../model/lua-run'
 import { reactive } from 'vue'
 
@@ -28,7 +32,12 @@ export function parseInput (text: string | undefined): LuaValue {
     return trimmed === 'true'
   }
   if (/^".*"$/.test(trimmed)) {
-    return trimmed.slice(1, -1)
+    // Text as formatValue writes it, with escapes; else as typed.
+    try {
+      return JSON.parse(trimmed) as string
+    } catch {
+      return trimmed.slice(1, -1)
+    }
   }
   return Number.isFinite(Number(trimmed)) ? Number(trimmed) : trimmed
 }
@@ -41,5 +50,13 @@ export function formatValue (value: LuaValue): string {
   return typeof value === 'string' ? JSON.stringify(value) : String(value)
 }
 
-/** A value of the test as a block shows it; `nil` where the block had none. */
-export const traceText = (value: LuaValue | undefined) => (value === undefined || value === null ? 'nil' : formatValue(value))
+/**
+ * A value of the test or of DataLink as a block shows it: `nil` where there
+ * is none, and JSON for a table or list DataLink read.
+ */
+export function traceText (value: unknown): string {
+  if (value === undefined || value === null) {
+    return 'nil'
+  }
+  return typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean' ? formatValue(value) : JSON.stringify(value)
+}

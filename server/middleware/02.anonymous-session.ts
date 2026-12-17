@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineEventHandler, getCookie, getRequestHeader, setCookie } from 'nuxt/server'
 import { apiBasePath } from '#shared/contract'
 import { createSession, findSession, sessionCookieName, sessionCookieOptions } from '../lib/sessions'

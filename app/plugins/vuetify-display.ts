@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Vuetify's display breakpoints need a viewport width during server rendering.
 // Browsers without the viewport client hint (Firefox, Safari, embedded
 // Chromium) send none, and Vuetify then assumes a width of 0, so every page

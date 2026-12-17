@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import { createDevStudio } from '../ui/src/dev'
 import { modelFiles, shellIdOf, shellPath } from '../ui/src/shells'

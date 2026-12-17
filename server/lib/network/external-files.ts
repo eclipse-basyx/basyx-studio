@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BinaryContent } from '../targets/aas-target'
 import { StudioProblem } from '../problem'
 import { createGuardedFetch, networkFailureOf } from './guarded-fetch'

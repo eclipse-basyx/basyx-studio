@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AddressPolicy } from './address-policy'
 import type { OutboundProxy } from './proxy'
 import type { LookupAddress } from 'node:dns'

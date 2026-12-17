@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // What the blocks share: units, Lua literals and the hash of the code.
 
 // Units: a factor (and for temperatures an offset) to a base unit per quantity.

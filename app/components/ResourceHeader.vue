@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- The header of a shell or submodel (package editing plan, H1 to H4,
        ADR 0060), in the page's header (<v-sheet-page-header>). Above: the

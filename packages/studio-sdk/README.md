@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # @basyx/studio-sdk
 
 Build apps for [BaSyx Studio](../../README.md): submodel views, modules and
@@ -37,6 +43,8 @@ package version.
 | 0.2.2 | 0.1.15 |
 | 0.2.3 | 0.1.16 |
 | 0.3.0 | 0.1.18 |
+| 0.4.0 | 0.1.21 |
+| 0.4.1 | 0.1.21 |
 
 New features of Studio or the packages are a new minor version, fixes a
 patch version. An app keeps running on a newer Studio with the packages it
@@ -64,6 +72,7 @@ ranges on the packages to use what they added.
 | 0.1.18 | `aas.findSubmodels`: the target's submodels with a semantic ID, with the shells that reference them; `findSubmodels` in `memoryAas` |
 | 0.1.19 | Module `submodels` in the manifest: shell modules are tabs of a shell's page (ADR 0060); `ui.setUnsavedChanges`, `ui.onUnsavedAction` and `context.unsavedControl`, so Studio warns before the user leaves and saves for the app; `unsavedChanges` and `requestAction` in `testing` |
 | 0.1.20 | `context.refreshSeconds`: Studio's auto-refresh interval while it is on and the frame shows the present, so apps read their values again at the same pace (ADR 0061) |
+| 0.1.21 | `ui.saveFile` also saves binary files: bytes as an `ArrayBuffer` or `Uint8Array` (`data`), up to 8 MiB (`saveFileMaxBytes`), e.g. a PNG of a chart |
 
 While the app API is `0.x`, additions that existing apps do not need (new
 optional methods or manifest fields) are app API patch versions, so that a
@@ -169,7 +178,7 @@ reaches it as `context.subPath` with `onContext`, as with every change.
 | `studio.ui.navigation` | `ui.navigate`: change the module's own sub-path (nested routes); `ui.openTarget`, `ui.openExternal` and `ui.openShell`: open a target, a URL in the system browser (or an email address or phone number in the mail or phone app, Studio app API 0.1.14), or Studio's page of a shell; `ui.openView` and `ui.embedView`: show a submodel in another app's view, in Studio's dialog or in the app's page (Studio app API 0.1.10, 0.1.11) |
 | `studio.backend` | `backend.call`: call the app's own Deno backend |
 | `studio.ui.externalFiles` | `ui.readExternalFile`: files that elements name at other hosts, fetched by Studio's page; those hosts see the user's address |
-| `studio.ui.saveFiles` | `ui.saveFile`: save text the app created, e.g. a vCard, as a file on the user's computer after a click (Studio app API 0.1.14) |
+| `studio.ui.saveFiles` | `ui.saveFile`: save a file the app created on the user's computer after a click: text, e.g. a vCard (Studio app API 0.1.14), or bytes, e.g. a PNG (Studio app API 0.1.21) |
 | `studio.timeseries.read` | `timeseries.read`: read a segment of an IDTA Time Series Data submodel of the active target, including LinkedSegments in a database that the infrastructure's connections reach (ADR 0040). Reserved for the apps shipped with Studio and for signed apps whose publisher the trust store grants it; Studio app API 0.1.2 |
 | `studio.connections` | `connections.call`: call the declared operations of the app's `connections`, where an administrator binds them to a connection of the target's infrastructure ([ADR 0047](../../docs/adr/0047-http-connections-for-apps.md)); Studio app API 0.1.6 |
 
@@ -214,6 +223,13 @@ least as tall as the frame (Vuetify's `v-app`, `min-height: 100vh`) lets the
 frame grow but never shrink. Studio draws the view's card, border and title,
 so render the view flat, without a title of its own and with a transparent
 background.
+
+A click in Studio's page beside the frame never reaches the app's document,
+so a menu that closes on a click outside it (Vuetify's menus and select lists)
+would stay open. `closeMenusOnBlur()` sends the app's page that click when the
+focus leaves the frame and a menu is the topmost overlay; the app kit's
+`mountApp` calls it, so call it only if the app mounts its UI itself.
+Dialogs stay open, with or without a scrim.
 
 To show a File element's content in the app, e.g. an image or a 3D model,
 read it with `ui.readFile(submodelId, idShortPath)` (Studio app API 0.1.1,
@@ -832,10 +848,16 @@ Calls travel through `/app-calls`, never directly to the engine.
 `openExternal` accepts https, and http only to this computer, in the system
 browser, and `mailto:` and `tel:` in the system's mail or phone app (Studio
 app API 0.1.14). `ui.copyText(text)` requires `studio.ui.clipboard`.
-`ui.saveFile(fileName, text, contentType)` requires `studio.ui.saveFiles` and
-saves up to 1 MiB of text the app created, e.g. a contact as vCard, through
-the browser's download or the desktop app's save dialog: frames cannot
-download themselves (Studio app API 0.1.14). `openExternal`, `copyText` and
+`ui.saveFile(fileName, content, contentType)` requires `studio.ui.saveFiles`
+and saves a file the app created through the browser's download or the
+desktop app's save dialog: frames cannot download themselves. `content` is
+text, up to 1 Mi characters (`saveFileTextMaxLength`), e.g. a contact as
+vCard (Studio app API 0.1.14), or the bytes of a binary file as an
+`ArrayBuffer` or `Uint8Array`, up to 8 MiB (`saveFileMaxBytes`), e.g. a PNG
+of a chart (Studio app API 0.1.21). Without `contentType`, text is saved as
+`text/plain` and bytes as `application/octet-stream`. An app that saves
+bytes declares `"studioApi": "^0.1.21"`: an older Studio refuses them as
+invalid parameters and saves nothing. `openExternal`, `copyText` and
 `saveFile` must be called from a click (or key press) in the app: the host
 refuses them without a recent user activation. `presetSpec(preset, name)`
 returns the defaults the wizard starts from.

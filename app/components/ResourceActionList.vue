@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A shell's or submodel's actions as a menu's list: link sections such as
        the export formats, then the other actions, then the destructive ones. -->

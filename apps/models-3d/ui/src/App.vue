@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-app>
     <!-- Studio's card shows the view's title. Layout of the BaSyx AAS Web UI's
@@ -84,7 +90,10 @@
   const props = defineProps<{ client: StudioClient }>()
 
   const { t, locale } = provideI18n(props.client)
-  provideFileViewer({ locale: () => locale.value })
+  provideFileViewer({
+    copyText: text => props.client.ui.copyText(text),
+    locale: () => locale.value,
+  })
 
   const context = ref<AppContext>(props.client.context)
   props.client.onContext(value => {

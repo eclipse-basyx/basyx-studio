@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Renders the demo's media with headless Chromium (Playwright): product
 // pictures, manufacturer logos and markings as PNG, documents as PDF. Icons
 // come from Material Design Icons, the font the apps already ship.

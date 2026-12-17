@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A set field, also an empty one, wins over the fallback (ADR 0048).
        Clearing a text or a single choice unsets it; lists, where removing

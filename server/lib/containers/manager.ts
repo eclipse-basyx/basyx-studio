@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ComponentState, EngineInfo, Engines, Job, Problem, Stack, StackComponent, StackComponentId, StackImport, StackList, StackLogs, StackPlan, StackSignIn, StackSpec, StackStatus } from '#shared/contract'
 import type { Actor, StudioDeps } from '../deps'
 import type { FileGrantStore } from '../desktop/grants'

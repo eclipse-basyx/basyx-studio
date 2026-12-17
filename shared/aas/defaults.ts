@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // New submodel elements and what a parent may contain (MVP-5 plan, U3, U4).
 // Shared by the UI (type picker, draft nodes) and the BFF.
 

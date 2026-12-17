@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- A value pinned to the Overview (ADR 0032): read on its own, so it shows
        without opening the tree, and re-read while auto-refresh is on. -->

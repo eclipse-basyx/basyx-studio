@@ -1,3 +1,7 @@
+-- SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+--
+-- SPDX-License-Identifier: MIT
+
 -- One PostgreSQL server for the local test environment, with separate
 -- databases and users so Studio never shares a schema with BaSyx.
 -- Test-only credentials; never reuse them outside this compose setup.

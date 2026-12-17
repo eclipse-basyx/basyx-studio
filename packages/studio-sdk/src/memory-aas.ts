@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ConceptInfo, ElementSnapshot, ElementValue, FileContent, JsonObject, ShellSummary, SpecificAssetId, SubmodelSnapshot, SubmodelSummary, WriteStep } from './protocol.ts'
 import type { TestHandlers } from './testing.ts'
 import { putAttachmentMaxBytes } from './protocol.ts'

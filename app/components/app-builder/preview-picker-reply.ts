@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { z } from 'zod'
 import { previewAnnotationLimit, previewElementPath, previewElementTag, previewMarkerId, previewPickerPathLimit, previewPickerProtocol } from '#shared/app-preview-picker'
 

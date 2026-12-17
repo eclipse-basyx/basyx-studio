@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 // Monaco for the app's Lua code, set up as Studio's code views
 // (app/utils/monaco.ts), loaded on first use only. The editor worker starts
 // from a blob: URL (`?worker&inline`), the only kind an app frame may start

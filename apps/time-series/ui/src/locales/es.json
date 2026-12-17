@@ -13,7 +13,17 @@
     "emptyText": "Elija otro intervalo de tiempo u obtenga los datos de nuevo.",
     "interpolation": "Interpolación",
     "bins": "Intervalos",
-    "stacked": "Apilado"
+    "stacked": "Apilado",
+    "cursor": "Herramienta del gráfico",
+    "zoomSelection": "Ampliar la selección",
+    "pan": "Desplazar",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "resetZoom": "Restablecer zoom",
+    "label": "{type} de {names}",
+    "download": "Descargar",
+    "csv": "Archivo CSV",
+    "svg": "Imagen SVG"
   },
   "chartType": {
     "line": "Gráfico de líneas",
@@ -27,6 +37,10 @@
     "smooth": "Suave",
     "straight": "Recta",
     "stepline": "Escalones"
+  },
+  "csv": {
+    "time": "Hora",
+    "bin": "Intervalo"
   },
   "timeRange": {
     "title": "Intervalo de tiempo",
@@ -85,6 +99,8 @@
   },
   "errors": {
     "load": "No se pudo leer el submodelo: {message}",
-    "fetch": "No se pudo leer la serie temporal."
+    "fetch": "No se pudo leer la serie temporal.",
+    "fileTooLarge": "El archivo ocupa más de 1 MiB, más de lo que Studio puede guardar. Elija un intervalo de tiempo más corto.",
+    "save": "No se pudo guardar el archivo."
   }
 }

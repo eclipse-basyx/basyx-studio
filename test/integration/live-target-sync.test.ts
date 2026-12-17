@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'
 import { defaultSyncSettings } from '#shared/contract'

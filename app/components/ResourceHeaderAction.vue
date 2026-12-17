@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <!-- An inline action of ResourceHeader: a bordered button, or one with a
        menu of links. None is primary: the header stays calm, as Azure's

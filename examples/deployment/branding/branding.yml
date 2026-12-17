@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 # BaSyx Studio branding (docs/deployment/branding.md, ADR 0055).
 # Paths are relative to this file. Mount the folder and point
 # STUDIO_BRANDING_FILE at this file; restart Studio after changes.

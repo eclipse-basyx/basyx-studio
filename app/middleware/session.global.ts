@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { locales } from '#shared/i18n/locales'
 
 /** Pages anyone may open: the start page with the sign-in prompt, About and the legal pages (ADR 0055). */

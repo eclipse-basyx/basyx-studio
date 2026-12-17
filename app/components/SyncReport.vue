@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-alert v-if="failed.length > 0" :title="t('sync.failedTitle', failed.length)" type="warning">
     <div class="text-body-medium mb-1">{{ t('sync.failedText') }}</div>

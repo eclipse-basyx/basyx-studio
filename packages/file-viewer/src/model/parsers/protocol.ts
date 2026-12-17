@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { IfcElementInfo, MeshBatch } from '../types.ts'
 
 // Messages between the viewer and a parser worker.

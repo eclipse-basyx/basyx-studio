@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { StudioProblem } from '~~/server/lib/problem'
 import { isAppBuilderOperation, performAppBuilderOperation } from '~~/server/utils/app-builder'
 import { requireActor, requireCsrf } from '~~/server/utils/auth'

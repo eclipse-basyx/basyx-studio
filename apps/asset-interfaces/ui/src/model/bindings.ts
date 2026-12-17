@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /* eslint-disable unicorn/prefer-https -- the semantic IDs of the W3C and OPC UA binding vocabularies use http by specification; they are names, not network URLs, and the rule's autofix would break them. */
 // The protocol bindings of AID 1.2 (IDTA 02017): how each interface is
 // recognised, and the terms its forms and endpoint add to the generic WoT

@@ -1,16 +1,20 @@
-import type { AidModel } from './aid'
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import type { AidInterface, AidModel, AidProperty } from './aid'
 import type { AimcModel, MappingConfiguration } from './aimc'
 import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { Resolved } from './resolve'
-import { flatProperties } from './aid'
+import { flatProperties, termValue } from './aid'
 import { bindingOf } from './bindings'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
 import { checkLua, stripLua } from './lua-check'
 import { nodeIdOfHref } from './opcua'
-import { locate } from './references'
+import { locate, sameTarget } from './references'
 import { canHoldValue } from './resolve'
 
 // Findings about AID and AIMC content: errors make it invalid or keep a Data
@@ -220,11 +224,143 @@ export function validateAimc (model: AimcModel, context: MappingContext = {}): F
   return findings
 }
 
+// Writing to assets (ADR 0064): a sink that is an AID property is a device
+// sink. The rules that depend only on the AID and the AIMC are DataLink's
+// (its plan compiler); those that depend on its configuration are not
+// repeated here and come back as DataLink's findings.
+
+const writableTypes = new Set(['boolean', 'integer', 'number', 'string'])
+const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])
+
+/** Whether a property's form writes: HTTP PUT, POST or PATCH, MQTT publish, a Modbus write, or OPC UA. */
+export function formWrites (item: AidInterface, property: AidProperty): boolean {
+  const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) : undefined)
+  switch (item.binding) {
+    case 'http': {
+      return ['PUT', 'POST', 'PATCH'].includes(term('htv_methodName') ?? '')
+    }
+    case 'mqtt': {
+      return term('mqv_controlPacket') === 'publish'
+    }
+    case 'modbus': {
+      // modv_function decides where it is set.
+      const modbusFunction = term('modv_function')
+      return modbusFunction ? modbusWriteFunctions.has(modbusFunction) : ['Coil', 'HoldingRegister'].includes(term('modv_entity') ?? '')
+    }
+    case 'opcua': {
+      return property.form !== undefined
+    }
+    default: {
+      return false
+    }
+  }
+}
+
+/**
+ * How many coils or registers a Modbus property takes, as DataLink counts
+ * them: the href's quantity, else by modv_type.
+ */
+function modbusCount (property: AidProperty): number {
+  const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) : undefined)
+  const quantity = Number(/[?&]quantity=(\d+)/.exec(property.form?.href ?? '')?.[1] ?? 0)
+  if (['writeSingleCoil', 'writeMultipleCoils'].includes(term('modv_function') ?? '') || term('modv_entity') === 'Coil') {
+    return Math.max(quantity, 1)
+  }
+  const type = (term('modv_type') ?? '').replace(/^xsd?:/, '')
+  const registers: Record<string, number> = { boolean: 1, short: 1, unsignedShort: 1, int: 2, unsignedInt: 2, float: 2, long: 4, unsignedLong: 4, double: 4, decimal: 2 }
+  return quantity || (registers[type] ?? 1)
+}
+
+/** Why an AID property cannot be a device sink, as finding codes; none if it can. */
+export function deviceSinkProblems (item: AidInterface, property: AidProperty): string[] {
+  if (!item.properties.some(entry => entry.path === property.path)) {
+    return ['deviceSinkNested']
+  }
+  const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) ?? '' : '')
+  const several = item.binding === 'modbus' && modbusCount(property) > 1
+  const single = several && term('modv_function').startsWith('writeSingle')
+  return [
+    ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
+    ...(property.constant ? ['deviceSinkConst'] : []),
+    ...(formWrites(item, property) ? [] : ['deviceSinkForm']),
+    // writeSingleCoil and writeSingleHoldingRegister write one coil or register.
+    ...(single ? ['deviceSinkSingle'] : []),
+    // A value is one coil, or one register without modv_type, as in DataLink.
+    ...(several && !single && (/Coil/.test(term('modv_function')) || term('modv_entity') === 'Coil' || !term('modv_type')) ? ['deviceSinkOneValue'] : []),
+  ]
+}
+
+/** Whether a property is written over OPC UA without channel security: no `uav_channelsec` scheme, or security mode None. */
+export function insecureOpcUa (item: AidInterface, property: AidProperty): boolean {
+  if (item.binding !== 'opcua') {
+    return false
+  }
+  // The form's security, else the endpoint's, as DataLink takes it.
+  const own = property.form?.security.filter(Boolean) ?? []
+  const names = own.length > 0 ? own : item.security.filter(Boolean)
+  const channel = item.securitySchemes.find(scheme => names.includes(scheme.name) && scheme.scheme === 'uav_channelsec')
+  const mode = channel ? termValue(channel.fields, 'uav_securityMode') : undefined
+  return !channel || mode?.trim().toLowerCase().replace(/^uav:/, '') === 'none'
+}
+
+/** Whether a mapping writes to assets: a sink is an AID property. */
+export function writesToDevices (configuration: MappingConfiguration, resolve: (reference: Reference | null) => Resolved): boolean {
+  return configuration.sinks.some(sink => resolve(sink.reference).aid !== undefined)
+}
+
+/**
+ * The kind of target a mapping takes, once it has a sink: AAS elements or AID
+ * properties (`device`); `undefined` without a sink. `except` leaves out the
+ * sink at that position, which is being changed.
+ */
+export function targetKind (configuration: MappingConfiguration, resolve: (reference: Reference | null) => Resolved, except?: number): 'aas' | 'device' | undefined {
+  const others = configuration.sinks.filter((_, position) => position !== except).map(sink => resolve(sink.reference))
+  if (others.some(target => target.aid)) {
+    return 'device'
+  }
+  return others.some(target => target.found) ? 'aas' : undefined
+}
+
+/** Findings about a mapping's device sinks; none for a mapping without. */
+function deviceSinkFindings (configuration: MappingConfiguration, resolve: (reference: Reference | null) => Resolved): Finding[] {
+  const findings: Finding[] = []
+  const targets = configuration.sinks.map(sink => resolve(sink.reference))
+  const devices = configuration.sinks.filter((_, index) => targets[index]!.aid)
+  for (const [index, sink] of configuration.sinks.entries()) {
+    const target = targets[index]!
+    const path = sink.path ?? configuration.path
+    if (target.action) {
+      findings.push({ severity: 'error', code: 'deviceSinkAction', path, params: { id: sink.sinkId } })
+    }
+    if (!target.aid) {
+      continue
+    }
+    const { item, property } = target.aid
+    for (const code of deviceSinkProblems(item, property)) {
+      findings.push({ severity: 'error', code, path, params: { id: sink.sinkId, type: property.type ?? '—' } })
+    }
+    if (insecureOpcUa(item, property)) {
+      findings.push({ severity: 'warning', code: 'deviceSinkInsecure', path, params: { id: sink.sinkId } })
+    }
+  }
+  if (devices.length > 0 && targets.some(target => target.found && !target.aid && !target.action)) {
+    findings.push({ severity: 'error', code: 'deviceSinksMixed', path: configuration.path })
+  }
+  if (!configuration.ordered) {
+    for (const [index, sink] of devices.entries()) {
+      for (const other of devices.slice(index + 1).filter(entry => sameTarget(entry.reference, sink.reference))) {
+        findings.push({ severity: 'error', code: 'deviceSinkTwice', path: configuration.path, params: { first: sink.sinkId, second: other.sinkId } })
+      }
+    }
+  }
+  return findings
+}
+
 /**
  * Findings about an AIMC with its sources and sinks resolved: those of
  * `validateAimc`, with the polling interval checked by each source's
- * binding, references to elements that are missing or not readable, and
- * sinks that cannot hold a value.
+ * binding, references to elements that are missing or not readable, sinks
+ * that cannot hold a value, and device sinks that DataLink cannot write.
  */
 export function validateAimcResolved (model: AimcModel, resolve: (reference: Reference | null) => Resolved): Finding[] {
   const findings = validateAimc(model, {
@@ -240,10 +376,11 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
       const target = resolve(sink.reference)
       if (locate(sink.reference) && !target.found) {
         findings.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
-      } else if (target.found && !canHoldValue(target.element)) {
+      } else if (target.found && !target.aid && !target.action && !canHoldValue(target.element)) {
         findings.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
       }
     }
+    findings.push(...deviceSinkFindings(configuration, resolve))
   }
   return findings
 }
