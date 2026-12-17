@@ -112,7 +112,8 @@ function readV2 (element: JsonObject, path: string, index: number): MappingConfi
       sinkId: childText(sink, 'SinkId') ?? '',
       reference: referenceOf(childNamed(sink, 'Sink')?.value),
     })),
-    ordered: childNamed(element, 'Sinks')?.orderRelevant === true,
+    // Missing, orderRelevant is true in the metamodel, as DataLink reads it.
+    ordered: childNamed(element, 'Sinks')?.orderRelevant !== false,
     interfaceReference: null,
   }
 }

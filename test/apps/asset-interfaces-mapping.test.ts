@@ -323,6 +323,8 @@ describe('writing to assets', () => {
     setOrdered(submodel, 0, true)
     expect(readAimc(submodel).configurations[0]!.ordered).toBe(true)
     expect((await check(submodel)).findings).toEqual([])
+    delete childNamed(mapping, 'Sinks')!.orderRelevant
+    expect(readAimc(submodel).configurations[0]!.ordered).toBe(true)
     moveSink(submodel, 0, 1, 0)
     expect(readAimc(submodel).configurations[0]!.sinks.map(sink => sink.sinkId)).toEqual(['off', 'on'])
     // The Sources list keeps its value, and the template's other lists theirs.
