@@ -99,8 +99,11 @@ function iolinkFindings (item: AidInterface): Finding[] {
   }
   for (const property of flatProperties(item.properties)) {
     const params = { name: property.idShort, type: property.type ?? '—' }
-    if (property.form && !iolinkAccess(property.form, false) && !iolinkAccess(property.form, true)) {
-      findings.push({ severity: 'warning', code: 'iolinkAccess', path: property.form.path, params })
+    // A nested property is only read, with its top-level property's form.
+    const top = item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+    const nested = top?.path !== property.path
+    if (top?.form && !iolinkAccess(top.form, false) && (nested || !iolinkAccess(top.form, true))) {
+      findings.push({ severity: 'warning', code: 'iolinkAccess', path: property.form?.path ?? property.path, params })
     }
     const code = iolinkProblem(item, property)
     // A base that is set gets one warning for the interface; a complex

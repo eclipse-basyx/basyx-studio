@@ -93,7 +93,7 @@
     "deviceSinkNested": "Das Ziel {id} ist eine verschachtelte Eigenschaft; nur Eigenschaften der Schnittstelle selbst lassen sich schreiben.",
     "deviceSinkType": "Das Ziel {id} hat den Typ {type}; nur boolean, integer, number oder string lassen sich schreiben.",
     "deviceSinkConst": "Das Ziel {id} hat einen const-Wert und lässt sich nicht schreiben.",
-    "deviceSinkForm": "Das Formular des Ziels {id} schreibt nicht: HTTP braucht PUT, POST oder PATCH, MQTT publish, Modbus eine Schreibfunktion oder die Entität Coil oder HoldingRegister SNMP SetRequestPDU oder kein snmpv_pduType und IO-Link die Zugriffsrechte W, WO oder RW mit POST oder ohne iolv_method.",
+    "deviceSinkForm": "Das Formular des Ziels {id} schreibt nicht: HTTP braucht PUT, POST oder PATCH, MQTT publish, Modbus eine Schreibfunktion oder die Entität Coil oder HoldingRegister, SNMP SetRequestPDU oder kein snmpv_pduType und IO-Link die Zugriffsrechte W, WO oder RW mit POST oder ohne iolv_method.",
     "deviceSinkSingle": "Das Ziel {id} umfasst mehrere Coils oder Register, writeSingleCoil und writeSingleHoldingRegister schreiben aber eines; verwenden Sie writeMultipleCoils oder writeMultipleHoldingRegisters.",
     "deviceSinkOneValue": "Das Ziel {id} umfasst mehrere Coils oder mehrere Register ohne modv_type; DataLink schreibt einen Wert in ein Coil oder, ohne modv_type, in ein Register.",
     "deviceSinkAction": "Das Ziel {id} ist eine Aktion einer Schnittstelle; AID 1.2 definiert keine Aktionen, daher lässt sie sich nicht schreiben.",

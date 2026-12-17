@@ -183,6 +183,13 @@ describe('IO-Link through DataLink', () => {
     expect(warned({ iolv_type: 'uint8', iolv_method: 'PUT' })).toEqual(['iolinkAccess'])
     expect(warned({ iolv_type: 'uint8', iolv_method: 'POST', iolv_accessRights: 'rw' })).toEqual([])
     expect(warned({ iolv_type: 'complex' })).toEqual(['iolinkComplex'])
+    // Nested properties of a write-only form are neither read nor written.
+    const valves = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, 'integer')
+    addProperty(valves.aid, valves.path, 'valve1', { type: 'boolean' })
+    expect(validateAid(readAid(valves.aid)).filter(finding => finding.code.startsWith('iolink')).map(finding => [finding.code, finding.params?.name])).toEqual([
+      ['iolinkAccess', 'valve1'],
+      ['iolinkPayloadMapping', 'valve1'],
+    ])
     // Without a base, a relative href is warned about at the property.
     const relative = aidWith('', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, 'integer')
     expect(validateAid(readAid(relative.aid)).filter(finding => finding.code.startsWith('iolink')).map(finding => finding.code)).toEqual(['iolinkBase'])
