@@ -17,7 +17,8 @@ name: Release
 # npmjs.com names this repository and this workflow file, so no token is
 # stored. Every version carries a provenance statement.
 #
-# The Windows installers and the macOS app and disk image are signed with
+# macOS signing and notarization are paused pending #344. Normally,
+# the Windows installers and the macOS app and disk image are signed with
 # the Eclipse Foundation's certificates through SignPath, project dt.basyx
 # (EclipseFdn/sealform-configuration). Windows goes through the trusted
 # build system GitHub.com; macOS signs on the runner through the SignPath
@@ -259,7 +260,8 @@ jobs:
       # APPLE_API_* variables are set.
       - name: Prepare signing and notarization
         id: mac-signing
-        if: matrix.platform == 'macOS' && github.repository == 'eclipse-basyx/basyx-studio'
+        # TODO(#344): Remove "false &&" once SignPath accepts macOS hash requests.
+        if: false && matrix.platform == 'macOS' && github.repository == 'eclipse-basyx/basyx-studio'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
