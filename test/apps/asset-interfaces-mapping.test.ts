@@ -245,6 +245,15 @@ describe('writing to assets', () => {
     const status = http.properties.find(property => property.idShort === 'status')!
     expect(deviceSinkProblems(http, status.properties[0]!)).toEqual(['deviceSinkNested'])
     expect(deviceSinkProblems(http, { ...http.properties[0]!, constant: '230' })).toEqual(['deviceSinkConst'])
+    // A single write takes one coil or register, as in DataLink.
+    const modbus = items.find(entry => entry.idShort === 'InterfaceMODBUS')!
+    const single = (fn: string, href: string, type?: string) => deviceSinkProblems(modbus, { ...modbus.properties[0]!, type: 'number', form: { ...modbus.properties[0]!.form!, href, terms: [{ idShort: 'modv_function', value: fn, path: '' }, ...(type ? [{ idShort: 'modv_type', value: type, path: '' }] : [])] } })
+    expect(single('writeSingleHoldingRegister', '40001', 'xsd:float')).toEqual(['deviceSinkSingle'])
+    expect(single('writeSingleHoldingRegister', '40001', 'xsd:short')).toEqual([])
+    expect(single('writeSingleHoldingRegister', '40001?quantity=2')).toEqual(['deviceSinkSingle'])
+    expect(single('writeSingleCoil', '1?quantity=3')).toEqual(['deviceSinkSingle'])
+    expect(single('writeSingleCoil', '1')).toEqual([])
+    expect(single('writeMultipleHoldingRegisters', '40001', 'xsd:float')).toEqual([])
   })
 
   it('warns about OPC UA writes without channel security or with security mode None', () => {

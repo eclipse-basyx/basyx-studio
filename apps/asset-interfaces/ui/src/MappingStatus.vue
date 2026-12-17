@@ -92,7 +92,18 @@ SPDX-License-Identifier: MIT
   const stateColors: Record<MappingStatus['state'], string | undefined> = { starting: undefined, running: 'success', degraded: 'warning', failing: 'error', invalid: 'error' }
   const resultColors: Record<NonNullable<DeviceSinkStatus['result']>, string> = { written: 'success', sent: 'success', refused: 'error', failed: 'error', unknown: 'warning', loop: 'error' }
 
-  const problems = computed(() => [props.status?.error, ...props.status?.findings ?? []].filter(Boolean).join(' '))
+  /** The error with the source or sink it is about, which DataLink's text does not name. */
+  const error = computed(() => {
+    const { error, source, sink } = props.status ?? {}
+    if (!error) {
+      return undefined
+    }
+    if (sink) {
+      return t('status.ofSink', { id: sink, error })
+    }
+    return source ? t('status.ofSource', { id: source, error }) : error
+  })
+  const problems = computed(() => [error.value, ...props.status?.findings ?? []].filter(Boolean).join(' '))
   const sinks = computed(() => Object.entries(props.status?.deviceSinks ?? {}).map(([id, sink]) => ({ id, ...sink })))
 
   function time (at: string): string {

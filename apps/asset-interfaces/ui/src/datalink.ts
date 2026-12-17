@@ -117,6 +117,10 @@ export interface MappingStatus {
   state: 'starting' | 'running' | 'degraded' | 'failing' | 'invalid'
   since?: string
   error?: string
+  /** The source that has no value, of a degraded mapping. */
+  source?: string
+  /** The sink whose writes fail. */
+  sink?: string
   findings?: string[]
   /** By SinkId. */
   deviceSinks?: Record<string, DeviceSinkStatus>

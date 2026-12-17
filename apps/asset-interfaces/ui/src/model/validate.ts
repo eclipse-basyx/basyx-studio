@@ -256,6 +256,21 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
   }
 }
 
+/**
+ * How many coils or registers a Modbus property takes, as DataLink counts
+ * them: the href's quantity, else by modv_type.
+ */
+function modbusCount (property: AidProperty): number {
+  const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) : undefined)
+  const quantity = Number(/[?&]quantity=(\d+)/.exec(property.form?.href ?? '')?.[1] ?? 0)
+  if (['writeSingleCoil', 'writeMultipleCoils'].includes(term('modv_function') ?? '') || term('modv_entity') === 'Coil') {
+    return Math.max(quantity, 1)
+  }
+  const type = (term('modv_type') ?? '').replace(/^xsd?:/, '')
+  const registers: Record<string, number> = { boolean: 1, short: 1, unsignedShort: 1, int: 2, unsignedInt: 2, float: 2, long: 4, unsignedLong: 4, double: 4, decimal: 2 }
+  return quantity || (registers[type] ?? 1)
+}
+
 /** Why an AID property cannot be a device sink, as finding codes; none if it can. */
 export function deviceSinkProblems (item: AidInterface, property: AidProperty): string[] {
   if (!item.properties.some(entry => entry.path === property.path)) {
@@ -265,6 +280,8 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
     ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
     ...(property.constant ? ['deviceSinkConst'] : []),
     ...(formWrites(item, property) ? [] : ['deviceSinkForm']),
+    // writeSingleCoil and writeSingleHoldingRegister write one coil or register.
+    ...(item.binding === 'modbus' && (property.form ? termValue(property.form.terms, 'modv_function') ?? '' : '').startsWith('writeSingle') && modbusCount(property) > 1 ? ['deviceSinkSingle'] : []),
   ]
 }
 

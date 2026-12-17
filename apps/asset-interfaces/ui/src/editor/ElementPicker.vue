@@ -56,7 +56,7 @@ SPDX-License-Identifier: MIT
               :active="selected.has(entry.key)"
               color="primary"
               data-test="picker-entry"
-              :disabled="taken.has(entry.key)"
+              :disabled="taken.has(entry.key) || (selectedKind !== undefined && entry.kind !== selectedKind)"
               :subtitle="entry.subtitle"
               :title="entry.title"
               @click="toggle(entry)"
@@ -148,6 +148,8 @@ SPDX-License-Identifier: MIT
   const submodels = ref<JsonObject[]>([])
   const search = ref('')
   const selected = ref(new Map<string, PickedElement>())
+  /** The kind of the targets picked so far. */
+  const selectedKind = ref<'aas' | 'device'>()
 
   const title = computed(() => props.title ?? (props.multiple ? t(`picker.${props.mode}Title`) : t(`picker.${props.mode}Change`)))
   const shellItems = computed(() => shells.value.map(shell => ({
@@ -161,7 +163,8 @@ SPDX-License-Identifier: MIT
   }
   const taken = computed(() => new Set(props.repeat ? [] : props.existing.map(reference => keyOf(reference)).filter(Boolean)))
 
-  interface Entry { key: string, title: string, subtitle: string, icon: string, picked: PickedElement }
+  /** `kind` of a target: one pick takes AAS elements or AID properties, not both (ADR 0064). */
+  interface Entry { key: string, title: string, subtitle: string, icon: string, picked: PickedElement, kind?: 'aas' | 'device' }
   interface Group { key: string, title: string, icon: string, entries: Entry[] }
 
   const groups = computed<Group[]>(() => {
@@ -177,6 +180,7 @@ SPDX-License-Identifier: MIT
           subtitle: [property.idShort, addressOf(item.binding, item.base, property.form), property.unit].filter(Boolean).join(' · '),
           icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
           picked: { reference, name: property.key ?? property.idShort },
+          kind: props.mode === 'target' ? 'device' as const : undefined,
         }
       }).filter(entry => matches(entry))
       return { key: `${String(submodel.id)}#${item.path}`, title: `${item.title || item.idShort} · ${item.binding ? bindingOf(item.binding).label : '—'}`, icon: 'mdi-connection', entries }
@@ -197,6 +201,7 @@ SPDX-License-Identifier: MIT
             subtitle: [String(candidate.element.modelType), value === undefined || value === '' ? undefined : value].filter(Boolean).join(' · '),
             icon: 'mdi-tag-outline',
             picked: { reference, name: String(candidate.element.idShort ?? candidate.path) },
+            kind: props.mode === 'target' ? 'aas' as const : undefined,
           }
         }).filter(entry => matches(entry))
         if (entries.length > 0) {
@@ -250,6 +255,7 @@ SPDX-License-Identifier: MIT
       next.set(entry.key, entry.picked)
     }
     selected.value = next
+    selectedKind.value = next.size === 0 ? undefined : (selectedKind.value ?? entry.kind)
   }
 
   function apply () {
