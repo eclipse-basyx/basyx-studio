@@ -25,7 +25,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0008](0008-evolutionary-architecture-and-dependencies.md) | Accepted | Evolutionary architecture and explicit justification for added complexity |
 | [0009](0009-declarative-graphical-views.md) | Accepted | Declarative graphical views with capability-bound built-in and app widgets |
 | [0010](0010-pnpm-only-supply-chain.md) | Accepted, amended by 0012 | PNPM-only package management with hardened supply-chain controls |
-| [0011](0011-single-postgresql-dialect-with-pglite.md) | Accepted | PostgreSQL as the only SQL dialect; embedded PGlite for desktop metadata |
+| [0011](0011-single-postgresql-dialect-with-pglite.md) | Accepted, amended by [0065](0065-pglite-lock-handoff.md) | PostgreSQL as the only SQL dialect; embedded PGlite for desktop metadata |
 | [0012](0012-release-age-exceptions-for-basyx-packages.md) | Accepted, amended by 0031 | Exact-version release-age exceptions for reviewed Eclipse BaSyx packages |
 | [0013](0013-revision-tokens-and-conditional-writes.md) | Accepted | Element-hash revision tokens; conditional writes on the fresh downstream ETag |
 | [0014](0014-workspace-worker-and-package-engine.md) | Accepted | Supervised Workspace Worker process; aas-package3-typescript with archive checks |
@@ -79,6 +79,7 @@ changes one, add a new ADR with `Supersedes` and mark the old record
 | [0062](0062-datalink-for-the-asset-interfaces-app.md) | Proposed | The Asset Interfaces app browses OPC UA nodes and MQTT topics, reads properties once and dry runs mappings through BaSyx DataLink, an `http` connection of ADR 0047 bound per infrastructure; Studio still connects to no device; interfaces with security are browsed by reference to the stored AID |
 | [0063](0063-echarts-for-time-series.md) | Proposed | ECharts (Apache-2.0) instead of the dual-licensed ApexCharts in the bundled Time Series Data app, not in Studio; charts follow Studio's theme and its seven locales; no CSP change |
 | [0064](0064-writing-to-assets-in-the-asset-interfaces-app.md) | Proposed | The Asset Interfaces app configures mappings that write to AID properties, as BaSyx DataLink plans them: device sinks in the editor, writes in order, a warning for OPC UA without channel security, DataLink's write status in the AIMC view and dry runs that show the request; Node-RED exports leave such mappings out; waits for DataLink's admin API |
+| [0065](0065-pglite-lock-handoff.md) | Proposed | Release the PGlite lock after clean shutdown so a replacement pod can take over |
 
 ## Template
 

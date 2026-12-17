@@ -687,8 +687,12 @@ For a Helm chart (planned in `eclipse-basyx/charts`):
 
 ### PGlite across pod replacements
 
-Run a single writer and let Studio finish shutting down on SIGTERM. After
-PGlite closes successfully, Studio marks its lock as released so a replacement
+Run one replica. For a Kubernetes Deployment, set `strategy.type: Recreate`
+so the old pod stops before the new one starts. A rollout that waits for
+the replacement to become ready while the old pod holds the lock stalls.
+
+Let Studio finish shutting down on SIGTERM. After PGlite closes
+successfully, Studio marks its lock as released so a replacement
 pod with a different hostname can take over. Both versions must support this
 handoff. A first upgrade from an older version, a rollback to one, or an
 interrupted shutdown can leave the replacement blocked.

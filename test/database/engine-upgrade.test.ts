@@ -12,8 +12,9 @@ import { PGlite as PGlite18 } from 'pglite-pg18'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as schema from '~~/server/database/schema'
 import { openDatabase } from '~~/server/lib/database/client'
+import { lockDataDir } from '~~/server/lib/database/lock'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
-import { dataDirMajor, engineMajor, upgradeDataDir } from '~~/server/lib/database/upgrade'
+import { DatabaseUpgradeError, dataDirMajor, engineMajor, upgradeDataDir } from '~~/server/lib/database/upgrade'
 
 // ADR 0011, gate 5: a desktop data directory that PGlite 0.5 wrote with
 // PostgreSQL 18 opens with PGlite 0.6 (PostgreSQL 19) after the move, with
@@ -133,20 +134,54 @@ describe('engine upgrades of the embedded database (ADR 0011)', () => {
     expect((await openAndRead(dataDir)).notes).toEqual([note, 'another'])
   })
 
-  it.each(['source', 'target'])('keeps the lock when the %s engine fails to close', async engine => {
+  it.each([18, engineMajor])('reports a failed PostgreSQL %i start without retrying against its own lock', async major => {
     const dataDir = join(await scratch(), 'db')
-    await postgres18(dataDir)
-    const prototype = engine === 'source' ? PGlite18.prototype : PGlite.prototype
+    await mkdir(dataDir)
+    // An incomplete cluster fails initialization. PGlite.close() awaits the same rejected promise.
+    await writeFile(join(dataDir, 'PG_VERSION'), `${major}\n`)
+    const opening = openDatabase({ kind: 'pglite', dataDir })
+    await expect(opening).rejects.toBeInstanceOf(DatabaseUpgradeError)
+    await expect(opening).rejects.toThrow(/failed to initialize/i)
+    expect(await readFile(dataDir + '.upgrade-failed', 'utf8')).toMatch(/failed to initialize/i)
+    await expect(lockDataDir(dataDir, { timeoutMs: 0 })).rejects.toThrow(/in use/)
+  })
+
+  function failNextClose (prototype: PGlite | PGlite18) {
     const close = prototype.close
-    const spy = vi.spyOn(prototype, 'close').mockImplementationOnce(async function (this: PGlite & PGlite18) {
+    return vi.spyOn(prototype, 'close').mockImplementationOnce(async function (this: PGlite & PGlite18) {
       // eslint-disable-next-line unicorn/no-this-outside-of-class -- Vitest binds the engine instance to the spy.
       await close.call(this)
       throw new Error('simulated close failure')
     })
+  }
+
+  it.each([undefined, new Error('migration failed')])('retains the lock if closing the active database fails (startup error: %s)', async failure => {
+    const dataDir = join(await scratch(), 'db')
+    const handle = await openDatabase({ kind: 'pglite', dataDir })
+    const spy = failNextClose(PGlite.prototype)
+    try {
+      await expect(handle.close(failure)).rejects.toThrow(/simulated close failure/)
+      await expect(lockDataDir(dataDir, { timeoutMs: 0 })).rejects.toThrow(/in use/)
+      if (failure) {
+        expect(await readFile(dataDir + '.upgrade-failed', 'utf8')).toContain(failure.message)
+      }
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it.each(['source', 'target'])('keeps the lock when the %s engine fails to close', async engine => {
+    const dataDir = join(await scratch(), 'db')
+    const old = new PGlite18(dataDir)
+    await old.waitReady
+    await old.close()
+    const spy = failNextClose(engine === 'source' ? PGlite18.prototype : PGlite.prototype)
     try {
       await expect(openDatabase({ kind: 'pglite', dataDir })).rejects.toThrow(/remains locked/)
+      expect(await readFile(dataDir + '.upgrade-failed', 'utf8')).toContain('simulated close failure')
       const owner = JSON.parse(await readFile(join(dataDir + '.lock', '1'), 'utf8'))
       expect(owner.released).toBeUndefined()
+      await expect(lockDataDir(dataDir, { timeoutMs: 0 })).rejects.toThrow(/in use/)
       expect(await readFile(dataDir + '.upgrading', 'utf8')).toContain('converting')
     } finally {
       spy.mockRestore()
