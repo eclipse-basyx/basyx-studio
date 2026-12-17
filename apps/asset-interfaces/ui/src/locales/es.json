@@ -93,7 +93,7 @@
     "deviceSinkNested": "El destino {id} es una propiedad anidada; solo se pueden escribir propiedades de la propia interfaz.",
     "deviceSinkType": "El destino {id} tiene el tipo {type}; solo se pueden escribir boolean, integer, number o string.",
     "deviceSinkConst": "El destino {id} tiene un valor const y no se puede escribir.",
-    "deviceSinkForm": "El formulario del destino {id} no escribe: HTTP necesita PUT, POST o PATCH, MQTT publish, Modbus una función de escritura o la entidad Coil o HoldingRegister, y SNMP ningún snmpv_pduType o SetRequestPDU.",
+    "deviceSinkForm": "El formulario del destino {id} no escribe: HTTP necesita PUT, POST o PATCH, MQTT publish, Modbus una función de escritura o la entidad Coil o HoldingRegister, y SNMP SetRequestPDU o ningún snmpv_pduType.",
     "deviceSinkSingle": "El destino {id} ocupa varias bobinas o registros, pero writeSingleCoil y writeSingleHoldingRegister escriben uno; use writeMultipleCoils o writeMultipleHoldingRegisters.",
     "deviceSinkOneValue": "El destino {id} ocupa varias bobinas, o varios registros sin modv_type; DataLink escribe un valor en una bobina o, sin modv_type, en un registro.",
     "deviceSinkAction": "El destino {id} es una acción de una interfaz; AID 1.2 no define acciones, así que no se puede escribir.",

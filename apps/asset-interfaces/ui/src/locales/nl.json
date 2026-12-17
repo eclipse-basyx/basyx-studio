@@ -93,7 +93,7 @@
     "deviceSinkNested": "Het doel {id} is een geneste eigenschap; alleen eigenschappen van de interface zelf kunnen geschreven worden.",
     "deviceSinkType": "Het doel {id} heeft het type {type}; alleen boolean, integer, number of string kunnen geschreven worden.",
     "deviceSinkConst": "Het doel {id} heeft een const-waarde en kan niet geschreven worden.",
-    "deviceSinkForm": "Het formulier van het doel {id} schrijft niet: HTTP heeft PUT, POST of PATCH nodig, MQTT publish, Modbus een schrijffunctie of de entiteit Coil of HoldingRegister, en SNMP geen snmpv_pduType of SetRequestPDU.",
+    "deviceSinkForm": "Het formulier van het doel {id} schrijft niet: HTTP heeft PUT, POST of PATCH nodig, MQTT publish, Modbus een schrijffunctie of de entiteit Coil of HoldingRegister, en SNMP SetRequestPDU of geen snmpv_pduType.",
     "deviceSinkSingle": "Het doel {id} beslaat meerdere coils of registers, maar writeSingleCoil en writeSingleHoldingRegister schrijven er één; gebruik writeMultipleCoils of writeMultipleHoldingRegisters.",
     "deviceSinkOneValue": "Het doel {id} beslaat meerdere coils, of meerdere registers zonder modv_type; DataLink schrijft een waarde naar één coil of, zonder modv_type, naar één register.",
     "deviceSinkAction": "Het doel {id} is een actie van een interface; AID 1.2 definieert geen acties, dus het kan niet geschreven worden.",

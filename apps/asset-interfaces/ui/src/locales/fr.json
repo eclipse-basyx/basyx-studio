@@ -93,7 +93,7 @@
     "deviceSinkNested": "La cible {id} est une propriété imbriquée ; seules les propriétés de l'interface elle-même peuvent être écrites.",
     "deviceSinkType": "La cible {id} a le type {type} ; seuls boolean, integer, number ou string peuvent être écrits.",
     "deviceSinkConst": "La cible {id} a une valeur const et ne peut pas être écrite.",
-    "deviceSinkForm": "Le formulaire de la cible {id} n'écrit pas : HTTP demande PUT, POST ou PATCH, MQTT publish, Modbus une fonction d'écriture ou l'entité Coil ou HoldingRegister, et SNMP aucun snmpv_pduType ou SetRequestPDU.",
+    "deviceSinkForm": "Le formulaire de la cible {id} n'écrit pas : HTTP demande PUT, POST ou PATCH, MQTT publish, Modbus une fonction d'écriture ou l'entité Coil ou HoldingRegister, et SNMP SetRequestPDU ou aucun snmpv_pduType.",
     "deviceSinkSingle": "La cible {id} occupe plusieurs bobines ou registres, mais writeSingleCoil et writeSingleHoldingRegister en écrivent un ; utilisez writeMultipleCoils ou writeMultipleHoldingRegisters.",
     "deviceSinkOneValue": "La cible {id} occupe plusieurs bobines, ou plusieurs registres sans modv_type ; DataLink écrit une valeur dans une bobine ou, sans modv_type, dans un registre.",
     "deviceSinkAction": "La cible {id} est une action d'une interface ; AID 1.2 ne définit pas d'actions, elle ne peut donc pas être écrite.",
