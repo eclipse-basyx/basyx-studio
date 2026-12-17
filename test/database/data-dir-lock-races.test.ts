@@ -7,11 +7,13 @@
 // acts on what it saw before the others claimed the folder.
 
 import type * as fs from 'node:fs/promises'
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { openDatabase } from '~~/server/lib/database/client'
 import { lockDataDir } from '~~/server/lib/database/lock'
+import { DatabaseUpgradeError } from '~~/server/lib/database/upgrade'
 
 const held = vi.hoisted(() => ({ next: null as null | { entered: () => void, proceed: Promise<void> } }))
 
@@ -19,6 +21,7 @@ vi.mock('node:fs/promises', async importOriginal => {
   const actual = await importOriginal<typeof fs>()
   return {
     ...actual,
+    rename: vi.fn(actual.rename),
     link: async (...args: Parameters<typeof actual.link>) => {
       const gate = held.next
       if (gate) {
@@ -64,6 +67,41 @@ describe('PGlite data directory lock takeover', () => {
   afterEach(async () => {
     held.next = null
     await Promise.all(directories.splice(0).map(directory => rm(directory, { recursive: true, force: true })))
+  })
+
+  it('keeps the upgrade error when publishing the release fails', async () => {
+    const dir = await abandonedFolder()
+    await mkdir(dir)
+    await writeFile(join(dir, 'PG_VERSION'), '16\n')
+    const failure = new Error('ENOSPC')
+    vi.mocked(rename).mockRejectedValueOnce(failure)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const opening = openDatabase({ kind: 'pglite', dataDir: dir })
+      await expect(opening).rejects.toBeInstanceOf(DatabaseUpgradeError)
+      await expect(opening).rejects.toThrow(/PostgreSQL 16/)
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('lock'), failure)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('reports a release error on shutdown but preserves an earlier startup error', async () => {
+    const dataDir = await abandonedFolder()
+    const failure = new Error('ENOSPC')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const first = await openDatabase({ kind: 'pglite', dataDir })
+      vi.mocked(rename).mockRejectedValueOnce(failure)
+      await first.close(new Error('migration failed'))
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('lock'), failure)
+
+      const second = await openDatabase({ kind: 'pglite', dataDir })
+      vi.mocked(rename).mockRejectedValueOnce(failure)
+      await expect(second.close()).rejects.toBe(failure)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('lets only one of two openers that saw the same abandoned owner take over', async () => {

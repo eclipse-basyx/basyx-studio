@@ -251,7 +251,7 @@ async function initialize (): Promise<StudioRuntime> {
       },
     }
   } catch (error) {
-    await handle.close()
+    await handle.close(error)
     throw error
   }
 }
@@ -259,8 +259,7 @@ async function initialize (): Promise<StudioRuntime> {
 /** The process-wide Studio runtime (configuration, database, cipher, credential broker). */
 export function useStudio (): Promise<StudioRuntime> {
   runtime ??= initialize().catch(error => {
-    // A failed engine upgrade is not started again by every request
-    // (ADR 0011); the next start of Studio tries again.
+    // A failed upgrade or a retained database lock needs a process restart.
     if (!(error instanceof DatabaseUpgradeError)) {
       runtime = undefined
     }

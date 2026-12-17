@@ -30,9 +30,37 @@ export const engineMajor = 19
 /** Rows copied per batch, by their size in the source; one large row is a batch of its own. */
 const defaultBatchBytes = 8 * 1024 * 1024
 
-/** An engine upgrade that failed; Studio does not try it again until it is started again. */
+/** A database preparation failure that Studio must not retry in this process. */
 export class DatabaseUpgradeError extends Error {
   override name = 'DatabaseUpgradeError'
+}
+
+/** A failed close leaves the engine's ownership of its files uncertain. */
+export class DatabaseCloseError extends DatabaseUpgradeError {}
+
+/** Keep the original failure visible to the desktop app even if cleanup also fails. */
+export async function closeDatabaseEngine (engine: UpgradeEngine, failure?: unknown) {
+  try {
+    await engine.close()
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    const original = failure instanceof Error ? failure.message : String(failure)
+    const prefix = failure === undefined || original === reason ? '' : `${original}. `
+    throw new DatabaseCloseError(`${prefix}Could not close the embedded database: ${reason}. The directory remains locked.`, { cause: failure ?? error })
+  }
+}
+
+async function withUpgradeEngine<T> (engine: UpgradeEngine, run: () => Promise<T>): Promise<T> {
+  let failure: unknown
+  try {
+    await engine.waitReady
+    return await run()
+  } catch (error) {
+    failure = error
+    throw error
+  } finally {
+    await closeDatabaseEngine(engine, failure)
+  }
 }
 
 export interface EngineUpgrade {
@@ -44,21 +72,18 @@ export interface EngineUpgrade {
 
 /** What the upgrade needs of an engine, old or current. */
 export interface UpgradeEngine {
+  waitReady: Promise<void>
   exec: (sql: string) => Promise<unknown>
   query: <T>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }>
   close: () => Promise<void>
 }
 
-interface LegacyPGlite extends UpgradeEngine {
-  waitReady: Promise<void>
-}
-
 interface LegacyPGliteClass {
   defaultStartParams: string[]
-  new (dataDir: string, options: { startParams: string[] }): LegacyPGlite
+  new (dataDir: string, options: { startParams: string[] }): UpgradeEngine
 }
 
-type PgDump = (options: { pg: LegacyPGlite, args?: string[] }) => Promise<{ text: () => Promise<string> }>
+type PgDump = (options: { pg: UpgradeEngine, args?: string[] }) => Promise<{ text: () => Promise<string> }>
 
 /**
  * The engine and pg_dump of an earlier PostgreSQL major version that Studio
@@ -210,7 +235,7 @@ async function copyTable (source: UpgradeEngine, target: UpgradeEngine, schema: 
  * table by table, the sequences' positions, then indexes and constraints.
  * Only the schema goes through pg_dump; it never holds the data as text.
  */
-async function copyDatabase (source: LegacyPGlite, target: UpgradeEngine, pgDump: PgDump, batchBytes: number): Promise<void> {
+async function copyDatabase (source: UpgradeEngine, target: UpgradeEngine, pgDump: PgDump, batchBytes: number): Promise<void> {
   await target.exec(await (await pgDump({ pg: source, args: ['--section=pre-data'] })).text())
   for (const { schema, name } of await tables(source)) {
     await copyTable(source, target, schema, name, batchBytes)
@@ -376,7 +401,7 @@ export async function recoverUpgrade (dataDir: string): Promise<EngineUpgrade | 
  */
 export async function upgradeDataDir (
   dataDir: string,
-  open: (dataDir: string) => Promise<UpgradeEngine>,
+  open: (dataDir: string) => UpgradeEngine,
   options: { now?: Date, batchBytes?: number } = {},
 ): Promise<EngineUpgrade | undefined> {
   const from = await dataDirMajor(dataDir)
@@ -396,27 +421,22 @@ export async function upgradeDataDir (
     // The engine that wrote the data, with fsync on as Studio runs it: opening
     // replays its log and checkpoints, and this directory becomes the backup.
     const source = new PGlite(dataDir, { startParams: PGlite.defaultStartParams.filter(param => param !== '-F') })
-    try {
-      await source.waitReady
+    await withUpgradeEngine(source, async () => {
       await rm(next, { recursive: true, force: true })
-      const target = await open(next)
-      let before: Map<string, string>
-      let after: Map<string, string>
-      try {
+      const target = open(next)
+      const changed = await withUpgradeEngine(target, async () => {
         await copyDatabase(source, target, pgDump, options.batchBytes ?? defaultBatchBytes)
-        before = await fingerprint(source)
-        after = await fingerprint(target)
-      } finally {
-        await target.close()
-      }
-      const changed = differences(before, after)
+        return differences(await fingerprint(source), await fingerprint(target))
+      })
       if (changed.length > 0) {
         throw new Error(`The copy differs from the original in ${changed.join(', ')}.`)
       }
-    } finally {
-      await source.close()
-    }
+    })
   } catch (error) {
+    // Leave the conversion state for recovery after this process exits.
+    if (error instanceof DatabaseCloseError) {
+      throw error
+    }
     // Cleaning up must not hide why it failed.
     await Promise.allSettled([rm(next, { recursive: true, force: true }), rm(statePath(dataDir), { force: true })])
     const reason = error instanceof Error ? ` ${error.message}` : ''

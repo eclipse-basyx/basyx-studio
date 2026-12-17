@@ -684,3 +684,30 @@ For a Helm chart (planned in `eclipse-basyx/charts`):
   cluster's domains, service names and CIDR ranges ([above](#outbound-proxy)).
 - Shutdown: Studio stops on `SIGTERM`; startup with an invalid configuration
   exits with code 1.
+
+### PGlite across pod replacements
+
+Run one replica. For a Kubernetes Deployment, set `spec.strategy.type` to
+`Recreate` so the old pod stops before the new one starts during an
+upgrade. A rollout stalls if it waits for the replacement to become
+ready while the old pod holds the lock.
+
+Give Studio time to finish shutting down on SIGTERM. For example, set
+`spec.template.spec.terminationGracePeriodSeconds` to `75`. Nitro can
+spend the default Kubernetes grace period of 30 seconds draining active
+requests before it starts closing PGlite. Allow another 30 seconds for
+shutdown hooks and extra time for any `preStop` hook.
+
+After PGlite closes successfully, Studio marks its lock as released so a
+replacement pod with a different hostname can take over. Both versions
+must support this handoff. A first upgrade from an older version, a
+rollback to one, or an interrupted shutdown can leave the replacement
+blocked.
+
+If Studio reports that another service owns the database, stop the deployment
+and prevent automatic restarts. Confirm the recorded owner has stopped and no
+other process can write to the volume. If the old node is unreachable, ensure
+it has lost access to the volume before proceeding. Back up the volume and
+move the verified stale lock directory (by default `/data/db.lock`) aside,
+leaving `/data/db` intact. Start one replica and check readiness. Never
+clear locks unconditionally in an init container or update hook.
