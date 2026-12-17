@@ -98,14 +98,16 @@ function iolinkFindings (item: AidInterface): Finding[] {
     findings.push({ severity: 'warning', code: 'iolinkBase', path: joinPath(item.path, 'EndpointMetadata.base') })
   }
   for (const property of flatProperties(item.properties)) {
-    const params = { name: property.idShort, type: property.type ?? '—' }
-    // A nested property is only read, with its top-level property's form.
-    const top = item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+    const params = { name: property.idShort, id: property.idShort, type: property.type ?? '—' }
+    // A nested property is only read, with its top-level property's form;
+    // a top-level one that cannot be read is checked as a target.
+    const top = iolinkTop(item, property)
     const nested = top?.path !== property.path
-    if (top?.form && !iolinkAccess(top.form, false) && (nested || !iolinkAccess(top.form, true))) {
+    const reads = top?.form !== undefined && iolinkAccess(top.form, false)
+    if (top?.form && !reads && (nested || !iolinkAccess(top.form, true))) {
       findings.push({ severity: 'warning', code: 'iolinkAccess', path: property.form?.path ?? property.path, params })
     }
-    const code = iolinkProblem(item, property)
+    const code = iolinkProblem(item, property, !nested && !reads)
     // A base that is set gets one warning for the interface; a complex
     // property is read through its nested ones.
     if (code && !(code === 'iolinkBase' && item.base) && !(code === 'iolinkComplex' && property.properties.length > 0)) {
@@ -294,6 +296,11 @@ const iolinkTypes: Record<string, [kind: 'boolean' | 'uint' | 'int' | 'float32' 
 /** A device's process data or a parameter in the master's API, with an optional `/value`. */
 const iolinkResource = /^.*\/devices\/[^/]+(?:\/processdata(?:\/getdata)?(?:\/value)?|\/parameters\/[^/]+(?:\/subindices\/[^/]+)?(?:\/value)?)?$/
 
+/** The top-level property that is or holds the property, whose form reads and writes it. */
+function iolinkTop (item: AidInterface, property: AidProperty): AidProperty | undefined {
+  return item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+}
+
 /** Whether `iolv_method` and `iolv_accessRights` (R if not set, without case) let DataLink read with GET, or write with POST. */
 function iolinkAccess (form: AidForm, write: boolean): boolean {
   const method = termValue(form.terms, 'iolv_method') ?? ''
@@ -439,7 +446,7 @@ function iolinkField (terms: TermValue[]): IolinkField | string {
  * payload.
  */
 export function iolinkProblem (item: AidInterface, property: AidProperty, write = false): string | undefined {
-  const top = item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+  const top = iolinkTop(item, property)
   if (!top?.form) {
     return undefined
   }
@@ -481,7 +488,7 @@ export function iolinkProblem (item: AidInterface, property: AidProperty, write 
 
 /** Whether DataLink reads an IO-Link property, its own or a nested one: with GET and read access rights, and a datapoint it decodes. */
 export function iolinkReads (item: AidInterface, property: AidProperty): boolean {
-  const top = item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+  const top = iolinkTop(item, property)
   return top?.form !== undefined && iolinkAccess(top.form, false) && !iolinkProblem(item, property)
 }
 

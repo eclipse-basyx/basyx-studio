@@ -105,7 +105,8 @@ to leave them; closing the window asks too.
      property places its nested properties with `iolv_payloadMapping`.
      Warnings name what keeps DataLink from reading or writing a property:
      a method or access rights that neither read nor write, a `complex`
-     property without nested properties, an `iolv_type` it does not decode (it takes `BooleanT`, `UIntegerT`,
+     property without nested properties, a write-only datapoint inside a
+     larger payload, an `iolv_type` it does not decode (it takes `BooleanT`, `UIntegerT`,
      `IntegerT`, `Float32T`, `StringT`, `uint8` to `uint64`, `int8` to
      `int64`, `UInteger8` to `UInteger64`, `Integer8` to `Integer64`,
      `float32`, `boolean` and `string`, without case), offsets and lengths

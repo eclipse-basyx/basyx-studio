@@ -178,11 +178,14 @@ describe('IO-Link through DataLink', () => {
     const { aid } = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, 'integer')
     expect(validateAid(readAid(aid)).filter(finding => finding.code.startsWith('iolink'))).toEqual([])
     // A method or access rights that neither read nor write, and a complex property without nested ones.
-    const warned = (terms: Record<string, string>) => validateAid(readAid(aidWith('iolink.http://m', '/iolink/v1/devices/d', terms, 'integer').aid)).filter(finding => finding.code.startsWith('iolink')).map(finding => finding.code)
+    const warned = (terms: Record<string, string>) => validateAid(readAid(aidWith('iolink.http://m', '/iolink/v1/devices/d', terms, 'integer').aid)).filter(finding => /iolink/i.test(finding.code)).map(finding => finding.code)
     expect(warned({ iolv_type: 'uint8', iolv_accessRights: 'ReadWrite' })).toEqual(['iolinkAccess'])
     expect(warned({ iolv_type: 'uint8', iolv_method: 'PUT' })).toEqual(['iolinkAccess'])
     expect(warned({ iolv_type: 'uint8', iolv_method: 'POST', iolv_accessRights: 'rw' })).toEqual([])
     expect(warned({ iolv_type: 'complex' })).toEqual(['iolinkComplex'])
+    // A write-only datapoint inside a larger payload is neither read nor written.
+    expect(warned({ iolv_type: 'uint8', iolv_accessRights: 'W', iolv_byteOffset: '1' })).toEqual(['deviceSinkIolinkPart'])
+    expect(warned({ iolv_type: 'uint8', iolv_accessRights: 'RW', iolv_byteOffset: '1' })).toEqual([])
     // Nested properties of a write-only form are neither read nor written.
     const valves = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, 'integer')
     addProperty(valves.aid, valves.path, 'valve1', { type: 'boolean' })
