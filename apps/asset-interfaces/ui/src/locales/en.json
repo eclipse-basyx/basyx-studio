@@ -103,7 +103,7 @@
     "deviceSinkInsecureSnmp": "The target {id} is written over SNMPv1 or SNMPv2c, which send the community in clear text: anyone on the network path can read it and change the value.",
     "deviceSinkIolinkPart": "The target {id} is a datapoint inside a larger IO-Link payload (iolv_byteOffset or a bit length); a target must cover the whole payload, since the other bits may belong to another writer.",
     "deviceSinkIolinkBoolean": "The target {id} is an IO-Link boolean, which sets every bit of its bytes: true is 0xff, so on a byte of eight outputs it switches all eight. To set one output, write the whole byte from an integer property with iolv_type uint8.",
-    "iolinkAccess": "{name}: DataLink neither reads nor writes it: a read needs iolv_accessRights R, RO or RW (or none) and GET or no iolv_method, a write W, WO or RW and POST or no iolv_method.",
+    "iolinkAccess": "{name}: DataLink neither reads nor writes it: a read needs iolv_accessRights R, RO or RW (or none) and GET or no iolv_method, a write W, WO or RW and POST or no iolv_method. A nested property is only read, through the form of its top-level property.",
     "iolinkBase": "DataLink reaches IO-Link devices only through the REST API of their master: the base must start with iolink.http:// or iolink.https://.",
     "iolinkHref": "{name}: the address names no device of the IO-Link master, such as /iolink/v1/devices/master1port2, or no parameter of one, or it has a query or leaves the master.",
     "iolinkCondition": "{name}: iolv_referenceToCondition is set, which DataLink does not support yet.",

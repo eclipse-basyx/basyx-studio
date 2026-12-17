@@ -103,7 +103,7 @@
     "deviceSinkInsecureSnmp": "La cible {id} est écrite par SNMPv1 ou SNMPv2c, qui envoient la communauté en clair : n'importe qui sur le chemin réseau peut la lire et changer la valeur.",
     "deviceSinkIolinkPart": "La cible {id} est une donnée à l'intérieur d'une charge utile IO-Link plus grande (iolv_byteOffset ou une longueur en bits) ; une cible doit couvrir toute la charge utile, car les autres bits peuvent appartenir à un autre rédacteur.",
     "deviceSinkIolinkBoolean": "La cible {id} est un boolean IO-Link, qui met tous les bits de ses octets : true vaut 0xff, donc sur un octet de huit sorties il les commute toutes les huit. Pour mettre une sortie, écrivez l'octet entier depuis une propriété entière avec iolv_type uint8.",
-    "iolinkAccess": "{name} : DataLink ne le lit ni ne l'écrit : la lecture demande iolv_accessRights R, RO ou RW (ou aucun) et GET ou aucun iolv_method, l'écriture W, WO ou RW et POST ou aucun iolv_method.",
+    "iolinkAccess": "{name} : DataLink ne le lit ni ne l'écrit : la lecture demande iolv_accessRights R, RO ou RW (ou aucun) et GET ou aucun iolv_method, l'écriture W, WO ou RW et POST ou aucun iolv_method. Une propriété imbriquée est seulement lue, par le formulaire de sa propriété de premier niveau.",
     "iolinkBase": "DataLink n'atteint les appareils IO-Link que par l'API REST de leur maître : la base doit commencer par iolink.http:// ou iolink.https://.",
     "iolinkHref": "{name} : l'adresse ne nomme aucun appareil du maître IO-Link, comme /iolink/v1/devices/master1port2, ni un paramètre d'un appareil, ou elle a une query ou quitte le maître.",
     "iolinkCondition": "{name} : iolv_referenceToCondition est défini, ce que DataLink ne prend pas encore en charge.",
