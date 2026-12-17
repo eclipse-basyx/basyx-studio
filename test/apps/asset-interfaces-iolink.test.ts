@@ -177,6 +177,12 @@ describe('IO-Link through DataLink', () => {
     // A property DataLink can use has none.
     const { aid } = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, 'integer')
     expect(validateAid(readAid(aid)).filter(finding => finding.code.startsWith('iolink'))).toEqual([])
+    // A method or access rights that neither read nor write, and a complex property without nested ones.
+    const warned = (terms: Record<string, string>) => validateAid(readAid(aidWith('iolink.http://m', '/iolink/v1/devices/d', terms, 'integer').aid)).filter(finding => finding.code.startsWith('iolink')).map(finding => finding.code)
+    expect(warned({ iolv_type: 'uint8', iolv_accessRights: 'ReadWrite' })).toEqual(['iolinkAccess'])
+    expect(warned({ iolv_type: 'uint8', iolv_method: 'PUT' })).toEqual(['iolinkAccess'])
+    expect(warned({ iolv_type: 'uint8', iolv_method: 'POST', iolv_accessRights: 'rw' })).toEqual([])
+    expect(warned({ iolv_type: 'complex' })).toEqual(['iolinkComplex'])
     // Without a base, a relative href is warned about at the property.
     const relative = aidWith('', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, 'integer')
     expect(validateAid(readAid(relative.aid)).filter(finding => finding.code.startsWith('iolink')).map(finding => finding.code)).toEqual(['iolinkBase'])

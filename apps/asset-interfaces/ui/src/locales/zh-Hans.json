@@ -102,6 +102,7 @@
     "deviceSinkSnmpVersion": "目标 {id} 使用的 SNMP 版本不是 SNMPv1 或 SNMPv2c（snmpv_version，否则为 protocolVersion）；DataLink 不支持 SNMPv3。",
     "deviceSinkInsecureSnmp": "目标 {id} 通过 SNMPv1 或 SNMPv2c 写入，它们以明文发送团体名：网络路径上的任何人都可以读取它并更改该值。",
     "deviceSinkIolinkPart": "目标 {id} 是较大 IO-Link 有效载荷中的一个数据点（iolv_byteOffset 或位长度）；目标必须覆盖整个有效载荷，因为其他位可能属于另一个写入方。",
+    "iolinkAccess": "{name}：DataLink 既不读取也不写入它：读取需要 iolv_accessRights 为 R、RO 或 RW（或不设），并使用 GET 或不设 iolv_method；写入需要 W、WO 或 RW，并使用 POST 或不设 iolv_method。",
     "iolinkBase": "DataLink 只通过主站的 REST API 访问 IO-Link 设备：base 必须以 iolink.http:// 或 iolink.https:// 开头。",
     "iolinkHref": "{name}：地址未指向 IO-Link 主站的设备（如 /iolink/v1/devices/master1port2）或其参数，或者带有查询，或者离开了主站。",
     "iolinkCondition": "{name}：设置了 iolv_referenceToCondition，DataLink 尚不支持。",

@@ -73,17 +73,8 @@ export function validateAid (model: AidModel): Finding[] {
       }
       checkSecurity(property.form.security, joinPath(property.form.path, 'security'))
     }
-    // What keeps DataLink from reading or writing IO-Link properties; a
-    // complex property is read through its nested ones.
-    if (item.binding === 'iolink' && item.properties.length > 0 && item.base && !iolinkBase(item.base)) {
-      findings.push({ severity: 'warning', code: 'iolinkBase', path: joinPath(item.path, 'EndpointMetadata.base') })
-    }
-    for (const property of item.binding === 'iolink' ? flatProperties(item.properties) : []) {
-      const code = iolinkProblem(item, property)
-      // A base that is set gets one warning for the interface.
-      if (code && !(code === 'iolinkBase' && item.base) && code !== 'iolinkComplex') {
-        findings.push({ severity: 'warning', code, path: property.form?.path ?? property.path, params: { name: property.idShort, type: property.type ?? '—' } })
-      }
+    if (item.binding === 'iolink') {
+      findings.push(...iolinkFindings(item))
     }
     const keys = new Map<string, number>()
     for (const property of flatProperties(item.properties)) {
@@ -95,6 +86,27 @@ export function validateAid (model: AidModel): Finding[] {
       if (count > 1) {
         findings.push({ severity: 'warning', code: 'keyDuplicate', path: item.path, params: { key } })
       }
+    }
+  }
+  return findings
+}
+
+/** What keeps DataLink from reading or writing the properties of an IO-Link interface, as warnings: the AID itself is valid. */
+function iolinkFindings (item: AidInterface): Finding[] {
+  const findings: Finding[] = []
+  if (item.properties.length > 0 && item.base && !iolinkBase(item.base)) {
+    findings.push({ severity: 'warning', code: 'iolinkBase', path: joinPath(item.path, 'EndpointMetadata.base') })
+  }
+  for (const property of flatProperties(item.properties)) {
+    const params = { name: property.idShort, type: property.type ?? '—' }
+    if (property.form && !iolinkAccess(property.form, false) && !iolinkAccess(property.form, true)) {
+      findings.push({ severity: 'warning', code: 'iolinkAccess', path: property.form.path, params })
+    }
+    const code = iolinkProblem(item, property)
+    // A base that is set gets one warning for the interface; a complex
+    // property is read through its nested ones.
+    if (code && !(code === 'iolinkBase' && item.base) && !(code === 'iolinkComplex' && property.properties.length > 0)) {
+      findings.push({ severity: 'warning', code, path: property.form?.path ?? property.path, params })
     }
   }
   return findings
