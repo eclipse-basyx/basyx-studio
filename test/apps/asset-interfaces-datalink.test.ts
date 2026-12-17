@@ -213,17 +213,24 @@ describe('the calls', () => {
 
   it('reads the status where a DataLink is bound, also for viewers, and says when the role is missing', async () => {
     let answer: { status?: number, body: unknown } = { body: { mappings: [{ id: 'urn:aimc#1', state: 'starting' }] } }
-    const studio = studioWith({ listMappings: () => answer })
-    const read = async (bound: boolean) => {
-      const context = ref(testContext({ mode: 'view', connections: { datalink: { bound } } }))
+    let calls = 0
+    const studio = studioWith({ listMappings: () => {
+      calls++
+      return answer
+    } })
+    const read = async (bound: boolean, embedded = false) => {
+      const context = ref(testContext({ mode: 'view', embedded, connections: { datalink: { bound } } }))
       const scope = effectScope()
-      const status = scope.run(() => useMappingStatus(studio.client, context, 'urn:aimc'))!
+      const status = scope.run(() => useMappingStatus(studio.client, context, 'urn:aimc'))!.status
       await nextTick()
       await new Promise(resolve => setTimeout(resolve, 0))
       scope.stop()
       return status.value
     }
     expect(await read(false)).toBeUndefined()
+    // A view embedded in another app's page may not call connections.
+    expect(await read(true, true)).toBeUndefined()
+    expect(calls).toBe(0)
     expect(await read(true)).toEqual({ ok: true, value: new Map([[1, { id: 'urn:aimc#1', state: 'starting' }]]) })
     answer = { status: 403, body: { error: 'forbidden' } }
     expect(await read(true)).toEqual({ ok: false, problem: { kind: 'forbidden' } })

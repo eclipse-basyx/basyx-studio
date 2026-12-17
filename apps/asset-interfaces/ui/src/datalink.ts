@@ -278,10 +278,11 @@ export function statusesOf (mappings: MappingStatus[], submodelId: string): Map<
  * for users who may not edit: read now and at the pace of Studio's
  * auto-refresh. `undefined` without a DataLink or before the first answer.
  */
-export function useMappingStatus (client: StudioClient, context: Ref<AppContext>, submodelId: string): Ref<DataLinkResult<Map<number, MappingStatus>> | undefined> {
+export function useMappingStatus (client: StudioClient, context: Ref<AppContext>, submodelId: string): { status: Ref<DataLinkResult<Map<number, MappingStatus>> | undefined>, read: () => Promise<void> } {
   const status = shallowRef<DataLinkResult<Map<number, MappingStatus>>>()
   async function read () {
-    if (context.value.connections?.[connection]?.bound !== true) {
+    // A view embedded in another app's page may not call connections.
+    if (context.value.connections?.[connection]?.bound !== true || context.value.embedded) {
       status.value = undefined
       return
     }
@@ -290,7 +291,7 @@ export function useMappingStatus (client: StudioClient, context: Ref<AppContext>
   }
   void read()
   useAutoRefresh(context, read)
-  return status
+  return { status, read }
 }
 
 /** A request DataLink would send, in one line: method and URL, Modbus function and registers, OPC UA node and type, or MQTT topic. */

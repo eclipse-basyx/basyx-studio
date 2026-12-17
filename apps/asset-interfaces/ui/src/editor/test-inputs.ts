@@ -32,7 +32,12 @@ export function parseInput (text: string | undefined): LuaValue {
     return trimmed === 'true'
   }
   if (/^".*"$/.test(trimmed)) {
-    return trimmed.slice(1, -1)
+    // Text as formatValue writes it, with escapes; else as typed.
+    try {
+      return JSON.parse(trimmed) as string
+    } catch {
+      return trimmed.slice(1, -1)
+    }
   }
   return Number.isFinite(Number(trimmed)) ? Number(trimmed) : trimmed
 }

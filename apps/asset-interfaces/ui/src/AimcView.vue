@@ -259,7 +259,7 @@ SPDX-License-Identifier: MIT
   const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
   /** DataLink's status of the mappings, where one is bound, whether or not the user may edit. */
-  const status = useMappingStatus(props.client, context, String(context.value.submodel?.id ?? ''))
+  const { status, read: readStatus } = useMappingStatus(props.client, context, String(context.value.submodel?.id ?? ''))
 
   const model = computed<AimcModel>(() => submodel.value ? readAimc(submodel.value) : { version: undefined, configurations: [] })
   const version = computed(() => model.value.version ? t('aimc.version', { version: model.value.version }) : t('aimc.title'))
@@ -382,6 +382,7 @@ SPDX-License-Identifier: MIT
   watch(() => context.value.fullscreenOpen, (open, before) => {
     if (before && !open) {
       void load()
+      void readStatus()
     }
   })
 

@@ -89,8 +89,9 @@ SPDX-License-Identifier: MIT
         />
 
         <!-- Ordered writes to assets: orderRelevant of the Sinks list (ADR 0064). -->
+        <!-- Also without device sinks while it is on, so that it can be turned off. -->
         <v-switch
-          v-if="devices"
+          v-if="devices || configuration.ordered"
           v-tooltip="t('mapping.orderedHint')"
           data-test="write-in-order"
           :disabled="!canEdit"
@@ -130,7 +131,7 @@ SPDX-License-Identifier: MIT
         />
 
         <v-btn-primary
-          v-if="canEdit && !lua && unpaired > 0"
+          v-if="canEdit && !lua && unpaired > 0 && !devices"
           data-test="create-targets"
           prepend-icon="mdi-auto-fix"
           :text="t('mapping.createTargets', { count: unpaired })"
