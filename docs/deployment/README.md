@@ -509,6 +509,11 @@ infrastructures:
   `datalink-viewer`, also for users who may only view the AIMC. With a
   service identity on the connection, everyone who can open the
   infrastructure sees the status, values written to devices included.
+  DataLink answers with every mapping its replica runs, with the last values
+  read and written, and Studio passes the answer to the app unfiltered: a
+  holder of the role can see values of submodels that the AAS server's
+  rules hide from them. Give the role only where its holders may read every
+  submodel the AIMCs read and write.
   With auto-refresh on, the AIMC view reads the status at its pace, and
   every read is a `connection.call` audit record. After a `403`, it stops
   reading until the view is opened again.

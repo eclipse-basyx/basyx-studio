@@ -54,7 +54,8 @@ SPDX-License-Identifier: MIT
 
                 <td class="py-2 w-100">
                   <div v-if="sink.request" class="text-body-medium text-break">{{ requestText(t, sink.request) }}</div>
-                  <div v-if="sink.request?.payload !== undefined" class="text-mono text-body-small text-break">{{ sink.request.payload }}</div>
+                  <!-- A Modbus request carries registers or coils, so the value stands for it. -->
+                  <div v-if="sink.request && (sink.request.payload !== undefined || sink.value !== undefined)" class="text-mono text-body-small text-break">{{ sink.request.payload ?? traceText(sink.value) }}</div>
                   <div v-if="sink.error" class="text-body-small text-error text-break">{{ sink.error }}</div>
                   <div v-if="!sink.request && !sink.error" class="text-body-small text-medium-emphasis">{{ t('writeRun.noRequest') }}</div>
                 </td>
@@ -91,7 +92,7 @@ SPDX-License-Identifier: MIT
   import { requestText } from '../datalink'
   import { useI18n } from '../i18n'
   import { describeEndpoint } from './presentation'
-  import { parseInput } from './test-inputs'
+  import { parseInput, traceText } from './test-inputs'
 
   // Run with live data of a mapping that writes to assets (ADR 0064): the
   // values of its AAS sources, filled from what the app has read and
