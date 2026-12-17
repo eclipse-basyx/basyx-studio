@@ -328,6 +328,7 @@
     "search": "Elemente suchen",
     "sourceNone": "Diese Verwaltungsschale hat keine Schnittstelleneigenschaften und keine Elemente mit Wert.",
     "targetNone": "Diese Verwaltungsschale hat außerhalb ihrer Schnittstellen und Abbildungen keine Elemente, die einen Wert aufnehmen.",
+    "targetDeviceNone": "Diese Verwaltungsschale hat keine Schnittstelleneigenschaften, die geschrieben werden können.",
     "inMapping": "In der Abbildung",
     "selected": "Ausgewählt: {count}",
     "add": "{count} hinzufügen"

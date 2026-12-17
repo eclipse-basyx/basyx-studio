@@ -328,6 +328,7 @@
     "search": "Rechercher des éléments",
     "sourceNone": "Cette coque n'a ni propriétés d'interface ni éléments avec une valeur.",
     "targetNone": "Cette coque n'a pas d'éléments pouvant contenir une valeur en dehors de ses interfaces et associations.",
+    "targetDeviceNone": "Cette coque n'a aucune propriété d'interface qui puisse être écrite.",
     "inMapping": "Dans l'association",
     "selected": "Sélection : {count}",
     "add": "Ajouter {count}"

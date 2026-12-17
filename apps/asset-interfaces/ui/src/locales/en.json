@@ -328,6 +328,7 @@
     "search": "Search elements",
     "sourceNone": "This shell has no interface properties or elements with a value.",
     "targetNone": "This shell has no elements that can hold a value outside its interfaces and mappings.",
+    "targetDeviceNone": "This shell has no interface properties that can be written.",
     "inMapping": "In the mapping",
     "selected": "Selected: {count}",
     "add": "Add {count}"

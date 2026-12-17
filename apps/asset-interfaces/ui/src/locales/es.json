@@ -328,6 +328,7 @@
     "search": "Buscar elementos",
     "sourceNone": "Este shell no tiene propiedades de interfaz ni elementos con valor.",
     "targetNone": "Este shell no tiene elementos que puedan contener un valor fuera de sus interfaces y asignaciones.",
+    "targetDeviceNone": "Este shell no tiene propiedades de interfaz que se puedan escribir.",
     "inMapping": "En la asignación",
     "selected": "Seleccionados: {count}",
     "add": "Añadir {count}"

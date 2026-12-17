@@ -328,6 +328,7 @@
     "search": "Elementen zoeken",
     "sourceNone": "Deze shell heeft geen interface-eigenschappen en geen elementen met een waarde.",
     "targetNone": "Deze shell heeft buiten haar interfaces en koppelingen geen elementen die een waarde kunnen bevatten.",
+    "targetDeviceNone": "Deze shell heeft geen interface-eigenschappen die geschreven kunnen worden.",
     "inMapping": "In de koppeling",
     "selected": "Geselecteerd: {count}",
     "add": "{count} toevoegen"

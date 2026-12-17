@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
     <v-card data-test="node-red-dialog">
       <v-card-header>
         <v-card-title>{{ t('nodeRed.title') }}</v-card-title>
-        <v-card-subtitle>{{ t('nodeRed.subtitle', { count: model.configurations.length }) }}</v-card-subtitle>
+        <v-card-subtitle>{{ t('nodeRed.subtitle', { count: tabs }) }}</v-card-subtitle>
       </v-card-header>
 
       <v-divider />
@@ -105,6 +105,8 @@ SPDX-License-Identifier: MIT
   const { t } = useI18n()
 
   const exported = computed(() => exportNodeRed(props.model, props.resolve, props.name))
+  /** Mappings that write to assets are left out of the flow. */
+  const tabs = computed(() => props.model.configurations.length - exported.value.notes.filter(note => note.code === 'deviceSinks').length)
   const saving = ref(false)
 
   const noteIcons: Record<NodeRedNoteCode, string> = {

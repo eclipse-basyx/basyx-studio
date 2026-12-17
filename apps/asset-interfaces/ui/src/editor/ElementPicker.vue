@@ -41,7 +41,7 @@ SPDX-License-Identifier: MIT
       <v-card-text class="pa-0">
         <v-progress-linear v-if="loading" />
 
-        <div v-else-if="groups.length === 0" class="pa-6 text-body-medium text-medium-emphasis">{{ t(`picker.${mode}None`) }}</div>
+        <div v-else-if="groups.length === 0" class="pa-6 text-body-medium text-medium-emphasis">{{ t(mode === 'target' && targets === 'device' ? 'picker.targetDeviceNone' : `picker.${mode}None`) }}</div>
 
         <v-list v-else class="py-0" lines="two">
           <template v-for="group in groups" :key="group.key">
