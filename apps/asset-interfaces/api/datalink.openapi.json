@@ -697,7 +697,7 @@
               "unknown",
               "loop"
             ],
-            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value outside min_max or enum; failed, which is retried; unknown after an unclear failure of an HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS."
+            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type or content type it does not support; failed, which is retried; unknown after an unclear failure of an HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS."
           },
           "resultAt": {
             "type": "string",
