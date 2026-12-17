@@ -514,7 +514,8 @@ infrastructures:
   with security by a reference to the saved interface, so that DataLink
   uses their security and bound credentials. With an older DataLink, these
   calls show DataLink's error or findings and everything else works: with
-  0.5.0, mappings that write to assets, which it does not run; with 0.4.0,
+  0.6.0 (DataLink 0.1.0) or 0.5.0, mappings that write to assets, which it
+  does not run; with 0.4.0,
   also browsing interfaces with security and *Read once* for OPC UA
   interfaces with security; with 0.3.0, also listing MQTT topics.
   DataLink runs four of these calls at a time and answers the others as

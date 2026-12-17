@@ -681,7 +681,7 @@
       "sinkUnresolved": "マッピング {mapping}: ターゲット {id} を解決できなかったため書き込まれません。",
       "pollingAssumed": "マッピング {mapping}: {id} にはポーリング間隔がありません。フローは {seconds} 秒ごとに読み取ります。",
       "unpaired": "マッピング {mapping}: ソース {id} には同じ ID のターゲットがないため書き込まれません。",
-      "deviceSinks": "マッピング {mapping}: アセットに書き込むため除外されます。フローは DataLink のように運用者の許可なしに、記述のすべての機器に書き込んでしまいます。必要なら書き込みノードを自分で追加してください。"
+      "deviceSinks": "マッピング {mapping}: アセットに書き込むため除外されます。フローは、DataLink と違って運用者の許可なしに、記述のすべての機器に書き込んでしまいます。必要なら書き込みノードを自分で追加してください。"
     }
   },
   "opcua": {
@@ -751,7 +751,7 @@
     "findings": "DataLink はマッピングを実行できません: {findings}",
     "unexpected": "DataLink は HTTP {status} を返しましたが、アプリが理解できる結果がありません。",
     "forbiddenStatus": "DataLink の状態を表示できません。ロール datalink-viewer が必要です。",
-    "modbusFunction": "関数 {code}",
+    "modbusFunction": "ファンクションコード {code}",
     "registers": "レジスタ {values}",
     "coils": "コイル {values}"
   },
