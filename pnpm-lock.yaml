@@ -199,8 +199,8 @@ importers:
         specifier: 0.118.0
         version: 0.118.0(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))
       '@agentclientprotocol/codex-acp':
-        specifier: 2.15.0
-        version: 2.15.0
+        specifier: 2.16.0
+        version: 2.16.0
       '@agentclientprotocol/sdk':
         specifier: 2.15.0
         version: 2.15.0(zod@4.6.7)
@@ -985,18 +985,9 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@agentclientprotocol/codex-acp@2.15.0':
-    resolution: {integrity: sha512-OVSf/4r1x0C9qPABdJTxmcMk18JlkabAAvYFGo5T9/zXqKEtcqwbwDc07XtUJVRstfj/+U8jHLmj4a1DlV3uIg==}
+  '@agentclientprotocol/codex-acp@2.16.0':
+    resolution: {integrity: sha512-f5s88idNuplfN+nIULVmw3tqGGUlJZQ9gMaprpFOksb+KCx9HJ1BmRKv6XhJ67I3Fw4qVctNWO5W9gxpwKcJ0w==}
     hasBin: true
-
-  '@agentclientprotocol/sdk@2.14.0':
-    resolution: {integrity: sha512-gIfxCVWL2utf8I84YBmQZN69QodUSrgAyaU2rWyd2eNQ+ZXQbue/hPGIAPye4x3zJ4RwAjJpe9qdaRg59xhjyg==}
-    peerDependencies:
-      '@modelcontextprotocol/server': ^2.4.0
-      zod: ^3.25.76 || ^4.0.0
-    peerDependenciesMeta:
-      '@modelcontextprotocol/server':
-        optional: true
 
   '@agentclientprotocol/sdk@2.15.0':
     resolution: {integrity: sha512-mB6TH8bRutv8sIO6/nfUzPbTGU+8wYgrK/YCl77CZppBw+LJngYIWVqho5W5ZdkUc7gApjw973HrRIAwfu6Cbg==}
@@ -8639,9 +8630,9 @@ snapshots:
       - '@modelcontextprotocol/sdk'
       - '@modelcontextprotocol/server'
 
-  '@agentclientprotocol/codex-acp@2.15.0':
+  '@agentclientprotocol/codex-acp@2.16.0':
     dependencies:
-      '@agentclientprotocol/sdk': 2.14.0(zod@4.6.7)
+      '@agentclientprotocol/sdk': 2.15.0(zod@4.6.7)
       '@openai/codex': 0.177.4
       cross-spawn: 7.1.2
       diff: 9.0.0
@@ -8650,10 +8641,6 @@ snapshots:
       zod: 4.6.7
     transitivePeerDependencies:
       - '@modelcontextprotocol/server'
-
-  '@agentclientprotocol/sdk@2.14.0(zod@4.6.7)':
-    dependencies:
-      zod: 4.6.7
 
   '@agentclientprotocol/sdk@2.15.0(zod@4.6.7)':
     dependencies:
