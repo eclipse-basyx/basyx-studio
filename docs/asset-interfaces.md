@@ -93,7 +93,26 @@ to leave them; closing the window asks too.
      namespace URI), identifier type (numeric, string, GUID, opaque) and
      identifier, which the form writes as `?id=ns=2;s=Device.Temperature`,
      and the browse path. An address that is no node ID stays text, with a
-     warning.
+     warning;
+   - **IO-Link**: the device or parameter in the REST API of the IO-Link
+     master (`/iolink/v1/devices/master1port2`, or
+     `…/parameters/{index or name}[/subindices/{subindex}]`, below an
+     endpoint `iolink.http://master` or `iolink.https://master`), the method
+     (`GET`, `POST`), the access rights (`R`, `W`, `RW`, also `RO` and `WO`,
+     without case) and where the value is in the payload: `iolv_type`, the
+     byte and bit offsets and lengths, and enumerated values. A `complex`
+     property places its nested properties with `iolv_payloadMapping`.
+     Warnings name what keeps DataLink from reading or writing a property:
+     an `iolv_type` it does not decode (it takes `BooleanT`, `UIntegerT`,
+     `IntegerT`, `Float32T`, `StringT`, `uint8` to `uint64`, `int8` to
+     `int64`, `UInteger8` to `UInteger64`, `Integer8` to `Integer64`,
+     `float32`, `boolean` and `string`, without case), offsets and lengths
+     that do not fit the type, enumerated values that are no numbers with a
+     text or use one twice, a property type that does not fit what the
+     datapoint decodes to, a nested property without an
+     `iolv_payloadMapping` entry, `iolv_referenceToCondition`, an address
+     that names no device or parameter, and an endpoint other than
+     `iolink.http` or `iolink.https`, such as `iolink.profinet`.
 
    Objects can have nested properties. A property's row menu moves,
    duplicates or removes it; the details open on the right and change with
@@ -169,8 +188,12 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
   `POST` or `PATCH`, MQTT `publish`, a Modbus write function or a `Coil` or
   `HoldingRegister` entity, any OPC UA property, SNMP without
-  `snmpv_pduType` or with `SetRequestPDU`). SNMP writes no `boolean` and
-  only with SNMPv1 or SNMPv2c (`snmpv_version`, else `protocolVersion`).
+  `snmpv_pduType` or with `SetRequestPDU`, IO-Link with `iolv_accessRights`
+  `W`, `WO` or `RW` and `POST` or no `iolv_method`). SNMP writes no
+  `boolean` and only with SNMPv1 or SNMPv2c (`snmpv_version`, else
+  `protocolVersion`). An IO-Link target must cover the whole payload, with
+  no byte offset or bit length, since the other bits may belong to another
+  writer, such as the other valves of a valve block.
   Once a mapping has a
   target, it offers only targets of the same kind: a mapping writes to
   devices or to the AAS, not both.
@@ -314,7 +337,10 @@ described above.
   Modbus properties, OPC UA properties of the interface itself, not
   nested ones, where the interface can be browsed, and SNMP properties of
   the interface itself that are not `boolean`, `object` or `array`, with
-  SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`.
+  SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`,
+  and IO-Link properties, also nested ones, with `iolv_accessRights` `R`,
+  `RO` or `RW` (or none) and `GET` or no `iolv_method`, whose datapoint
+  DataLink decodes, without the warnings above.
   DataLink sends the SNMP community it has bound to the interface's `psk`
   scheme, and `public` with `nosec`. Other properties have no
   *Read once*.
@@ -332,8 +358,8 @@ described above.
   its AAS sources, filled from what the app read; change them as in the Lua
   test. DataLink takes them, reads the device sources and answers with the
   request it would send to each device: method and URL, Modbus function and
-  registers, OPC UA node and data type, MQTT topic, or SNMP agent, OID and
-  type, with the payload.
+  registers, OPC UA node and data type, MQTT topic, SNMP agent, OID and
+  type, or the URL of the IO-Link master, with the payload.
   Nothing is sent to a device.
 
 Where a DataLink is bound, the AIMC overview and the mapping editor also

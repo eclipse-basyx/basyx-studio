@@ -11,7 +11,8 @@ import type { Ref } from 'vue'
 import { StudioError } from '@basyx/studio-sdk'
 import { shallowRef } from 'vue'
 import { useAutoRefresh } from './context'
-import { snmpReads } from './model/validate'
+import { flatProperties } from './model/aid'
+import { iolinkReads, snmpReads } from './model/validate'
 
 // Device access through Eclipse BaSyx DataLink (ADR 0062): the app calls
 // the operations browse, read and dryRun of DataLink's admin API through
@@ -180,9 +181,10 @@ export function secured (item: AidInterface): boolean {
 
 /**
  * Whether DataLink can read the property at `path` once: it reads HTTP,
- * MQTT, Modbus, OPC UA and SNMP, OPC UA with the security it browses with,
- * and of OPC UA and SNMP only properties of the interface itself, not nested
- * ones. It answers 422 for the others.
+ * MQTT, Modbus, OPC UA, SNMP and IO-Link, OPC UA with the security it
+ * browses with, of OPC UA and SNMP only properties of the interface itself,
+ * not nested ones, and of IO-Link those whose datapoint it decodes. It
+ * answers 422 for the others.
  */
 export function readable (item: AidInterface, path: string): boolean {
   if (item.binding === 'opcua') {
@@ -191,6 +193,10 @@ export function readable (item: AidInterface, path: string): boolean {
   if (item.binding === 'snmp') {
     const property = item.properties.find(entry => entry.path === path)
     return property !== undefined && snmpReads(item, property)
+  }
+  if (item.binding === 'iolink') {
+    const property = flatProperties(item.properties).find(entry => entry.path === path)
+    return property !== undefined && iolinkReads(item, property)
   }
   return item.binding !== undefined && ['http', 'mqtt', 'modbus'].includes(item.binding)
 }
@@ -313,7 +319,7 @@ export function useMappingStatus (client: StudioClient, context: Ref<AppContext>
   return { status, read }
 }
 
-/** A request DataLink would send, in one line: method and URL, Modbus function and registers, OPC UA node and type, MQTT topic, or SNMP agent, OID and type. */
+/** A request DataLink would send, in one line: method and URL (also of an IO-Link master), Modbus function and registers, OPC UA node and type, MQTT topic, or SNMP agent, OID and type. */
 export function requestText (t: Translate, request: WriteRequest): string {
   const parts = [
     request.method,

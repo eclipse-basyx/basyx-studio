@@ -5,7 +5,7 @@
 import type { Binding, BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bindingOf, bindings, genericFormTerms } from './bindings'
-import { booleanOf, childNamed, children, childText, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
+import { booleanOf, childNamed, children, childText, itemPath, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
 import { formatNodeId, nodeIdOfHref } from './opcua'
 import { lastIdShort, referenceOf } from './references'
 
@@ -27,6 +27,10 @@ export interface TermValue {
   idShort: string
   value: string | undefined
   path: string
+  /** The key values of a ReferenceElement, such as IO-Link's `iolv_referenceToProperty`. */
+  keys?: string[]
+  /** The children of a collection or list, each as its terms, such as the entries of `iolv_enumeratedValues`. */
+  entries?: TermValue[][]
 }
 
 export interface SecurityScheme {
@@ -108,7 +112,18 @@ const endpointCommon = new Set(['base', 'contentType', 'protocolVersion', 'secur
 function termValues (element: JsonObject | undefined, path: string, skip: Set<string>): TermValue[] {
   return children(element)
     .filter(child => typeof child.idShort === 'string' && !skip.has(child.idShort))
-    .map(child => ({ idShort: String(child.idShort), value: text(child), path: joinPath(path, String(child.idShort)) }))
+    .map(child => {
+      const own = joinPath(path, String(child.idShort))
+      const reference = child.modelType === 'ReferenceElement' ? referenceOf(child.value) : null
+      const collection = child.modelType === 'SubmodelElementCollection' || child.modelType === 'SubmodelElementList'
+      return {
+        idShort: String(child.idShort),
+        value: text(child),
+        path: own,
+        ...(reference ? { keys: reference.keys.map(key => key.value) } : {}),
+        ...(collection ? { entries: children(child).map((entry, index) => termValues(entry, typeof entry.idShort === 'string' ? joinPath(own, entry.idShort) : itemPath(own, index), new Set())) } : {}),
+      }
+    })
 }
 
 /**

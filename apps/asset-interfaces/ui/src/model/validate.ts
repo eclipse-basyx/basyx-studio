@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { AidInterface, AidModel, AidProperty } from './aid'
+import type { AidForm, AidInterface, AidModel, AidProperty, TermValue } from './aid'
 import type { AimcModel, MappingConfiguration } from './aimc'
 import type { BindingId } from './bindings'
 import type { Reference } from './references'
@@ -72,6 +72,17 @@ export function validateAid (model: AidModel): Finding[] {
         findings.push({ severity: 'warning', code: 'opcuaNodeId', path: property.form.path, params: { name: property.idShort } })
       }
       checkSecurity(property.form.security, joinPath(property.form.path, 'security'))
+    }
+    // What keeps DataLink from reading or writing IO-Link properties; a
+    // complex property is read through its nested ones.
+    if (item.binding === 'iolink' && item.properties.length > 0 && !iolinkBase(item)) {
+      findings.push({ severity: 'warning', code: 'iolinkBase', path: joinPath(item.path, 'EndpointMetadata.base') })
+    }
+    for (const property of item.binding === 'iolink' ? flatProperties(item.properties) : []) {
+      const code = iolinkProblem(item, property)
+      if (code && code !== 'iolinkBase' && code !== 'iolinkComplex') {
+        findings.push({ severity: 'warning', code, path: property.form?.path ?? property.path, params: { name: property.idShort, type: property.type ?? '—' } })
+      }
     }
     const keys = new Map<string, number>()
     for (const property of flatProperties(item.properties)) {
@@ -249,7 +260,201 @@ export function snmpReads (item: AidInterface, property: AidProperty): boolean {
   return ['', 'integer', 'number', 'string'].includes(property.type ?? '') && snmpVersionSupported(item, property) && (!pdu || pdu === 'GetRequestPDU')
 }
 
-/** Whether a property's form writes: HTTP PUT, POST or PATCH, MQTT publish, a Modbus write, OPC UA, or an SNMP SET. */
+// IO-Link (AID 1.2, 2.24.6) through the REST API of the device's IO-Link
+// master, as DataLink resolves it (resolveIOLink and iolinkField of its
+// aid package).
+
+/** The iolv_type names DataLink takes, without case: the kind and the size in bytes, 0 for a size from the lengths or the payload. */
+const iolinkTypes: Record<string, [kind: 'boolean' | 'uint' | 'int' | 'float32' | 'string', size: number]> = {
+  boolean: ['boolean', 0], booleant: ['boolean', 0],
+  uint8: ['uint', 1], uint16: ['uint', 2], uint32: ['uint', 4], uint64: ['uint', 8],
+  uinteger8: ['uint', 1], uinteger16: ['uint', 2], uinteger32: ['uint', 4], uinteger64: ['uint', 8], uintegert: ['uint', 0],
+  int8: ['int', 1], int16: ['int', 2], int32: ['int', 4], int64: ['int', 8],
+  integer8: ['int', 1], integer16: ['int', 2], integer32: ['int', 4], integer64: ['int', 8], integert: ['int', 0],
+  float32: ['float32', 4], float32t: ['float32', 4],
+  string: ['string', 0], stringt: ['string', 0],
+}
+
+/** A device's process data or a parameter in the master's API, with an optional `/value`. */
+const iolinkResource = /^.*\/devices\/[^/]+(?:\/processdata(?:\/getdata)?(?:\/value)?|\/parameters\/[^/]+(?:\/subindices\/[^/]+)?(?:\/value)?)?$/
+
+/** Whether `iolv_method` and `iolv_accessRights` (R if not set, without case) let DataLink read with GET, or write with POST. */
+function iolinkAccess (form: AidForm, write: boolean): boolean {
+  const method = termValue(form.terms, 'iolv_method') ?? ''
+  const access = (termValue(form.terms, 'iolv_accessRights') || 'R').toUpperCase()
+  return write
+    ? ['', 'POST'].includes(method) && ['W', 'WO', 'RW'].includes(access)
+    : ['', 'GET'].includes(method) && ['R', 'RO', 'RW'].includes(access)
+}
+
+/** Whether the base is the master's REST API: `iolink.http` or `iolink.https` with a host. */
+function iolinkBase (item: AidInterface): boolean {
+  return /^iolink\.https?:\/\/[^/?#]/i.test(item.base ?? '')
+}
+
+/** Whether the href, resolved against the base, names a device or a parameter of the base's master, without a query or fragment, which DataLink sets itself. */
+function iolinkHref (item: AidInterface, href: string): boolean {
+  if (/\?[^#]|#./.test(href)) {
+    return false
+  }
+  try {
+    const http = new URL((item.base ?? '').replace(/^iolink\./i, ''))
+    let path = href
+    if (/^[a-z][a-z\d+.-]*:/i.test(href)) {
+      // Only the path of an absolute href at the base's master counts.
+      const base = new URL(item.base ?? '')
+      const absolute = new URL(href)
+      if (absolute.protocol.toLowerCase() !== base.protocol.toLowerCase() || absolute.host.toLowerCase() !== base.host.toLowerCase()) {
+        return false
+      }
+      path = absolute.pathname
+    }
+    const resolved = new URL(path, http)
+    return resolved.host === http.host && iolinkResource.test(resolved.pathname)
+  } catch {
+    return false
+  }
+}
+
+/** An encoded payload as DataLink takes it: a decimal integer, else one with 0x, 0o or 0b; `undefined` for other text or beyond 64 bits. */
+function iolinkNumber (text: string): bigint | undefined {
+  const match = /^([+-]?)(\d+|0x[\da-f]+|0o[0-7]+|0b[01]+)$/i.exec(text.trim())
+  if (!match) {
+    return undefined
+  }
+  const number = BigInt(match[2]!) * (match[1] === '-' ? -1n : 1n)
+  return number >= -(2n ** 63n) && number < 2n ** 63n ? number : undefined
+}
+
+interface IolinkField {
+  kind: 'boolean' | 'uint' | 'int' | 'float32' | 'string'
+  /** The field is part of the payload: it has a byte offset or a bit length. */
+  part: boolean
+  enumerated: boolean
+}
+
+type IolinkCounts = Record<'byteOffset' | 'byteLength' | 'bitOffset' | 'bitLength', number>
+
+/** Whether the bytes and bits select a datapoint of the kind and size; `bits` tells that a bit term is set, also to 0. */
+function iolinkLayoutFits (kind: IolinkField['kind'], size: number, counts: IolinkCounts, bits: boolean): boolean {
+  const { byteOffset, byteLength, bitOffset, bitLength } = counts
+  const integer = kind === 'uint' || kind === 'int'
+  const width = byteLength || size
+  return !((byteLength && size && byteLength !== size)
+    || (bits && kind !== 'boolean' && !integer)
+    // Else the field would run to the end of the payload.
+    || (byteOffset && !byteLength && !size && kind !== 'string')
+    || (bits && !bitLength && kind !== 'boolean')
+    || (kind === 'boolean' && bits && bitLength > 1)
+    || bitLength > 64
+    || (width && bitOffset + bitLength > 8 * width)
+    || (integer && !size && !bitLength && (!byteLength || byteLength > 8))
+    || (kind === 'boolean' && !bitLength && byteLength > 8))
+}
+
+/** The texts of `iolv_enumeratedValues` by number; `undefined` if an entry is no number with a text, or a number or text is there twice, which writes could not encode. */
+function iolinkMeanings (terms: TermValue[]): Map<bigint, string> | undefined {
+  const meanings = new Map<bigint, string>()
+  for (const entry of terms.find(term => term.idShort === 'iolv_enumeratedValues')?.entries ?? []) {
+    const encoded = iolinkNumber(termValue(entry, 'iolv_encodedPayload') ?? '')
+    const decoded = termValue(entry, 'iolv_decodedPayload') ?? ''
+    if (encoded === undefined || !decoded || (meanings.get(encoded) ?? decoded) !== decoded || [...meanings].some(([number, text]) => number !== encoded && text === decoded)) {
+      return undefined
+    }
+    meanings.set(encoded, decoded)
+  }
+  return meanings
+}
+
+/** Where a datapoint is in the payload and how it is encoded, from `iolv_type`, the byte and bit terms and `iolv_enumeratedValues`; a finding code if DataLink cannot decode it. */
+function iolinkField (terms: TermValue[]): IolinkField | string {
+  const found = iolinkTypes[(termValue(terms, 'iolv_type') ?? '').toLowerCase()]
+  if (!found) {
+    return 'iolinkType'
+  }
+  const [kind, size] = found
+  const counts: IolinkCounts = { byteOffset: 0, byteLength: 0, bitOffset: 0, bitLength: 0 }
+  let bits = false
+  for (const name of Object.keys(counts) as Array<keyof IolinkCounts>) {
+    const text = termValue(terms, `iolv_${name}`) ?? ''
+    if (!text) {
+      continue
+    }
+    bits ||= name.startsWith('bit')
+    if (!/^[+-]?\d+$/.test(text) || Number(text) < 0 || Number(text) > 65_536) {
+      return 'iolinkLayout'
+    }
+    counts[name] = Number(text)
+  }
+  // A boolean of a bit term is one bit.
+  if (kind === 'boolean' && bits && counts.bitLength === 0) {
+    counts.bitLength = 1
+  }
+  if (!iolinkLayoutFits(kind, size, counts, bits)) {
+    return 'iolinkLayout'
+  }
+  const meanings = iolinkMeanings(terms)
+  if (!meanings || (meanings.size > 0 && kind !== 'uint' && kind !== 'int')) {
+    return 'iolinkEnum'
+  }
+  return { kind, part: counts.byteOffset !== 0 || counts.bitLength !== 0, enumerated: meanings.size > 0 }
+}
+
+/**
+ * Why DataLink cannot read or write an IO-Link property, its own or a
+ * nested one, apart from the method and access rights, as a finding code;
+ * `undefined` if it can, or if its top-level property has no form. A
+ * nested property is placed by the entry of the form's
+ * `iolv_payloadMapping` whose reference ends with its path from the
+ * top-level property on. `write` adds that a target covers the whole
+ * payload.
+ */
+export function iolinkProblem (item: AidInterface, property: AidProperty, write = false): string | undefined {
+  const top = item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+  if (!top?.form) {
+    return undefined
+  }
+  let terms = top.form.terms
+  if (top.path !== property.path) {
+    const path = [top.idShort, ...property.path.slice(top.path.length + 1).split('.')]
+    const entry = terms.find(term => term.idShort === 'iolv_payloadMapping')?.entries?.find(fields => {
+      const keys = fields.find(term => term.idShort === 'iolv_referenceToProperty')?.keys ?? []
+      return keys.length >= path.length && keys.slice(-path.length).every((key, index) => key === path[index])
+    })
+    if (!entry) {
+      return 'iolinkPayloadMapping'
+    }
+    terms = entry
+  } else if ((termValue(terms, 'iolv_type') ?? '').toLowerCase() === 'complex') {
+    return 'iolinkComplex'
+  }
+  const field = iolinkField(terms)
+  if (typeof field === 'string') {
+    return field
+  }
+  if (write && field.part) {
+    return 'deviceSinkIolinkPart'
+  }
+  const types = field.kind === 'string' || field.enumerated ? ['string'] : (field.kind === 'boolean' ? ['boolean'] : ['number', 'integer'])
+  if (property.type && !types.includes(property.type)) {
+    return 'iolinkPropertyType'
+  }
+  if (top.form.terms.some(term => term.idShort === 'iolv_referenceToCondition' && term.keys)) {
+    return 'iolinkCondition'
+  }
+  if (!iolinkBase(item)) {
+    return 'iolinkBase'
+  }
+  return iolinkHref(item, top.form.href ?? '') ? undefined : 'iolinkHref'
+}
+
+/** Whether DataLink reads an IO-Link property, its own or a nested one: with GET and read access rights, and a datapoint it decodes. */
+export function iolinkReads (item: AidInterface, property: AidProperty): boolean {
+  const top = item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
+  return top?.form !== undefined && iolinkAccess(top.form, false) && !iolinkProblem(item, property)
+}
+
+/** Whether a property's form writes: HTTP PUT, POST or PATCH, MQTT publish, a Modbus write, OPC UA, an SNMP SET, or an IO-Link POST. */
 export function formWrites (item: AidInterface, property: AidProperty): boolean {
   const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) : undefined)
   switch (item.binding) {
@@ -270,6 +475,9 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
     case 'snmp': {
       const pdu = snmpPduType(property)
       return property.form !== undefined && (!pdu || pdu === 'SetRequestPDU')
+    }
+    case 'iolink': {
+      return property.form !== undefined && iolinkAccess(property.form, true)
     }
     default: {
       return false
@@ -311,6 +519,8 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
     // SNMP has no boolean type, and DataLink speaks no SNMPv3.
     ...(item.binding === 'snmp' && property.type === 'boolean' ? ['deviceSinkSnmpType'] : []),
     ...(item.binding === 'snmp' && !snmpVersionSupported(item, property) ? ['deviceSinkSnmpVersion'] : []),
+    // An IO-Link datapoint DataLink cannot encode, or one inside a larger payload.
+    ...(item.binding === 'iolink' && iolinkProblem(item, property, true) ? [iolinkProblem(item, property, true)!] : []),
   ]
 }
 
@@ -361,7 +571,7 @@ function deviceSinkFindings (configuration: MappingConfiguration, resolve: (refe
     }
     const { item, property } = target.aid
     for (const code of deviceSinkProblems(item, property)) {
-      findings.push({ severity: 'error', code, path, params: { id: sink.sinkId, type: property.type ?? '—' } })
+      findings.push({ severity: 'error', code, path, params: { id: sink.sinkId, name: property.idShort, type: property.type ?? '—' } })
     }
     if (insecureOpcUa(item, property)) {
       findings.push({ severity: 'warning', code: 'deviceSinkInsecure', path, params: { id: sink.sinkId } })

@@ -665,7 +665,7 @@
         "properties": {
           "binding": {
             "type": "string",
-            "description": "http, mqtt, modbus, opcua or snmp."
+            "description": "http, mqtt, modbus, opcua, snmp or iolink."
           },
           "target": {
             "type": "string",
@@ -728,7 +728,7 @@
           },
           "method": {
             "type": "string",
-            "description": "HTTP only. PUT, POST or PATCH."
+            "description": "HTTP and IO-Link only. PUT, POST or PATCH; POST for IO-Link."
           },
           "contentType": {
             "type": "string"
