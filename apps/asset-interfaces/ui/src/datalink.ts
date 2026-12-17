@@ -298,7 +298,13 @@ export function useMappingStatus (client: StudioClient, context: Ref<AppContext>
     status.value = result.ok ? { ok: true, value: statusesOf(Array.isArray(result.value.mappings) ? result.value.mappings : [], submodelId) } : result
   }
   void read()
-  useAutoRefresh(context, read)
+  // Every call is audited; a refusal does not end by waiting, so the timer stops reading.
+  useAutoRefresh(context, async () => {
+    if (status.value?.ok === false && status.value.problem.kind === 'forbidden') {
+      return
+    }
+    await read()
+  })
   return { status, read }
 }
 

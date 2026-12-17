@@ -171,6 +171,9 @@ Studio's part in its fifth step, with the dry runs of write plans.
 - An AIMC with device sinks may be refused by other processors and loses
   them in the Node-RED export. Users who need writes in Node-RED add write
   nodes themselves.
+- The status is read again at the pace of Studio's auto-refresh, and every
+  read is audited like any connection call. After a refusal the view stops
+  reading until it is opened again.
 - With several DataLink replicas, the connection reaches one, and the view
   shows only the plans that replica runs.
 - An operator still has to allow each written interface in DataLink. The

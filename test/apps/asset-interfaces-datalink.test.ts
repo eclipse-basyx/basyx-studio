@@ -7,7 +7,7 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import type { TestOperation } from '@basyx/studio-sdk/testing'
 import { readFileSync } from 'node:fs'
 import { connectionsHandler, createTestStudio, testContext } from '@basyx/studio-sdk/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import manifest from '../../apps/asset-interfaces/studio-app.json'
 import { browsable, browse, browseTopics, datalinkAvailable, dryRun, listMappings, problemText, propertyOfNode, propertyOfTopic, readable, readOnce, requestText, secured, statusesOf, useMappingStatus } from '../../apps/asset-interfaces/ui/src/datalink'
@@ -239,6 +239,29 @@ describe('the calls', () => {
     answer = { status: 403, body: { error: 'forbidden' } }
     expect(await read(true)).toEqual({ ok: false, problem: { kind: 'forbidden' } })
     expect(problemText(t, 'listMappings', { kind: 'forbidden' })).toBe('datalink.forbiddenStatus')
+  })
+
+  it('reads the status at the auto-refresh pace and stops after a refusal, since every call is audited', async () => {
+    vi.useFakeTimers()
+    try {
+      let status = 200
+      let calls = 0
+      const studio = studioWith({ listMappings: () => {
+        calls++
+        return status === 200 ? { body: { mappings: [] } } : { status, body: { error: 'forbidden' } }
+      } })
+      const context = ref(testContext({ mode: 'view', refreshSeconds: 5, connections: { datalink: { bound: true } } }))
+      const scope = effectScope()
+      scope.run(() => useMappingStatus(studio.client, context, 'urn:aimc'))
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(calls).toBe(3)
+      status = 403
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(calls).toBe(4)
+      scope.stop()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

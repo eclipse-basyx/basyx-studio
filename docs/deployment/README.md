@@ -509,6 +509,9 @@ infrastructures:
   `datalink-viewer`, also for users who may only view the AIMC. With a
   service identity on the connection, everyone who can open the
   infrastructure sees the status, values written to devices included.
+  With auto-refresh on, the AIMC view reads the status at its pace, and
+  every read is a `connection.call` audit record. After a `403`, it stops
+  reading until the view is opened again.
 - This app version calls DataLink's admin API 0.7.0 (`POST /browse`,
   `POST /read`, `POST /dry-run`, `GET /mappings`). It browses interfaces
   with security by a reference to the saved interface, so that DataLink
