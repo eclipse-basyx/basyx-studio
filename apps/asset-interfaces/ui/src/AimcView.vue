@@ -97,7 +97,7 @@ SPDX-License-Identifier: MIT
           </v-expansion-panel-title>
 
           <v-expansion-panel-text>
-            <mapping-status v-if="status?.ok" class="mb-4" :status="status.value.get(configuration.index)" />
+            <mapping-status v-if="status?.ok" class="mb-4" :status="status.value.get(configuration.index) ?? status.value.get(-1)" />
 
             <!-- Without a transformation, sources and targets pair by ID: side
                  by side, or one below the other where the frame is narrow. -->

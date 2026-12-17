@@ -146,7 +146,7 @@ SPDX-License-Identifier: MIT
 
       <!-- DataLink's status of the saved mapping, where one is bound (ADR 0064). -->
       <div v-if="status" class="px-6 pb-3">
-        <mapping-status v-if="status.ok" :status="status.value.get(configuration.index)" />
+        <mapping-status v-if="status.ok" :status="status.value.get(configuration.index) ?? status.value.get(-1)" />
 
         <v-alert
           v-else

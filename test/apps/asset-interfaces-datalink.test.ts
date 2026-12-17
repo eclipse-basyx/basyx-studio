@@ -186,6 +186,8 @@ describe('the calls', () => {
     expect(requestText(t, request)).toBe('modbus+tcp://pm-200.local:502/1/40001 · datalink.modbusFunction {"code":16} · datalink.registers {"values":"17076, 0"}')
     expect(requestText(t, { binding: 'http', target: 'https://pm-200.local/setpoint', method: 'PUT', contentType: 'application/json', payload: '230' })).toBe('PUT · https://pm-200.local/setpoint · application/json')
     expect(requestText(t, { binding: 'mqtt', target: 'mqtt://broker.local:1883', topic: 'pm200/setpoint', qos: 1, retain: true })).toBe('mqtt://broker.local:1883 · pm200/setpoint · QoS 1 · retain')
+    // DataLink leaves out QoS 0.
+    expect(requestText(t, { binding: 'mqtt', target: 'mqtt://broker.local:1883', topic: 'pm200/setpoint' })).toBe('mqtt://broker.local:1883 · pm200/setpoint · QoS 0')
     expect(requestText(t, { binding: 'opcua', target: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Setpoint', dataType: 'Double' })).toBe('opc.tcp://pm-200.local:4840 · ns=2;s=Setpoint · Double')
   })
 
@@ -207,6 +209,8 @@ describe('the calls', () => {
     const result = await listMappings(studio.client)
     expect(request).not.toHaveProperty('body')
     expect(result.ok && [...statusesOf(result.value.mappings, 'urn:aimc')]).toEqual([[0, mappings[0]], [2, mappings[1]]])
+    // An AIMC that DataLink can not run at all is one plan with the submodel ID.
+    expect([...statusesOf([{ id: 'urn:aimc', state: 'invalid', findings: ['AIMC 1.0 is not supported'] }], 'urn:aimc').keys()]).toEqual([-1])
     // An AIMC ID with a # in it.
     expect([...statusesOf([{ id: 'urn:a#b#3', state: 'running' }], 'urn:a#b').keys()]).toEqual([3])
   })

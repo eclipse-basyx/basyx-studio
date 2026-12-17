@@ -265,12 +265,16 @@ export async function listMappings (client: StudioClient): Promise<DataLinkResul
   return call(client, 'listMappings')
 }
 
-/** The plans of one AIMC by the mapping's index; DataLink's IDs are `<submodel ID>#<index>`. */
+/**
+ * The plans of one AIMC by the mapping's index; DataLink's IDs are
+ * `<submodel ID>#<index>`. An AIMC that DataLink can not run at all, such as
+ * AIMC 1.0, is one plan with the submodel ID, kept under -1.
+ */
 export function statusesOf (mappings: MappingStatus[], submodelId: string): Map<number, MappingStatus> {
   const prefix = `${submodelId}#`
   return new Map(mappings
-    .filter(mapping => mapping.id.startsWith(prefix) && /^\d+$/.test(mapping.id.slice(prefix.length)))
-    .map(mapping => [Number(mapping.id.slice(prefix.length)), mapping]))
+    .filter(mapping => mapping.id === submodelId || (mapping.id.startsWith(prefix) && /^\d+$/.test(mapping.id.slice(prefix.length))))
+    .map(mapping => [mapping.id === submodelId ? -1 : Number(mapping.id.slice(prefix.length)), mapping]))
 }
 
 /**
@@ -305,7 +309,8 @@ export function requestText (t: Translate, request: WriteRequest): string {
     request.node,
     request.dataType,
     request.topic,
-    request.qos === undefined ? undefined : `QoS ${request.qos}`,
+    // DataLink leaves out QoS 0.
+    request.binding === 'mqtt' ? `QoS ${request.qos ?? 0}` : undefined,
     request.retain ? 'retain' : undefined,
     request.contentType,
   ]
