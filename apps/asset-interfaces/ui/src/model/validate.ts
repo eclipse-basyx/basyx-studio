@@ -232,7 +232,24 @@ export function validateAimc (model: AimcModel, context: MappingContext = {}): F
 const writableTypes = new Set(['boolean', 'integer', 'number', 'string'])
 const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])
 
-/** Whether a property's form writes: HTTP PUT, POST or PATCH, MQTT publish, a Modbus write, or OPC UA. */
+/** The form's `snmpv_pduType` without its `snmpv:` prefix, as DataLink matches it; `''` without one. */
+function snmpPduType (property: AidProperty): string {
+  return (property.form ? termValue(property.form.terms, 'snmpv_pduType') ?? '' : '').replace(/^snmpv:/, '')
+}
+
+/** Whether DataLink speaks the property's SNMP version: the form's `snmpv_version`, else the endpoint's `protocolVersion`, is SNMPv1 or SNMPv2c, or neither is set. */
+function snmpVersionSupported (item: AidInterface, property: AidProperty): boolean {
+  const version = (property.form ? termValue(property.form.terms, 'snmpv_version') : undefined) || item.protocolVersion || ''
+  return ['', 'snmpv1', 'snmpv2c'].includes(version.toLowerCase().replace(/^snmpv:/, ''))
+}
+
+/** Whether DataLink reads a top-level SNMP property: a scalar or untyped value, SNMPv1 or SNMPv2c, and a GET. */
+export function snmpReads (item: AidInterface, property: AidProperty): boolean {
+  const pdu = snmpPduType(property)
+  return ['', 'integer', 'number', 'string'].includes(property.type ?? '') && snmpVersionSupported(item, property) && (!pdu || pdu === 'GetRequestPDU')
+}
+
+/** Whether a property's form writes: HTTP PUT, POST or PATCH, MQTT publish, a Modbus write, OPC UA, or an SNMP SET. */
 export function formWrites (item: AidInterface, property: AidProperty): boolean {
   const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) : undefined)
   switch (item.binding) {
@@ -249,6 +266,10 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
     }
     case 'opcua': {
       return property.form !== undefined
+    }
+    case 'snmp': {
+      const pdu = snmpPduType(property)
+      return property.form !== undefined && (!pdu || pdu === 'SetRequestPDU')
     }
     default: {
       return false
@@ -287,6 +308,9 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
     ...(single ? ['deviceSinkSingle'] : []),
     // A value is one coil, or one register without modv_type, as in DataLink.
     ...(several && !single && (/Coil/.test(term('modv_function')) || term('modv_entity') === 'Coil' || !term('modv_type')) ? ['deviceSinkOneValue'] : []),
+    // SNMP has no boolean type, and DataLink speaks no SNMPv3.
+    ...(item.binding === 'snmp' && property.type === 'boolean' ? ['deviceSinkSnmpType'] : []),
+    ...(item.binding === 'snmp' && !snmpVersionSupported(item, property) ? ['deviceSinkSnmpVersion'] : []),
   ]
 }
 
@@ -341,6 +365,10 @@ function deviceSinkFindings (configuration: MappingConfiguration, resolve: (refe
     }
     if (insecureOpcUa(item, property)) {
       findings.push({ severity: 'warning', code: 'deviceSinkInsecure', path, params: { id: sink.sinkId } })
+    }
+    // SNMPv1 and SNMPv2c send the community in clear text.
+    if (item.binding === 'snmp') {
+      findings.push({ severity: 'warning', code: 'deviceSinkInsecureSnmp', path, params: { id: sink.sinkId } })
     }
   }
   if (devices.length > 0 && targets.some(target => target.found && !target.aid && !target.action)) {
