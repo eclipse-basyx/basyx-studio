@@ -186,6 +186,9 @@ describe('IO-Link through DataLink', () => {
     // A write-only datapoint inside a larger payload is neither read nor written.
     expect(warned({ iolv_type: 'uint8', iolv_accessRights: 'W', iolv_byteOffset: '1' })).toEqual(['deviceSinkIolinkPart'])
     expect(warned({ iolv_type: 'uint8', iolv_accessRights: 'RW', iolv_byteOffset: '1' })).toEqual([])
+    // A write-only property is a target, which needs a scalar type.
+    const untyped = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, '')
+    expect(validateAid(readAid(untyped.aid)).map(finding => finding.code)).toEqual(['deviceSinkType'])
     // Nested properties of a write-only form are neither read nor written.
     const valves = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, 'integer')
     addProperty(valves.aid, valves.path, 'valve1', { type: 'boolean' })

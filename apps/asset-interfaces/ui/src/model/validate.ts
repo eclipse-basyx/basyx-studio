@@ -107,7 +107,8 @@ function iolinkFindings (item: AidInterface): Finding[] {
     if (top?.form && !reads && (nested || !iolinkAccess(top.form, true))) {
       findings.push({ severity: 'warning', code: 'iolinkAccess', path: property.form?.path ?? property.path, params })
     }
-    const code = iolinkProblem(item, property, !nested && !reads)
+    // As a target: also its type and const, apart from the form checked above.
+    const code = !nested && !reads ? deviceSinkProblems(item, property).find(entry => entry !== 'deviceSinkForm') : iolinkProblem(item, property)
     // A base that is set gets one warning for the interface; a complex
     // property is read through its nested ones.
     if (code && !(code === 'iolinkBase' && item.base) && !(code === 'iolinkComplex' && property.properties.length > 0)) {
