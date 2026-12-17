@@ -1005,7 +1005,7 @@
             "items": {
               "$ref": "#/components/schemas/Value"
             },
-            "description": "Each sink with the lexical value it would be written, or why the value does not fit its value type. A sink with neither gets no value from this evaluation. With a transformation, a value that does not fit an AAS sink means that no sink would be written; then the others have no value. A device sink has the value and the request, or why DataLink would refuse the value; device sinks are written each on its own, and with orderRelevant a refusal ends the sequence, so the sinks after it are not sent."
+            "description": "Each sink with the lexical value it would be written, or why the value does not fit its value type. A sink with neither gets no value from this evaluation. With a transformation, a value that does not fit an AAS sink means that no sink would be written; then the others have no value. A device sink has the value and the request, or why DataLink would refuse the value or could not reach the device; device sinks are written each on its own, and with orderRelevant a refusal ends the sequence, so the sinks after it are not sent. A device that was not reached is retried and does not end it."
           },
           "error": {
             "type": "string",
