@@ -51,6 +51,11 @@ describe('IO-Link through DataLink', () => {
       ['parameter', m, 'iolink/v1/devices/d/parameters/16/value', { iolv_type: 'StringT', iolv_accessRights: 'RW' }, false, 'ok'],
       ['subindex write', m, '/iolink/v2/devices/d/parameters/60/subindices/2', { iolv_type: 'uint16', iolv_accessRights: 'rw' }, true, 'ok'],
       ['absolute href', m, 'iolink.http://m/iolink/v1/devices/d', { iolv_type: 'uint8' }, false, 'ok'],
+      // base is optional in AID 1.2: an absolute href names the master.
+      ['no base', '', 'iolink.http://m/iolink/v1/devices/d', { iolv_type: 'uint8' }, false, 'ok'],
+      ['no base write', '', 'iolink.https://m/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, true, 'ok'],
+      ['no base, relative href', '', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, false, 'iolinkBase'],
+      ['no base, other scheme', '', 'http://m/iolink/v1/devices/d', { iolv_type: 'uint8' }, false, 'iolinkBase'],
       ['other master', m, 'iolink.http://other/iolink/v1/devices/d', { iolv_type: 'uint8' }, false, 'iolinkHref'],
       ['other scheme', m, 'http://m/iolink/v1/devices/d', { iolv_type: 'uint8' }, false, 'iolinkHref'],
       ['query', m, '/iolink/v1/devices/d?format=iodd', { iolv_type: 'uint8' }, false, 'iolinkHref'],
@@ -102,6 +107,12 @@ describe('IO-Link through DataLink', () => {
     expect(outcome(m, device, { iolv_type: 'uint8' }, false, 'string', values(entry('0', 'Off'), entry('2', 'Off')))).toBe('iolinkEnum')
     expect(outcome(m, device, { iolv_type: 'uint8' }, false, 'string', values(entry('1', 'On'), entry('1', 'Off')))).toBe('iolinkEnum')
     expect(outcome(m, device, { iolv_type: 'uint8' }, false, 'string', values(entry('one', 'On')))).toBe('iolinkEnum')
+    // Go's integer literals: _ between digits, 0 for octal after the decimal try.
+    expect(outcome(m, device, { iolv_type: 'uint16' }, false, 'string', values(entry('1_000', 'A'), entry('0x_1F', 'B'), entry('0b1_0', 'C'), entry('0_10', 'D')))).toBe('ok')
+    expect(outcome(m, device, { iolv_type: 'uint16' }, false, 'string', values(entry('0_10', 'A'), entry('8', 'B')))).toBe('iolinkEnum')
+    for (const text of ['1__0', '_1', '1_', '0x', '0b2', '9223372036854775808']) {
+      expect(outcome(m, device, { iolv_type: 'uint16' }, false, 'string', values(entry(text, 'A'))), text).toBe('iolinkEnum')
+    }
     expect(outcome(m, device, { iolv_type: 'uint8' }, false, 'string', values(entry('1', '')))).toBe('iolinkEnum')
     // A boolean bit is one bit, also at offset 0.
     for (const offset of ['0', '7']) {
@@ -160,5 +171,8 @@ describe('IO-Link through DataLink', () => {
     // A property DataLink can use has none.
     const { aid } = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, 'integer')
     expect(validateAid(readAid(aid)).filter(finding => finding.code.startsWith('iolink'))).toEqual([])
+    // Without a base, a relative href is warned about at the property.
+    const relative = aidWith('', '/iolink/v1/devices/d', { iolv_type: 'uint8' }, 'integer')
+    expect(validateAid(readAid(relative.aid)).filter(finding => finding.code.startsWith('iolink')).map(finding => finding.code)).toEqual(['iolinkBase'])
   })
 })

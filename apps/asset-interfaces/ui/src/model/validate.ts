@@ -75,12 +75,13 @@ export function validateAid (model: AidModel): Finding[] {
     }
     // What keeps DataLink from reading or writing IO-Link properties; a
     // complex property is read through its nested ones.
-    if (item.binding === 'iolink' && item.properties.length > 0 && !iolinkBase(item)) {
+    if (item.binding === 'iolink' && item.properties.length > 0 && item.base && !iolinkBase(item.base)) {
       findings.push({ severity: 'warning', code: 'iolinkBase', path: joinPath(item.path, 'EndpointMetadata.base') })
     }
     for (const property of item.binding === 'iolink' ? flatProperties(item.properties) : []) {
       const code = iolinkProblem(item, property)
-      if (code && code !== 'iolinkBase' && code !== 'iolinkComplex') {
+      // A base that is set gets one warning for the interface.
+      if (code && !(code === 'iolinkBase' && item.base) && code !== 'iolinkComplex') {
         findings.push({ severity: 'warning', code, path: property.form?.path ?? property.path, params: { name: property.idShort, type: property.type ?? '—' } })
       }
     }
@@ -287,24 +288,30 @@ function iolinkAccess (form: AidForm, write: boolean): boolean {
     : ['', 'GET'].includes(method) && ['R', 'RO', 'RW'].includes(access)
 }
 
+/** The interface's base, else the scheme and host of an absolute href, since `base` is optional in AID 1.2. */
+function iolinkBaseOf (item: AidInterface, href: string): string {
+  const absolute = /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)/i.exec(href)
+  return item.base || (absolute ? `${absolute[1]}://${absolute[2]}/` : '')
+}
+
 /** Whether the base is the master's REST API: `iolink.http` or `iolink.https` with a host. */
-function iolinkBase (item: AidInterface): boolean {
-  return /^iolink\.https?:\/\/[^/?#]/i.test(item.base ?? '')
+function iolinkBase (base: string): boolean {
+  return /^iolink\.https?:\/\/[^/?#]/i.test(base)
 }
 
 /** Whether the href, resolved against the base, names a device or a parameter of the base's master, without a query or fragment, which DataLink sets itself. */
-function iolinkHref (item: AidInterface, href: string): boolean {
+function iolinkHref (base: string, href: string): boolean {
   if (/\?[^#]|#./.test(href)) {
     return false
   }
   try {
-    const http = new URL((item.base ?? '').replace(/^iolink\./i, ''))
+    const http = new URL(base.replace(/^iolink\./i, ''))
     let path = href
     if (/^[a-z][a-z\d+.-]*:/i.test(href)) {
       // Only the path of an absolute href at the base's master counts.
-      const base = new URL(item.base ?? '')
+      const master = new URL(base)
       const absolute = new URL(href)
-      if (absolute.protocol.toLowerCase() !== base.protocol.toLowerCase() || absolute.host.toLowerCase() !== base.host.toLowerCase()) {
+      if (absolute.protocol.toLowerCase() !== master.protocol.toLowerCase() || absolute.host.toLowerCase() !== master.host.toLowerCase()) {
         return false
       }
       path = absolute.pathname
@@ -316,13 +323,19 @@ function iolinkHref (item: AidInterface, href: string): boolean {
   }
 }
 
-/** An encoded payload as DataLink takes it: a decimal integer, else one with 0x, 0o or 0b; `undefined` for other text or beyond 64 bits. */
+/**
+ * An encoded payload as DataLink takes it, with Go's ParseInt: a decimal
+ * integer, else a literal of Go with 0x, 0o, 0 or 0b and `_` between
+ * digits; `undefined` for other text or beyond 64 bits.
+ */
 function iolinkNumber (text: string): bigint | undefined {
-  const match = /^([+-]?)(\d+|0x[\da-f]+|0o[0-7]+|0b[01]+)$/i.exec(text.trim())
+  const match = /^([+-]?)(?:(\d+|[1-9](?:_?\d)*)|0x((?:_?[\da-f])+)|0o?((?:_?[0-7])+)|0b((?:_?[01])+))$/i.exec(text.trim())
   if (!match) {
     return undefined
   }
-  const number = BigInt(match[2]!) * (match[1] === '-' ? -1n : 1n)
+  const [, sign, decimal, hex, octal, binary] = match
+  const digits = decimal ?? (hex ? `0x${hex}` : (octal ? `0o${octal}` : `0b${binary}`))
+  const number = BigInt(digits.replaceAll('_', '')) * (sign === '-' ? -1n : 1n)
   return number >= -(2n ** 63n) && number < 2n ** 63n ? number : undefined
 }
 
@@ -442,10 +455,12 @@ export function iolinkProblem (item: AidInterface, property: AidProperty, write 
   if (top.form.terms.some(term => term.idShort === 'iolv_referenceToCondition' && term.keys)) {
     return 'iolinkCondition'
   }
-  if (!iolinkBase(item)) {
+  const href = top.form.href ?? ''
+  const base = iolinkBaseOf(item, href)
+  if (!iolinkBase(base)) {
     return 'iolinkBase'
   }
-  return iolinkHref(item, top.form.href ?? '') ? undefined : 'iolinkHref'
+  return iolinkHref(base, href) ? undefined : 'iolinkHref'
 }
 
 /** Whether DataLink reads an IO-Link property, its own or a nested one: with GET and read access rights, and a datapoint it decodes. */

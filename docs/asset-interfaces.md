@@ -97,7 +97,8 @@ to leave them; closing the window asks too.
    - **IO-Link**: the device or parameter in the REST API of the IO-Link
      master (`/iolink/v1/devices/master1port2`, or
      `…/parameters/{index or name}[/subindices/{subindex}]`, below an
-     endpoint `iolink.http://master` or `iolink.https://master`), the method
+     endpoint `iolink.http://master` or `iolink.https://master`, or an
+     absolute href at such a master where the endpoint has none), the method
      (`GET`, `POST`), the access rights (`R`, `W`, `RW`, also `RO` and `WO`,
      without case) and where the value is in the payload: `iolv_type`, the
      byte and bit offsets and lengths, and enumerated values. A `complex`
