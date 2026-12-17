@@ -618,6 +618,10 @@ function deviceSinkFindings (configuration: MappingConfiguration, resolve: (refe
     if (item.binding === 'snmp' && snmpVersionSupported(item, property)) {
       findings.push({ severity: 'warning', code: 'deviceSinkInsecureSnmp', path, params: { id: sink.sinkId } })
     }
+    // An IO-Link boolean sets every bit of its bytes: true is 0xff in each.
+    if (item.binding === 'iolink' && ['boolean', 'booleant'].includes((termValue(property.form?.terms ?? [], 'iolv_type') ?? '').toLowerCase())) {
+      findings.push({ severity: 'warning', code: 'deviceSinkIolinkBoolean', path, params: { id: sink.sinkId } })
+    }
   }
   if (devices.length > 0 && targets.some(target => target.found && !target.aid && !target.action)) {
     findings.push({ severity: 'error', code: 'deviceSinksMixed', path: configuration.path })

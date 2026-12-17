@@ -102,6 +102,7 @@
     "deviceSinkSnmpVersion": "El destino {id} usa una versión de SNMP distinta de SNMPv1 o SNMPv2c (snmpv_version, si no protocolVersion); DataLink no habla SNMPv3.",
     "deviceSinkInsecureSnmp": "El destino {id} se escribe por SNMPv1 o SNMPv2c, que envían la comunidad en texto claro: cualquiera en la ruta de red puede leerla y cambiar el valor.",
     "deviceSinkIolinkPart": "El destino {id} es un dato dentro de una carga útil IO-Link mayor (iolv_byteOffset o una longitud en bits); un destino debe cubrir toda la carga útil, ya que los demás bits pueden pertenecer a otro escritor.",
+    "deviceSinkIolinkBoolean": "El destino {id} es un boolean de IO-Link, que pone todos los bits de sus bytes: true es 0xff, así que en un byte de ocho salidas conmuta las ocho. Para poner una salida, escriba el byte entero desde una propiedad entera con iolv_type uint8.",
     "iolinkAccess": "{name}: DataLink no lo lee ni lo escribe: leer necesita iolv_accessRights R, RO o RW (o ninguno) y GET o ningún iolv_method; escribir, W, WO o RW y POST o ningún iolv_method.",
     "iolinkBase": "DataLink llega a los dispositivos IO-Link solo a través de la API REST de su maestro: la base debe empezar por iolink.http:// o iolink.https://.",
     "iolinkHref": "{name}: la dirección no nombra ningún dispositivo del maestro IO-Link, como /iolink/v1/devices/master1port2, ni un parámetro de uno, o tiene una query o sale del maestro.",

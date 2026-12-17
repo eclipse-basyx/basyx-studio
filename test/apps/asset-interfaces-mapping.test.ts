@@ -334,15 +334,17 @@ describe('writing to assets', () => {
     ])
   })
 
-  it('refuses IO-Link targets inside a larger payload, naming the property', async () => {
+  it('refuses IO-Link targets inside a larger payload, naming the property, and warns about booleans', async () => {
     const submodel = newAimcSubmodel('urn:test:aimc')
     addConfiguration(submodel)
     addSource(submodel, 0, target('Power.Total'), 'valves')
     addSink(submodel, 0, device(at(iolink, 'valves')), 'valves')
     addSink(submodel, 0, device(at(iolink, 'valve1')), 'valve1')
     const { findings } = await check(submodel)
+    // A boolean also sets every bit of its bytes.
     expect(findings.map(finding => [finding.severity, finding.code, finding.params?.id ?? '', finding.params?.name ?? ''])).toEqual([
       ['error', 'deviceSinkIolinkPart', 'valve1', 'valve1'],
+      ['warning', 'deviceSinkIolinkBoolean', 'valve1', ''],
     ])
   })
 

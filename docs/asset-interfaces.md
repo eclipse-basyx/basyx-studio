@@ -197,6 +197,10 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   `protocolVersion`). An IO-Link target must cover the whole payload, with
   no byte offset or bit length, since the other bits may belong to another
   writer, such as the other valves of a valve block.
+  An IO-Link `boolean` target sets every bit of its bytes (`true` is `0xff`),
+  so on a byte that drives eight valves it switches all eight; the mapping
+  warns about it. To set one valve, write the whole byte from an `integer`
+  property with `iolv_type` `uint8`, or `UIntegerT` and `iolv_byteLength` 1.
   Once a mapping has a
   target, it offers only targets of the same kind: a mapping writes to
   devices or to the AAS, not both.

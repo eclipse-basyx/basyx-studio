@@ -102,6 +102,7 @@
     "deviceSinkSnmpVersion": "ターゲット {id} は SNMPv1 と SNMPv2c 以外の SNMP バージョン（snmpv_version、なければ protocolVersion）を使います。DataLink は SNMPv3 に対応していません。",
     "deviceSinkInsecureSnmp": "ターゲット {id} は SNMPv1 または SNMPv2c で書き込まれ、コミュニティが平文で送られます。ネットワーク経路上の誰でもそれを読み取り、値を変更できます。",
     "deviceSinkIolinkPart": "ターゲット {id} は、より大きな IO-Link ペイロード内のデータポイントです（iolv_byteOffset またはビット長）。ほかのビットは別の書き込み元のものかもしれないため、ターゲットはペイロード全体を覆う必要があります。",
+    "deviceSinkIolinkBoolean": "ターゲット {id} は IO-Link の boolean で、そのバイトのすべてのビットを設定します。true は 0xff なので、8 つの出力を持つバイトでは 8 つすべてを切り替えます。1 つの出力だけを設定するには、iolv_type uint8 の整数プロパティからバイト全体を書き込みます。",
     "iolinkAccess": "{name}: DataLink は読み取りも書き込みもしません。読み取りには iolv_accessRights の R、RO、RW（または未設定）と、GET か iolv_method なし、書き込みには W、WO、RW と、POST か iolv_method なしが必要です。",
     "iolinkBase": "DataLink は IO-Link デバイスにマスターの REST API 経由でのみ接続します。ベースは iolink.http:// または iolink.https:// で始まる必要があります。",
     "iolinkHref": "{name}: アドレスが IO-Link マスターのデバイス（/iolink/v1/devices/master1port2 など）やそのパラメーターを指していないか、クエリーを含むか、マスターの外を指しています。",

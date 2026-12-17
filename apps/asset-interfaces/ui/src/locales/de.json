@@ -102,6 +102,7 @@
     "deviceSinkSnmpVersion": "Das Ziel {id} verwendet eine andere SNMP-Version als SNMPv1 oder SNMPv2c (snmpv_version, sonst protocolVersion); DataLink spricht kein SNMPv3.",
     "deviceSinkInsecureSnmp": "Das Ziel {id} wird über SNMPv1 oder SNMPv2c geschrieben, die die Community im Klartext senden: Jeder auf dem Netzwerkpfad kann sie lesen und den Wert ändern.",
     "deviceSinkIolinkPart": "Das Ziel {id} ist ein Datenpunkt in einer größeren IO-Link-Nutzlast (iolv_byteOffset oder eine Bitlänge); ein Ziel muss die ganze Nutzlast abdecken, da die übrigen Bits einem anderen Schreiber gehören können.",
+    "deviceSinkIolinkBoolean": "Das Ziel {id} ist ein IO-Link-boolean, der jedes Bit seiner Bytes setzt: true ist 0xff, auf einem Byte mit acht Ausgängen schaltet es also alle acht. Um einen Ausgang zu setzen, schreiben Sie das ganze Byte aus einer ganzzahligen Eigenschaft mit iolv_type uint8.",
     "iolinkAccess": "{name}: DataLink liest und schreibt es nicht: Lesen braucht iolv_accessRights R, RO oder RW (oder keine) und GET oder kein iolv_method, Schreiben W, WO oder RW und POST oder kein iolv_method.",
     "iolinkBase": "DataLink erreicht IO-Link-Geräte nur über die REST-API ihres Masters: Die Basis muss mit iolink.http:// oder iolink.https:// beginnen.",
     "iolinkHref": "{name}: Die Adresse nennt kein Gerät des IO-Link-Masters, etwa /iolink/v1/devices/master1port2, und keinen Parameter eines Geräts, oder sie hat eine Query oder verlässt den Master.",
