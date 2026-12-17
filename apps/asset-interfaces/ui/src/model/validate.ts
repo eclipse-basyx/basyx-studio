@@ -102,9 +102,13 @@ function iolinkFindings (item: AidInterface): Finding[] {
     // A nested property is only read, with its top-level property's form;
     // a top-level one that cannot be read is checked as a target.
     const top = iolinkTop(item, property)
-    const nested = top?.path !== property.path
-    const reads = top?.form !== undefined && iolinkAccess(top.form, false)
-    if (top?.form && !reads && (nested || !iolinkAccess(top.form, true))) {
+    // Without a form, formMissing says it all.
+    if (!top?.form) {
+      continue
+    }
+    const nested = top.path !== property.path
+    const reads = iolinkAccess(top.form, false)
+    if (!reads && (nested || !iolinkAccess(top.form, true))) {
       findings.push({ severity: 'warning', code: 'iolinkAccess', path: property.form?.path ?? property.path, params })
     }
     // As a target: also its type and const, apart from the form checked above.

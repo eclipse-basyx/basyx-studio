@@ -189,6 +189,10 @@ describe('IO-Link through DataLink', () => {
     // A write-only property is a target, which needs a scalar type.
     const untyped = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, '')
     expect(validateAid(readAid(untyped.aid)).map(finding => finding.code)).toEqual(['deviceSinkType'])
+    // A property without a form gets only formMissing.
+    const formless = aidWith('iolink.http://m', '/iolink/v1/devices/d', {}, 'object')
+    elementAt(formless.aid, formless.path)!.value = (elementAt(formless.aid, formless.path)!.value as JsonObject[]).filter(child => child.idShort !== 'forms')
+    expect(validateAid(readAid(formless.aid)).map(finding => finding.code)).toEqual(['formMissing'])
     // Nested properties of a write-only form are neither read nor written.
     const valves = aidWith('iolink.http://m', '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, 'integer')
     addProperty(valves.aid, valves.path, 'valve1', { type: 'boolean' })
