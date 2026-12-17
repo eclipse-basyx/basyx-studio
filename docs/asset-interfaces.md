@@ -168,13 +168,17 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   that can be written: top-level properties of type `boolean`, `integer`,
   `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
   `POST` or `PATCH`, MQTT `publish`, a Modbus write function or a `Coil` or
-  `HoldingRegister` entity, any OPC UA property). Once a mapping has a
+  `HoldingRegister` entity, any OPC UA property, SNMP without
+  `snmpv_pduType` or with `SetRequestPDU`). SNMP writes no `boolean` and
+  only with SNMPv1 or SNMPv2c (`snmpv_version`, else `protocolVersion`).
+  Once a mapping has a
   target, it offers only targets of the same kind: a mapping writes to
   devices or to the AAS, not both.
 - The mapping's findings name targets that cannot be written, and two
   targets of one property without *Write in order*. A property written over
   OPC UA without channel security gets a warning: anyone on the network
-  path can change the value.
+  path can change the value. So does every property written over SNMP:
+  SNMPv1 and SNMPv2c send the community in clear text.
 - *Write in order* sets `orderRelevant` of the mapping's Sinks list: the
   targets are written in their order, which the details of a target change,
   and two targets may write the same property, such as for a pulse.
@@ -307,8 +311,12 @@ described above.
   of the saved description and the value shows below the button. With
   unsaved changes the editor asks to save first. Apply or discard the
   property's own changes before reading. DataLink reads HTTP, MQTT and
-  Modbus properties, and OPC UA properties of the interface itself, not
-  nested ones, where the interface can be browsed. Other properties have no
+  Modbus properties, OPC UA properties of the interface itself, not
+  nested ones, where the interface can be browsed, and SNMP properties of
+  the interface itself that are not `boolean`, `object` or `array`, with
+  SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`.
+  DataLink sends the SNMP community it has bound to the interface's `psk`
+  scheme, and `public` with `nosec`. Other properties have no
   *Read once*.
 - **Run with live data**, in the mapping's controls: DataLink reads each
   source once, runs the mapping as the editor holds it, saved or not, and
@@ -324,7 +332,8 @@ described above.
   its AAS sources, filled from what the app read; change them as in the Lua
   test. DataLink takes them, reads the device sources and answers with the
   request it would send to each device: method and URL, Modbus function and
-  registers, OPC UA node and data type, or MQTT topic, with the payload.
+  registers, OPC UA node and data type, MQTT topic, or SNMP agent, OID and
+  type, with the payload.
   Nothing is sent to a device.
 
 Where a DataLink is bound, the AIMC overview and the mapping editor also

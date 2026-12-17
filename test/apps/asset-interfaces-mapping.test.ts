@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
-import { setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { addInterface, addProperty, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { blobText, fillBlobValues, readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, moveSink, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setOrdered, setReference, setSourcePolling, setTransformation } from '../../apps/asset-interfaces/ui/src/model/aimc-edit'
 import { childNamed, children } from '../../apps/asset-interfaces/ui/src/model/elements'
@@ -214,6 +214,12 @@ describe('writing to assets', () => {
   setFormFields(writable, at('InterfaceMODBUS', 'current_l3'), { terms: { modv_function: undefined, modv_entity: 'InputRegister' } })
   const interaction = elementAt(writable, 'InterfaceHTTP.InteractionMetadata')!
   ;(interaction.value as JsonObject[]).push({ modelType: 'SubmodelElementCollection', idShort: 'actions', value: [{ modelType: 'SubmodelElementCollection', idShort: 'reset', value: [] }] })
+  // An SNMP interface: a SET where snmpv_pduType is not set or SetRequestPDU.
+  const snmp = addInterface(writable, 'snmp', 'Switch', 'snmp://switch.local')
+  addProperty(writable, snmp, 'sysName', { type: 'string' }, { href: '1.3.6.1.2.1.1.5.0' })
+  addProperty(writable, snmp, 'ifAdminStatus', { type: 'integer' }, { href: '1.3.6.1.2.1.2.2.1.7.1', terms: { snmpv_pduType: 'snmpv:SetRequestPDU' } })
+  addProperty(writable, snmp, 'sysUpTime', { type: 'integer' }, { href: '1.3.6.1.2.1.1.3.0', terms: { snmpv_pduType: 'GetRequestPDU' } })
+  addProperty(writable, snmp, 'enabled', { type: 'boolean' }, { href: '1.3.6.1.4.1.1.0', terms: { snmpv_version: 'SNMPv3' } })
   const device = (path: string) => referenceTo(writable, path)!
   const submodels = [writable, operational]
 
@@ -241,6 +247,14 @@ describe('writing to assets', () => {
     expect(problems('InterfaceMODBUS', 'current_l3')).toEqual(['deviceSinkForm'])
     expect(problems('InterfaceMODBUS', 'frequency')).toEqual(['deviceSinkForm'])
     expect(problems('InterfaceOPCUA', 'temperature')).toEqual([])
+    expect(problems(snmp, 'sysName')).toEqual([])
+    expect(problems(snmp, 'ifAdminStatus')).toEqual([])
+    expect(problems(snmp, 'sysUpTime')).toEqual(['deviceSinkForm'])
+    // SNMP has no boolean, and DataLink speaks no SNMPv3.
+    expect(problems(snmp, 'enabled')).toEqual(['deviceSinkSnmpType', 'deviceSinkSnmpVersion'])
+    const agent = items.find(entry => entry.idShort === snmp)!
+    expect(deviceSinkProblems({ ...agent, protocolVersion: 'SNMPv3' }, agent.properties[0]!)).toEqual(['deviceSinkSnmpVersion'])
+    expect(deviceSinkProblems({ ...agent, protocolVersion: 'SNMPv1' }, agent.properties[0]!)).toEqual([])
     const http = items.find(entry => entry.idShort === 'InterfaceHTTP')!
     const status = http.properties.find(property => property.idShort === 'status')!
     expect(deviceSinkProblems(http, status.properties[0]!)).toEqual(['deviceSinkNested'])
@@ -294,6 +308,21 @@ describe('writing to assets', () => {
     ])
     // A device sink holds no value as an AAS element does, and an action is no such finding either.
     expect(validateAimcResolved(readAimc(submodel), (await check(submodel)).resolve).some(finding => finding.code === 'sinkCannotHoldValue')).toBe(false)
+  })
+
+  it('warns about every SNMP write: SNMPv1 and SNMPv2c send the community in clear text', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'name')
+    addSink(submodel, 0, device(at(snmp, 'sysName')), 'name')
+    addSink(submodel, 0, device(at(snmp, 'enabled')), 'enabled')
+    const { findings } = await check(submodel)
+    // An SNMPv3 target is refused, not warned about.
+    expect(findings.map(finding => [finding.severity, finding.code, finding.params?.id ?? ''])).toEqual([
+      ['warning', 'deviceSinkInsecureSnmp', 'name'],
+      ['error', 'deviceSinkSnmpType', 'enabled'],
+      ['error', 'deviceSinkSnmpVersion', 'enabled'],
+    ])
   })
 
   it('takes targets of the kind of the mapping\'s other sinks', async () => {

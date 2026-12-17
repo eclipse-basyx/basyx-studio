@@ -13,7 +13,7 @@ import manifest from '../../apps/asset-interfaces/studio-app.json'
 import { browsable, browse, browseTopics, datalinkAvailable, dryRun, listMappings, problemText, propertyOfNode, propertyOfTopic, readable, readOnce, requestText, secured, statusesOf, useMappingStatus } from '../../apps/asset-interfaces/ui/src/datalink'
 import { traceText } from '../../apps/asset-interfaces/ui/src/editor/test-inputs'
 import { addressOf, flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
-import { addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { addInterface, addProperty, setInterfaceField } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
 
 // Device access through DataLink (ADR 0062): where the app offers it, the
@@ -89,6 +89,25 @@ describe('where the app offers DataLink', () => {
     expect(readable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'uav_channelsec' })) }, path)).toBe(true)
     expect(readable({ ...opcua, securitySchemes: opcua.securitySchemes.map(scheme => ({ ...scheme, scheme: 'basic' })) }, path)).toBe(false)
     expect(readable({ ...opcua, binding: 'bacnet' }, path)).toBe(false)
+  })
+
+  it('offers Read once of SNMP properties of the interface itself with a scalar type, SNMPv1 or v2c and a GET', () => {
+    const aid = submodel('AssetInterfacesDescription')
+    const itf = addInterface(aid, 'snmp', 'Switch', 'snmp://switch.local')
+    const add = (name: string, type: string, terms: Record<string, string> = {}) => addProperty(aid, itf, name, { type }, { href: '1.3.6.1.2.1.1.5.0', terms })
+    const name = add('sysName', 'string')
+    const get = add('sysUpTime', 'integer', { snmpv_pduType: 'snmpv:GetRequestPDU' })
+    const set = add('sysContact', 'string', { snmpv_pduType: 'SetRequestPDU' })
+    const flag = add('enabled', 'boolean')
+    const table = add('ifTable', 'object')
+    const v1 = add('sysLocation', 'string', { snmpv_version: 'SNMPv1' })
+    const v3 = add('sysDescr', 'string', { snmpv_version: 'snmpv:SNMPv3' })
+    const item = () => readAid(aid).interfaces.find(entry => entry.idShort === itf)!
+    expect([name, get, set, flag, table, v1, v3].map(path => readable(item(), path))).toEqual([true, true, false, false, false, true, false])
+    expect(readable(item(), `${table}.properties.ifIndex`)).toBe(false)
+    // The form's snmpv_version wins over the endpoint's protocolVersion.
+    setInterfaceField(aid, itf, 'protocolVersion', 'SNMPv3')
+    expect([name, v1].map(path => readable(item(), path))).toEqual([false, true])
   })
 
   it('declares the connection with the four operations of DataLink\'s document', () => {
