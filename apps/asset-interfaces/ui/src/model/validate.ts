@@ -276,12 +276,17 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
   if (!item.properties.some(entry => entry.path === property.path)) {
     return ['deviceSinkNested']
   }
+  const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) ?? '' : '')
+  const several = item.binding === 'modbus' && modbusCount(property) > 1
+  const single = several && term('modv_function').startsWith('writeSingle')
   return [
     ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
     ...(property.constant ? ['deviceSinkConst'] : []),
     ...(formWrites(item, property) ? [] : ['deviceSinkForm']),
     // writeSingleCoil and writeSingleHoldingRegister write one coil or register.
-    ...(item.binding === 'modbus' && (property.form ? termValue(property.form.terms, 'modv_function') ?? '' : '').startsWith('writeSingle') && modbusCount(property) > 1 ? ['deviceSinkSingle'] : []),
+    ...(single ? ['deviceSinkSingle'] : []),
+    // A value is one coil, or one register without modv_type, as in DataLink.
+    ...(several && !single && (/Coil/.test(term('modv_function')) || term('modv_entity') === 'Coil' || !term('modv_type')) ? ['deviceSinkOneValue'] : []),
   ]
 }
 

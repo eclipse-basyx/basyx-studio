@@ -95,6 +95,7 @@
     "deviceSinkConst": "目标 {id} 有 const 值，无法写入。",
     "deviceSinkForm": "目标 {id} 的表单不写入：HTTP 需要 PUT、POST 或 PATCH，MQTT 需要 publish，Modbus 需要写入功能或 Coil、HoldingRegister 实体。",
     "deviceSinkSingle": "目标 {id} 占用多个线圈或寄存器，但 writeSingleCoil 和 writeSingleHoldingRegister 只写一个；请使用 writeMultipleCoils 或 writeMultipleHoldingRegisters。",
+    "deviceSinkOneValue": "目标 {id} 占用多个线圈，或多个没有 modv_type 的寄存器；DataLink 将一个值写入一个线圈，或在没有 modv_type 时写入一个寄存器。",
     "deviceSinkAction": "目标 {id} 是接口的动作；AID 1.2 未定义动作，因此无法写入。",
     "deviceSinkInsecure": "目标 {id} 通过没有通道安全的 OPC UA 写入：网络路径上的任何人都可以更改该值。",
     "deviceSinksMixed": "该映射同时写入接口属性和 AAS 元素；同时写入两者的应拆成两个映射。",

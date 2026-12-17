@@ -254,6 +254,10 @@ describe('writing to assets', () => {
     expect(single('writeSingleCoil', '1?quantity=3')).toEqual(['deviceSinkSingle'])
     expect(single('writeSingleCoil', '1')).toEqual([])
     expect(single('writeMultipleHoldingRegisters', '40001', 'xsd:float')).toEqual([])
+    // A value is one coil, or one register without modv_type.
+    expect(single('writeMultipleCoils', '1?quantity=3')).toEqual(['deviceSinkOneValue'])
+    expect(single('writeMultipleHoldingRegisters', '40001?quantity=2')).toEqual(['deviceSinkOneValue'])
+    expect(single('writeMultipleHoldingRegisters', '40001?quantity=2', 'xsd:int')).toEqual([])
   })
 
   it('warns about OPC UA writes without channel security or with security mode None', () => {

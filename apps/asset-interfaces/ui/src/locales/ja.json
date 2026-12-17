@@ -95,6 +95,7 @@
     "deviceSinkConst": "ターゲット {id} には const の値があるため書き込めません。",
     "deviceSinkForm": "ターゲット {id} のフォームは書き込みません。HTTP には PUT、POST、PATCH、MQTT には publish、Modbus には書き込み関数か Coil または HoldingRegister のエンティティが必要です。",
     "deviceSinkSingle": "ターゲット {id} は複数のコイルまたはレジスタを使いますが、writeSingleCoil と writeSingleHoldingRegister は 1 つだけ書き込みます。writeMultipleCoils または writeMultipleHoldingRegisters を使ってください。",
+    "deviceSinkOneValue": "ターゲット {id} は複数のコイル、または modv_type のない複数のレジスタを使います。DataLink は値を 1 つのコイル、または modv_type がない場合は 1 つのレジスタに書き込みます。",
     "deviceSinkAction": "ターゲット {id} はインターフェースのアクションです。AID 1.2 はアクションを定義しないため書き込めません。",
     "deviceSinkInsecure": "ターゲット {id} はチャネルセキュリティなしの OPC UA で書き込まれます。ネットワーク経路上の誰でも値を変更できます。",
     "deviceSinksMixed": "マッピングがインターフェースのプロパティと AAS 要素の両方に書き込みます。両方に書き込むものは 2 つのマッピングに分けます。",
