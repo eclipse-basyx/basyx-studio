@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
 import { flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
-import { addInterface, addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { addInterface, addProperty, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt } from '../../apps/asset-interfaces/ui/src/model/references'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
 import { deviceSinkProblems, iolinkProblem, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -71,6 +71,8 @@ describe('IO-Link through DataLink', () => {
       ['read write only', m, '/iolink/v1/devices/d', { iolv_type: 'uint8', iolv_accessRights: 'W' }, false, 'access'],
       ['no type', m, '/iolink/v1/devices/d', {}, false, 'iolinkType'],
       ['unknown type', m, '/iolink/v1/devices/d', { iolv_type: 'Float64' }, false, 'iolinkType'],
+      ['inherited name', m, '/iolink/v1/devices/d', { iolv_type: 'Constructor' }, false, 'iolinkType'],
+      ['prototype', m, '/iolink/v1/devices/d', { iolv_type: '__proto__' }, false, 'iolinkType'],
       ['complex', m, '/iolink/v1/devices/d', { iolv_type: 'complex' }, false, 'iolinkComplex'],
       ['length of type', m, '/iolink/v1/devices/d', { iolv_type: 'float32', iolv_byteLength: '2' }, false, 'iolinkLayout'],
       ['float bits', m, '/iolink/v1/devices/d', { iolv_type: 'float32', iolv_bitLength: '3' }, false, 'iolinkLayout'],
@@ -151,6 +153,10 @@ describe('IO-Link through DataLink', () => {
     expect(readable(item(), rest)).toBe(false)
     expect(iolinkProblem(item(), item().properties[0]!)).toBe('iolinkComplex')
     expect(deviceSinkProblems(item(), item().properties[0]!.properties[0]!)).toEqual(['deviceSinkNested'])
+    // The property panel applies the terms that have a value, so the payload mapping stays.
+    const form = item().properties[0]!.form!
+    setFormFields(aid, rest, { terms: Object.fromEntries(form.terms.filter(term => term.value !== undefined).map(term => [term.idShort, term.value])) })
+    expect(voltages.map(path => readable(item(), path))).toEqual([true, true, true])
     addProperty(aid, rest, 'Voltage_N', { type: 'number' })
     expect(readable(item(), `${rest}.properties.Voltage_N`)).toBe(false)
     expect(iolinkProblem(item(), item().properties[0]!.properties[3]!)).toBe('iolinkPayloadMapping')

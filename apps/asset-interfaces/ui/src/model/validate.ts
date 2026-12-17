@@ -381,7 +381,8 @@ function iolinkMeanings (terms: TermValue[]): Map<bigint, string> | undefined {
 
 /** Where a datapoint is in the payload and how it is encoded, from `iolv_type`, the byte and bit terms and `iolv_enumeratedValues`; a finding code if DataLink cannot decode it. */
 function iolinkField (terms: TermValue[]): IolinkField | string {
-  const found = iolinkTypes[(termValue(terms, 'iolv_type') ?? '').toLowerCase()]
+  const type = (termValue(terms, 'iolv_type') ?? '').toLowerCase()
+  const found = Object.hasOwn(iolinkTypes, type) ? iolinkTypes[type] : undefined
   if (!found) {
     return 'iolinkType'
   }
