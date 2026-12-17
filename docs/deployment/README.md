@@ -609,3 +609,19 @@ For a Helm chart (planned in `eclipse-basyx/charts`):
   cluster's domains, service names and CIDR ranges ([above](#outbound-proxy)).
 - Shutdown: Studio stops on `SIGTERM`; startup with an invalid configuration
   exits with code 1.
+
+### PGlite across pod replacements
+
+Run a single writer and let Studio finish shutting down on SIGTERM. After
+PGlite closes successfully, Studio marks its lock as released so a replacement
+pod with a different hostname can take over. Both versions must support this
+handoff. A first upgrade from an older version, a rollback to one, or an
+interrupted shutdown can leave the replacement blocked.
+
+If Studio reports that another service owns the database, stop the deployment
+and prevent automatic restarts. Confirm the recorded owner has stopped and no
+other process can write to the volume. If the old node is unreachable, ensure
+it has lost access to the volume before proceeding. Back up the volume and
+move the verified stale lock directory (by default `/data/db.lock`) aside,
+leaving `/data/db` intact. Start one replica and check readiness. Never
+clear locks unconditionally in an init container or update hook.

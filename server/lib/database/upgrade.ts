@@ -31,6 +31,17 @@ export class DatabaseUpgradeError extends Error {
   override name = 'DatabaseUpgradeError'
 }
 
+/** A failed close leaves the engine's ownership of its files uncertain. */
+export class UpgradeCloseError extends DatabaseUpgradeError {}
+
+async function closeUpgradeEngine (engine: UpgradeEngine) {
+  try {
+    await engine.close()
+  } catch (error) {
+    throw new UpgradeCloseError('Could not close the embedded database during upgrade. The directory remains locked.', { cause: error })
+  }
+}
+
 export interface EngineUpgrade {
   from: number
   to: number
@@ -372,7 +383,7 @@ export async function recoverUpgrade (dataDir: string): Promise<EngineUpgrade | 
  */
 export async function upgradeDataDir (
   dataDir: string,
-  open: (dataDir: string) => Promise<UpgradeEngine>,
+  open: (dataDir: string) => UpgradeEngine & { waitReady: Promise<unknown> },
   options: { now?: Date, batchBytes?: number } = {},
 ): Promise<EngineUpgrade | undefined> {
   const from = await dataDirMajor(dataDir)
@@ -395,24 +406,29 @@ export async function upgradeDataDir (
     try {
       await source.waitReady
       await rm(next, { recursive: true, force: true })
-      const target = await open(next)
+      const target = open(next)
       let before: Map<string, string>
       let after: Map<string, string>
       try {
+        await target.waitReady
         await copyDatabase(source, target, pgDump, options.batchBytes ?? defaultBatchBytes)
         before = await fingerprint(source)
         after = await fingerprint(target)
       } finally {
-        await target.close()
+        await closeUpgradeEngine(target)
       }
       const changed = differences(before, after)
       if (changed.length > 0) {
         throw new Error(`The copy differs from the original in ${changed.join(', ')}.`)
       }
     } finally {
-      await source.close()
+      await closeUpgradeEngine(source)
     }
   } catch (error) {
+    // Leave the conversion state for recovery after this process exits.
+    if (error instanceof UpgradeCloseError) {
+      throw error
+    }
     // Cleaning up must not hide why it failed.
     await Promise.allSettled([rm(next, { recursive: true, force: true }), rm(statePath(dataDir), { force: true })])
     const reason = error instanceof Error ? ` ${error.message}` : ''

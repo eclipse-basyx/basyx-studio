@@ -5,7 +5,7 @@ import { mkdir } from 'node:fs/promises'
 import { sql } from 'drizzle-orm'
 import * as schema from '../../database/schema'
 import { lockDataDir } from './lock'
-import { clearUpgradeFailure, DatabaseUpgradeError, recordUpgradeFailure, recoverUpgrade, upgradeDataDir } from './upgrade'
+import { clearUpgradeFailure, DatabaseUpgradeError, recordUpgradeFailure, recoverUpgrade, UpgradeCloseError, upgradeDataDir } from './upgrade'
 
 export type StudioSchema = typeof schema
 export type StudioDatabase = PgDatabase<PgQueryResultHKT, StudioSchema>
@@ -51,11 +51,7 @@ export async function openDatabase (database: StudioConfig['database'] | { kind:
       upgrade = await recoverUpgrade(database.dataDir)
       await mkdir(database.dataDir, { recursive: true })
       // Data from an earlier PostgreSQL version moves over once, with a backup.
-      upgrade ??= await upgradeDataDir(database.dataDir, async dataDir => {
-        const fresh = new PGlite(dataDir, { startParams })
-        await fresh.waitReady
-        return fresh
-      })
+      upgrade ??= await upgradeDataDir(database.dataDir, dataDir => new PGlite(dataDir, { startParams }))
     } catch (error) {
       // Final for this process (useStudio does not retry it), and shown by the desktop app.
       const failure = error instanceof DatabaseUpgradeError
@@ -64,7 +60,9 @@ export async function openDatabase (database: StudioConfig['database'] | { kind:
       try {
         await recordUpgradeFailure(database.dataDir, failure)
       } finally {
-        await unlock()
+        if (!(failure instanceof UpgradeCloseError)) {
+          await unlock()
+        }
       }
       throw failure
     }

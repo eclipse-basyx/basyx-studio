@@ -5,7 +5,7 @@ import { basename, join } from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import { drizzle } from 'drizzle-orm/pglite'
 import { PGlite as PGlite18 } from 'pglite-pg18'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as schema from '~~/server/database/schema'
 import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
@@ -129,15 +129,31 @@ describe('engine upgrades of the embedded database (ADR 0011)', () => {
     expect((await openAndRead(dataDir)).notes).toEqual([note, 'another'])
   })
 
+  it.each(['source', 'target'])('keeps the lock when the %s engine fails to close', async engine => {
+    const dataDir = join(await scratch(), 'db')
+    await postgres18(dataDir)
+    const prototype = engine === 'source' ? PGlite18.prototype : PGlite.prototype
+    const close = prototype.close
+    const spy = vi.spyOn(prototype, 'close').mockImplementationOnce(async function (this: PGlite & PGlite18) {
+      // eslint-disable-next-line unicorn/no-this-outside-of-class -- Vitest binds the engine instance to the spy.
+      await close.call(this)
+      throw new Error('simulated close failure')
+    })
+    try {
+      await expect(openDatabase({ kind: 'pglite', dataDir })).rejects.toThrow(/remains locked/)
+      const owner = JSON.parse(await readFile(join(dataDir + '.lock', '1'), 'utf8'))
+      expect(owner.released).toBeUndefined()
+      expect(await readFile(dataDir + '.upgrading', 'utf8')).toContain('converting')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
   it('copies rows in batches of any size', async () => {
     const dataDir = join(await scratch(), 'db')
     await postgres18(dataDir)
     // Every row a batch of its own.
-    const upgrade = await upgradeDataDir(dataDir, async next => {
-      const fresh = new PGlite(next)
-      await fresh.waitReady
-      return fresh
-    }, { batchBytes: 1 })
+    const upgrade = await upgradeDataDir(dataDir, next => new PGlite(next), { batchBytes: 1 })
     expect(upgrade).toMatchObject({ from: 18, to: engineMajor })
     expect((await openAndRead(dataDir)).notes).toEqual([multiline, 'another'])
   })
