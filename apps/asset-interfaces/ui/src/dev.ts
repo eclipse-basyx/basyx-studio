@@ -16,7 +16,7 @@ import manifest from '../../studio-app.json'
 // `mappings` (the page for a shell, on either tab), `aimc`, `aimc-editor`,
 // `aimc1`, `aimc1-editor`, `idta-aid` or `idta-aimc`. `&edit`
 // switches to Studio's edit mode on a writable target, `&datalink` binds a
-// DataLink that answers with made-up values (ADR 0062).
+// DataLink that answers with made-up values and statuses (ADR 0062, 0064).
 
 const views: Record<string, { contribution: 'aid' | 'aimc' | 'editor', environment: { assetAdministrationShells: JsonObject[], submodels: JsonObject[] }, idShort: string, fullscreen?: boolean, subPath?: string }> = {
   'aid': { contribution: 'aid', environment: demo, idShort: 'AssetInterfacesDescription' },
@@ -56,9 +56,18 @@ const datalink = connectionsHandler({
     },
     read: () => ({ body: { value: 230.4 } }),
     dryRun: ({ body }) => {
-      const { mapping } = body as { mapping: unknown }
-      return { body: { sources: idsIn(mapping, 'SourceId').map((id, index) => index === 1 ? { id, error: 'the address is not on the allowlist' } : { id, value: 230 + index }), sinks: idsIn(mapping, 'SinkId').map((id, index) => ({ id, value: String(230 + index) })) } }
+      const { mapping, values } = body as { mapping: unknown, values?: Record<string, unknown> }
+      // With `values`, the mapping writes to assets: each sink gets the request DataLink would send.
+      const request = (index: number) => values && { binding: 'opcua', target: 'opc.tcp://pm-200:4840', node: 'ns=2;s=Device.Temperature', dataType: 'Double', payload: String(230 + index) }
+      return { body: { sources: idsIn(mapping, 'SourceId').map((id, index) => index === 1 && !values ? { id, error: 'the address is not on the allowlist' } : { id, value: values?.[id] ?? 230 + index }), sinks: idsIn(mapping, 'SinkId').map((id, index) => ({ id, value: String(230 + index), request: request(index) })) } }
     },
+    listMappings: () => ({ body: { mappings: [
+      { id: 'urn:studio:test:sm:asset-interfaces:aimc#0', state: 'running', since: '2026-12-16T08:00:00Z' },
+      { id: 'urn:studio:test:sm:asset-interfaces:aimc#2', state: 'failing', since: '2026-12-16T09:30:00Z', error: 'the device did not answer' },
+      { id: 'urn:studio:test:sm:asset-interfaces:aimc#4', state: 'running', since: '2026-12-16T10:00:00Z', deviceSinks: {
+        Total: { binding: 'opcua', target: 'opc.tcp://pm-200:4840', node: 'ns=2;s=Device.Temperature', last: { value: 1830.5, at: '2026-12-16T10:05:00Z' }, result: 'refused', resultAt: '2026-12-16T10:05:00Z', answer: 'BadOutOfRange' },
+      } },
+    ] } }),
   },
 })
 

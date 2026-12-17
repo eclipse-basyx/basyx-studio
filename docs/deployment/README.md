@@ -505,13 +505,27 @@ infrastructures:
   submodels.
 - Do not bind DataLink in a deployment [without login](#without-login): with
   no user token, a service identity would give every visitor the role.
-- This app version calls DataLink's admin API 0.5.0 (`POST /browse`,
-  `POST /read`, `POST /dry-run`). It browses interfaces with security by a
-  reference to the saved interface, so that DataLink uses their security and
-  bound credentials. With an older DataLink, these calls show DataLink's
-  error and everything else works: with 0.4.0, browsing interfaces with
-  security and *Read once* for OPC UA interfaces with security; with
-  0.3.0, also listing MQTT topics.
+- The status of the mappings (`GET /mappings`) needs the role
+  `datalink-viewer`, also for users who may only view the AIMC. With a
+  service identity on the connection, everyone who can open the
+  infrastructure sees the status, values written to devices included.
+  DataLink answers with every mapping its replica runs, with the last values
+  read and written, and Studio passes the answer to the app unfiltered: a
+  holder of the role can see values of submodels that the AAS server's
+  rules hide from them. Give the role only where its holders may read every
+  submodel the AIMCs read and write.
+  With auto-refresh on, the AIMC view reads the status at its pace, and
+  every read is a `connection.call` audit record. After a `403`, it stops
+  reading until the view is opened again.
+- This app version calls DataLink's admin API 0.7.0 (`POST /browse`,
+  `POST /read`, `POST /dry-run`, `GET /mappings`). It browses interfaces
+  with security by a reference to the saved interface, so that DataLink
+  uses their security and bound credentials. With an older DataLink, these
+  calls show DataLink's error or findings and everything else works: with
+  0.6.0 (DataLink 0.1.0) or 0.5.0, mappings that write to assets, which it
+  does not run; with 0.4.0,
+  also browsing interfaces with security and *Read once* for OPC UA
+  interfaces with security; with 0.3.0, also listing MQTT topics.
   DataLink runs four of these calls at a time and answers the others as
   busy.
 

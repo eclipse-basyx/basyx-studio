@@ -89,7 +89,17 @@
     "sinkNotWritten": "De transformatie schrijft het doel {id} niet.",
     "blocksUnknownSink": "De blokken schrijven {id}, dat geen doel van de mapping is.",
     "opcuaNodeId": "{name}: het adres is geen OPC UA-node-ID zoals ?id=ns=2;s=Naam.",
-    "blockInputMissing": "Het blok {id} heeft een ingang die een waarde nodig heeft en niet is verbonden."
+    "blockInputMissing": "Het blok {id} heeft een ingang die een waarde nodig heeft en niet is verbonden.",
+    "deviceSinkNested": "Het doel {id} is een geneste eigenschap; alleen eigenschappen van de interface zelf kunnen geschreven worden.",
+    "deviceSinkType": "Het doel {id} heeft het type {type}; alleen boolean, integer, number of string kunnen geschreven worden.",
+    "deviceSinkConst": "Het doel {id} heeft een const-waarde en kan niet geschreven worden.",
+    "deviceSinkForm": "Het formulier van het doel {id} schrijft niet: HTTP heeft PUT, POST of PATCH nodig, MQTT publish, en Modbus een schrijffunctie of de entiteit Coil of HoldingRegister.",
+    "deviceSinkSingle": "Het doel {id} beslaat meerdere coils of registers, maar writeSingleCoil en writeSingleHoldingRegister schrijven er één; gebruik writeMultipleCoils of writeMultipleHoldingRegisters.",
+    "deviceSinkOneValue": "Het doel {id} beslaat meerdere coils, of meerdere registers zonder modv_type; DataLink schrijft een waarde naar één coil of, zonder modv_type, naar één register.",
+    "deviceSinkAction": "Het doel {id} is een actie van een interface; AID 1.2 definieert geen acties, dus het kan niet geschreven worden.",
+    "deviceSinkInsecure": "Het doel {id} wordt via OPC UA zonder kanaalbeveiliging geschreven: iedereen op het netwerkpad kan de waarde wijzigen.",
+    "deviceSinksMixed": "De koppeling schrijft naar eigenschappen van interfaces en naar AAS-elementen; een die naar beide schrijft, zijn twee koppelingen.",
+    "deviceSinkTwice": "De doelen {first} en {second} schrijven dezelfde eigenschap; dat vraagt In volgorde schrijven."
   },
   "editor": {
     "newDescription": "Nieuwe beschrijving",
@@ -313,12 +323,13 @@
     "sourceChange": "Bron kiezen",
     "targetChange": "Doel kiezen",
     "sourceHint": "Wat de koppeling leest: eigenschappen van de interfaces van de asset, of elementen van elke shell",
-    "targetHint": "Waar de koppeling schrijft: elementen die een waarde bevatten",
+    "targetHint": "Waar de koppeling schrijft: elementen die een waarde bevatten, of eigenschappen van interfaces die geschreven kunnen worden",
     "shell": "Shell",
     "thisShell": "{name} (deze shell)",
     "search": "Elementen zoeken",
     "sourceNone": "Deze shell heeft geen interface-eigenschappen en geen elementen met een waarde.",
     "targetNone": "Deze shell heeft buiten haar interfaces en koppelingen geen elementen die een waarde kunnen bevatten.",
+    "targetDeviceNone": "Deze shell heeft geen interface-eigenschappen die geschreven kunnen worden.",
     "inMapping": "In de koppeling",
     "selected": "Geselecteerd: {count}",
     "add": "{count} toevoegen"
@@ -380,7 +391,14 @@
     "sourcesOfLua": "Bronnen die het script leest",
     "targetsOfLua": "Doelen die het script schrijft",
     "hasWarnings": "Deze koppeling heeft waarschuwingen",
-    "removeTransformationHint": "Bronnen en doelen weer op ID koppelen"
+    "removeTransformationHint": "Bronnen en doelen weer op ID koppelen",
+    "ordered": "In volgorde schrijven",
+    "orderedHint": "Schrijft de doelen in hun volgorde (orderRelevant van de Sinks-lijst); twee doelen mogen dan dezelfde eigenschap schrijven, bijvoorbeeld voor een puls.",
+    "deviceSinkNote": "Schrijven naar assets is een BaSyx-uitbreiding van de koppelingsconfiguratie. Andere Data Mapping Processors dan BaSyx DataLink kunnen deze koppeling weigeren.",
+    "order": "Volgorde van schrijven",
+    "orderHint": "DataLink schrijft de doelen in deze volgorde.",
+    "moveUp": "Omhoog",
+    "moveDown": "Omlaag"
   },
   "targets": {
     "title": "Doelen aanmaken",
@@ -665,7 +683,8 @@
       "sourceUnresolved": "Mapping {mapping}: de bron {id} kon niet worden opgelost en is weggelaten.",
       "sinkUnresolved": "Mapping {mapping}: het doel {id} kon niet worden opgelost en wordt niet geschreven.",
       "pollingAssumed": "Mapping {mapping}: {id} heeft geen pollinginterval; de flow leest het elke {seconds} s.",
-      "unpaired": "Mapping {mapping}: de bron {id} heeft geen doel met zijn ID en wordt niet geschreven."
+      "unpaired": "Mapping {mapping}: de bron {id} heeft geen doel met zijn ID en wordt niet geschreven.",
+      "deviceSinks": "Mapping {mapping}: het schrijft naar assets en wordt weggelaten. Een flow zou naar elk apparaat uit de beschrijving schrijven, zonder dat een beheerder het toestaat zoals in DataLink; voeg zelf schrijfnodes toe als u ze nodig hebt."
     }
   },
   "opcua": {
@@ -733,6 +752,46 @@
     "forbidden": "DataLink weigerde: u mist de rol datalink-device, of het adres staat niet op de toegestane lijst van DataLink.",
     "forbiddenRun": "DataLink weigerde: u mist de rol datalink-device.",
     "findings": "DataLink kan de koppeling niet uitvoeren: {findings}",
-    "unexpected": "DataLink antwoordde met HTTP {status}, maar zonder een resultaat dat de app begrijpt."
+    "unexpected": "DataLink antwoordde met HTTP {status}, maar zonder een resultaat dat de app begrijpt.",
+    "forbiddenStatus": "U mag de status van DataLink niet zien: daarvoor is de rol datalink-viewer nodig.",
+    "modbusFunction": "functie {code}",
+    "registers": "registers {values}",
+    "coils": "coils {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink leest de apparaatbronnen eenmaal, voert de koppeling uit en toont wat elk doel zou krijgen.",
+    "nothingSent": "Er wordt niets naar een apparaat gestuurd: DataLink toont het verzoek dat het zou sturen en schrijft niets.",
+    "inputs": "Waarden van de AAS-bronnen",
+    "inputsHint": "DataLink neemt deze waarden in plaats van de AAS te lezen. Ze beginnen met de waarden die de app las; wijzig ze zoals in de Lua-test: een getal, true of false, tekst tussen aanhalingstekens, of leeg voor geen waarde.",
+    "noInputs": "De koppeling heeft geen AAS-bronnen: DataLink leest elke bron zelf.",
+    "run": "Uitvoeren",
+    "requests": "Verzoeken die DataLink zou sturen",
+    "noRequest": "Geen waarde voor dit doel in deze uitvoering."
+  },
+  "status": {
+    "title": "DataLink: {state}",
+    "notRun": "Deze DataLink voert deze koppeling niet uit. Met meerdere DataLink-replica's voert een andere haar mogelijk uit.",
+    "since": "sinds {time}",
+    "ofSource": "Bron {id}: {error}",
+    "ofSink": "Doel {id}: {error}",
+    "last": "Laatste waarde",
+    "result": "Resultaat",
+    "pending": "In afwachting",
+    "answer": "Het apparaat antwoordde: {answer}",
+    "state": {
+      "starting": "start",
+      "running": "actief",
+      "degraded": "beperkt",
+      "failing": "mislukt",
+      "invalid": "ongeldig"
+    },
+    "results": {
+      "written": "Geschreven",
+      "sent": "Verzonden",
+      "refused": "Geweigerd",
+      "failed": "Mislukt",
+      "unknown": "Onbekend",
+      "loop": "Lus"
+    }
   }
 }

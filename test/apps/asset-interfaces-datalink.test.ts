@@ -7,9 +7,10 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import type { TestOperation } from '@basyx/studio-sdk/testing'
 import { readFileSync } from 'node:fs'
 import { connectionsHandler, createTestStudio, testContext } from '@basyx/studio-sdk/testing'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
 import manifest from '../../apps/asset-interfaces/studio-app.json'
-import { browsable, browse, browseTopics, datalinkAvailable, dryRun, problemText, propertyOfNode, propertyOfTopic, readable, readOnce, secured } from '../../apps/asset-interfaces/ui/src/datalink'
+import { browsable, browse, browseTopics, datalinkAvailable, dryRun, listMappings, problemText, propertyOfNode, propertyOfTopic, readable, readOnce, requestText, secured, statusesOf, useMappingStatus } from '../../apps/asset-interfaces/ui/src/datalink'
 import { traceText } from '../../apps/asset-interfaces/ui/src/editor/test-inputs'
 import { addressOf, flatProperties, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addProperty } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
@@ -90,13 +91,13 @@ describe('where the app offers DataLink', () => {
     expect(readable({ ...opcua, binding: 'bacnet' }, path)).toBe(false)
   })
 
-  it('declares the connection with the three operations of DataLink\'s document', () => {
+  it('declares the connection with the four operations of DataLink\'s document', () => {
     expect(manifest.permissions).toContain('studio.connections')
-    expect(manifest.connections).toEqual([expect.objectContaining({ id: 'datalink', api: 'api/datalink.openapi.json', operations: ['browse', 'read', 'dryRun'] })])
+    expect(manifest.connections).toEqual([expect.objectContaining({ id: 'datalink', api: 'api/datalink.openapi.json', operations: ['browse', 'read', 'dryRun', 'listMappings'] })])
     const api = JSON.parse(readFileSync(new URL('../../apps/asset-interfaces/api/datalink.openapi.json', import.meta.url), 'utf8')) as { info: { version: string }, paths: Record<string, Record<string, { operationId?: string }>> }
-    expect(api.info.version).toBe('0.5.0')
+    expect(api.info.version).toBe('0.7.0')
     const operations = Object.values(api.paths).flatMap(path => Object.values(path).map(operation => operation.operationId))
-    expect(operations).toEqual(expect.arrayContaining(['browse', 'read', 'dryRun']))
+    expect(operations).toEqual(expect.arrayContaining(['browse', 'read', 'dryRun', 'listMappings']))
   })
 })
 
@@ -167,6 +168,100 @@ describe('the calls', () => {
     })
     expect(await dryRun(studio.client, mapping)).toEqual({ ok: true, value: answer })
     expect(sent).toEqual({ mapping })
+  })
+
+  it('sends the values of AAS sources with a write plan and gets the request each device sink would send', async () => {
+    const mapping = elementAt(submodel('AssetInterfacesMappingConfiguration'), 'MappingConfigurations[0]')!
+    const request = { binding: 'modbus', target: 'modbus+tcp://pm-200.local:502/1/40001', function: 16, registers: [17_076, 0], payload: '230' }
+    let sent: unknown
+    const studio = studioWith({
+      dryRun: ({ body }) => {
+        sent = body
+        return { body: { sources: [{ id: 'setpoint', value: 230 }], sinks: [{ id: 'setpoint', value: 230, request }] } }
+      },
+    })
+    const result = await dryRun(studio.client, mapping, { setpoint: 230, mode: 'auto' })
+    expect(sent).toEqual({ mapping, values: { setpoint: 230, mode: 'auto' } })
+    expect(result.ok && result.value.sinks[0]!.request).toEqual(request)
+    expect(requestText(t, request)).toBe('modbus+tcp://pm-200.local:502/1/40001 · datalink.modbusFunction {"code":16} · datalink.registers {"values":"17076, 0"}')
+    expect(requestText(t, { binding: 'http', target: 'https://pm-200.local/setpoint', method: 'PUT', contentType: 'application/json', payload: '230' })).toBe('PUT · https://pm-200.local/setpoint · application/json')
+    expect(requestText(t, { binding: 'mqtt', target: 'mqtt://broker.local:1883', topic: 'pm200/setpoint', qos: 1, retain: true })).toBe('mqtt://broker.local:1883 · pm200/setpoint · QoS 1 · retain')
+    // DataLink leaves out QoS 0.
+    expect(requestText(t, { binding: 'mqtt', target: 'mqtt://broker.local:1883', topic: 'pm200/setpoint' })).toBe('mqtt://broker.local:1883 · pm200/setpoint · QoS 0')
+    expect(requestText(t, { binding: 'opcua', target: 'opc.tcp://pm-200.local:4840', node: 'ns=2;s=Setpoint', dataType: 'Double' })).toBe('opc.tcp://pm-200.local:4840 · ns=2;s=Setpoint · Double')
+  })
+
+  it('reads the status of the plans without a body and keeps those of one AIMC by index', async () => {
+    const mappings = [
+      { id: 'urn:aimc#0', state: 'running' },
+      { id: 'urn:aimc#2', state: 'failing', deviceSinks: { setpoint: { binding: 'modbus', target: 'modbus+tcp://pm-200.local:502/1/40001', result: 'refused', answer: 'exception 2' } } },
+      { id: 'urn:aimc#x', state: 'running' },
+      { id: 'urn:aimc-2#0', state: 'invalid' },
+      { id: 'urn:other#1', state: 'running' },
+    ]
+    let request: unknown
+    const studio = studioWith({
+      listMappings: input => {
+        request = input
+        return { body: { mappings } }
+      },
+    })
+    const result = await listMappings(studio.client)
+    expect(request).not.toHaveProperty('body')
+    expect(result.ok && [...statusesOf(result.value.mappings, 'urn:aimc')]).toEqual([[0, mappings[0]], [2, mappings[1]]])
+    // An AIMC that DataLink can not run at all is one plan with the submodel ID.
+    expect([...statusesOf([{ id: 'urn:aimc', state: 'invalid', findings: ['AIMC 1.0 is not supported'] }], 'urn:aimc').keys()]).toEqual([-1])
+    // An AIMC ID with a # in it.
+    expect([...statusesOf([{ id: 'urn:a#b#3', state: 'running' }], 'urn:a#b').keys()]).toEqual([3])
+  })
+
+  it('reads the status where a DataLink is bound, also for viewers, and says when the role is missing', async () => {
+    let answer: { status?: number, body: unknown } = { body: { mappings: [{ id: 'urn:aimc#1', state: 'starting' }] } }
+    let calls = 0
+    const studio = studioWith({ listMappings: () => {
+      calls++
+      return answer
+    } })
+    const read = async (bound: boolean, embedded = false) => {
+      const context = ref(testContext({ mode: 'view', embedded, connections: { datalink: { bound } } }))
+      const scope = effectScope()
+      const status = scope.run(() => useMappingStatus(studio.client, context, 'urn:aimc'))!.status
+      await nextTick()
+      await new Promise(resolve => setTimeout(resolve, 0))
+      scope.stop()
+      return status.value
+    }
+    expect(await read(false)).toBeUndefined()
+    // A view embedded in another app's page may not call connections.
+    expect(await read(true, true)).toBeUndefined()
+    expect(calls).toBe(0)
+    expect(await read(true)).toEqual({ ok: true, value: new Map([[1, { id: 'urn:aimc#1', state: 'starting' }]]) })
+    answer = { status: 403, body: { error: 'forbidden' } }
+    expect(await read(true)).toEqual({ ok: false, problem: { kind: 'forbidden' } })
+    expect(problemText(t, 'listMappings', { kind: 'forbidden' })).toBe('datalink.forbiddenStatus')
+  })
+
+  it('reads the status at the auto-refresh pace and stops after a refusal, since every call is audited', async () => {
+    vi.useFakeTimers()
+    try {
+      let status = 200
+      let calls = 0
+      const studio = studioWith({ listMappings: () => {
+        calls++
+        return status === 200 ? { body: { mappings: [] } } : { status, body: { error: 'forbidden' } }
+      } })
+      const context = ref(testContext({ mode: 'view', refreshSeconds: 5, connections: { datalink: { bound: true } } }))
+      const scope = effectScope()
+      scope.run(() => useMappingStatus(studio.client, context, 'urn:aimc'))
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(calls).toBe(3)
+      status = 403
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(calls).toBe(4)
+      scope.stop()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

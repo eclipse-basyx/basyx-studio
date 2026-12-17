@@ -2,7 +2,7 @@
   "$schema": "../../packages/studio-sdk/app-manifest.schema.json",
   "manifestVersion": 0,
   "id": "org.eclipse.basyx.studio.asset-interfaces",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "publisher": {
     "name": "Eclipse BaSyx"
   },
@@ -47,7 +47,8 @@
       "operations": [
         "browse",
         "read",
-        "dryRun"
+        "dryRun",
+        "listMappings"
       ]
     }
   ],

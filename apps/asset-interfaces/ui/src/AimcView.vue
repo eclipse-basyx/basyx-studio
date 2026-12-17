@@ -60,6 +60,15 @@ SPDX-License-Identifier: MIT
 
     <div v-else class="d-flex flex-column ga-3 px-4 pb-4">
 
+      <!-- DataLink's status needs the role datalink-viewer: without it, only why (ADR 0064). -->
+      <v-alert
+        v-if="status && !status.ok"
+        data-test="status-problem"
+        density="compact"
+        :text="problemText(t, 'listMappings', status.problem)"
+        type="warning"
+      />
+
       <div v-if="model.configurations.length === 0" class="text-body-medium text-medium-emphasis" data-test="aimc-empty">
         {{ t('aimc.empty') }}
       </div>
@@ -88,6 +97,8 @@ SPDX-License-Identifier: MIT
           </v-expansion-panel-title>
 
           <v-expansion-panel-text>
+            <mapping-status v-if="status?.ok" class="mb-4" :status="status.value.get(configuration.index) ?? status.value.get(-1)" />
+
             <!-- Without a transformation, sources and targets pair by ID: side
                  by side, or one below the other where the frame is narrow. -->
             <v-table-sheet v-if="configuration.transformation === undefined" data-test="pairs">
@@ -215,11 +226,13 @@ SPDX-License-Identifier: MIT
   import { computed, onMounted, ref, watch } from 'vue'
   import { useDisplay } from 'vuetify'
   import { useAutoRefresh, useStudioContext } from './context'
+  import { problemText, useMappingStatus } from './datalink'
   import { createCatalog } from './editor/catalog'
   import EndpointLabel from './EndpointLabel.vue'
   import FindingsButton from './FindingsButton.vue'
   import { useI18n } from './i18n'
   import LuaCode from './LuaCode.vue'
+  import MappingStatus from './MappingStatus.vue'
   import { fillBlobValues, readAimc } from './model/aimc'
   import { exportNodeRed, flowFileName } from './model/node-red'
   import { locate } from './model/references'
@@ -245,6 +258,8 @@ SPDX-License-Identifier: MIT
 
   const context = useStudioContext(props.client)
   const canEdit = computed(() => (context.value.target?.write ?? false) && context.value.mode === 'edit' && !context.value.embedded)
+  /** DataLink's status of the mappings, where one is bound, whether or not the user may edit. */
+  const { status, read: readStatus } = useMappingStatus(props.client, context, String(context.value.submodel?.id ?? ''))
 
   const model = computed<AimcModel>(() => submodel.value ? readAimc(submodel.value) : { version: undefined, configurations: [] })
   const version = computed(() => model.value.version ? t('aimc.version', { version: model.value.version }) : t('aimc.title'))
@@ -367,6 +382,7 @@ SPDX-License-Identifier: MIT
   watch(() => context.value.fullscreenOpen, (open, before) => {
     if (before && !open) {
       void load()
+      void readStatus()
     }
   })
 

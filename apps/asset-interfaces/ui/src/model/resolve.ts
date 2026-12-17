@@ -22,6 +22,8 @@ export interface Resolved {
   element: JsonObject | undefined
   /** Set if the element is a property of an AID interface. */
   aid: { item: AidInterface, property: AidProperty } | undefined
+  /** Set if the element is in the actions of an AID interface, which AID 1.2 does not define. */
+  action?: boolean
 }
 
 /** Reads a submodel, or answers `null` if it is missing or not readable. */
@@ -50,7 +52,8 @@ export async function resolveReferences (references: Array<Reference | null>, ge
     const submodel = await pending
     const element = submodel ? elementAt(submodel, location.idShortPath) : undefined
     let aid: Resolved['aid']
-    if (submodel && element && aidVersionOf(semanticId(submodel))) {
+    const inAid = submodel !== null && aidVersionOf(semanticId(submodel)) !== undefined
+    if (element && inAid) {
       for (const item of readAid(submodel).interfaces) {
         const property = flatProperties(item.properties).find(candidate => candidate.path === location.idShortPath)
         if (property) {
@@ -65,6 +68,7 @@ export async function resolveReferences (references: Array<Reference | null>, ge
       submodelIdShort: typeof submodel?.idShort === 'string' ? submodel.idShort : undefined,
       element,
       aid,
+      action: inAid && /^[^.[\]]+\.InteractionMetadata\.actions[.[]/.test(location.idShortPath),
     })
   }
   return results

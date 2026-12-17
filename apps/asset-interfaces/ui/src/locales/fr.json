@@ -89,7 +89,17 @@
     "sinkNotWritten": "La transformation n’écrit pas la cible {id}.",
     "blocksUnknownSink": "Les blocs écrivent {id}, qui n’est pas une cible du mapping.",
     "opcuaNodeId": "{name} : l’adresse n’est pas un node ID OPC UA tel que ?id=ns=2;s=Nom.",
-    "blockInputMissing": "Le bloc {id} a une entrée qui attend une valeur et n’est pas reliée."
+    "blockInputMissing": "Le bloc {id} a une entrée qui attend une valeur et n’est pas reliée.",
+    "deviceSinkNested": "La cible {id} est une propriété imbriquée ; seules les propriétés de l'interface elle-même peuvent être écrites.",
+    "deviceSinkType": "La cible {id} a le type {type} ; seuls boolean, integer, number ou string peuvent être écrits.",
+    "deviceSinkConst": "La cible {id} a une valeur const et ne peut pas être écrite.",
+    "deviceSinkForm": "Le formulaire de la cible {id} n'écrit pas : HTTP demande PUT, POST ou PATCH, MQTT publish, et Modbus une fonction d'écriture ou l'entité Coil ou HoldingRegister.",
+    "deviceSinkSingle": "La cible {id} occupe plusieurs bobines ou registres, mais writeSingleCoil et writeSingleHoldingRegister en écrivent un ; utilisez writeMultipleCoils ou writeMultipleHoldingRegisters.",
+    "deviceSinkOneValue": "La cible {id} occupe plusieurs bobines, ou plusieurs registres sans modv_type ; DataLink écrit une valeur dans une bobine ou, sans modv_type, dans un registre.",
+    "deviceSinkAction": "La cible {id} est une action d'une interface ; AID 1.2 ne définit pas d'actions, elle ne peut donc pas être écrite.",
+    "deviceSinkInsecure": "La cible {id} est écrite par OPC UA sans sécurité de canal : n'importe qui sur le chemin réseau peut changer la valeur.",
+    "deviceSinksMixed": "L'association écrit dans des propriétés d'interfaces et dans des éléments de l'AAS ; une qui écrit dans les deux, ce sont deux associations.",
+    "deviceSinkTwice": "Les cibles {first} et {second} écrivent la même propriété, ce qui demande Écrire dans l'ordre."
   },
   "editor": {
     "newDescription": "Nouvelle description",
@@ -313,12 +323,13 @@
     "sourceChange": "Choisir la source",
     "targetChange": "Choisir la cible",
     "sourceHint": "Ce que l'association lit : les propriétés des interfaces de l'actif, ou des éléments de toute coque",
-    "targetHint": "Où l'association écrit : des éléments qui contiennent une valeur",
+    "targetHint": "Où l'association écrit : des éléments qui contiennent une valeur, ou des propriétés d'interfaces qui peuvent être écrites",
     "shell": "Coque",
     "thisShell": "{name} (cette coque)",
     "search": "Rechercher des éléments",
     "sourceNone": "Cette coque n'a ni propriétés d'interface ni éléments avec une valeur.",
     "targetNone": "Cette coque n'a pas d'éléments pouvant contenir une valeur en dehors de ses interfaces et associations.",
+    "targetDeviceNone": "Cette coque n'a aucune propriété d'interface qui puisse être écrite.",
     "inMapping": "Dans l'association",
     "selected": "Sélection : {count}",
     "add": "Ajouter {count}"
@@ -380,7 +391,14 @@
     "sourcesOfLua": "Sources lues par le script",
     "targetsOfLua": "Cibles écrites par le script",
     "hasWarnings": "Cette association comporte des avertissements",
-    "removeTransformationHint": "Associer à nouveau sources et cibles par ID"
+    "removeTransformationHint": "Associer à nouveau sources et cibles par ID",
+    "ordered": "Écrire dans l'ordre",
+    "orderedHint": "Écrit les cibles dans leur ordre (orderRelevant de la liste Sinks) ; deux cibles peuvent alors écrire la même propriété, par exemple pour une impulsion.",
+    "deviceSinkNote": "L'écriture dans les actifs est une extension BaSyx de la configuration d'association. D'autres Data Mapping Processors que BaSyx DataLink peuvent refuser cette association.",
+    "order": "Ordre des écritures",
+    "orderHint": "DataLink écrit les cibles dans cet ordre.",
+    "moveUp": "Monter",
+    "moveDown": "Descendre"
   },
   "targets": {
     "title": "Créer des cibles",
@@ -665,7 +683,8 @@
       "sourceUnresolved": "Mapping {mapping} : la source {id} n’a pas pu être résolue et est omise.",
       "sinkUnresolved": "Mapping {mapping} : la cible {id} n’a pas pu être résolue et n’est pas écrite.",
       "pollingAssumed": "Mapping {mapping} : {id} n’a pas d’intervalle d’interrogation ; le flow le lit toutes les {seconds} s.",
-      "unpaired": "Mapping {mapping} : la source {id} n’a pas de cible avec son ID et n’est pas écrite."
+      "unpaired": "Mapping {mapping} : la source {id} n’a pas de cible avec son ID et n’est pas écrite.",
+      "deviceSinks": "Mapping {mapping} : il écrit dans des actifs et est omis. Un flux écrirait dans chaque appareil de la description sans qu'un opérateur l'autorise comme dans DataLink ; ajoutez vous-même des nœuds d'écriture si nécessaire."
     }
   },
   "opcua": {
@@ -733,6 +752,46 @@
     "forbidden": "DataLink a refusé : il vous manque le rôle datalink-device, ou l'adresse n'est pas dans la liste autorisée de DataLink.",
     "forbiddenRun": "DataLink a refusé : il vous manque le rôle datalink-device.",
     "findings": "DataLink ne peut pas exécuter l'association : {findings}",
-    "unexpected": "DataLink a répondu HTTP {status} sans résultat que l'application comprenne."
+    "unexpected": "DataLink a répondu HTTP {status} sans résultat que l'application comprenne.",
+    "forbiddenStatus": "Vous ne pouvez pas voir l'état de DataLink : il faut le rôle datalink-viewer.",
+    "modbusFunction": "fonction {code}",
+    "registers": "registres {values}",
+    "coils": "bobines {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink lit une fois les sources des appareils, exécute l'association et montre ce que chaque cible recevrait.",
+    "nothingSent": "Rien n'est envoyé à un appareil : DataLink montre la requête qu'il enverrait et n'écrit rien.",
+    "inputs": "Valeurs des sources de l'AAS",
+    "inputsHint": "DataLink prend ces valeurs au lieu de lire l'AAS. Elles commencent avec les valeurs lues par l'application ; modifiez-les comme dans le test Lua : un nombre, true ou false, du texte entre guillemets, ou vide pour aucune valeur.",
+    "noInputs": "L'association n'a pas de sources de l'AAS : DataLink lit lui-même chaque source.",
+    "run": "Exécuter",
+    "requests": "Requêtes que DataLink enverrait",
+    "noRequest": "Aucune valeur pour cette cible dans cette exécution."
+  },
+  "status": {
+    "title": "DataLink : {state}",
+    "notRun": "Ce DataLink n'exécute pas cette association. Avec plusieurs réplicas de DataLink, un autre l'exécute peut-être.",
+    "since": "depuis {time}",
+    "ofSource": "Source {id} : {error}",
+    "ofSink": "Cible {id} : {error}",
+    "last": "Dernière valeur",
+    "result": "Résultat",
+    "pending": "En attente",
+    "answer": "L'appareil a répondu : {answer}",
+    "state": {
+      "starting": "démarrage",
+      "running": "en cours",
+      "degraded": "dégradé",
+      "failing": "en échec",
+      "invalid": "invalide"
+    },
+    "results": {
+      "written": "Écrit",
+      "sent": "Envoyé",
+      "refused": "Refusé",
+      "failed": "Échoué",
+      "unknown": "Inconnu",
+      "loop": "Boucle"
+    }
   }
 }

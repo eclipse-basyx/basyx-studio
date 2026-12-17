@@ -7,18 +7,23 @@ import type { ImportedProperty } from './model/imports'
 import type { Reference } from './model/references'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import type { AppContext, JsonObject, StudioClient } from '@basyx/studio-sdk'
+import type { Ref } from 'vue'
 import { StudioError } from '@basyx/studio-sdk'
+import { shallowRef } from 'vue'
+import { useAutoRefresh } from './context'
 
 // Device access through Eclipse BaSyx DataLink (ADR 0062): the app calls
 // the operations browse, read and dryRun of DataLink's admin API through
 // the connection `datalink` (ADR 0047). Studio connects to no device;
 // DataLink does, through its allowlist and with its own credentials. Each
-// call is a click of the user.
+// of these calls is a click of the user. listMappings reads the status of
+// DataLink's plans (ADR 0064), which changes nothing, at the pace of
+// Studio's auto-refresh.
 
 /** The connection's `id` in the manifest. */
 const connection = 'datalink'
 
-export type DataLinkOperation = 'browse' | 'read' | 'dryRun'
+export type DataLinkOperation = 'browse' | 'read' | 'dryRun' | 'listMappings'
 
 /** One node below a browsed OPC UA node, as DataLink lists it. */
 export interface BrowseNode {
@@ -53,11 +58,29 @@ export interface BrowsedTopics {
   truncated: boolean
 }
 
-/** A source's or sink's outcome in a dry run. */
+/** What a write to a device would send, without credentials. */
+export interface WriteRequest {
+  binding: string
+  target: string
+  method?: string
+  contentType?: string
+  function?: number
+  registers?: number[]
+  coils?: boolean[]
+  node?: string
+  dataType?: string
+  topic?: string
+  qos?: number
+  retain?: boolean
+  payload?: string
+}
+
+/** A source's or sink's outcome in a dry run; a device sink's with the request DataLink would send. */
 export interface DryRunValue {
   id: string
   value?: unknown
   error?: string
+  request?: WriteRequest
 }
 
 export interface DryRun {
@@ -65,6 +88,42 @@ export interface DryRun {
   sources: DryRunValue[]
   sinks: DryRunValue[]
   error?: string
+}
+
+export interface LastValue {
+  value: unknown
+  at: string
+}
+
+/** The state of a device sink of a plan. */
+export interface DeviceSinkStatus {
+  binding: string
+  target: string
+  node?: string
+  topic?: string
+  last?: LastValue
+  pending?: LastValue
+  result?: 'written' | 'sent' | 'refused' | 'failed' | 'unknown' | 'loop'
+  resultAt?: string
+  /** The device's answer to a refused write. */
+  answer?: string
+  error?: string
+}
+
+/** A plan of DataLink: the status of a mapping it runs. */
+export interface MappingStatus {
+  /** The AIMC submodel's ID and the mapping's index: `urn:example:aimc#0`. */
+  id: string
+  state: 'starting' | 'running' | 'degraded' | 'failing' | 'invalid'
+  since?: string
+  error?: string
+  /** The source that has no value, of a degraded mapping. */
+  source?: string
+  /** The sink whose writes fail. */
+  sink?: string
+  findings?: string[]
+  /** By SinkId. */
+  deviceSinks?: Record<string, DeviceSinkStatus>
 }
 
 /** Why a call has no result. */
@@ -140,10 +199,10 @@ function errorText (body: unknown): string | undefined {
   return error.length > 500 ? `${error.slice(0, 500)}…` : error
 }
 
-async function call<T> (client: StudioClient, operation: DataLinkOperation, body: JsonObject): Promise<DataLinkResult<T>> {
+async function call<T> (client: StudioClient, operation: DataLinkOperation, body?: JsonObject): Promise<DataLinkResult<T>> {
   let answer
   try {
-    answer = await client.connections.call({ connection, operation, body })
+    answer = await client.connections.call({ connection, operation, ...(body ? { body } : {}) })
   } catch (error) {
     // Studio's own limit of four calls in flight per session (ADR 0047).
     if (error instanceof StudioError && error.code === 'connection_busy') {
@@ -196,9 +255,76 @@ export async function readOnce (client: StudioClient, property: Reference): Prom
   return call(client, 'read', { property: property as unknown as JsonObject })
 }
 
-/** Runs a MappingConfiguration (AAS JSON, the script base64 as in the draft) once, without writing. */
-export async function dryRun (client: StudioClient, mapping: JsonObject): Promise<DataLinkResult<DryRun>> {
-  return call(client, 'dryRun', { mapping })
+/**
+ * Runs a MappingConfiguration (AAS JSON, the script base64 as in the draft)
+ * once, without writing. `values` are those of its AAS sources by
+ * SourceId, which DataLink does not read.
+ */
+export async function dryRun (client: StudioClient, mapping: JsonObject, values?: Record<string, unknown>): Promise<DataLinkResult<DryRun>> {
+  return call(client, 'dryRun', values ? { mapping, values: values as JsonObject } : { mapping })
+}
+
+/** The status of the plans of the DataLink that answers. */
+export async function listMappings (client: StudioClient): Promise<DataLinkResult<{ mappings: MappingStatus[] }>> {
+  return call(client, 'listMappings')
+}
+
+/**
+ * The plans of one AIMC by the mapping's index; DataLink's IDs are
+ * `<submodel ID>#<index>`. An AIMC that DataLink can not run at all, such as
+ * AIMC 1.0, is one plan with the submodel ID, kept under -1.
+ */
+export function statusesOf (mappings: MappingStatus[], submodelId: string): Map<number, MappingStatus> {
+  const prefix = `${submodelId}#`
+  return new Map(mappings
+    .filter(mapping => mapping.id === submodelId || (mapping.id.startsWith(prefix) && /^\d+$/.test(mapping.id.slice(prefix.length))))
+    .map(mapping => [mapping.id === submodelId ? -1 : Number(mapping.id.slice(prefix.length)), mapping]))
+}
+
+/**
+ * DataLink's status of an AIMC's mappings, where a DataLink is bound, also
+ * for users who may not edit: read now and at the pace of Studio's
+ * auto-refresh. `undefined` without a DataLink or before the first answer.
+ */
+export function useMappingStatus (client: StudioClient, context: Ref<AppContext>, submodelId: string): { status: Ref<DataLinkResult<Map<number, MappingStatus>> | undefined>, read: () => Promise<void> } {
+  const status = shallowRef<DataLinkResult<Map<number, MappingStatus>>>()
+  async function read () {
+    // A view embedded in another app's page may not call connections.
+    if (context.value.connections?.[connection]?.bound !== true || context.value.embedded) {
+      status.value = undefined
+      return
+    }
+    const result = await listMappings(client)
+    status.value = result.ok ? { ok: true, value: statusesOf(Array.isArray(result.value.mappings) ? result.value.mappings : [], submodelId) } : result
+  }
+  void read()
+  // Every call is audited; a refusal does not end by waiting, so the timer stops reading.
+  useAutoRefresh(context, async () => {
+    if (status.value?.ok === false && status.value.problem.kind === 'forbidden') {
+      return
+    }
+    await read()
+  })
+  return { status, read }
+}
+
+/** A request DataLink would send, in one line: method and URL, Modbus function and registers, OPC UA node and type, or MQTT topic. */
+export function requestText (t: Translate, request: WriteRequest): string {
+  const parts = [
+    request.method,
+    request.target,
+    request.function === undefined ? undefined : t('datalink.modbusFunction', { code: request.function }),
+    request.registers ? t('datalink.registers', { values: request.registers.join(', ') }) : undefined,
+    request.coils ? t('datalink.coils', { values: request.coils.join(', ') }) : undefined,
+    request.node,
+    request.dataType,
+    request.topic,
+    // DataLink leaves out QoS 0.
+    request.binding === 'mqtt' ? `QoS ${request.qos ?? 0}` : undefined,
+    request.retain ? 'retain' : undefined,
+    request.contentType,
+  ]
+  return parts.filter(part => part !== undefined && part !== '').join(' · ')
 }
 
 /** What the user sees for a problem; a 403 of a browse or read can also mean the allowlist. */
@@ -208,6 +334,9 @@ export function problemText (t: Translate, operation: DataLinkOperation, problem
       return t('datalink.busy')
     }
     case 'forbidden': {
+      if (operation === 'listMappings') {
+        return t('datalink.forbiddenStatus')
+      }
       return operation === 'dryRun' ? t('datalink.forbiddenRun') : t('datalink.forbidden')
     }
     case 'findings': {

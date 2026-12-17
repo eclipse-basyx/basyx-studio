@@ -156,6 +156,31 @@ value), shown as a graph or as a table.
   bound DataLink, *Run with live data* shows them once
   ([below](#live-data-through-datalink)).
 
+### Writing to assets
+
+A target can also be a property of an AID interface: the mapping then
+writes to the device
+([ADR 0064](adr/0064-writing-to-assets-in-the-asset-interfaces-app.md)).
+Studio itself never writes to a device; a Data Mapping Processor such as
+BaSyx DataLink does, once its operator allows writes to the interface.
+
+- *Add targets* lists, after the AAS elements, the interface properties
+  that can be written: top-level properties of type `boolean`, `integer`,
+  `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
+  `POST` or `PATCH`, MQTT `publish`, a Modbus write function or a `Coil` or
+  `HoldingRegister` entity, any OPC UA property). Once a mapping has a
+  target, it offers only targets of the same kind: a mapping writes to
+  devices or to the AAS, not both.
+- The mapping's findings name targets that cannot be written, and two
+  targets of one property without *Write in order*. A property written over
+  OPC UA without channel security gets a warning: anyone on the network
+  path can change the value.
+- *Write in order* sets `orderRelevant` of the mapping's Sinks list: the
+  targets are written in their order, which the details of a target change,
+  and two targets may write the same property, such as for a pulse.
+- Writing to assets is a BaSyx extension of AIMC 2.0 and AID 1.2. Other
+  Data Mapping Processors may refuse such a mapping.
+
 Drag the empty graph to move it. Scroll with Ctrl held, or pinch on a
 trackpad, to zoom it.
 
@@ -295,6 +320,22 @@ described above.
   interfaces; the page asks before it leaves unsaved interfaces, so the
   mapping always runs against the saved ones. The Lua test stays for runs
   with values you enter.
+  For a mapping that writes to assets, a dialog first shows the values of
+  its AAS sources, filled from what the app read; change them as in the Lua
+  test. DataLink takes them, reads the device sources and answers with the
+  request it would send to each device: method and URL, Modbus function and
+  registers, OPC UA node and data type, or MQTT topic, with the payload.
+  Nothing is sent to a device.
+
+Where a DataLink is bound, the AIMC overview and the mapping editor also
+show its **status** of each saved mapping, whether or not you may edit:
+the plan's state since when, why it fails or is invalid, and for each
+target on a device the last value and its result (written, sent, refused
+with the device's answer, failed, unknown or loop), and a value waiting to
+be written. It is read again at the pace of Studio's auto-refresh. The
+status needs the role `datalink-viewer`. A mapping the answering DataLink
+does not run shows as such; with several DataLink replicas, another one
+may run it.
 
 When DataLink cannot answer, the editor says why: DataLink is busy (it runs
 four of these calls at a time), you lack the role `datalink-device`, the
@@ -323,7 +364,9 @@ overview, saves the mappings as a Node-RED flow, one tab per mapping:
   kept in a comment, and its node stops with an error until you write it in
   JavaScript;
 - targets are written with the Submodel Repository API
-  (`PATCH …/submodel-elements/{path}/$value`).
+  (`PATCH …/submodel-elements/{path}/$value`);
+- mappings that write to assets are left out, and the export dialog lists
+  them: a flow would write to every device without an operator allowing it.
 
 The flow reads the repository's address and an optional bearer token from
 the environment variables `AAS_REPOSITORY_URL` and `AAS_TOKEN` of the
@@ -337,7 +380,8 @@ nodes change their options between versions.
 
 The app asks to read and write AAS content, to navigate within Studio, to
 show notifications, to save files and to call its connection `datalink`
-(the operations `browse`, `read` and `dryRun` of DataLink's admin API). Its
+(the operations `browse`, `read`, `dryRun` and `listMappings` of DataLink's
+admin API). Its
 sandbox allows workers and WebAssembly, for the code editor and the Lua
 test. It has no access to the network beyond Studio: Studio's server calls
 DataLink, and only where an administrator binds one.

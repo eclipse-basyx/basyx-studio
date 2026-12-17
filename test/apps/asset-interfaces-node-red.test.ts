@@ -164,7 +164,7 @@ describe('Node-RED export', () => {
     }) as unknown as ReturnType<typeof resolve>
     const sinkResolved = { location: { submodelId: 'urn:sm', idShortPath: 'Counter' }, found: true, submodelIdShort: 'Data', element: { modelType: 'Property', valueType: 'xs:long' }, aid: undefined } as unknown as ReturnType<typeof resolve>
     const reference = (value: string) => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value }] })
-    const configuration = (sourceReference: string) => ({ path: 'MappingConfigurations[0]', index: 0, defaultPollingInterval: 5, transformation: undefined, interfaceReference: null, sources: [{ path: undefined, sourceId: 'counter', reference: reference(sourceReference), pollingInterval: undefined }], sinks: [{ path: undefined, sinkId: 'counter', reference: reference('sink') }] })
+    const configuration = (sourceReference: string) => ({ path: 'MappingConfigurations[0]', index: 0, defaultPollingInterval: 5, transformation: undefined, interfaceReference: null, sources: [{ path: undefined, sourceId: 'counter', reference: reference(sourceReference), pollingInterval: undefined }], sinks: [{ path: undefined, sinkId: 'counter', reference: reference('sink') }], ordered: false })
     const lookup = (resolved: ReturnType<typeof resolve>) => (value: Parameters<typeof resolve>[0]) => value?.keys[0]?.value === 'sink' ? sinkResolved : resolved
 
     const modbus = exportNodeRed({ version: '2.0', configurations: [configuration('modbus')] }, lookup(source('modbus', '40001?quantity=4', [['modv_type', 'xsd:long']])), 'M').flow as Node[]
@@ -188,6 +188,14 @@ describe('Node-RED export', () => {
     const placeholder = other.find(node => node.type === 'function' && String(node.func).startsWith('// Read'))!
     expect(placeholder.func!.split('\n', 1)[0]).toContain('INJECTED()')
     expect(placeholder.func!).not.toMatch(/^INJECTED/m)
+  })
+
+  it('leaves out mappings that write to assets and says so', () => {
+    // The demo's first mapping with an AID property as its target.
+    const writing = { ...model.configurations[0]!, sinks: model.configurations[0]!.sinks.map(sink => ({ ...sink, reference: model.configurations[0]!.sources[0]!.reference })) }
+    const partial = exportNodeRed({ version: '2.0', configurations: [writing, model.configurations[1]!] }, resolve, 'PM-200')
+    expect((partial.flow as Node[]).filter(node => node.type === 'tab').map(tab => tab.label)).toEqual(['PM-200 · 2'])
+    expect(partial.notes.filter(note => note.code === 'deviceSinks')).toEqual([{ code: 'deviceSinks', mapping: 1, params: {} }])
   })
 
   it('encodes identifiers as the AAS API does', () => {

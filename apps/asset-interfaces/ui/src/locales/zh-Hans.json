@@ -89,7 +89,17 @@
     "sinkNotWritten": "转换没有写入目标 {id}。",
     "blocksUnknownSink": "积木写入了 {id}，但它不是映射的目标。",
     "opcuaNodeId": "{name}：地址不是 OPC UA 节点 ID，例如 ?id=ns=2;s=Name。",
-    "blockInputMissing": "积木 {id} 有一个需要值但未连接的输入。"
+    "blockInputMissing": "积木 {id} 有一个需要值但未连接的输入。",
+    "deviceSinkNested": "目标 {id} 是嵌套属性；只有接口本身的属性可以写入。",
+    "deviceSinkType": "目标 {id} 的类型是 {type}；只有 boolean、integer、number 或 string 可以写入。",
+    "deviceSinkConst": "目标 {id} 有 const 值，无法写入。",
+    "deviceSinkForm": "目标 {id} 的表单不写入：HTTP 需要 PUT、POST 或 PATCH，MQTT 需要 publish，Modbus 需要写入功能或 Coil、HoldingRegister 实体。",
+    "deviceSinkSingle": "目标 {id} 占用多个线圈或寄存器，但 writeSingleCoil 和 writeSingleHoldingRegister 只写一个；请使用 writeMultipleCoils 或 writeMultipleHoldingRegisters。",
+    "deviceSinkOneValue": "目标 {id} 占用多个线圈，或多个没有 modv_type 的寄存器；DataLink 将一个值写入一个线圈，或在没有 modv_type 时写入一个寄存器。",
+    "deviceSinkAction": "目标 {id} 是接口的动作；AID 1.2 未定义动作，因此无法写入。",
+    "deviceSinkInsecure": "目标 {id} 通过没有通道安全的 OPC UA 写入：网络路径上的任何人都可以更改该值。",
+    "deviceSinksMixed": "该映射同时写入接口属性和 AAS 元素；同时写入两者的应拆成两个映射。",
+    "deviceSinkTwice": "目标 {first} 和 {second} 写入同一属性，这需要“按顺序写入”。"
   },
   "editor": {
     "newDescription": "新建描述",
@@ -313,12 +323,13 @@
     "sourceChange": "选择源",
     "targetChange": "选择目标",
     "sourceHint": "映射读取的内容：资产接口的属性，或任意资产管理壳的元素",
-    "targetHint": "映射写入的位置：可保存值的元素",
+    "targetHint": "映射写入的位置：可保存值的元素，或可写入的接口属性",
     "shell": "资产管理壳",
     "thisShell": "{name}（此资产管理壳）",
     "search": "搜索元素",
     "sourceNone": "此资产管理壳没有接口属性，也没有带值的元素。",
     "targetNone": "除接口和映射外，此资产管理壳没有可保存值的元素。",
+    "targetDeviceNone": "此资产管理壳没有可写入的接口属性。",
     "inMapping": "已在映射中",
     "selected": "已选择：{count}",
     "add": "添加 {count} 项"
@@ -380,7 +391,14 @@
     "sourcesOfLua": "脚本读取的源",
     "targetsOfLua": "脚本写入的目标",
     "hasWarnings": "此映射有警告",
-    "removeTransformationHint": "重新按 ID 配对源和目标"
+    "removeTransformationHint": "重新按 ID 配对源和目标",
+    "ordered": "按顺序写入",
+    "orderedHint": "按顺序写入目标（Sinks 列表的 orderRelevant）；这样两个目标可以写入同一属性，例如用于脉冲。",
+    "deviceSinkNote": "写入资产是映射配置的 BaSyx 扩展。BaSyx DataLink 以外的 Data Mapping Processor 可能会拒绝此映射。",
+    "order": "写入顺序",
+    "orderHint": "DataLink 按此顺序写入目标。",
+    "moveUp": "上移",
+    "moveDown": "下移"
   },
   "targets": {
     "title": "创建目标",
@@ -665,7 +683,8 @@
       "sourceUnresolved": "映射 {mapping}：无法解析源 {id}，已省略。",
       "sinkUnresolved": "映射 {mapping}：无法解析目标 {id}，不会写入。",
       "pollingAssumed": "映射 {mapping}：{id} 没有轮询间隔；流每 {seconds} 秒读取一次。",
-      "unpaired": "映射 {mapping}：源 {id} 没有相同 ID 的目标，不会写入。"
+      "unpaired": "映射 {mapping}：源 {id} 没有相同 ID 的目标，不会写入。",
+      "deviceSinks": "映射 {mapping}：它写入资产，因此被省略。流程会在没有像 DataLink 那样由运维人员允许的情况下写入描述中的每个设备；如有需要，请自行添加写入节点。"
     }
   },
   "opcua": {
@@ -733,6 +752,46 @@
     "forbidden": "DataLink 已拒绝：您缺少角色 datalink-device，或该地址不在 DataLink 的允许列表中。",
     "forbiddenRun": "DataLink 已拒绝：您缺少角色 datalink-device。",
     "findings": "DataLink 无法运行该映射：{findings}",
-    "unexpected": "DataLink 返回了 HTTP {status}，但没有应用可以理解的结果。"
+    "unexpected": "DataLink 返回了 HTTP {status}，但没有应用可以理解的结果。",
+    "forbiddenStatus": "您无法查看 DataLink 的状态：需要角色 datalink-viewer。",
+    "modbusFunction": "功能 {code}",
+    "registers": "寄存器 {values}",
+    "coils": "线圈 {values}"
+  },
+  "writeRun": {
+    "subtitle": "DataLink 读取设备源一次，运行映射，并返回每个目标将得到的值。",
+    "nothingSent": "不会向任何设备发送内容：DataLink 只显示它将发送的请求，不写入任何内容。",
+    "inputs": "AAS 源的值",
+    "inputsHint": "DataLink 使用这些值，而不读取 AAS。初始值为应用读取的值；可像 Lua 测试中一样修改：数字、true 或 false、带引号的文本，或留空表示无值。",
+    "noInputs": "该映射没有 AAS 源：DataLink 自行读取每个源。",
+    "run": "运行",
+    "requests": "DataLink 将发送的请求",
+    "noRequest": "本次运行中此目标没有值。"
+  },
+  "status": {
+    "title": "DataLink：{state}",
+    "notRun": "此 DataLink 未运行该映射。如有多个 DataLink 副本，可能由另一个副本运行。",
+    "since": "自 {time} 起",
+    "ofSource": "源 {id}：{error}",
+    "ofSink": "目标 {id}：{error}",
+    "last": "最后的值",
+    "result": "结果",
+    "pending": "待写入",
+    "answer": "设备的回答：{answer}",
+    "state": {
+      "starting": "启动中",
+      "running": "运行中",
+      "degraded": "降级",
+      "failing": "失败",
+      "invalid": "无效"
+    },
+    "results": {
+      "written": "已写入",
+      "sent": "已发送",
+      "refused": "被拒绝",
+      "failed": "失败",
+      "unknown": "未知",
+      "loop": "循环"
+    }
   }
 }

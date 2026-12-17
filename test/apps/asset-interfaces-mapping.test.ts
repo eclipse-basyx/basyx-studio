@@ -6,14 +6,17 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import { readFileSync } from 'node:fs'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
+import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { blobText, fillBlobValues, readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
-import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setReference, setSourcePolling, setTransformation } from '../../apps/asset-interfaces/ui/src/model/aimc-edit'
+import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, moveSink, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setOrdered, setReference, setSourcePolling, setTransformation } from '../../apps/asset-interfaces/ui/src/model/aimc-edit'
 import { childNamed, children } from '../../apps/asset-interfaces/ui/src/model/elements'
 import { compileFlow, readFlow } from '../../apps/asset-interfaces/ui/src/model/flow-lua'
 import { elementAt, locate, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
+import { resolvedFor, resolveReferences } from '../../apps/asset-interfaces/ui/src/model/resolve'
 import { addTargetProperty, normalizeName, suggestTargets, valueElements, valueTypeFor } from '../../apps/asset-interfaces/ui/src/model/targets'
 import { newAimcSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
-import { validateAimc } from '../../apps/asset-interfaces/ui/src/model/validate'
+import { deviceSinkProblems, insecureOpcUa, targetKind, validateAimc, validateAimcResolved } from '../../apps/asset-interfaces/ui/src/model/validate'
 
 // The mapping editor's changes to AIMC 2.0 drafts and its target
 // suggestions, against the power meter demo of the test environment.
@@ -195,5 +198,140 @@ describe('Blob values', () => {
     expect(filled).toBe(2)
     expect(paths.toSorted()).toEqual(['MappingConfigurations[1].Transformation', 'MappingConfigurations[3].Transformation'])
     expect(read).toEqual(full)
+  })
+})
+
+describe('writing to assets', () => {
+  // The demo's AID with forms that write: HTTP PUT, MQTT publish, a Modbus
+  // write function or entity; OPC UA always writes. Its HTTP interface gets
+  // an action, which AID 1.2 does not define.
+  const writable = structuredClone(aid)
+  const at = (itf: string, name: string) => `${itf}.InteractionMetadata.properties.${name}`
+  setFormFields(writable, at('InterfaceHTTP', 'voltage_l1'), { terms: { htv_methodName: 'PUT' } })
+  setFormFields(writable, at('InterfaceMQTT', 'power_total'), { terms: { mqv_controlPacket: 'publish' } })
+  setFormFields(writable, at('InterfaceMODBUS', 'current_l1'), { terms: { modv_function: 'writeMultipleHoldingRegisters' } })
+  setFormFields(writable, at('InterfaceMODBUS', 'current_l2'), { terms: { modv_function: undefined, modv_entity: 'HoldingRegister' } })
+  setFormFields(writable, at('InterfaceMODBUS', 'current_l3'), { terms: { modv_function: undefined, modv_entity: 'InputRegister' } })
+  const interaction = elementAt(writable, 'InterfaceHTTP.InteractionMetadata')!
+  ;(interaction.value as JsonObject[]).push({ modelType: 'SubmodelElementCollection', idShort: 'actions', value: [{ modelType: 'SubmodelElementCollection', idShort: 'reset', value: [] }] })
+  const device = (path: string) => referenceTo(writable, path)!
+  const submodels = [writable, operational]
+
+  async function check (submodel: JsonObject) {
+    const model = readAimc(submodel)
+    const references = model.configurations.flatMap(configuration => [...configuration.sources, ...configuration.sinks].map(entry => entry.reference))
+    const resolved = await resolveReferences(references, async id => submodels.find(item => item.id === id) ?? null)
+    const resolve = (reference: Parameters<typeof resolvedFor>[1]) => resolvedFor(resolved, reference)
+    return { model, resolve, findings: validateAimcResolved(model, resolve).filter(finding => finding.code.startsWith('deviceSink')) }
+  }
+
+  it('offers as targets only top-level properties of a scalar type whose form writes', () => {
+    const items = readAid(writable).interfaces
+    const problems = (itf: string, name: string) => {
+      const item = items.find(entry => entry.idShort === itf)!
+      return deviceSinkProblems(item, item.properties.find(property => property.idShort === name)!)
+    }
+    expect(problems('InterfaceHTTP', 'voltage_l1')).toEqual([])
+    expect(problems('InterfaceHTTP', 'voltage_l2')).toEqual(['deviceSinkForm'])
+    expect(problems('InterfaceHTTP', 'status')).toEqual(['deviceSinkType', 'deviceSinkForm'])
+    expect(problems('InterfaceMQTT', 'power_total')).toEqual([])
+    expect(problems('InterfaceMQTT', 'energy_total')).toEqual(['deviceSinkForm'])
+    expect(problems('InterfaceMODBUS', 'current_l1')).toEqual([])
+    expect(problems('InterfaceMODBUS', 'current_l2')).toEqual([])
+    expect(problems('InterfaceMODBUS', 'current_l3')).toEqual(['deviceSinkForm'])
+    expect(problems('InterfaceMODBUS', 'frequency')).toEqual(['deviceSinkForm'])
+    expect(problems('InterfaceOPCUA', 'temperature')).toEqual([])
+    const http = items.find(entry => entry.idShort === 'InterfaceHTTP')!
+    const status = http.properties.find(property => property.idShort === 'status')!
+    expect(deviceSinkProblems(http, status.properties[0]!)).toEqual(['deviceSinkNested'])
+    expect(deviceSinkProblems(http, { ...http.properties[0]!, constant: '230' })).toEqual(['deviceSinkConst'])
+    // A single write takes one coil or register, as in DataLink.
+    const modbus = items.find(entry => entry.idShort === 'InterfaceMODBUS')!
+    const single = (fn: string, href: string, type?: string) => deviceSinkProblems(modbus, { ...modbus.properties[0]!, type: 'number', form: { ...modbus.properties[0]!.form!, href, terms: [{ idShort: 'modv_function', value: fn, path: '' }, ...(type ? [{ idShort: 'modv_type', value: type, path: '' }] : [])] } })
+    expect(single('writeSingleHoldingRegister', '40001', 'xsd:float')).toEqual(['deviceSinkSingle'])
+    expect(single('writeSingleHoldingRegister', '40001', 'xsd:short')).toEqual([])
+    expect(single('writeSingleHoldingRegister', '40001?quantity=2')).toEqual(['deviceSinkSingle'])
+    expect(single('writeSingleCoil', '1?quantity=3')).toEqual(['deviceSinkSingle'])
+    expect(single('writeSingleCoil', '1')).toEqual([])
+    expect(single('writeMultipleHoldingRegisters', '40001', 'xsd:float')).toEqual([])
+    // A value is one coil, or one register without modv_type.
+    expect(single('writeMultipleCoils', '1?quantity=3')).toEqual(['deviceSinkOneValue'])
+    expect(single('writeMultipleHoldingRegisters', '40001?quantity=2')).toEqual(['deviceSinkOneValue'])
+    expect(single('writeMultipleHoldingRegisters', '40001?quantity=2', 'xsd:int')).toEqual([])
+  })
+
+  it('warns about OPC UA writes without channel security or with security mode None', () => {
+    const opcua = readAid(writable).interfaces.find(entry => entry.idShort === 'InterfaceOPCUA')!
+    const temperature = opcua.properties[0]!
+    expect(insecureOpcUa(opcua, temperature)).toBe(true)
+    const channel = (mode: string) => ({ ...opcua, security: ['channel'], securitySchemes: [{ name: 'channel', scheme: 'uav_channelsec', path: '', fields: [{ idShort: 'uav_securityMode', value: mode, path: '' }] }] })
+    expect(insecureOpcUa(channel('SignAndEncrypt'), temperature)).toBe(false)
+    expect(insecureOpcUa(channel('Sign'), temperature)).toBe(false)
+    expect(insecureOpcUa(channel('uav:None'), temperature)).toBe(true)
+    // The form's security, where it has one, wins over the endpoint's.
+    expect(insecureOpcUa(channel('Sign'), { ...temperature, form: { ...temperature.form!, security: ['nosec_sc'] } })).toBe(true)
+    const http = readAid(writable).interfaces.find(entry => entry.idShort === 'InterfaceHTTP')!
+    expect(insecureOpcUa(http, http.properties[0]!)).toBe(false)
+  })
+
+  it('finds device sinks DataLink cannot write, mixed sinks and actions, and warns about OPC UA', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'setpoint')
+    addSink(submodel, 0, device(at('InterfaceHTTP', 'voltage_l1')), 'a')
+    addSink(submodel, 0, device(at('InterfaceHTTP', 'voltage_l2')), 'b')
+    addSink(submodel, 0, device(`${at('InterfaceHTTP', 'status')}.properties.state`), 'c')
+    addSink(submodel, 0, device(at('InterfaceOPCUA', 'temperature')), 'd')
+    addSink(submodel, 0, device('InterfaceHTTP.InteractionMetadata.actions.reset'), 'e')
+    addSink(submodel, 0, target('Frequency'), 'f')
+    const { findings } = await check(submodel)
+    expect(findings.map(finding => [finding.severity, finding.code, finding.params?.id ?? ''])).toEqual([
+      ['error', 'deviceSinkForm', 'b'],
+      ['error', 'deviceSinkNested', 'c'],
+      ['warning', 'deviceSinkInsecure', 'd'],
+      ['error', 'deviceSinkAction', 'e'],
+      ['error', 'deviceSinksMixed', ''],
+    ])
+    // A device sink holds no value as an AAS element does, and an action is no such finding either.
+    expect(validateAimcResolved(readAimc(submodel), (await check(submodel)).resolve).some(finding => finding.code === 'sinkCannotHoldValue')).toBe(false)
+  })
+
+  it('takes targets of the kind of the mapping\'s other sinks', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSink(submodel, 0, device(at('InterfaceMQTT', 'power_total')), 'a')
+    const { model, resolve } = await check(submodel)
+    expect(targetKind(model.configurations[0]!, resolve)).toBe('device')
+    // Changing the only sink: any kind.
+    expect(targetKind(model.configurations[0]!, resolve, 0)).toBeUndefined()
+    setReference(submodel, 0, 'Sinks', 0, target('Frequency'))
+    const changed = await check(submodel)
+    expect(targetKind(changed.model.configurations[0]!, changed.resolve)).toBe('aas')
+  })
+
+  it('writes one property twice only in order, set on the Sinks list alone', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Overheated'), 'trip')
+    addSink(submodel, 0, device(at('InterfaceMODBUS', 'current_l1')), 'on')
+    addSink(submodel, 0, device(at('InterfaceMODBUS', 'current_l1')), 'off')
+    const mapping = elementAt(submodel, 'MappingConfigurations[0]')!
+    childNamed(mapping, 'Sources')!.orderRelevant = true
+    expect((await check(submodel)).findings).toEqual([{ severity: 'error', code: 'deviceSinkTwice', path: 'MappingConfigurations[0]', params: { first: 'on', second: 'off' } }])
+    expect(readAimc(submodel).configurations[0]!.ordered).toBe(false)
+
+    setOrdered(submodel, 0, true)
+    expect(readAimc(submodel).configurations[0]!.ordered).toBe(true)
+    expect((await check(submodel)).findings).toEqual([])
+    delete childNamed(mapping, 'Sinks')!.orderRelevant
+    expect(readAimc(submodel).configurations[0]!.ordered).toBe(true)
+    moveSink(submodel, 0, 1, 0)
+    expect(readAimc(submodel).configurations[0]!.sinks.map(sink => sink.sinkId)).toEqual(['off', 'on'])
+    // The Sources list keeps its value, and the template's other lists theirs.
+    expect(childNamed(mapping, 'Sources')!.orderRelevant).toBe(true)
+    expect(childNamed(submodel, 'MappingConfigurations')!.orderRelevant).toBe(false)
+    expect(verify(submodel)).toEqual([])
+    setOrdered(submodel, 0, false)
+    expect(childNamed(mapping, 'Sinks')!.orderRelevant).toBe(false)
   })
 })
