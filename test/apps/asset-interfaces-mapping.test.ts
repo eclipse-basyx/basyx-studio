@@ -315,8 +315,14 @@ describe('writing to assets', () => {
     addConfiguration(submodel)
     addSource(submodel, 0, target('Power.Total'), 'name')
     addSink(submodel, 0, device(at(snmp, 'sysName')), 'name')
+    addSink(submodel, 0, device(at(snmp, 'enabled')), 'enabled')
     const { findings } = await check(submodel)
-    expect(findings.map(finding => [finding.severity, finding.code, finding.params?.id ?? ''])).toEqual([['warning', 'deviceSinkInsecureSnmp', 'name']])
+    // An SNMPv3 target is refused, not warned about.
+    expect(findings.map(finding => [finding.severity, finding.code, finding.params?.id ?? ''])).toEqual([
+      ['warning', 'deviceSinkInsecureSnmp', 'name'],
+      ['error', 'deviceSinkSnmpType', 'enabled'],
+      ['error', 'deviceSinkSnmpVersion', 'enabled'],
+    ])
   })
 
   it('takes targets of the kind of the mapping\'s other sinks', async () => {

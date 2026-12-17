@@ -366,8 +366,8 @@ function deviceSinkFindings (configuration: MappingConfiguration, resolve: (refe
     if (insecureOpcUa(item, property)) {
       findings.push({ severity: 'warning', code: 'deviceSinkInsecure', path, params: { id: sink.sinkId } })
     }
-    // SNMPv1 and SNMPv2c send the community in clear text.
-    if (item.binding === 'snmp') {
+    // SNMPv1 and SNMPv2c send the community in clear text; SNMPv3 is refused above.
+    if (item.binding === 'snmp' && snmpVersionSupported(item, property)) {
       findings.push({ severity: 'warning', code: 'deviceSinkInsecureSnmp', path, params: { id: sink.sinkId } })
     }
   }
