@@ -687,15 +687,22 @@ For a Helm chart (planned in `eclipse-basyx/charts`):
 
 ### PGlite across pod replacements
 
-Run one replica. For a Kubernetes Deployment, set `strategy.type: Recreate`
-so the old pod stops before the new one starts. A rollout that waits for
-the replacement to become ready while the old pod holds the lock stalls.
+Run one replica. For a Kubernetes Deployment, set `spec.strategy.type` to
+`Recreate` so the old pod stops before the new one starts during an
+upgrade. A rollout stalls if it waits for the replacement to become
+ready while the old pod holds the lock.
 
-Let Studio finish shutting down on SIGTERM. After PGlite closes
-successfully, Studio marks its lock as released so a replacement
-pod with a different hostname can take over. Both versions must support this
-handoff. A first upgrade from an older version, a rollback to one, or an
-interrupted shutdown can leave the replacement blocked.
+Give Studio time to finish shutting down on SIGTERM. For example, set
+`spec.template.spec.terminationGracePeriodSeconds` to `75`. Nitro can
+spend the default Kubernetes grace period of 30 seconds draining active
+requests before it starts closing PGlite. Allow another 30 seconds for
+shutdown hooks and extra time for any `preStop` hook.
+
+After PGlite closes successfully, Studio marks its lock as released so a
+replacement pod with a different hostname can take over. Both versions
+must support this handoff. A first upgrade from an older version, a
+rollback to one, or an interrupted shutdown can leave the replacement
+blocked.
 
 If Studio reports that another service owns the database, stop the deployment
 and prevent automatic restarts. Confirm the recorded owner has stopped and no
