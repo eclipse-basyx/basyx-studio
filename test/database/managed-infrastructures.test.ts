@@ -248,6 +248,61 @@ infrastructures:
     }
   })
 
+  it.each(['batch', 'administrator'])('orders overlapping checks by start time when a %s probe waits on one endpoint', async initial => {
+    const slow = Promise.withResolvers<undefined>()
+    const fast = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    let first = true
+    const server = createServer(async (request, response) => {
+      const repository = request.url === '/shells/description'
+      if (first && repository) {
+        slow.resolve(undefined)
+        await release.promise
+      }
+      const history = first && !repository
+      response.writeHead(repository || history ? 200 : 404, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ profiles: history ? ['history'] : ['shells'] }))
+      if (history) {
+        fast.resolve(undefined)
+      }
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a TCP port')
+      }
+      const url = `http://127.0.0.1:${address.port}`
+      deps.config.allowPrivateNetworkTargets = true
+      await handle.db.insert(infrastructures).values({
+        id: 'plant', name: 'Plant', template: 'full', createdBy: 'deployment',
+        endpoints: [{ type: 'aasRepository', url: `${url}/shells` }, { type: 'submodelRepository', url: `${url}/submodels` }],
+        allowPrivateNetwork: true, security: { mode: 'unsecured' },
+      })
+      const start = Date.now()
+      vi.useFakeTimers({ toFake: ['Date'], now: start })
+      const pending = initial === 'batch' ? checkTargets(deps, 'all') : reprobeInfrastructure(deps, 'plant')
+      try {
+        await Promise.all([slow.promise, fast.promise])
+        first = false
+        vi.setSystemTime(start + 100)
+        await reprobeInfrastructure(deps, 'plant')
+      } finally {
+        vi.setSystemTime(start + 200)
+        release.resolve(undefined)
+        await pending
+      }
+      const plant = await getInfrastructure(deps, 'plant')
+      expect(plant.probedAt).toEqual(new Date(start + 100))
+      expect(plant.serviceProfiles).toEqual({ aasRepository: ['shells'], submodelRepository: null })
+      const health = (await targetHealth(deps)).find(item => item.targetId === 'plant')
+      expect(health?.checks.map(check => check.endpoints[1]?.status)).toEqual([404, 200])
+    } finally {
+      vi.useRealTimers()
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
   it('discovers a recovered repository without replacing profiles already announced by another', async () => {
     await declare(`version: 1
 infrastructures:

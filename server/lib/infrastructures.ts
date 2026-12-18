@@ -438,6 +438,8 @@ async function probeWithFailures (
 ): Promise<{ probe: ProbeResult, failures: NetworkFailureKind[] }> {
   const guardedFetch = createGuardedFetch(targetPolicy(deps, record, clientCertificate))
   const failures: NetworkFailureKind[] = []
+  // Order overlapping checks by dispatch, not by the slowest endpoint.
+  const checkedAt = new Date().toISOString()
   const results = await Promise.all(record.endpoints.map(async endpoint => {
     const started = performance.now()
     try {
@@ -451,7 +453,7 @@ async function probeWithFailures (
       return { type: endpoint.type, reachable: false, status: null, latencyMs: null, error: error instanceof Error ? error.message : 'request failed', profiles: null }
     }
   }))
-  return { probe: { checkedAt: new Date().toISOString(), endpoints: results }, failures }
+  return { probe: { checkedAt, endpoints: results }, failures }
 }
 
 export async function probeInfrastructure (deps: StudioDeps, record: InfrastructureRecord): Promise<ProbeResult> {
@@ -501,10 +503,7 @@ export async function reprobeInfrastructure (deps: StudioDeps, id: string): Prom
     throw new StudioProblem('not_found', 'No such infrastructure.')
   }
   const probe = await probeEndpoints(deps, record, await resolveClientCertificate(deps, record))
-  await deps.db.update(infrastructures)
-    .set({ serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) })
-    .where(and(eq(infrastructures.id, id), eq(infrastructures.revision, record.revision)))
-  await recordChecks(deps, [{ id, revision: record.revision, probe }])
+  await recordChecks(deps, [{ id, revision: record.revision, probe, replaceProfiles: true }])
   return probe
 }
 

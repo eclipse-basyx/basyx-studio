@@ -22,6 +22,8 @@ interface PendingCheck {
   id: string
   revision: number
   probe: ProbeResult
+  /** An explicit administrator probe replaces the full profile snapshot. */
+  replaceProfiles?: boolean
 }
 
 /** Lock only while saving, so an edit or deletion during a probe invalidates its result. */
@@ -41,16 +43,17 @@ export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Pr
         continue
       }
       const { checkedAt, endpoints } = check.probe
-      // A slow batch may finish after a newer admin probe cleared a profile.
-      // Keep both checks in history, but only fill gaps from a newer result.
-      const newer = !probedAt || Date.parse(checkedAt) > probedAt.getTime()
-      const discovered = newer
-        ? endpoints.filter(endpoint => endpoint.reachable && (!probedAt
-          || (serviceProfiles[endpoint.type] == null && endpoint.profiles !== null)))
-        : []
-      if (discovered.length > 0) {
-        const values = JSON.stringify({ ...serviceProfiles, ...Object.fromEntries(discovered.map(endpoint => [endpoint.type, endpoint.profiles])) })
-        profiles.push(sql`(${id}, ${checkedAt}::timestamptz, ${values}::jsonb)`)
+      // Always record history, even if a newer probe already updated the profiles.
+      if (!probedAt || Date.parse(checkedAt) > probedAt.getTime()) {
+        const discovered = check.replaceProfiles
+          ? endpoints
+          : endpoints.filter(endpoint => endpoint.reachable && (!probedAt
+            || (serviceProfiles[endpoint.type] == null && endpoint.profiles !== null)))
+        if (discovered.length > 0) {
+          const updates = Object.fromEntries(discovered.map(endpoint => [endpoint.type, endpoint.profiles]))
+          const values = JSON.stringify(check.replaceProfiles ? updates : { ...serviceProfiles, ...updates })
+          profiles.push(sql`(${id}, ${checkedAt}::timestamptz, ${values}::jsonb)`)
+        }
       }
       rows.push({ infrastructureId: id, checkedAt: new Date(checkedAt), endpoints: endpoints.map(endpoint => sharedEndpoint(endpoint)) })
     }
