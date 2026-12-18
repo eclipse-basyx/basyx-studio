@@ -645,9 +645,9 @@ SPDX-License-Identifier: MIT
     }
   }, { immediate: true })
   // A submodel opened in the shell, once its title is known.
-  watch(() => [route.query.submodel, tree.selectedSubmodelLabel.value] as const, ([submodel, label]) => {
-    if (typeof submodel === 'string' && label) {
-      void preferences.rememberSubmodel(targetId.value, submodel, label, shellKey.value)
+  watch([tree.selectedRef, tree.selectedSubmodelLabel], ([selected, label]) => {
+    if (selected?.status === 'available' && label) {
+      void preferences.rememberSubmodel(targetId.value, selected.key, label, shellKey.value)
     }
   }, { immediate: true })
 

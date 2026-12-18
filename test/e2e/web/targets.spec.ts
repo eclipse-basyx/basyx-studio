@@ -110,6 +110,42 @@ test('reopens a recent submodel in the view used last', async ({ page }) => {
   }
 })
 
+test('keeps a missing shell reference out of recent submodels', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const id = await registerOpenEnvironment(page, 'Missing reference')
+  const api = await studioApi(page)
+  const shell = key(edgeCasesShell)
+  const missing = 'urn:studio:test:sm:missing'
+  try {
+    await page.goto(`/targets/${id}/shells/${shell}?submodel=${key(missing)}`)
+    await expect(page.getByText(missing, { exact: true }).first()).toBeVisible()
+    await expect.poll(async () => {
+      const preferences = await (await api.get('/me/preferences')).json()
+      return preferences.recent?.[id]
+    }).toMatchObject([{ kind: 'shell', key: shell }])
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
+
+test('updates the displayed check age while Targets stays open', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const name = 'Check age'
+  const id = await registerOpenEnvironment(page, name)
+  const api = await studioApi(page)
+  try {
+    await page.clock.install()
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const card = page.getByRole('article').filter({ hasText: name })
+    await expect(card).toContainText('checked just now')
+    await page.clock.fastForward('10:00')
+    await expect(card).toContainText('checked 10 min ago')
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
+
 for (const method of ['GET', 'POST']) {
   test(`keeps the fresh connection check when the initial health ${method} is slow`, async ({ page }) => {
     await signIn(page, 'studio-admin')
