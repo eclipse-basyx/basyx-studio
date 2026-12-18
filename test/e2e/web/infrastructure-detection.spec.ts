@@ -88,3 +88,52 @@ test('keeps an explicit click on the default environment while detection is pend
   await dialog.getByRole('button', { name: 'Add and check' }).click()
   expect((await submission).postDataJSON()).toMatchObject({ template: 'mono-all', endpoints: [{ type: 'aasEnvironment', url }] })
 })
+
+for (const choice of ['confirm the selected option', 'edit the suggested account']) {
+  test(`keeps the access mode after an address correction when I ${choice}`, async ({ page }) => {
+    await signIn(page, 'studio-admin')
+    const original = 'https://plant.example.org'
+    const corrected = 'https://corrected.example.org'
+    await page.route('**/infrastructures/detect', route => {
+      const { url } = route.request().postDataJSON()
+      return route.fulfill({ json: {
+        url, reachable: true, services: [], template: null, endpoints: [], signIn: url === original,
+        announced: { history: false, changeFeed: false, rebac: false }, latencyMs: 1, error: null, privateNetwork: false,
+      } })
+    })
+    await page.route('**/infrastructures', route => route.request().method() === 'POST'
+      ? route.fulfill({ status: 201, json: { id: 'fixture', name: 'Plant' } })
+      : route.continue())
+    await page.getByText('Add infrastructure', { exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const address = dialog.getByLabel('Where does it run?')
+    const next = dialog.getByRole('button', { name: 'Continue to access' })
+    const issuer = dialog.getByLabel('Issuer URL', { exact: true })
+    const clientId = dialog.getByLabel('Client ID', { exact: true })
+    await address.fill(original)
+    await next.click()
+    await expect(issuer).toBeVisible()
+    if (choice === 'confirm the selected option') {
+      await dialog.getByText('Your account', { exact: true }).click()
+      await page.getByRole('option', { name: 'Your account' }).click()
+    } else {
+      await issuer.fill('https://issuer.example.org')
+      await clientId.fill('plant')
+    }
+    await dialog.getByRole('button', { name: 'Back' }).click()
+    await address.fill(corrected)
+    await next.click()
+    await expect(issuer).toBeVisible()
+    if (choice === 'confirm the selected option') {
+      await issuer.fill('https://issuer.example.org')
+      await clientId.fill('plant')
+    }
+    await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
+    const submission = page.waitForRequest(request => request.url().endsWith('/infrastructures') && request.method() === 'POST')
+    await dialog.getByRole('button', { name: 'Add and check' }).click()
+    expect((await submission).postDataJSON()).toMatchObject({
+      security: { mode: 'delegated_user', issuer: 'https://issuer.example.org', clientId: 'plant' },
+      endpoints: [{ type: 'aasEnvironment', url: corrected }],
+    })
+  })
+}

@@ -454,6 +454,7 @@ SPDX-License-Identifier: MIT
           v-model="editOpen"
           :existing="editing"
           :readonly="!session.canEditInfrastructures || editing.managed"
+          @after-leave="restoreDrawerFocus"
           @saved="refresh"
         />
 
@@ -470,10 +471,17 @@ SPDX-License-Identifier: MIT
           @check="check(managed.target)"
           @copy-yaml="copyYaml(managed.target)"
           @edit="edit(managed.target)"
+          @keydown.esc.stop="drawerEscape"
           @remove="confirmRemove = managed.target"
         />
 
-        <v-dialog max-width="480" :model-value="confirmRemove !== null" :persistent="removing" @update:model-value="confirmRemove = null">
+        <v-dialog
+          max-width="480"
+          :model-value="confirmRemove !== null"
+          :persistent="removing"
+          @after-leave="restoreDrawerFocus"
+          @update:model-value="confirmRemove = null"
+        >
           <DialogCard :title="t('admin.delete')">
             {{ t('admin.deleteConfirm', { name: confirmRemove?.name ?? '' }) }}
 
@@ -716,6 +724,33 @@ SPDX-License-Identifier: MIT
   const checking = reactive(new Set<string>())
   const actionError = shallowRef<{ targetId: string, error: unknown } | null>(null)
   let drawerTrigger: HTMLElement | undefined
+
+  let dialogTrigger: HTMLElement | undefined
+  watch(() => editOpen.value || !!confirmRemove.value, active => {
+    if (active && drawerOpen.value && document.activeElement instanceof HTMLElement) {
+      dialogTrigger = document.activeElement
+    }
+  })
+
+  // Until a dialog takes focus, Escape can still come from its trigger.
+  function drawerEscape () {
+    if (editOpen.value) {
+      editOpen.value = false
+    } else if (confirmRemove.value) {
+      if (!removing.value) {
+        confirmRemove.value = null
+      }
+    } else {
+      drawerOpen.value = false
+    }
+  }
+
+  function restoreDrawerFocus () {
+    if (drawerOpen.value) {
+      dialogTrigger?.focus({ preventScroll: true })
+    }
+    dialogTrigger = undefined
+  }
 
   watch(drawerOpen, active => {
     if (!active) {

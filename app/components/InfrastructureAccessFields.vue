@@ -11,16 +11,23 @@ SPDX-License-Identifier: MIT
     :items="modes"
     :label="t('admin.securityMode')"
     persistent-hint
-    @update:model-value="emit('mode-selected')"
+    @update:model-value="selectMode"
   />
 
   <v-alert v-if="signInDetected && access.mode === 'unsecured'" :text="t('targets.add.signInDetected')" type="warning" />
   <v-alert v-if="access.mode === 'deployment_client_credentials'" :text="t('admin.sharingNote')" type="info" />
 
   <template v-if="access.mode !== 'unsecured'">
-    <v-text-field v-model="access.issuer" :label="t('admin.issuer')" :rules="[required, httpUrl]" />
-    <v-text-field v-model="access.clientId" :label="t('admin.clientId')" :rules="[required]" />
-    <v-text-field v-model="access.scopes" :hint="t('admin.scopesHint')" :label="t('admin.scopes')" persistent-hint />
+    <v-text-field v-model="access.issuer" :label="t('admin.issuer')" :rules="[required, httpUrl]" @update:model-value="selectMode" />
+    <v-text-field v-model="access.clientId" :label="t('admin.clientId')" :rules="[required]" @update:model-value="selectMode" />
+
+    <v-text-field
+      v-model="access.scopes"
+      :hint="t('admin.scopesHint')"
+      :label="t('admin.scopes')"
+      persistent-hint
+      @update:model-value="selectMode"
+    />
 
     <v-text-field
       v-if="session.isDesktop"
@@ -29,6 +36,7 @@ SPDX-License-Identifier: MIT
       :label="t('admin.clientSecretValue')"
       persistent-hint
       type="password"
+      @update:model-value="selectMode"
     />
 
     <v-text-field
@@ -38,6 +46,7 @@ SPDX-License-Identifier: MIT
       :label="t('admin.clientSecretRef')"
       persistent-hint
       placeholder="env:AAS_CLIENT_SECRET"
+      @update:model-value="selectMode"
     />
 
     <v-select
@@ -47,6 +56,7 @@ SPDX-License-Identifier: MIT
       :items="['127.0.0.1', 'localhost']"
       :label="t('admin.loopbackHost')"
       persistent-hint
+      @update:model-value="selectMode"
     />
   </template>
 </template>
@@ -61,5 +71,15 @@ SPDX-License-Identifier: MIT
   const { t } = useI18n()
   const session = useSessionStore()
   const { required, httpUrl } = useInfrastructureRules()
-  const modes = computed(() => securityModes.map(mode => ({ value: mode, title: t(`security.${mode}`) })))
+  // Editing account details also confirms the suggested mode.
+  function selectMode () {
+    emit('mode-selected')
+  }
+
+  const modes = computed(() => securityModes.map(mode => ({
+    value: mode,
+    title: t(`security.${mode}`),
+    // Selecting the current option emits no model update.
+    props: mode === access.value.mode ? { onClick: selectMode } : undefined,
+  })))
 </script>

@@ -25,8 +25,9 @@ in the details pane, show three segments:
 | `ExternalSegment` | 60 rows of a commissioning log | the File's attachment (`commissioning.csv`) |
 
 Pick *Temperature* and *Humidity*, a time range and *Auto refresh*, then
-*Fetch data*. In the *Infrastructures* panel, the infrastructure shows the
-connection; *Test connection* checks it.
+*Fetch data*. To check the InfluxDB connection, open *Targets* as an
+administrator and select *Manage Local BaSyx* → *View*. Expand `influx` and
+select *Test connection*.
 
 What the example shows:
 

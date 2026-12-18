@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
   <!-- An infrastructure, managed where it is listed (administrators): how it
        is deployed, how it answers, how people get in, what it can do, and
        its connections, beside the actions on it. -->
-  <v-navigation-drawer-infrastructure v-model="open" :aria-label="target.name" retain-focus @keydown.esc.stop="open = false">
+  <v-navigation-drawer-infrastructure v-model="open" :aria-label="target.name" retain-focus>
     <div class="d-flex flex-column h-100">
       <div class="bg-card-header border-b border-line border-opacity-100 d-flex flex-column ga-4 pt-5 ps-6 pe-4">
         <div class="d-flex align-start ga-3-5">
