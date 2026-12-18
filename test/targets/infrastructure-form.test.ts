@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { accessFormOf, infrastructureFormOf, infrastructureInputOf, securityInputOf } from '~~/app/utils/infrastructure-form'
 import { suggestDeployment } from '~~/server/lib/infrastructure-detection'
+import { liveCapabilities } from '~~/server/lib/targets/capabilities'
+import { infrastructureInputSchema } from '#shared/contract'
 
 describe('infrastructure access form', () => {
   it('keeps the existing secret and delegated loopback host when editing', () => {
@@ -33,4 +35,16 @@ it('drops a hidden repository choice after detecting only registries at a new ad
   const detected = suggestDeployment('https://registries.example', ['aasRegistry', 'submodelRegistry'])
   form.template = detected.template!
   expect((await infrastructureInputOf(form, detected.endpoints, false)).listSource).toBe('registry')
+})
+
+it('keeps the submodel repository preference on rename when shells come from the registry', async () => {
+  const form = infrastructureFormOf(false)
+  form.template = 'full'
+  form.listSource = 'repository'
+  form.name = 'Renamed plant'
+  const { endpoints } = suggestDeployment('https://plant.example', ['aasRegistry', 'submodelRegistry', 'submodelRepository'])
+  const saved = infrastructureInputSchema.parse(await infrastructureInputOf(form, endpoints, false))
+  expect(saved.listSource).toBe('repository')
+  expect(liveCapabilities({ ...saved, serviceProfiles: {}, security: { mode: 'unsecured' } }))
+    .toMatchObject({ listSource: 'registry', submodelListSource: 'repository' })
 })

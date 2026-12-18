@@ -88,12 +88,15 @@ async function certificateInput (certificate: CertificateForm, desktop: boolean)
 }
 
 export async function infrastructureInputOf (form: ReturnType<typeof infrastructureFormOf>, endpoints: EndpointInput[], desktop: boolean): Promise<InfrastructureInput> {
+  // The preference also controls the standalone submodel list.
+  const deployment = { template: form.template, endpoints }
+  const hasRepository = serviceUrl(deployment, 'aasRepository') !== undefined || serviceUrl(deployment, 'submodelRepository') !== undefined
   return {
     name: form.name.trim(),
     description: form.description.trim() || undefined,
     template: form.template,
     endpoints,
-    listSource: serviceUrl({ template: form.template, endpoints }, 'aasRepository') === undefined ? 'registry' : form.listSource,
+    listSource: hasRepository ? form.listSource : 'registry',
     sync: form.sync,
     security: securityInputOf(form.access, desktop),
     clientCertificate: await certificateInput(form.certificate, desktop),
