@@ -80,7 +80,14 @@ SPDX-License-Identifier: MIT
 
       <template #actions>
         <v-btn :text="readonly ? t('common.close') : t('admin.cancel')" @click="open = false" />
-        <v-btn-primary v-if="!readonly" :loading="saving" :text="t('admin.save')" @click="save" />
+
+        <v-btn-primary
+          v-if="!readonly"
+          :disabled="saving"
+          :loading="saving"
+          :text="t('admin.save')"
+          @click="save"
+        />
       </template>
     </DialogCard>
   </v-dialog>
@@ -128,12 +135,15 @@ SPDX-License-Identifier: MIT
   const { required, endpointRules } = useInfrastructureRules()
 
   async function save () {
-    if (props.readonly || !(await form.value?.validate())?.valid) {
+    if (props.readonly || saving.value) {
       return
     }
     saving.value = true
-    error.value = null
     try {
+      if (!(await form.value?.validate())?.valid) {
+        return
+      }
+      error.value = null
       const existing = props.existing
       const body = await infrastructureInputOf(model.value, filled.value.endpoints, session.isDesktop)
       const saved = await api<Infrastructure>(`/infrastructures/${existing.id}`, {

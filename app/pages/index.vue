@@ -307,9 +307,9 @@ SPDX-License-Identifier: MIT
                   :target="target"
                   @check="check(target)"
                   @copy-yaml="copyYaml(target)"
-                  @edit="edit(target)"
+                  @edit="edit(target, $event)"
                   @manage="manage(target, $event)"
-                  @remove="confirmRemove = target"
+                  @remove="askRemove(target, $event)"
                 />
               </v-col>
             </v-row>
@@ -322,7 +322,7 @@ SPDX-License-Identifier: MIT
 
                   <RecordListItem
                     :icon="avatarOf(summary.state, target.securityMode).icon"
-                    :keep-actions="activeMenu === target.id || (drawerOpen && managedId === target.id)"
+                    :keep-actions="activeMenu === target.id || dialogTrigger?.id === target.id || (drawerOpen && managedId === target.id)"
                     :subtitle="rowSubtitle(target)"
                     :title="target.name"
                     :to="`/targets/${target.id}`"
@@ -341,9 +341,9 @@ SPDX-License-Identifier: MIT
                         :infrastructure="infrastructureById.get(target.id)!"
                         @check="check(target)"
                         @copy-yaml="copyYaml(target)"
-                        @edit="edit(target)"
+                        @edit="edit(target, $event)"
                         @manage="manage(target, $event)"
-                        @remove="confirmRemove = target"
+                        @remove="askRemove(target, $event)"
                         @update:model-value="activeMenu = $event ? target.id : null"
                       />
 
@@ -454,7 +454,7 @@ SPDX-License-Identifier: MIT
           v-model="editOpen"
           :existing="editing"
           :readonly="!session.canEditInfrastructures || editing.managed"
-          @after-leave="restoreDrawerFocus"
+          @after-leave="restoreDialogFocus"
           @saved="refresh"
         />
 
@@ -472,14 +472,14 @@ SPDX-License-Identifier: MIT
           @copy-yaml="copyYaml(managed.target)"
           @edit="edit(managed.target)"
           @keydown.esc.stop="drawerEscape"
-          @remove="confirmRemove = managed.target"
+          @remove="askRemove(managed.target)"
         />
 
         <v-dialog
           max-width="480"
           :model-value="confirmRemove !== null"
           :persistent="removing"
-          @after-leave="restoreDrawerFocus"
+          @after-leave="restoreDialogFocus"
           @update:model-value="confirmRemove = null"
         >
           <DialogCard :title="t('admin.delete')">
@@ -609,6 +609,9 @@ SPDX-License-Identifier: MIT
   }
 
   async function checkAll () {
+    if (checkingAll.value) {
+      return
+    }
     checkingAll.value = true
     checkError.value = null
     try {
@@ -725,12 +728,13 @@ SPDX-License-Identifier: MIT
   const actionError = shallowRef<{ targetId: string, error: unknown } | null>(null)
   let drawerTrigger: HTMLElement | undefined
 
-  let dialogTrigger: HTMLElement | undefined
-  watch(() => editOpen.value || !!confirmRemove.value, active => {
-    if (active && drawerOpen.value && document.activeElement instanceof HTMLElement) {
-      dialogTrigger = document.activeElement
+  const dialogTrigger = shallowRef<{ id: string, button: HTMLElement }>()
+  function rememberTrigger (target: Target, trigger?: HTMLElement) {
+    const button = trigger ?? document.activeElement
+    if (button instanceof HTMLElement) {
+      dialogTrigger.value = { id: target.id, button }
     }
-  })
+  }
 
   // Until a dialog takes focus, Escape can still come from its trigger.
   function drawerEscape () {
@@ -745,11 +749,9 @@ SPDX-License-Identifier: MIT
     }
   }
 
-  function restoreDrawerFocus () {
-    if (drawerOpen.value) {
-      dialogTrigger?.focus({ preventScroll: true })
-    }
-    dialogTrigger = undefined
+  function restoreDialogFocus () {
+    dialogTrigger.value?.button.focus({ preventScroll: true })
+    dialogTrigger.value = undefined
   }
 
   watch(drawerOpen, active => {
@@ -767,7 +769,13 @@ SPDX-License-Identifier: MIT
     drawerOpen.value = true
   }
 
-  function edit (target: Target) {
+  function askRemove (target: Target, trigger?: HTMLElement) {
+    rememberTrigger(target, trigger)
+    confirmRemove.value = target
+  }
+
+  function edit (target: Target, trigger?: HTMLElement) {
+    rememberTrigger(target, trigger)
     editing.value = infrastructureById.value.get(target.id) ?? null
     editOpen.value = editing.value !== null
   }
@@ -797,6 +805,9 @@ SPDX-License-Identifier: MIT
    * features its services announce now; everyone else checks its endpoints.
    */
   async function check (target: Target) {
+    if (checking.has(target.id)) {
+      return
+    }
     checking.add(target.id)
     actionError.value = null
     try {

@@ -17,11 +17,11 @@ SPDX-License-Identifier: MIT
     </template>
 
     <v-list>
-      <v-list-item prepend-icon="mdi-refresh" :title="t('targets.menu.check')" @click="emit('check')" />
+      <v-list-item prepend-icon="mdi-refresh" :title="t('targets.menu.check')" @click="check" />
       <v-list-item prepend-icon="mdi-tune-variant" :title="t('targets.menu.settings')" @click="emit('manage', actions?.activatorEl)" />
-      <v-list-item v-if="changeable" prepend-icon="mdi-pencil-outline" :title="t('admin.edit')" @click="emit('edit')" />
-      <v-list-item v-else prepend-icon="mdi-eye-outline" :title="t('details.view')" @click="emit('edit')" />
-      <v-list-item prepend-icon="mdi-content-copy" :title="t('admin.copyYaml')" @click="emit('copy-yaml')" />
+      <v-list-item v-if="changeable" prepend-icon="mdi-pencil-outline" :title="t('admin.edit')" @click="emit('edit', actions?.activatorEl)" />
+      <v-list-item v-else prepend-icon="mdi-eye-outline" :title="t('details.view')" @click="emit('edit', actions?.activatorEl)" />
+      <v-list-item prepend-icon="mdi-content-copy" :title="t('admin.copyYaml')" @click="copyYaml" />
       <v-divider />
 
       <v-list-item
@@ -29,7 +29,7 @@ SPDX-License-Identifier: MIT
         prepend-icon="mdi-delete-outline"
         :subtitle="changeable ? undefined : (infrastructure.managed ? t('targets.menu.managedDelete') : t('admin.fixedByDeployment'))"
         :title="t('admin.delete')"
-        @click="emit('remove')"
+        @click="emit('remove', actions?.activatorEl)"
       />
     </v-list>
   </v-menu>
@@ -43,9 +43,19 @@ SPDX-License-Identifier: MIT
     /** Whether infrastructures may be changed here (not fixed by the deployment). */
     editable?: boolean
   }>()
-  const emit = defineEmits<{ 'manage': [trigger?: HTMLElement], 'check': [], 'edit': [], 'copy-yaml': [], 'remove': [] }>()
+  const emit = defineEmits<{ 'manage': [trigger?: HTMLElement], 'check': [], 'edit': [trigger?: HTMLElement], 'copy-yaml': [], 'remove': [trigger?: HTMLElement] }>()
 
   const actions = useTemplateRef<{ activatorEl?: HTMLElement }>('actions')
   const { t } = useI18n()
   const changeable = computed(() => Boolean(props.editable && !props.infrastructure.managed))
+
+  function check () {
+    actions.value?.activatorEl?.focus({ preventScroll: true })
+    emit('check')
+  }
+
+  function copyYaml () {
+    actions.value?.activatorEl?.focus({ preventScroll: true })
+    emit('copy-yaml')
+  }
 </script>

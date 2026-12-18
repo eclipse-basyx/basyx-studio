@@ -90,6 +90,79 @@ test('keeps Manage inside a card and opens actions from List with mouse and keyb
   }
 })
 
+test('returns to Manage after direct Edit and Delete in Cards and List', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const name = 'Keyboard plant'
+  const id = await registerOpenEnvironment(page, name)
+  try {
+    await page.goto('/')
+    const manage = page.getByRole('button', { name: `Manage ${name}` })
+    for (const view of ['Cards', 'List']) {
+      await page.getByRole('button', { name: view, exact: true }).click()
+      if (view === 'List') {
+        await page.locator(`a[href="/targets/${id}"]`).filter({ hasText: name }).focus()
+      }
+      for (const action of ['Edit infrastructure', 'Delete']) {
+        await manage.press('Enter')
+        const item = page.locator('.v-list-item').filter({ hasText: action })
+        await waitUntilSettled(item)
+        await item.press('Enter')
+        const dialog = page.getByRole('dialog')
+        await waitUntilSettled(dialog)
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+        await expect(manage).toBeFocused()
+      }
+    }
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
+
+test('ignores repeated Enter during Check all and Check connection', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const id = await registerOpenEnvironment(page, 'Check plant')
+  try {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    for (const action of ['Check all', 'Check connection']) {
+      const all = action === 'Check all'
+      if (!all) {
+        await page.getByRole('button', { name: 'Manage Check plant' }).click()
+        await page.getByText('View settings', { exact: true }).click()
+      }
+      const path = all ? '**/targets/health' : `**/infrastructures/${id}/probe`
+      const release = Promise.withResolvers<undefined>()
+      const started = Promise.withResolvers<undefined>()
+      let calls = 0
+      await page.route(path, async route => {
+        if (all && (route.request().method() !== 'POST' || route.request().postDataJSON().scope !== 'all')) {
+          return route.continue()
+        }
+        calls++
+        started.resolve(undefined)
+        await release.promise
+        await route.continue()
+      })
+      const button = page.getByRole('button', { name: action, exact: true })
+      try {
+        await button.press('Enter')
+        await started.promise
+        await page.keyboard.press('Enter')
+        await page.keyboard.press('Enter')
+      } finally {
+        release.resolve(undefined)
+      }
+      await expect(button).not.toHaveClass(/v-btn--loading/)
+      expect(calls).toBe(1)
+    }
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
+
 test('shows who updates registry and Discovery entries independently', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const api = await studioApi(page)
