@@ -25,7 +25,12 @@ const recentShell = z.union([
     /** The shell a submodel was opened in; `null` for one opened from the submodel list. */
     shellKey: shellKey.nullable().default(null),
     // Targets compares times as text across infrastructures.
-    openedAt: z.iso.datetime({ offset: true }).transform(value => new Date(value).toISOString()).nullable().default(null),
+    openedAt: z.iso.datetime({ offset: true })
+      .transform(value => new Date(value).toISOString())
+      // An offset can move the UTC year outside the four digits we can read.
+      .pipe(z.iso.datetime())
+      .nullable()
+      .default(null),
   }),
   shellKey.transform(key => ({ key, title: null, kind: 'shell' as const, shellKey: null, openedAt: null })),
 ])

@@ -48,9 +48,9 @@ functional level without duplicating the OpenAPI schemas.
 Each entry in `recent` has a `key`, a nullable `title`, a `kind` (`shell` or
 `submodel`), a `shellKey` and an `openedAt` timestamp. For a submodel opened
 from a shell, `shellKey` identifies that shell. Otherwise it is `null`.
-Studio normalizes `openedAt` to UTC with millisecond precision. Preserve
-these fields on `PUT`. Older entries without a `kind` count as
-shells and missing timestamps default to `null`.
+Studio normalizes `openedAt` to UTC with millisecond precision. The UTC
+year must fit in four digits. Preserve these fields on `PUT`. Older entries
+without a `kind` count as shells and missing timestamps default to `null`.
 
 ## Targets and infrastructures
 
