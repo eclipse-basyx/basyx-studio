@@ -92,7 +92,8 @@ export async function launchStudio (env: NodeJS.ProcessEnv = {}): Promise<{ app:
   await welcome.click()
   await welcome.getByRole('button', { name: 'Enter Studio' }).click()
   await expect(welcome).toBeHidden()
-  await expect(window.getByRole('heading', { name: 'Connect Studio to your first shells' })).toBeVisible({ timeout: 30_000 })
+  const heading = env.STUDIO_INFRASTRUCTURES ? 'Where do you want to work today?' : 'Connect Studio to your first shells'
+  await expect(window.getByRole('heading', { name: heading })).toBeVisible({ timeout: 30_000 })
   return { app, window, directory }
 }
 

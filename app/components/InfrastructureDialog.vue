@@ -128,7 +128,7 @@ SPDX-License-Identifier: MIT
   const { required, endpointRules } = useInfrastructureRules()
 
   async function save () {
-    if (!(await form.value?.validate())?.valid) {
+    if (props.readonly || !(await form.value?.validate())?.valid) {
       return
     }
     saving.value = true

@@ -102,6 +102,7 @@ SPDX-License-Identifier: MIT
               </v-text-field-address>
 
               <span class="text-body-compact text-medium-emphasis">{{ t('targets.add.whereHint') }}</span>
+              <v-checkbox v-model="allowPrivateNetwork" :disabled="httpUrl(address) !== true" :label="t('admin.allowPrivateNetwork')" />
             </div>
 
             <!-- What the address answered. -->
@@ -153,6 +154,8 @@ SPDX-License-Identifier: MIT
                 </span>
               </div>
             </v-sheet>
+
+            <v-alert v-else-if="detection?.signIn && !pendingDetection" :text="t('targets.add.signInDetected')" type="info" />
 
             <v-alert
               v-else-if="detection && !pendingDetection"
@@ -327,8 +330,6 @@ SPDX-License-Identifier: MIT
           <v-form ref="accessForm" class="d-flex flex-column ga-3 pa-6" @submit.prevent="next">
             <InfrastructureAccessFields v-model="access" :sign-in-detected="detection?.signIn" />
 
-            <v-checkbox v-model="allowPrivateNetwork" :label="t('admin.allowPrivateNetwork')" />
-
             <v-divider />
             <InfrastructureCertificateFields v-model="model.certificate" />
           </v-form>
@@ -486,7 +487,7 @@ SPDX-License-Identifier: MIT
   // Debounce typing. Blur, Enter and Continue share the same request for this address.
   let timer: ReturnType<typeof setTimeout> | undefined
   let controller: AbortController | undefined
-  watch([open, address], ([isOpen, url], [, previousUrl], onCleanup) => {
+  watch([open, address, allowPrivateNetwork], ([isOpen, url], [, previousUrl], onCleanup) => {
     if (isOpen && previousUrl && url !== previousUrl) {
       // Drop suggestions for the old address while keeping separately entered service URLs.
       const previousBase = detection.value?.url ?? previousUrl.trim().replace(/\/+$/, '')
@@ -498,7 +499,11 @@ SPDX-License-Identifier: MIT
       if (detection.value && name.value === new URL(detection.value.url).hostname) {
         name.value = ''
       }
-      allowPrivateNetwork.value = false
+      if (allowPrivateNetwork.value) {
+        // Resetting permission restarts this watcher for the new address.
+        allowPrivateNetwork.value = false
+        return
+      }
     }
     detection.value = null
     detectError.value = null
@@ -525,12 +530,12 @@ SPDX-License-Identifier: MIT
   async function detectAddress (url: string, signal: AbortSignal) {
     detectError.value = null
     try {
-      const result = await api<InfrastructureDetection>('/infrastructures/detect', { method: 'POST', body: { url }, signal })
+      const body = { url, allowPrivateNetwork: allowPrivateNetwork.value }
+      const result = await api<InfrastructureDetection>('/infrastructures/detect', { method: 'POST', body, signal })
       if (signal.aborted) {
         return
       }
       detection.value = result
-      allowPrivateNetwork.value = result.privateNetwork
       if (result.signIn && access.value.mode === 'unsecured') {
         access.value.mode = 'delegated_user'
       }
@@ -560,12 +565,9 @@ SPDX-License-Identifier: MIT
   const extraFields = computed(() => templateRules[template.value].allowed.filter(type => !primaryTypes(template.value).includes(type) || template.value === 'full'))
 
   /** The endpoints to save: the fields, and the address for the deployment's own endpoint. */
-  const endpoints = computed(() => {
-    const primary = primaryTypes(template.value)
-    return templateRules[template.value].allowed
-      .map(type => ({ type, url: urls.value[type].trim() || (primary.includes(type) ? base.value : '') }))
-      .filter(endpoint => endpoint.url)
-  })
+  const endpoints = computed(() => templateRules[template.value].allowed
+    .map(type => ({ type, url: extraFields.value.includes(type) ? urls.value[type].trim() : base.value }))
+    .filter(endpoint => endpoint.url))
 
   const detectedFeatures = computed(() => {
     const result = detection.value

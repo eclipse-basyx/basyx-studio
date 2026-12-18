@@ -351,7 +351,7 @@ export const probeResultSchema = z.object({
 })
 export type ProbeResult = z.infer<typeof probeResultSchema>
 
-/** One endpoint of a connection check, without the profiles a probe reads. */
+/** A shared check excludes profiles and uses problem codes in place of raw diagnostics. */
 export const checkedEndpointSchema = probeResultSchema.shape.endpoints.element.omit({ profiles: true })
 export type CheckedEndpoint = z.infer<typeof checkedEndpointSchema>
 
@@ -390,6 +390,7 @@ export const targetHealthRequestSchema = z.object({
 /** What Studio found at an address an administrator pasted (Add infrastructure). */
 export const infrastructureDetectionRequestSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).max(2000),
+  allowPrivateNetwork: z.boolean().default(false),
 })
 
 export const infrastructureDetectionSchema = z.object({

@@ -134,7 +134,10 @@ SPDX-License-Identifier: MIT
             >
               <v-icon :class="endpoint.reachable ? 'text-online' : 'text-problem'" :icon="endpoint.reachable ? 'mdi-check-circle-outline' : 'mdi-alert-outline'" size="18" />
               <span class="flex-grow-1">{{ t(`targets.endpoints.${endpoint.type}`) }}</span>
-              <span class="text-mono text-body-small text-medium-emphasis">{{ endpoint.reachable ? `${endpoint.status} · ${endpoint.latencyMs} ms` : endpoint.error }}</span>
+
+              <span class="text-mono text-body-small text-medium-emphasis">
+                {{ endpoint.error ? t(`problem.${endpoint.error}`) : `${endpoint.status} · ${endpoint.latencyMs} ms` }}
+              </span>
             </div>
 
             <div v-if="bars.length > 1" class="bg-surface-muted px-4 py-2-5 border-t border-line-soft border-opacity-100">

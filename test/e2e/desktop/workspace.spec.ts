@@ -59,6 +59,14 @@ async function openPackage (path: string) {
   return path
 }
 
+test('starts an empty package from a fresh profile', async () => {
+  const create = window.getByRole('button', { name: 'New package' })
+  await expect(create).toBeVisible()
+  await create.click()
+  await expect(window).toHaveURL(/\/targets\/ws-[^/]+\/shells/)
+  await expect(window.getByRole('button', { name: 'Package actions' })).toBeVisible()
+})
+
 test('opens a package, edits a value, saves and saves as', async () => {
   const path = join(directory, 'motor.aasx')
   const copy = join(directory, 'motor-copy.aasx')

@@ -30,16 +30,18 @@ const serviceProfiles: Record<ServiceType, RegExp> = {
   aasDiscovery: /\/DiscoveryServiceSpecification\//,
 }
 
-/**
- * Whether an answer comes from the service: JSON, or a refusal that an AAS
- * server gives for a path it serves (sign-in, rights, a missing parameter).
- * A 404, a server error or an HTML page (a web server's fallback) does not count.
- */
-function served (response: Response): boolean {
-  if ([400, 401, 403, 405].includes(response.status)) {
-    return true
+/** Gateways can return the same challenge or generic JSON for every path. */
+async function served (response: Response): Promise<boolean> {
+  if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
+    await response.body?.cancel()
+    return false
   }
-  return response.ok && (response.headers.get('content-type') ?? '').includes('json')
+  try {
+    const body = await response.json() as { result?: unknown }
+    return Array.isArray(body.result)
+  } catch {
+    return false
+  }
 }
 
 /** The deployment the found services suggest, with its endpoints at the address. */
@@ -81,7 +83,7 @@ async function detectWith (url: string, allowPrivateNetwork: boolean) {
   }
   const [description, ...answers] = await Promise.allSettled([
     ask('/description'),
-    ...Object.values(servicePaths).map(path => ask(path)),
+    ...Object.values(servicePaths).map(path => ask(path).then(served)),
   ])
   const failure = [description, ...answers].find(result => result.status === 'rejected')
   const answered = [description, ...answers].some(result => result.status === 'fulfilled')
@@ -93,10 +95,7 @@ async function detectWith (url: string, allowPrivateNetwork: boolean) {
   const services: ServiceType[] = []
   for (const [index, type] of types.entries()) {
     const answer = answers[index]!
-    const byPath = answer.status === 'fulfilled' && served(answer.value)
-    if (answer.status === 'fulfilled') {
-      await answer.value.body?.cancel()
-    }
+    const byPath = answer.status === 'fulfilled' && answer.value
     if (byPath || (profiles ?? []).some(profile => serviceProfiles[type].test(profile))) {
       services.push(type)
     }
@@ -108,9 +107,9 @@ async function detectWith (url: string, allowPrivateNetwork: boolean) {
  * Asks an address what it serves: its `/description` profiles and one cheap
  * request per AAS service. Suggests a deployment and its endpoints, and the
  * features the profiles announce. A private or loopback address is tried only
- * where the deployment allows such targets.
+ * when both the administrator and the deployment allow such targets.
  */
-export async function detectInfrastructure (deps: StudioDeps, rawUrl: string): Promise<InfrastructureDetection> {
+export async function detectInfrastructure (deps: StudioDeps, rawUrl: string, allowPrivateNetwork: boolean): Promise<InfrastructureDetection> {
   const parsed = new URL(rawUrl)
   const rejected = rejectUrl(parsed)
   if (rejected) {
@@ -123,7 +122,7 @@ export async function detectInfrastructure (deps: StudioDeps, rawUrl: string): P
   try {
     found = await detectWith(url, false)
   } catch (error) {
-    if (!(error instanceof NetworkFailure && error.kind === 'blocked' && deps.config.allowPrivateNetworkTargets)) {
+    if (!(allowPrivateNetwork && deps.config.allowPrivateNetworkTargets && error instanceof NetworkFailure && error.kind === 'blocked')) {
       return { ...none, reachable: false, privateNetwork, error: error instanceof Error ? error.message : 'request failed' }
     }
     privateNetwork = true

@@ -15,6 +15,7 @@ SPDX-License-Identifier: MIT
       <v-list-item prepend-icon="mdi-refresh" :title="t('targets.menu.check')" @click="emit('check')" />
       <v-list-item prepend-icon="mdi-tune-variant" :title="t('targets.menu.settings')" @click="emit('manage')" />
       <v-list-item v-if="changeable" prepend-icon="mdi-pencil-outline" :title="t('admin.edit')" @click="emit('edit')" />
+      <v-list-item v-else prepend-icon="mdi-eye-outline" :title="t('details.view')" @click="emit('edit')" />
       <v-list-item prepend-icon="mdi-content-copy" :title="t('admin.copyYaml')" @click="emit('copy-yaml')" />
       <v-divider />
 

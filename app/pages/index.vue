@@ -50,6 +50,7 @@ SPDX-License-Identifier: MIT
         :can-open="bridge !== null"
         :opening="opening"
         @add="addOpen = true"
+        @create="newPackage"
         @import="importOpen = true"
         @open="openPackage"
       />

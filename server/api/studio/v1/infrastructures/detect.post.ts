@@ -13,6 +13,6 @@ import { infrastructureDetectionRequestSchema } from '#shared/contract'
 export default defineStudioHandler(async (event): Promise<InfrastructureDetection> => {
   await requireAdmin(event)
   await requireCsrf(event)
-  const { url } = await readValidated(event, infrastructureDetectionRequestSchema)
-  return detectInfrastructure(await useStudio(), url)
+  const { url, allowPrivateNetwork } = await readValidated(event, infrastructureDetectionRequestSchema)
+  return detectInfrastructure(await useStudio(), url, allowPrivateNetwork)
 })

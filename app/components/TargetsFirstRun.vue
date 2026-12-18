@@ -111,6 +111,14 @@ SPDX-License-Identifier: MIT
       </v-col>
     </v-row>
 
+    <v-btn-outline
+      v-if="canOpen"
+      :loading="opening"
+      prepend-icon="mdi-file-plus-outline"
+      :text="t('workspace.new')"
+      @click="emit('create')"
+    />
+
     <p v-if="canAdd" class="text-body-compact text-medium-emphasis mb-0">
       {{ t('targets.firstRun.moving') }}
       <v-btn-link :text="t('targets.firstRun.importAction')" @click="emit('import')" />.
@@ -128,7 +136,7 @@ SPDX-License-Identifier: MIT
     canOpen: boolean
     opening?: boolean
   }>()
-  const emit = defineEmits<{ add: [], open: [], import: [] }>()
+  const emit = defineEmits<{ add: [], open: [], create: [], import: [] }>()
 
   const { t } = useI18n()
   const session = useSessionStore()

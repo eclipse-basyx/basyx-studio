@@ -58,7 +58,16 @@ export async function checkTargets (deps: StudioDeps, scope: 'stale' | 'all', ta
     .map(record => {
       const pending = running.get(record.id) ?? (async () => {
         try {
-          const certificate = await resolveClientCertificate(deps, record).catch(() => undefined)
+          const certificate = await resolveClientCertificate(deps, record).catch(() => null)
+          if (certificate === null) {
+            await recordCheck(deps, record.id, {
+              checkedAt: new Date().toISOString(),
+              endpoints: record.endpoints.map(({ type }) => ({
+                type, reachable: false, status: null, latencyMs: null, error: 'client_certificate_invalid', profiles: null,
+              })),
+            })
+            return
+          }
           await recordCheck(deps, record.id, await probeEndpoints(deps, record, certificate))
         } finally {
           running.delete(record.id)

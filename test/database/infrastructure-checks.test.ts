@@ -5,7 +5,7 @@
 import type { DatabaseHandle } from '~~/server/lib/database/client'
 import type { StudioDeps } from '~~/server/lib/deps'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { infrastructures } from '~~/server/database/schema'
+import { infrastructureChecks, infrastructures } from '~~/server/database/schema'
 import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
 import { listChecks, recordCheck } from '~~/server/lib/infrastructure-checks'
@@ -57,6 +57,39 @@ describe('infrastructure connection checks', () => {
       checks: [{ endpoints: [{ type: 'aasRepository', reachable: false }] }],
     })
     expect(result.find(target => target.targetId === 'demo')).toEqual(before.find(target => target.targetId === 'demo'))
+  })
+
+  it('keeps redirect details out of shared checks, including old rows', async () => {
+    const deps = { db: handle.db } as unknown as StudioDeps
+    const id = 'redirect'
+    await handle.db.insert(infrastructures).values({
+      id, name: 'Redirect', endpoints: [{ type: 'aasRepository', url: 'https://example.org' }],
+      security: { mode: 'unsecured' }, createdBy: 'admin',
+    })
+    const failure = {
+      type: 'aasRepository' as const, reachable: false, status: null, latencyMs: null,
+      error: 'redirect to https://private.example.org/auth?request=nonce was not followed',
+    }
+    await handle.db.insert(infrastructureChecks).values({ infrastructureId: id, checkedAt: new Date(0), endpoints: [failure] })
+    await recordCheck(deps, id, { checkedAt: new Date(1).toISOString(), endpoints: [{ ...failure, profiles: null }] })
+    const history = (await targetHealth(deps)).find(target => target.targetId === id)!.checks
+    expect(history.map(check => check.endpoints[0]!.error)).toEqual(['target_unreachable', 'target_unreachable'])
+    const rows = await handle.db.select().from(infrastructureChecks)
+    expect(rows.find(row => row.infrastructureId === id && row.checkedAt.getTime() === 1)!.endpoints[0]!.error).toBe('target_unreachable')
+  })
+
+  it('records an unusable certificate instead of probing without it', async () => {
+    const deps = { db: handle.db } as unknown as StudioDeps
+    const id = 'missing-certificate'
+    await handle.db.insert(infrastructures).values({
+      id, name: 'Missing certificate', endpoints: [{ type: 'aasRepository', url: 'https://127.0.0.1' }],
+      security: { mode: 'unsecured' }, createdBy: 'admin',
+      clientCertificate: { kind: 'stored', subject: 'Demo', issuer: 'Demo', notAfter: '2030-01-01', ref: null, passphraseRef: null },
+    })
+    const result = await checkTargets(deps, 'all', [id])
+    expect(result.find(target => target.targetId === id)?.checks[0]?.endpoints).toEqual([
+      { type: 'aasRepository', reachable: false, status: null, latencyMs: null, error: 'client_certificate_invalid' },
+    ])
   })
 
   it('keeps the newest checks, newest first, without profiles', async () => {
