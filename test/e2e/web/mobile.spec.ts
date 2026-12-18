@@ -64,3 +64,27 @@ test('shows a failed Studio probe inside the active drawer and clears it on clos
     await api.delete(`/infrastructures/${id}`)
   }
 })
+
+test('keeps all Dutch setup actions in view at 320 px', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  await page.context().addCookies([{ name: 'i18n_redirected', value: 'nl', url: new URL(page.url()).origin }])
+  await page.route('**/infrastructures/detect', route => route.fulfill({ json: {
+    url: 'https://plant.example.org', reachable: true, services: [], template: null,
+    endpoints: [], announced: {}, privateNetwork: false, signIn: false,
+  } }))
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  await page.getByText('Infrastructuur toevoegen', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Waar draait de service?').fill('https://plant.example.org')
+  const next = dialog.getByRole('button', { name: 'Doorgaan', exact: true })
+  await next.click()
+  const back = dialog.getByRole('button', { name: 'Terug', exact: true })
+  await expect(back).toBeInViewport({ ratio: 1 })
+  await next.click()
+  for (const name of ['Terug', 'Annuleren', 'Toevoegen en controleren']) {
+    await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+  }
+  await back.click()
+  await expect(next).toBeVisible()
+})

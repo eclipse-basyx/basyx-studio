@@ -398,7 +398,7 @@ SPDX-License-Identifier: MIT
           v-if="step > 1"
           :disabled="saving"
           prepend-icon="mdi-arrow-left"
-          :text="t('wizard.back')"
+          :text="t('nav.back')"
           @click="step--"
         />
       </template>
@@ -413,10 +413,17 @@ SPDX-License-Identifier: MIT
           @click="next"
         />
 
-        <v-btn-primary v-else-if="step === 2" append-icon="mdi-arrow-right" :text="t('targets.add.toName')" @click="next" />
+        <v-btn-primary
+          v-else-if="step === 2"
+          append-icon="mdi-arrow-right"
+          :class="{ 'w-100': xs }"
+          :text="t('targets.add.toName')"
+          @click="next"
+        />
 
         <v-btn-primary
           v-else
+          :class="{ 'w-100': xs }"
           :disabled="saving"
           :loading="saving"
           :text="t('targets.add.save')"

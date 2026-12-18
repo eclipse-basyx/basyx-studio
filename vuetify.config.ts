@@ -457,7 +457,7 @@ export default defineVuetifyConfiguration({
         VCard: { rounded: 'dialog', border: false, VCard: { rounded: 'lg', border: true } },
         VCardHeader: { class: 'bg-card-header pt-4-5 pb-4-5 pe-4 ps-6' },
         VCardTitle: { class: 'text-title-dialog pa-0' },
-        VCardActions: { class: 'ga-2 py-3-5 pe-4 ps-6' },
+        VCardActions: { class: 'flex-wrap ga-2 py-3-5 pe-4 ps-6' },
         VDivider: { color: 'line', opacity: 1 },
         VBtnPrimary: { height: 40, class: 'text-none px-4' },
         VBtnOutline: { height: 40, class: 'text-none px-4 border-outline-strong border-opacity-100' },

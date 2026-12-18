@@ -271,3 +271,45 @@ test('reports HTTP 503 for a failed description check and still opens shells', a
     await api.delete(`/infrastructures/${id}`)
   }
 })
+
+test('refreshes the card and drawer when Check all discovers features after an outage', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const name = 'Returning environment'
+  const id = await registerOpenEnvironment(page, name)
+  let online = false
+  try {
+    await page.goto('/about')
+    for (const [path, field] of [['targets', 'capabilities'], ['infrastructures', 'announced']] as const) {
+      await page.route(`**/studio/v1/${path}`, async route => {
+        const response = await route.fetch()
+        const { items } = await response.json()
+        const item = items.find((entry: { id: string }) => entry.id === id)
+        item[field].history = online
+        await route.fulfill({ json: { items: [item] } })
+      })
+    }
+    await page.route('**/targets/health', route => {
+      const request = route.request()
+      if (request.method() === 'POST' && request.postDataJSON().scope === 'all') {
+        online = true
+      }
+      const checks = [{ checkedAt: new Date().toISOString(), endpoints: [{ type: 'aasEnvironment', reachable: online, status: online ? 200 : 503 }] }]
+      return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', checks }] } })
+    })
+    await page.getByRole('link', { name: 'Studio home' }).click()
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const card = page.getByRole('article').filter({ hasText: name })
+    await expect(card.getByText('Check failed', { exact: true })).toBeVisible()
+    await expect(card.getByText('History', { exact: true })).toHaveCount(0)
+    const manage = card.getByRole('button', { name: `Manage ${name}` })
+    await expect(manage).toBeVisible()
+    await page.getByRole('button', { name: 'Check all', exact: true }).click()
+    await expect(card.getByText('History', { exact: true })).toBeVisible()
+    await manage.click()
+    await page.getByText('View settings', { exact: true }).click()
+    await expect(page.locator('.v-navigation-drawer').filter({ hasText: name }).getByText('History', { exact: true })).toBeVisible()
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})

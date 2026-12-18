@@ -555,8 +555,17 @@ SPDX-License-Identifier: MIT
       await health.refetch()
       return
     }
+    // A managed target's first successful check also discovers its service profiles.
+    const recovered = result.items.some(({ targetId, checks }) => {
+      const previous = healthById.value.get(targetId)?.checks[0] ?? checks[1]
+      return checks[0]?.endpoints.some(endpoint => endpoint.reachable)
+        && previous && !previous.endpoints.some(endpoint => endpoint.reachable)
+    })
     queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
+    if (recovered) {
+      await Promise.all([targets.refetch(), session.isAdmin && infrastructures.refetch()])
+    }
   }
 
   onMounted(() => {
