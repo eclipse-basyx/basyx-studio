@@ -640,7 +640,8 @@ const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, pr
 function deviceAddress (item: AidInterface, property: AidProperty): string | undefined {
   const href = property.form?.href ?? ''
   const address = item.binding && deviceAddresses[item.binding]
-  if (!address || !href || deviceSinkProblems(item, property).length > 0) {
+  // IO-Link alone takes a form without href, which names the base's device.
+  if (!address || (!href && item.binding !== 'iolink') || deviceSinkProblems(item, property).length > 0) {
     return undefined
   }
   try {

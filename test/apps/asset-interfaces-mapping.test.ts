@@ -236,6 +236,9 @@ describe('writing to assets', () => {
   addProperty(writable, iolink, 'mode', { type: 'integer' }, parameter('58'))
   addProperty(writable, iolink, 'mode_value', { type: 'integer' }, parameter('58/value'))
   addProperty(writable, iolink, 'delay', { type: 'integer' }, parameter('59'))
+  const port = addInterface(writable, 'iolink', 'Valve', 'iolink.http://master/iolink/v1/devices/master1port4')
+  addProperty(writable, port, 'open', { type: 'integer' }, { terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  addProperty(writable, port, 'close', { type: 'integer' }, { terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
   const device = (path: string) => referenceTo(writable, path)!
   const submodels = [writable, operational]
 
@@ -365,6 +368,7 @@ describe('writing to assets', () => {
     ['SNMP', snmp, 'sysName', 'hostname'],
     ['IO-Link', iolink, 'valves', 'outputs'],
     ['IO-Link parameter', iolink, 'mode', 'mode_value'],
+    ['IO-Link base', port, 'open', 'close'],
   ])('writes one %s address twice only in order, as DataLink compares them', async (_, itf, first, second) => {
     const submodel = newAimcSubmodel('urn:test:aimc')
     addConfiguration(submodel)
