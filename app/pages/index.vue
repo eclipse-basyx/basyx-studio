@@ -53,9 +53,9 @@ SPDX-License-Identifier: MIT
         :can-add="session.canEditInfrastructures"
         :can-open="bridge !== null"
         :opening="opening"
-        @add="addOpen = true"
+        @add="startSetup('add')"
         @create="newPackage"
-        @import="importOpen = true"
+        @import="startSetup('import')"
         @open="openPackage"
       />
 
@@ -109,10 +109,10 @@ SPDX-License-Identifier: MIT
                 ref="addButton"
                 prepend-icon="mdi-plus"
                 :text="t('home.addInfrastructure')"
-                @click="addOpen = true"
+                @click="startSetup('add', addButton?.$el)"
               />
 
-              <v-menu>
+              <v-menu ref="moreMenu">
                 <template #activator="{ props: menu }">
                   <v-btn-group-icon
                     v-if="session.canEditInfrastructures"
@@ -131,7 +131,7 @@ SPDX-License-Identifier: MIT
                     prepend-icon="mdi-file-import-outline"
                     :subtitle="t('targets.importHint')"
                     :title="t('admin.import')"
-                    @click="importOpen = true"
+                    @click="startSetup('import', moreMenu?.activatorEl)"
                   />
 
                   <v-list-item
@@ -449,8 +449,15 @@ SPDX-License-Identifier: MIT
       </template>
 
       <template v-if="session.isAdmin">
-        <InfrastructureAddDialog v-if="session.canEditInfrastructures" v-model="addOpen" @import="importOpen = true" @saved="refresh" />
-        <InfrastructureImportDialog v-if="session.canEditInfrastructures" v-model="importOpen" @imported="refresh" />
+        <InfrastructureAddDialog
+          v-if="session.canEditInfrastructures"
+          v-model="addOpen"
+          @after-leave="restoreDialogFocus"
+          @import="importOpen = true"
+          @saved="refreshAfterDialog"
+        />
+
+        <InfrastructureImportDialog v-if="session.canEditInfrastructures" v-model="importOpen" @after-leave="restoreDialogFocus" @imported="refreshAfterDialog" />
 
         <InfrastructureDialog
           v-if="editing"
@@ -458,7 +465,7 @@ SPDX-License-Identifier: MIT
           :existing="editing"
           :readonly="!session.canEditInfrastructures || editing.managed"
           @after-leave="restoreDialogFocus"
-          @saved="refresh"
+          @saved="refreshAfterDialog"
         />
 
         <InfrastructureDrawer
@@ -738,11 +745,21 @@ SPDX-License-Identifier: MIT
   const actionError = shallowRef<{ targetId: string, error: unknown } | null>(null)
   let drawerTrigger: HTMLElement | undefined
 
-  const dialogTrigger = shallowRef<{ id: string, button: HTMLElement }>()
-  function rememberTrigger (target: Target, trigger?: HTMLElement) {
+  const moreMenu = useTemplateRef<{ activatorEl?: HTMLElement }>('moreMenu')
+  const dialogTrigger = shallowRef<{ id?: string, button: HTMLElement }>()
+  function rememberTrigger (target?: Target, trigger?: HTMLElement) {
     const button = trigger ?? document.activeElement
     if (button instanceof HTMLElement) {
-      dialogTrigger.value = { id: target.id, button }
+      dialogTrigger.value = { id: target?.id, button }
+    }
+  }
+
+  function startSetup (action: 'add' | 'import', trigger?: HTMLElement) {
+    rememberTrigger(undefined, trigger)
+    if (action === 'add') {
+      addOpen.value = true
+    } else {
+      importOpen.value = true
     }
   }
 
@@ -763,8 +780,7 @@ SPDX-License-Identifier: MIT
   const targetSearch = useTemplateRef<{ focus: () => void }>('targetSearch')
   const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton')
 
-  function restoreDialogFocus () {
-    const button = dialogTrigger.value?.button
+  function restoreFocus (button?: HTMLElement) {
     if (button?.isConnected) {
       button.focus({ preventScroll: true })
     } else if (targetSearch.value) {
@@ -774,13 +790,29 @@ SPDX-License-Identifier: MIT
     } else {
       addButton.value?.$el.focus()
     }
-    dialogTrigger.value = undefined
+  }
+
+  function restoreDialogFocus () {
+    // When setup switches to YAML import, keep the original trigger.
+    if (!addOpen.value && !importOpen.value && !editOpen.value && !confirmRemove.value) {
+      restoreFocus(dialogTrigger.value?.button)
+      dialogTrigger.value = undefined
+    }
+  }
+
+  async function refreshAfterDialog () {
+    const button = dialogTrigger.value?.button
+    await refresh()
+    // A delayed refresh can remove the button after focus has returned.
+    if (button && !button.isConnected && document.activeElement === document.body) {
+      restoreFocus()
+    }
   }
 
   watch(drawerOpen, active => {
     if (!active) {
       actionError.value = null
-      drawerTrigger?.focus({ preventScroll: true })
+      restoreFocus(drawerTrigger)
       drawerTrigger = undefined
     }
   })

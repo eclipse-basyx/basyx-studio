@@ -11,7 +11,8 @@ test('opens setup from the keyboard and changes deployment with the arrow keys',
   await page.goto('/about')
   await page.getByRole('link', { name: 'Studio home' }).click()
   const add = page.getByRole('button', { name: /Connect an infrastructure/ })
-  await page.getByRole('button', { name: 'Import its infrastructures from YAML' }).press('Shift+Tab')
+  const yaml = page.getByRole('button', { name: 'Import its infrastructures from YAML' })
+  await yaml.press('Shift+Tab')
   await expect(add).toBeFocused()
   await add.press('Space')
   const dialog = page.getByRole('dialog')
@@ -26,8 +27,17 @@ test('opens setup from the keyboard and changes deployment with the arrow keys',
   await expect(registries).toBeFocused()
   await expect(registries).toBeChecked()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(add).toBeFocused()
   await add.press('Enter')
   await expect(address).toBeVisible()
+  await dialog.getByRole('button', { name: 'Import from YAML instead' }).click()
+  await expect(dialog.getByText('Import infrastructures', { exact: true })).toBeVisible()
+  await expect(dialog).toHaveCount(1)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(add).toBeFocused()
+  await yaml.press('Enter')
+  await dialog.getByRole('button', { name: 'Cancel' }).press('Enter')
+  await expect(yaml).toBeFocused()
 })
 
 test('keeps Manage inside a card and opens actions from List with mouse and keyboard', async ({ page }) => {
@@ -119,6 +129,51 @@ test('returns to Manage after direct Edit and Delete in Cards and List', async (
     await api.delete(`/infrastructures/${id}`)
   }
 })
+
+for (const via of ['drawer', 'direct edit']) {
+  test(`returns to search after a filtered rename from ${via}`, async ({ page }) => {
+    await signIn(page, 'studio-admin')
+    const api = await studioApi(page)
+    const name = 'Rename North'
+    const id = await registerOpenEnvironment(page, name)
+    const release = Promise.withResolvers<undefined>()
+    try {
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Cards', exact: true }).click()
+      const search = page.getByPlaceholder('Search by name or address')
+      await search.fill(name)
+      // The infrastructure name updates before the delayed target list.
+      const manage = page.getByRole('button', { name: /^Manage Rename (North|South)$/ })
+      await manage.click()
+      if (via === 'drawer') {
+        await page.getByText('View settings', { exact: true }).click()
+        await page.getByRole('button', { name: 'Change', exact: true }).first().click()
+      } else {
+        await page.getByText('Edit infrastructure', { exact: true }).click()
+        await page.route('**/studio/v1/targets', async route => {
+          await release.promise
+          await route.continue()
+        })
+      }
+      const dialog = page.getByRole('dialog')
+      await dialog.getByLabel('Name', { exact: true }).fill('Rename South')
+      await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+      await expect(dialog).toBeHidden()
+      if (via === 'direct edit') {
+        await expect(manage).toBeFocused()
+        release.resolve(undefined)
+      }
+      await expect(manage).toHaveCount(0)
+      if (via === 'drawer') {
+        await page.keyboard.press('Escape')
+      }
+      await expect(search).toBeFocused()
+    } finally {
+      release.resolve(undefined)
+      await api.delete(`/infrastructures/${id}`)
+    }
+  })
+}
 
 test('ignores repeated Enter during Check all and Check connection', async ({ page }) => {
   await signIn(page, 'studio-admin')
