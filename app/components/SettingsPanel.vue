@@ -246,19 +246,7 @@ SPDX-License-Identifier: MIT
         </v-card>
       </v-col>
 
-      <v-col v-if="session.isAdmin" cols="12" :md="brandingShown ? 6 : 12">
-        <v-card :subtitle="t('settings.infrastructuresSubtitle')" :title="t('app.infrastructures')" @click="panel.open('infrastructures')">
-          <template #prepend>
-            <v-icon icon="mdi-server-network" />
-          </template>
-
-          <template #append>
-            <v-icon icon="mdi-chevron-right" />
-          </template>
-        </v-card>
-      </v-col>
-
-      <v-col v-if="brandingShown" cols="12" md="6">
+      <v-col v-if="brandingShown" cols="12">
         <v-card :subtitle="t('branding.subtitle')" :title="t('branding.title')" @click="panel.open('branding')">
           <template #prepend>
             <v-icon icon="mdi-palette-swatch-outline" />

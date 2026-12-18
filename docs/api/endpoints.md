@@ -39,22 +39,32 @@ functional level without duplicating the OpenAPI schemas.
 | `POST /auth/login` | Starts OIDC Authorization Code with PKCE. The response contains only a validated navigation URL. |
 | `GET /auth/callback` | Receives the OIDC code; the BFF checks state/nonce, exchanges tokens server-side and sets or resumes the session. Also applies to target reauthentication. |
 | `POST /auth/logout` | Ends the Studio session and the server-side target contexts. |
-| `GET/PUT /me/preferences` | Reads or replaces the signed-in user's preferences: recently opened shells (`{ key, title }`) per target, theme, language of multi-language values, auto-refresh and `syncOverrides` per infrastructure (MVP-4). Settings the deployment locks keep its value whatever the request says; unset ones take its defaults (ADR 0055). Without login (`STUDIO_AUTH_MODE=none`), `GET` returns only the deployment's defaults and `PUT` is refused with `forbidden`, even with a valid session and CSRF token: visitors keep their preferences in the browser (ADR 0058). |
+| `GET/PUT /me/preferences` | Reads or replaces the signed-in user's preferences: recently opened shells and submodels (`recent`) per target, theme, language of multi-language values, auto-refresh and `syncOverrides` per infrastructure (MVP-4). Settings the deployment locks keep its value whatever the request says; unset ones take its defaults (ADR 0055). Without login (`STUDIO_AUTH_MODE=none`), `GET` returns only the deployment's defaults and `PUT` is refused with `forbidden`, even with a valid session and CSRF token: visitors keep their preferences in the browser (ADR 0058). |
 | `GET /legal/{page}?language=` | A legal page (`imprint`, `privacy`, `accessibility`, `terms`) the deployment hosts as Markdown, in the language or the closest one; `url` where it is elsewhere. Can be called anonymously (ADR 0055). |
 | `GET/PUT /branding` | Administrators: the branding they set, what is in effect and each value's source (`env`, `file`, `admin`); `PUT` replaces their settings unless `STUDIO_BRANDING_EDITABLE=false` (ADR 0055). |
 | `PUT/DELETE /branding/assets/{slot}` | Administrators: upload (the body is the file) or remove `logo-light`, `logo-dark`, `logo-compact`, `favicon` or `font`. Studio serves the file in effect at `<base>/branding/{slot}`. |
 | `GET /branding/export`, `POST /branding/import` | Administrators: the branding in effect as `branding.zip` (`branding.yml` and its files); an import replaces what administrators set. |
 
+Each entry in `recent` has a `key`, a nullable `title`, a `kind` (`shell` or
+`submodel`), a `shellKey` and an `openedAt` timestamp. For a submodel opened
+from a shell, `shellKey` identifies that shell. Otherwise it is `null`.
+Studio normalizes `openedAt` to UTC with millisecond precision. The UTC
+year must fit in four digits. Preserve these fields on `PUT`. Older entries
+without a `kind` count as shells and missing timestamps default to `null`.
+
 ## Targets and infrastructures
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /targets` | Lists visible live infrastructures and local AASX workspaces with status, capabilities and permissions. |
+| `GET /targets` | Lists visible live infrastructures and local AASX workspaces with status, capabilities and permissions. Live targets include the time of the profile discovery behind their capabilities (`probedAt`). |
+| `GET /targets/health` | Returns each live target's deployment, services, profile discovery time (`probedAt`) and up to 24 stored connection checks, newest first. |
+| `POST /targets/health` | Checks endpoints and returns health for all live targets. Optional `targetIds` restricts which targets to check. The default `scope` of `stale` skips checks less than five minutes old. With `all`, the interval is ten seconds. |
 | `GET /targets/{targetId}` | Returns the detailed status of a target; credentials and unsafe internal details stay hidden. Capabilities (among others `search`, `queryTarget`, `elementSearch`, `listSource`, `submodelListSource`, `submodelSearch`) follow from the stored service profiles ([ADR 0021](../adr/0021-feature-detection-from-service-profiles.md)); `registrySync` names the sync default and the user override where Studio keeps registries and discovery up to date. |
 | `PUT /targets/{targetId}/activation` | Checks rights/health and sets the active target of the session. The decision about unsaved UI drafts comes from the frontend in the request. |
 | `POST /targets/{targetId}/authorization` | Starts or resumes authentication for exactly this target. Other target sessions stay unchanged. |
 | `DELETE /targets/{targetId}/authorization` | Disconnects only the credential context of this target. |
 | `GET /infrastructures` | Lists administratively managed live infrastructures. |
+| `POST /infrastructures/detect` | Lets an administrator check a `url` for services, a suggested deployment and sign-in requirements without saving it. The optional `allowPrivateNetwork` flag defaults to `false`. |
 | `POST /infrastructures` | Accepts an admin configuration (template, endpoints, `listSource`, `sync`, security, `connections` to third-party services, `http` ones with their `apps` bindings), validates the template and SSRF/network rules as well as an optional client certificate (`clientCertificate`, PKCS#12), runs a probe and only then registers it. When hosted, secrets and certificates are handled only as references; the desktop stores uploaded values encrypted. |
 | `GET /infrastructures/{infrastructureId}` | Returns sanitized configuration details, endpoints, service profiles (`serviceProfiles`, `probedAt`, `announced`) and revision. |
 | `PUT /infrastructures/{infrastructureId}` | Replaces the configuration with `If-Match`, renewed validation and a probe. An omitted `clientCertificate` is kept; `null` removes it. |

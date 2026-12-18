@@ -170,7 +170,7 @@ export class LiveAasTarget implements AasTarget {
 
   /** The shell list from the list source: the AAS registry's descriptors or the AAS repository (I3). */
   async listShells (limit: number, cursor: string | undefined): Promise<Page<ShellSummary>> {
-    if (this.#listsFromRegistry()) {
+    if (this.capabilities.listSource === 'registry') {
       const data = await this.#call('aasRegistry', configuration =>
         this.#registryClient.getAllAssetAdministrationShellDescriptors({ configuration, limit, cursor }))
       const nextCursor = data.pagedResult?.cursor ?? null
@@ -1316,10 +1316,6 @@ export class LiveAasTarget implements AasTarget {
       throw await this.#http.problem(result.statusCode, result.recorder)
     }
     return { value: toJson(result.data), etag: result.etag }
-  }
-
-  #listsFromRegistry (): boolean {
-    return this.#record.listSource === 'registry' && serviceUrl(this.#record, 'aasRegistry') !== undefined
   }
 
   /** The `$access` path of a shared resource and the endpoint that serves it. */

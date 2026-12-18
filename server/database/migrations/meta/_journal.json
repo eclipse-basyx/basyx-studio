@@ -120,6 +120,13 @@
       "when": 1795531797001,
       "tag": "0016_branding_asset_metadata",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796305153087,
+      "tag": "0017_infrastructure_checks",
+      "breakpoints": true
     }
   ]
 }

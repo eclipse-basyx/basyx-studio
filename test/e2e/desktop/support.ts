@@ -92,7 +92,8 @@ export async function launchStudio (env: NodeJS.ProcessEnv = {}): Promise<{ app:
   await welcome.click()
   await welcome.getByRole('button', { name: 'Enter Studio' }).click()
   await expect(welcome).toBeHidden()
-  await expect(window.getByRole('heading', { name: 'AAS targets' })).toBeVisible({ timeout: 30_000 })
+  const heading = env.STUDIO_INFRASTRUCTURES ? 'Where do you want to work today?' : 'Connect Studio to your first shells'
+  await expect(window.getByRole('heading', { name: heading })).toBeVisible({ timeout: 30_000 })
   return { app, window, directory }
 }
 
@@ -123,7 +124,7 @@ export async function chooseFiles (app: ElectronApplication, open: string, save?
 
 /** Opens a package and selects the nameplate of its shell. */
 export async function openPackage (window: Page): Promise<void> {
-  await window.getByRole('button', { name: 'Open AASX file' }).click()
+  await window.getByText(/^Open (an )?AASX package$/).click()
   await expect(window).toHaveURL(/\/targets\/ws-/)
   await window.getByText('Servo Motor DM-3000 (Fraunhofer IESE)').click()
   await window.getByText('Nameplate', { exact: true }).click()

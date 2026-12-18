@@ -75,6 +75,17 @@ export const templateRules: Record<InfrastructureTemplate, TemplateRules> = {
   },
 }
 
+/** The dedicated endpoint takes precedence over services supplied by an AAS environment. */
+export function servingEndpoint<T extends { type: EndpointType }> (
+  infrastructure: { template: InfrastructureTemplate, endpoints: readonly T[] },
+  type: ServiceType,
+): T | undefined {
+  return infrastructure.endpoints.find(endpoint => endpoint.type === type)
+    ?? (templateRules[infrastructure.template].environmentServes.includes(type)
+      ? infrastructure.endpoints.find(endpoint => endpoint.type === 'aasEnvironment')
+      : undefined)
+}
+
 /**
  * The base URL that serves a service type: its own endpoint, else the AAS
  * environment where the template lets it serve that type.
@@ -83,11 +94,7 @@ export function serviceUrl (
   infrastructure: { template: InfrastructureTemplate, endpoints: ReadonlyArray<{ type: EndpointType, url: string }> },
   type: ServiceType,
 ): string | undefined {
-  const own = infrastructure.endpoints.find(endpoint => endpoint.type === type)
-  const environment = templateRules[infrastructure.template].environmentServes.includes(type)
-    ? infrastructure.endpoints.find(endpoint => endpoint.type === 'aasEnvironment')
-    : undefined
-  return (own ?? environment)?.url.replace(/\/+$/, '')
+  return servingEndpoint(infrastructure, type)?.url.replace(/\/+$/, '')
 }
 
 /** Where the shell list comes from when both an AAS registry and an AAS repository are there (I3). */
@@ -343,3 +350,69 @@ export const probeResultSchema = z.object({
   })),
 })
 export type ProbeResult = z.infer<typeof probeResultSchema>
+
+/** A shared check excludes profiles and uses problem codes in place of raw diagnostics. */
+export const checkedEndpointSchema = probeResultSchema.shape.endpoints.element.omit({ profiles: true })
+export type CheckedEndpoint = z.infer<typeof checkedEndpointSchema>
+
+/** How many connection checks Studio keeps per infrastructure. */
+export const connectionCheckHistory = 24
+
+/** A connection check of an infrastructure's endpoints, stored for everyone who sees it as a target. */
+export const connectionCheckSchema = z.object({
+  checkedAt: z.string(),
+  endpoints: z.array(checkedEndpointSchema),
+})
+export type ConnectionCheck = z.infer<typeof connectionCheckSchema>
+
+/**
+ * A live target's deployment and its stored checks, newest first: which
+ * endpoint serves each service, without the endpoints' URLs, so everyone
+ * who sees the target sees which of its services answer.
+ */
+export const targetHealthSchema = z.object({
+  targetId: z.string(),
+  /** Last update to the service profiles, independent of endpoint reachability. */
+  probedAt: z.string().nullable(),
+  template: infrastructureTemplateSchema,
+  services: z.array(z.object({ type: endpointTypeSchema.exclude(['aasEnvironment']), endpoint: endpointTypeSchema })),
+  checks: z.array(connectionCheckSchema).max(connectionCheckHistory),
+})
+export type TargetHealth = z.infer<typeof targetHealthSchema>
+
+/**
+ * Checks targets: those not checked lately (`stale`), or all that were not
+ * checked in the last seconds (`all`); only `targetIds` where given.
+ */
+export const targetHealthRequestSchema = z.object({
+  scope: z.enum(['stale', 'all']).default('stale'),
+  targetIds: z.array(z.string().max(100)).max(200).optional(),
+})
+
+/** What Studio found at an address an administrator pasted (Add infrastructure). */
+export const infrastructureDetectionRequestSchema = z.object({
+  url: z.url({ protocol: /^https?$/ }).max(2000),
+  allowPrivateNetwork: z.boolean().default(false),
+})
+
+export const infrastructureDetectionSchema = z.object({
+  /** The address as Studio will use it: without query and trailing slashes. */
+  url: z.string(),
+  reachable: z.boolean(),
+  /** Why nothing answered, if nothing did. */
+  error: z.string().nullable(),
+  /** The address is in a private network or on this computer (needs `allowPrivateNetwork`). */
+  privateNetwork: z.boolean(),
+  /** Average response time of the requests that were answered. */
+  latencyMs: z.number().nullable(),
+  /** The services that answered at this address. */
+  services: z.array(endpointTypeSchema.exclude(['aasEnvironment'])),
+  /** The optional features its profiles announce. */
+  announced: z.object({ history: z.boolean(), changeFeed: z.boolean(), rebac: z.boolean() }),
+  /** It answered 401: people or Studio sign in at an identity provider. */
+  signIn: z.boolean(),
+  /** The deployment the services suggest, and its endpoints; `null` where nothing answered. */
+  template: infrastructureTemplateSchema.nullable(),
+  endpoints: z.array(endpointInputSchema),
+})
+export type InfrastructureDetection = z.infer<typeof infrastructureDetectionSchema>

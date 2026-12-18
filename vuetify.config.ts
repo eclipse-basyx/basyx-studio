@@ -27,9 +27,77 @@ const status = {
 // Studio's light and dark themes: the BaSyx accent on Vuetify's own
 // surfaces, with the status colours. The accent and background chosen in
 // Settings (shared/appearance.ts) are laid over them in app.vue.
+// The targets page design's states (Claude Design, "AAS Targets redesign"):
+// a dot, text and tinted surfaces for answering, waiting for the user's
+// sign-in and not answering, the orange tint of packages, and its greys.
+const tones = {
+  light: {
+    'online': '#2E9D4E',
+    'online-text': '#1E7A3C',
+    'online-tint': '#E9F5EC',
+    'waiting': '#F29A1F',
+    'waiting-text': '#8A4B00',
+    'waiting-tint': '#FFF8EF',
+    'waiting-border': '#F6DDB8',
+    'waiting-title': '#6E3A00',
+    'waiting-body': '#5C4A33',
+    'problem': '#B00020',
+    'problem-text': '#8C0019',
+    'problem-tint': '#FDEDEF',
+    'problem-border': '#F1C9D0',
+    'problem-border-strong': '#E3A9B3',
+    'secondary-tint': '#FFF4E8',
+    'secondary-border': '#F6C08A',
+    'neutral-tint': '#F1F3F4',
+    'pill': '#F4F5F6',
+    'surface-muted': '#FAFBFB',
+    'ink-muted': '#3C4248',
+    'ink-soft': '#5F6368',
+    'outline': '#D0D4D9',
+    'outline-strong': '#C9D3DA',
+    'outline-bold': '#A9B1B8',
+    'outline-faint': '#DDE2E6',
+    'diagram-line': '#7D8790',
+    'diagram-fill': '#C5CBD0',
+    'line': '#E3E5E8',
+    'line-soft': '#EDEFF1',
+  },
+  dark: {
+    'online': '#4CC46F',
+    'online-text': '#7FD99A',
+    'online-tint': '#17301F',
+    'waiting': '#F5A742',
+    'waiting-text': '#F6C27A',
+    'waiting-tint': '#2E2214',
+    'waiting-border': '#5A4122',
+    'waiting-title': '#F8D29E',
+    'waiting-body': '#D9C3A5',
+    'problem': '#F2697F',
+    'problem-text': '#F59AA9',
+    'problem-tint': '#351A1F',
+    'problem-border': '#5C2A33',
+    'problem-border-strong': '#7A3542',
+    'secondary-tint': '#2E2114',
+    'secondary-border': '#7A5530',
+    'neutral-tint': '#2A2A2A',
+    'pill': '#2C2C2C',
+    'surface-muted': '#222222',
+    'ink-muted': '#C8CCD0',
+    'ink-soft': '#A0A6AC',
+    'outline': '#4A4A4A',
+    'outline-strong': '#555555',
+    'outline-bold': '#6A7076',
+    'outline-faint': '#3E3E3E',
+    'diagram-line': '#8A939B',
+    'diagram-fill': '#4A5056',
+    'line': '#333333',
+    'line-soft': '#2C2C2C',
+  },
+}
+
 const modeThemes = Object.fromEntries([false, true].map(dark => [dark ? 'dark' : 'light', {
   dark,
-  colors: { ...themeColors('basyx', 'neutral', dark), ...withOnColors(status[dark ? 'dark' : 'light']) },
+  colors: { ...themeColors('basyx', 'neutral', dark), ...withOnColors(status[dark ? 'dark' : 'light']), ...tones[dark ? 'dark' : 'light'] },
 }]))
 
 // The App Builder's own look (ADR 0054), after the apps of the coding agents it
@@ -145,6 +213,29 @@ export default defineVuetifyConfiguration({
     // The whole of v-main, below the app bar and beside the rail, for a page
     // that is one frame: a full-page app module (ADR 0045).
     VSheetFullPage: 'VSheet',
+    // The targets page (Claude Design, "AAS Targets redesign"):
+    // the header band tinted with the accent, the infrastructure cards, the
+    // tiles of recent items and local packages, the state filter chips, the
+    // white bordered buttons beside the main action, the service pills, the
+    // feature tags and the Managed badge, and the state dots.
+    VSheetHero: 'VSheet',
+    VCardInfrastructure: 'VCard',
+    VCardTile: 'VCard',
+    VChipFilter: 'VChip',
+    VBtnOutline: 'VBtn',
+    VSheetPill: 'VSheet',
+    VSheetFeature: 'VSheet',
+    VSheetBadge: 'VSheet',
+    VSheetDot: 'VSheet',
+    // A text link beside a heading (Show history, Change, Edit).
+    VBtnLink: 'VBtn',
+    // The drawer that manages an infrastructure, from its card.
+    VNavigationDrawerInfrastructure: 'VNavigationDrawer',
+    // Its Delete button: white, with a red outline and text.
+    VBtnRemove: 'VBtn',
+    // The dialog that adds an infrastructure, and its address field.
+    VDialogInfrastructure: 'VDialog',
+    VTextFieldAddress: 'VTextField',
     // The App Builder's prompt box: a large rounded surface that holds the
     // text, the model and the send button, with no field outline of its own.
     VSheetComposer: 'VSheet',
@@ -315,6 +406,70 @@ export default defineVuetifyConfiguration({
     },
     VListRecords: { slim: true, lines: 'two', class: 'py-0', VListItem: { rounded: false, class: 'ps-3' } },
     VChip: { label: true, size: 'small', variant: 'tonal' },
+    // The targets page, as its design draws it (see the aliases).
+    VSheetHero: {
+      color: 'surface-accent',
+      rounded: 'panel',
+      border: true,
+      class: 'border-accent-border border-opacity-100 d-flex flex-wrap align-center justify-space-between gc-6 gr-4 px-6 py-5',
+      VBtnPrimary: { height: 40, class: 'text-none px-4' },
+      VBtnOutline: { height: 40, class: 'text-none px-4 border-outline-strong border-opacity-100' },
+      VBtnGroupIcon: { variant: 'flat', color: 'surface' },
+      VBtnGroup: { density: 'comfortable', variant: 'flat', color: 'surface', class: 'border-outline-strong border-opacity-100', VBtn: { rounded: false } },
+    },
+    VCardInfrastructure: {
+      flat: true,
+      border: true,
+      rounded: 'panel',
+      class: 'border-line border-opacity-100 d-flex flex-column h-100',
+      // The menu's button: 40 px, in the secondary text colour.
+      VBtn: { height: 40, width: 40, class: 'text-none text-medium-emphasis', VIcon: { size: 18 } },
+      VBtnPrimary: { height: 40, class: 'text-none px-4' },
+      VBtnOutline: { height: 40, class: 'text-none px-3-5 border-outline-strong border-opacity-100' },
+    },
+    VCardTile: { flat: true, border: true, rounded: 'tile', class: 'border-line border-opacity-100' },
+    VChipFilter: { label: false, variant: 'text', border: true, rounded: 'pill', size: 'default', class: 'text-body-compact px-3 border-opacity-100' },
+    VBtnOutline: { color: 'surface', variant: 'flat', border: true, rounded: 'lg', class: 'text-none border-outline-strong border-opacity-100' },
+    VSheetPill: { color: 'pill', height: 26, rounded: 'pill', class: 'd-inline-flex align-center ga-1-5 px-2-5 text-body-small' },
+    VSheetFeature: { height: 26, rounded: 'tag', border: true, class: 'border-accent-border border-opacity-100 text-primary-strong d-inline-flex align-center ga-1-5 px-2-5 text-body-small' },
+    VSheetBadge: { color: 'neutral-tint', height: 22, rounded: 'pill', class: 'text-ink-muted d-inline-flex align-center ga-1 px-2 text-body-small' },
+    VSheetDot: { height: 8, width: 8, rounded: 'circle', class: 'flex-0-0' },
+    VBtnLink: { variant: 'text', color: 'primary', height: 'auto', minWidth: 0, ripple: false, class: 'text-none text-body-compact font-weight-medium px-0' },
+    VNavigationDrawerInfrastructure: {
+      location: 'end',
+      temporary: true,
+      width: 600,
+      class: 'text-body-page',
+      VTabs: { color: 'primary-strong', baseColor: 'ink-soft', sliderColor: 'primary', height: 42, VTab: { minWidth: 0, class: 'text-none px-3 font-weight-regular', selectedClass: 'v-tab--selected font-weight-medium' } },
+      VBtnPrimary: { class: 'text-none px-3-5' },
+      VBtnOutline: { class: 'text-none px-3 border-outline-strong border-opacity-100' },
+    },
+    VBtnRemove: { color: 'surface', variant: 'flat', border: true, rounded: 'lg', height: 36, class: 'text-none px-3-5 border-problem-border-strong border-opacity-100 text-problem-text' },
+    // The design's width, radius, header, body and footer. A dialog's content
+    // takes the root defaults and those under `VDialog` (VDialog's own
+    // defaults provider), so its contextual defaults are under `VDialog`
+    // here, merged with Studio's below.
+    VDialogInfrastructure: {
+      persistent: true,
+      scrollable: true,
+      width: 760,
+      VDialog: {
+        VCard: { rounded: 'dialog', border: false, VCard: { rounded: 'lg', border: true } },
+        VCardHeader: { class: 'bg-card-header pt-4-5 pb-4-5 pe-4 ps-6' },
+        VCardTitle: { class: 'text-title-dialog pa-0' },
+        VCardActions: { class: 'flex-wrap ga-2 py-3-5 pe-4 ps-6' },
+        VDivider: { color: 'line', opacity: 1 },
+        VBtnPrimary: { height: 40, class: 'text-none px-4' },
+        VBtnOutline: { height: 40, class: 'text-none px-4 border-outline-strong border-opacity-100' },
+      },
+    },
+    VTextFieldAddress: {
+      ...fieldDefaults.VTextField,
+      color: 'primary',
+      rounded: 'box',
+      hideDetails: 'auto',
+      VField: { class: 'text-body-address text-mono ps-3-5 pe-2' },
+    },
     VAlert: { border: 'start', variant: 'tonal', VBtn: { size: 'small' } },
     // Fields, checkboxes and switches, shared with the bundled apps.
     ...fieldDefaults,

@@ -490,7 +490,6 @@ SPDX-License-Identifier: MIT
     <v-main :class="{ 'bg-frame': framed }">
       <WindowContent>
         <SettingsPanel v-if="panel.current.value === 'settings'" />
-        <InfrastructuresPanel v-else-if="panel.current.value === 'infrastructures'" />
         <AppsPanel v-else-if="panel.current.value === 'apps'" />
         <BrandingPanel v-else-if="panel.current.value === 'branding'" />
         <slot v-else />
@@ -1132,7 +1131,6 @@ SPDX-License-Identifier: MIT
 
   const adminItems = computed<PanelItem[]>(() => session.isAdmin
     ? [
-      panelItem('infrastructures', t('app.infrastructures'), 'mdi-server-plus-outline'),
       panelItem('apps', t('app.apps'), 'mdi-puzzle-outline'),
     ]
     : [])

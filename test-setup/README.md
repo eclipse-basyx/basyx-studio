@@ -61,7 +61,7 @@ history (`$history`) and serve the event feed (`/events`), and announce them in
 keeps its registries filled (registry sync); `secured` tests the
 repository-only path.
 
-Register them in Studio under *Infrastructures* (signed in as `studio-admin`),
+Sign in as `studio-admin` and choose *Add infrastructure* for each target,
 always with *Allow loopback and private-network addresses* enabled:
 
 | Target | Access mode | Issuer | Client ID | Scopes | Client secret |

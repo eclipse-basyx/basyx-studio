@@ -644,6 +644,12 @@ SPDX-License-Identifier: MIT
       void preferences.rememberShell(targetId.value, key, shellLabel.value)
     }
   }, { immediate: true })
+  // A submodel opened in the shell, once its title is known.
+  watch([tree.selectedRef, tree.selectedSubmodelLabel], ([selected, label]) => {
+    if (selected?.status === 'available' && label) {
+      void preferences.rememberSubmodel(targetId.value, selected.key, label, shellKey.value)
+    }
+  }, { immediate: true })
 
   const addSubmodelOpen = ref(false)
   const removeSubmodelTarget = ref<ShellTreeItem | null>(null)

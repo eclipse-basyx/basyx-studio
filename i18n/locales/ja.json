@@ -57,21 +57,10 @@
   },
   "home": {
     "title": "AAS ターゲット",
-    "subtitle": "インフラストラクチャを選択して、その Asset Administration Shell を参照します。",
-    "search": "ターゲットを検索",
-    "filters": {
-      "state": "状態",
-      "access": "アクセス",
-      "ready": "準備完了",
-      "required": "認可が必要"
-    },
     "signInTitle": "{name} にサインイン",
     "signInText": "Studio はあなたに代わって AAS インフラストラクチャにアクセスします。続行するには、組織のアカウントでサインインしてください。",
-    "noTargets": "インフラストラクチャはまだ構成されていません。",
-    "noTargetsAdmin": "インフラストラクチャを追加して始めましょう。",
     "noTargetsUser": "Studio の管理者に追加を依頼してください。",
     "addInfrastructure": "インフラストラクチャを追加",
-    "subtitleCount": "{n} 件のインフラストラクチャから 1 つを選択して、その Asset Administration Shell を参照します。",
     "resetFilters": "検索とフィルターをリセット",
     "view": {
       "label": "表示",
@@ -265,9 +254,6 @@
     "agent_busy": "会話は処理中です"
   },
   "admin": {
-    "title": "インフラストラクチャ",
-    "subtitle": "Studio のユーザーが利用できる AAS インフラストラクチャです。エンドポイントは保存前に確認されます。",
-    "search": "インフラストラクチャを検索",
     "add": "インフラストラクチャを追加",
     "edit": "インフラストラクチャを編集",
     "view": "インフラストラクチャ",
@@ -300,11 +286,8 @@
     },
     "delete": "削除",
     "deleteConfirm": "「{name}」を削除しますか？Studio から構成が削除されるだけで、インフラストラクチャ内のデータは削除されません。",
-    "probe": "接続を確認",
-    "probeOk": "すべてのエンドポイントに接続できます",
-    "probeFailed": "一部のエンドポイントに接続できません",
     "probeOkText": "{name}: {count} 件すべてのエンドポイントが応答しました。",
-    "probeFailedText": "{name}: {endpoints} から応答がありません",
+    "probeFailedText": "{name} の {endpoints} の接続確認に失敗しました",
     "save": "保存",
     "cancel": "キャンセル",
     "name": "名前",
@@ -341,7 +324,6 @@
       "delegated_user": "各ユーザーが自分のアカウントでインフラストラクチャを認可します（PKCE 付き authorization code）。"
     },
     "revision": "リビジョン",
-    "noInfrastructures": "インフラストラクチャは構成されていません。",
     "deployment": "デプロイ",
     "sharingNote": "共有するには、アクセスモードを「あなたのアカウント」にする必要があります。他のモードでは、インフラストラクチャがユーザーを区別できません。",
     "template": "テンプレート",
@@ -415,7 +397,6 @@
       "changeFeed": "サービスが変更を報告するため、Studio は最近の変更を表示できます。",
       "rebac": "サービスがユーザーと管理シェルごとにアクセスを確認するため（関係ベースのアクセス制御）、管理シェルを共有できます。"
     },
-    "probedAt": "確認日時 {time}",
     "connections": {
       "title": "接続",
       "help": "このインフラストラクチャのコンテンツが参照する、AAS サービスではないサービス（時系列データベースなど）と、アプリが呼び出す HTTP サービスです。Studio は認証情報を保管し、このインフラストラクチャから読み取るコンテンツと、バインドされたアプリにのみ使用します。",
@@ -712,7 +693,6 @@
       "refresh": "自動更新のオン/オフを切り替え",
       "dashboard": "ターゲットのホームページへ移動",
       "concepts": "コンセプト記述へ移動",
-      "infrastructures": "インフラストラクチャを管理",
       "import": "AASX、JSON、XML ファイルをインポート",
       "submodels": "サブモデルへ移動"
     }
@@ -997,6 +977,227 @@
     "feedLimits": "インフラストラクチャのイベントフィードには変更された管理シェルまたはサブモデルが示されますが、要素や変更者は示されません。",
     "submodelSubtitle": "このサブモデルの変更"
   },
+  "targets": {
+    "title": "今日はどこで作業しますか？",
+    "openPackage": "AASX パッケージを開く",
+    "addMore": "YAML のインポートとエクスポート",
+    "importHint": "別の Studio のインフラストラクチャ",
+    "exportHint": "すべてのインフラを YAML で保存",
+    "checked": "確認済み（{time}）",
+    "latencyChecked": "{ms} ms · 確認済み（{time}）",
+    "status": {
+      "online": "{n} 件がオンライン",
+      "signIn": "{n} 件がログイン待ち",
+      "down": "{n} 件に問題あり",
+      "checkAll": "すべて確認"
+    },
+    "state": {
+      "online": "オンライン",
+      "signIn": "ログイン待ち",
+      "partial": "一部の確認に失敗",
+      "down": "確認に失敗",
+      "unchecked": "未確認"
+    },
+    "recent": {
+      "title": "前回の続きから始める",
+      "showAll": "履歴を表示",
+      "showFewer": "表示を減らす",
+      "shell": "シェル",
+      "submodel": "サブモデル",
+      "opened": "{time} に開きました"
+    },
+    "infrastructures": {
+      "title": "インフラ",
+      "search": "名前またはアドレスで検索",
+      "filters": "インフラを絞り込む",
+      "all": "すべて · {n}",
+      "online": "オンライン · {n}",
+      "signIn": "要ログイン · {n}",
+      "problem": "問題あり · {n}",
+      "access": "アクセス",
+      "deployment": "デプロイ",
+      "searchName": "名前または説明で検索"
+    },
+    "services": {
+      "aasRepository": "シェル",
+      "submodelRepository": "サブモデル",
+      "conceptDescriptionRepository": "概念",
+      "registries": "レジストリ",
+      "aasRegistry": "AAS レジストリ",
+      "submodelRegistry": "サブモデルレジストリ",
+      "aasDiscovery": "ディスカバリ",
+      "submodelRegistryShort": "SM レジストリ"
+    },
+    "endpoints": {
+      "aasEnvironment": "AAS 環境",
+      "aasRegistry": "AAS レジストリ",
+      "submodelRegistry": "サブモデルレジストリ",
+      "aasDiscovery": "ディスカバリ",
+      "aasRepository": "AAS リポジトリ",
+      "submodelRepository": "サブモデルリポジトリ",
+      "conceptDescriptionRepository": "概念記述リポジトリ"
+    },
+    "card": {
+      "manage": "{name} を管理",
+      "services": "設定済みサービス",
+      "signInTitle": "シェルを表示するにはログインしてください",
+      "signInText": "ユーザーごとにアクセス権を確認します。Studio はログインページを開き、完了後にここに戻ります。",
+      "signIn": "ログイン",
+      "checkAgain": "再確認",
+      "since": "{time} から",
+      "servicesAnswer": "エンドポイントに接続可能 · {ms} ms",
+      "failed": "{endpoints} の接続確認に失敗しました"
+    },
+    "menu": {
+      "check": "接続を確認",
+      "settings": "設定を表示",
+      "managedDelete": "デプロイファイルで定義されています。変更はそのファイルで行ってください。"
+    },
+    "local": {
+      "title": "このコンピューター上",
+      "subtitle": "Studio で開いている AASX パッケージ",
+      "open": ".aasx ファイルを開く",
+      "openHint": "ディスクから選択"
+    },
+    "footnote": {
+      "admin": "インフラは Studio の全ユーザーで共有されます。ページ上部から追加し、各インフラのメニューから編集できます。",
+      "user": "この Studio の全ユーザーがインフラを共有します。管理者のみが追加や変更を行えます。"
+    },
+    "firstRun": {
+      "title": "Studio を最初のシェルに接続",
+      "text": "Studio では、AAS サーバー、ローカルパッケージ、またはここで起動した BaSyx 上のシェルを読み取り、編集できます。",
+      "connect": "インフラに接続",
+      "connectText": "AAS サーバーのアドレスを貼り付けると、Studio がサービスとログイン方法を検出します。",
+      "connectAction": "インフラを追加",
+      "open": "AASX パッケージを開く",
+      "openText": "ローカルファイルを開くか、空のパッケージを作成して後で保存できます。",
+      "openAction": "ファイルを選択",
+      "docker": "ローカルで BaSyx を起動",
+      "dockerText": "Docker でこのコンピューターに AAS 環境を起動します。起動後にここに表示されます。",
+      "dockerAction": "Docker で設定",
+      "moving": "別の Studio から移行しますか？",
+      "importAction": "YAML からインフラをインポート"
+    },
+    "drawer": {
+      "sections": "セクション",
+      "tabs": {
+        "overview": "概要",
+        "endpoints": "エンドポイント",
+        "access": "アクセス",
+        "connections": "接続",
+        "apps": "アプリ設定"
+      },
+      "deployed": "デプロイ方法",
+      "change": "変更",
+      "edit": "編集",
+      "connection": "エンドポイントの到達性",
+      "responseTimes": "直近 {n} 回の応答時間は {min}～{max} ミリ秒です",
+      "now": "現在",
+      "nowLatency": "現在 · {ms} ms",
+      "access": "アクセス",
+      "accessTitles": {
+        "unsecured": "誰でもアクセスできます",
+        "deployment_client_credentials": "Studio が専用のサービスアカウントでログインします",
+        "delegated_user": "各自のアカウントでログインします"
+      },
+      "certificate": "証明書",
+      "none": "なし",
+      "features": "利用可能な機能",
+      "featureTexts": {
+        "history": "任意の時点のシェルを表示します。",
+        "changeFeed": "最近の変更を表示します。",
+        "rebac": "ユーザーとシェルごとのアクセス制御（ReBAC）。"
+      },
+      "noFeatures": "サービスから追加機能の通知はありません。",
+      "noConnections": "他のサービスへの接続はありません。",
+      "noAppSettings": "このインフラのアプリ設定はありません。",
+      "shellList": "シェル一覧",
+      "registryEntries": "レジストリのエントリ",
+      "serverSyncs": "サーバーが管理",
+      "newIds": "新しい識別子",
+      "remove": "Studio から削除",
+      "removeText": "この設定のみを削除します。シェルとサブモデルはインフラに残ります。",
+      "checkedToday": "本日 {time} に確認",
+      "checkedYesterday": "昨日 {time} に確認",
+      "issuer": "発行者",
+      "accessTexts": {
+        "unsecured": "認証情報は不要です。全ユーザーに同じシェルが表示されます。",
+        "deployment_client_credentials": "Studio が共通アカウントを使うため、インフラはユーザーを区別できません。",
+        "delegated_user": "インフラがユーザーを区別するため、他のユーザーとシェルを共有できます。"
+      },
+      "featureTitles": {
+        "history": "履歴",
+        "changeFeed": "変更フィード",
+        "rebac": "共有"
+      },
+      "boundApps": "{count} 個のアプリに関連付け済み"
+    },
+    "add": {
+      "title": "インフラを追加",
+      "steps": {
+        "address": "アドレス",
+        "access": "アクセス",
+        "name": "名前、接続、確認"
+      },
+      "where": "どこで実行していますか？",
+      "whereHint": "AAS 環境、レジストリ、またはリポジトリのベース URL を貼り付けてください。Studio がサービスを確認します。",
+      "answers": "応答あり",
+      "noAnswer": "応答なし",
+      "found": {
+        "mono-all": "AAS 環境を検出",
+        "mono-repo": "複数の AAS リポジトリを検出",
+        "identifiable": "AAS リポジトリを検出",
+        "full": "AAS サービスを検出"
+      },
+      "foundText": "{count} 件が応答しました。平均応答時間は {ms} ms です。",
+      "nothing": "このアドレスから応答がありません（{error}）",
+      "noServices": "応答はありましたが、AAS サービスを検出できません。パスを確認するか、デプロイ方法を選び、URL を入力してください。",
+      "announces": {
+        "history": "履歴に対応",
+        "changeFeed": "変更フィードに対応",
+        "rebac": "共有に対応"
+      },
+      "signIn": "ログインが必要",
+      "privateNetwork": "このコンピューターまたはプライベートネットワーク上",
+      "shape": "デプロイ方法を選択してください",
+      "detected": "検出済み",
+      "moreUrls": "このデプロイの他のサービス",
+      "signInDetected": "このアドレスではログインが必要です。読み取りには認証情報が必要です。",
+      "registryOptions": "レジストリと識別子の設定",
+      "toAccess": "アクセス設定へ進む",
+      "toName": "次へ",
+      "save": "追加して確認",
+      "importYaml": "YAML からインポート",
+      "added": "{name} を追加しました。すべてのエンドポイントが応答しました。",
+      "required": "必須",
+      "httpUrl": "HTTP または HTTPS の URL を入力してください",
+      "stepsLabel": "手順",
+      "lead": {
+        "mono-all": "1 つのアドレスですべてのサービスを提供します。",
+        "mono-repo": "1 つのアドレスでリポジトリを提供します。",
+        "identifiable": "このアドレスは AAS リポジトリです。",
+        "full": "検出したサービスの URL を以下で確認してください。"
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "AAS 環境",
+          "short": "すべて同じ URL"
+        },
+        "mono-repo": {
+          "title": "環境とレジストリ",
+          "short": "レジストリは個別の URL"
+        },
+        "full": {
+          "title": "個別のサービス",
+          "short": "サービスごとに URL を指定"
+        },
+        "identifiable": {
+          "title": "AAS リポジトリのみ",
+          "short": "シェル経由でサブモデルを参照"
+        }
+      }
+    }
+  },
   "landing": {
     "subtitle": "AAS インフラストラクチャ",
     "openViewer": "管理シェルを開く",
@@ -1054,7 +1255,6 @@
     "refreshHint": "管理シェルが開いていて、ウィンドウが表示されている間",
     "interval": "間隔",
     "seconds": "{count} 秒",
-    "infrastructuresSubtitle": "Studio で利用できるインフラストラクチャを管理します",
     "sync": "レジストリとディスカバリー",
     "syncSubtitle": "サーバーが自動で行わないインフラストラクチャでは、アップロードや削除の後に Studio が管理シェルとサブモデルのディスクリプター、およびアセットリンクを書き込めます。",
     "syncDefault": "インフラストラクチャの既定値（{mode}）",

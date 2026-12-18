@@ -49,7 +49,7 @@ SPDX-License-Identifier: MIT
 <script lang="ts" setup>
   import { useDisplay } from 'vuetify'
 
-  defineProps<{ icon?: string }>()
+  const props = defineProps<{ icon?: string, keepActions?: boolean }>()
   defineSlots<{
     title?: () => unknown
     subtitle?: () => unknown
@@ -65,7 +65,7 @@ SPDX-License-Identifier: MIT
   const touch = ref(false)
   onMounted(() => (touch.value = window.matchMedia('(hover: none)').matches))
 
-  const revealed = computed(() => hovered.value || focused.value || touch.value)
+  const revealed = computed(() => props.keepActions || hovered.value || focused.value || touch.value)
   // Rows without a link or click handler take focus themselves, so keyboard
   // users reach the actions as well.
   const interactive = computed(() => Boolean(attrs.to || attrs.href || attrs.onClick || attrs.link))

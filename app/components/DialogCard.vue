@@ -9,11 +9,18 @@ SPDX-License-Identifier: MIT
        with the title only, and dividers that set the header, the body and the
        actions apart. Every dialog closes the same way, from its actions:
        further actions on the left (`actions-start`, v-btn-secondary), cancel
-       or close and the main action on the right (`actions`). -->
+       or close and the main action on the right (`actions`). A dialog may
+       add a line below the title (`header`, e.g. its steps) and a button
+       beside it (`header-append`). -->
   <!-- On phones every dialog is full screen (app.vue): edge to edge then, as v-card-fullscreen. -->
   <v-card :border="xs ? false : undefined" :rounded="xs ? 0 : undefined">
     <v-card-header class="flex-shrink-0">
       <v-card-title>{{ title }}</v-card-title>
+      <slot name="header" />
+
+      <template v-if="$slots['header-append']" #append>
+        <slot name="header-append" />
+      </template>
     </v-card-header>
 
     <v-divider />
@@ -46,6 +53,8 @@ SPDX-License-Identifier: MIT
   }>()
   defineSlots<{
     'default'?: () => unknown
+    'header'?: () => unknown
+    'header-append'?: () => unknown
     'actions'?: () => unknown
     'actions-start'?: () => unknown
   }>()

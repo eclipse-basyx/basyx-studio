@@ -11,6 +11,7 @@ import { pluralRule } from '#shared/i18n/plural'
 const datetimeFormats = {
   date: { day: 'numeric', month: 'short', year: 'numeric' },
   dateTime: { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' },
+  time: { hour: '2-digit', minute: '2-digit' },
 } as const
 const numberFormats = {
   integer: { maximumFractionDigits: 0 },

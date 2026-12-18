@@ -58,26 +58,236 @@
   },
   "home": {
     "title": "AAS-Ziele",
-    "subtitle": "Wählen Sie eine Infrastruktur, um ihre Verwaltungsschalen zu durchsuchen.",
-    "search": "Ziele suchen",
-    "filters": {
-      "state": "Status",
-      "access": "Zugriff",
-      "ready": "Bereit",
-      "required": "Autorisierung nötig"
-    },
     "signInTitle": "Bei {name} anmelden",
     "signInText": "Studio greift in Ihrem Auftrag auf Ihre AAS-Infrastrukturen zu. Melden Sie sich mit dem Konto Ihrer Organisation an, um fortzufahren.",
-    "noTargets": "Es sind noch keine Infrastrukturen konfiguriert.",
-    "noTargetsAdmin": "Fügen Sie eine Infrastruktur hinzu, um zu beginnen.",
     "noTargetsUser": "Bitten Sie einen Studio-Administrator, eine hinzuzufügen.",
     "addInfrastructure": "Infrastruktur hinzufügen",
-    "subtitleCount": "Wählen Sie eine von {n} Infrastrukturen, um ihre Verwaltungsschalen zu durchsuchen.",
     "resetFilters": "Suche und Filter zurücksetzen",
     "view": {
       "label": "Ansicht",
       "grid": "Karten",
       "list": "Liste"
+    }
+  },
+  "targets": {
+    "title": "Woran möchten Sie heute arbeiten?",
+    "openPackage": "AASX-Paket öffnen",
+    "addMore": "Weitere Wege: YAML importieren oder exportieren",
+    "importHint": "Infrastrukturen aus einem anderen Studio",
+    "exportHint": "Alle Infrastrukturen als YAML",
+    "checked": "Geprüft {time}",
+    "latencyChecked": "{ms} ms · geprüft {time}",
+    "status": {
+      "online": "{n} erreichbar",
+      "signIn": "{n} wartet auf Ihre Anmeldung | {n} warten auf Ihre Anmeldung",
+      "down": "{n} mit Problemen",
+      "checkAll": "Alle prüfen"
+    },
+    "state": {
+      "online": "Erreichbar",
+      "signIn": "Wartet auf Sie",
+      "partial": "Teils fehlgeschlagen",
+      "down": "Prüfung fehlgeschlagen",
+      "unchecked": "Noch nicht geprüft"
+    },
+    "recent": {
+      "title": "Weitermachen, wo Sie aufgehört haben",
+      "showAll": "Verlauf anzeigen",
+      "showFewer": "Weniger anzeigen",
+      "shell": "Verwaltungsschale",
+      "submodel": "Teilmodell",
+      "opened": "geöffnet {time}"
+    },
+    "infrastructures": {
+      "title": "Infrastrukturen",
+      "search": "Nach Name oder Adresse suchen",
+      "filters": "Infrastrukturen filtern",
+      "all": "Alle · {n}",
+      "online": "Erreichbar · {n}",
+      "signIn": "Anmeldung nötig · {n}",
+      "problem": "Probleme · {n}",
+      "access": "Zugriff",
+      "deployment": "Bereitstellung",
+      "searchName": "Nach Name oder Beschreibung suchen"
+    },
+    "services": {
+      "aasRepository": "Verwaltungsschalen",
+      "submodelRepository": "Teilmodelle",
+      "conceptDescriptionRepository": "Konzepte",
+      "registries": "Registries",
+      "aasRegistry": "AAS-Registry",
+      "submodelRegistry": "Teilmodell-Registry",
+      "aasDiscovery": "Discovery",
+      "submodelRegistryShort": "TM-Registry"
+    },
+    "endpoints": {
+      "aasEnvironment": "AAS-Environment",
+      "aasRegistry": "AAS-Registry",
+      "submodelRegistry": "Teilmodell-Registry",
+      "aasDiscovery": "Discovery",
+      "aasRepository": "AAS-Repository",
+      "submodelRepository": "Teilmodell-Repository",
+      "conceptDescriptionRepository": "Konzeptbeschreibungs-Repository"
+    },
+    "card": {
+      "manage": "{name} verwalten",
+      "services": "Konfigurierte Dienste",
+      "signInTitle": "Melden Sie sich an, um die Verwaltungsschalen zu sehen",
+      "signInText": "Diese Infrastruktur prüft den Zugriff je Person. Studio öffnet ihre Anmeldeseite und kehrt hierher zurück.",
+      "signIn": "Anmelden",
+      "checkAgain": "Erneut prüfen",
+      "since": "seit {time}",
+      "servicesAnswer": "Endpunkte erreichbar · {ms} ms",
+      "failed": "Verbindungsprüfung für {endpoints} fehlgeschlagen"
+    },
+    "menu": {
+      "check": "Verbindung prüfen",
+      "settings": "Einstellungen ansehen",
+      "managedDelete": "In der Bereitstellungsdatei festgelegt. Ändern Sie sie dort."
+    },
+    "local": {
+      "title": "Auf diesem Computer",
+      "subtitle": "In Studio geöffnete AASX-Pakete",
+      "open": ".aasx-Dateien öffnen",
+      "openHint": "Wählen Sie sie auf Ihrem Datenträger aus"
+    },
+    "footnote": {
+      "admin": "Alle in Studio nutzen dieselben Infrastrukturen. Fügen Sie oben auf der Seite eine Infrastruktur hinzu oder bearbeiten Sie sie über ihr Menü.",
+      "user": "Infrastrukturen gelten für alle, die dieses Studio nutzen. Administratoren fügen sie hinzu und ändern sie."
+    },
+    "firstRun": {
+      "title": "Verbinden Sie Studio mit Ihren ersten Verwaltungsschalen",
+      "text": "Studio liest und bearbeitet Verwaltungsschalen, wo immer sie liegen: auf einem AAS-Server, in einem Paket auf Ihrem Datenträger oder in einem BaSyx, das Sie hier starten.",
+      "connect": "Infrastruktur verbinden",
+      "connectText": "Fügen Sie die Adresse eines AAS-Servers ein. Studio findet seine Dienste und die Anmeldung.",
+      "connectAction": "Infrastruktur hinzufügen",
+      "open": "AASX-Paket öffnen",
+      "openText": "Arbeiten Sie an einer Datei von Ihrem Datenträger, oder beginnen Sie ein leeres Paket und speichern Sie es später.",
+      "openAction": "Datei auswählen",
+      "docker": "Lokales BaSyx starten",
+      "dockerText": "Führen Sie mit Docker ein AAS-Environment auf diesem Computer aus. Es erscheint hier, sobald es läuft.",
+      "dockerAction": "Mit Docker einrichten",
+      "moving": "Sie wechseln von einem anderen Studio?",
+      "importAction": "Seine Infrastrukturen aus YAML importieren"
+    },
+    "drawer": {
+      "sections": "Bereiche",
+      "tabs": {
+        "overview": "Übersicht",
+        "endpoints": "Endpunkte",
+        "access": "Zugriff",
+        "connections": "Verbindungen",
+        "apps": "App-Einstellungen"
+      },
+      "deployed": "Wie sie bereitgestellt ist",
+      "change": "Ändern",
+      "edit": "Bearbeiten",
+      "connection": "Erreichbarkeit der Endpunkte",
+      "responseTimes": "Antwortzeit der letzten {n} Prüfungen, zwischen {min} und {max} Millisekunden",
+      "now": "Jetzt",
+      "nowLatency": "Jetzt · {ms} ms",
+      "access": "Zugriff",
+      "accessTitles": {
+        "unsecured": "Wer sie erreicht, kommt hinein",
+        "deployment_client_credentials": "Studio meldet sich mit seinem eigenen Dienstkonto an",
+        "delegated_user": "Jede Person meldet sich mit ihrem eigenen Konto an"
+      },
+      "certificate": "Zertifikat",
+      "none": "Keines",
+      "features": "Was sie kann",
+      "featureTexts": {
+        "history": "Verwaltungsschalen so sehen, wie sie zu einem Zeitpunkt waren.",
+        "changeFeed": "Sehen, was sich zuletzt geändert hat.",
+        "rebac": "Zugriff je Person und Verwaltungsschale (ReBAC)."
+      },
+      "noFeatures": "Ihre Dienste kündigen keine optionalen Funktionen an.",
+      "noConnections": "Keine Verbindungen zu anderen Diensten.",
+      "noAppSettings": "Keine App hat Werte für diese Infrastruktur.",
+      "shellList": "Liste der Verwaltungsschalen",
+      "registryEntries": "Registry-Einträge",
+      "serverSyncs": "Vom Server verwaltet",
+      "newIds": "Neue Kennungen",
+      "remove": "Aus Studio entfernen",
+      "removeText": "Löscht nur diese Konfiguration. Die Verwaltungsschalen und Teilmodelle bleiben auf der Infrastruktur.",
+      "checkedToday": "Heute um {time} geprüft",
+      "checkedYesterday": "Gestern um {time} geprüft",
+      "issuer": "Aussteller",
+      "accessTexts": {
+        "unsecured": "Keine Anmeldedaten. Alle, die dieses Studio nutzen, sehen dieselben Verwaltungsschalen.",
+        "deployment_client_credentials": "Studio nutzt ein Konto für alle, daher kann die Infrastruktur Personen nicht unterscheiden.",
+        "delegated_user": "Die Infrastruktur unterscheidet Personen, daher lassen sich Verwaltungsschalen mit anderen teilen."
+      },
+      "featureTitles": {
+        "history": "Verlauf",
+        "changeFeed": "Änderungsfeed",
+        "rebac": "Teilen"
+      },
+      "boundApps": "an {count} App gebunden | an {count} Apps gebunden"
+    },
+    "add": {
+      "title": "Infrastruktur hinzufügen",
+      "steps": {
+        "address": "Adresse",
+        "access": "Zugriff",
+        "name": "Name, Verbindungen und Prüfung"
+      },
+      "where": "Wo läuft sie?",
+      "whereHint": "Fügen Sie die Basis-URL eines AAS-Environments, einer Registry oder eines Repositorys ein. Studio fragt, was es bereitstellt.",
+      "answers": "Antwortet",
+      "noAnswer": "Keine Antwort",
+      "found": {
+        "mono-all": "AAS-Environment gefunden",
+        "mono-repo": "AAS-Repositories gefunden",
+        "identifiable": "AAS-Repository gefunden",
+        "full": "AAS-Dienste gefunden"
+      },
+      "foundText": "{count} hat geantwortet, im Mittel in {ms} ms. | {count} haben geantwortet, im Mittel in {ms} ms.",
+      "nothing": "Unter dieser Adresse hat nichts geantwortet: {error}",
+      "noServices": "Die Adresse antwortet, aber nicht als AAS-Dienst. Prüfen Sie den Pfad, oder wählen Sie die Bereitstellung und geben Sie ihre URLs unten ein.",
+      "announces": {
+        "history": "Kündigt eine Historie an",
+        "changeFeed": "Kündigt einen Änderungs-Feed an",
+        "rebac": "Kündigt Freigaben an"
+      },
+      "signIn": "Verlangt eine Anmeldung",
+      "privateNetwork": "Auf diesem Computer oder in einem privaten Netz",
+      "shape": "Wie ist sie bereitgestellt?",
+      "detected": "Erkannt",
+      "moreUrls": "Die anderen Dienste dieser Bereitstellung",
+      "signInDetected": "Die Adresse hat eine Anmeldung verlangt. Ohne Zugangsdaten kann Studio sie nicht lesen.",
+      "registryOptions": "Registry- und Identifikatoreinstellungen",
+      "toAccess": "Weiter zum Zugriff",
+      "toName": "Weiter",
+      "save": "Hinzufügen und prüfen",
+      "importYaml": "Stattdessen aus YAML importieren",
+      "added": "{name} wurde hinzugefügt. Alle Endpunkte haben geantwortet.",
+      "required": "Erforderlich",
+      "httpUrl": "Eine http(s)-URL ist erforderlich",
+      "stepsLabel": "Schritte",
+      "lead": {
+        "mono-all": "Eine Adresse stellt alle Dienste bereit.",
+        "mono-repo": "Eine Adresse stellt die Repositories bereit.",
+        "identifiable": "Die Adresse ist ein AAS-Repository.",
+        "full": "Prüfe unten die URLs der erkannten Dienste."
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "AAS-Environment",
+          "short": "Eine URL für alles"
+        },
+        "mono-repo": {
+          "title": "Environment und Registries",
+          "short": "Registries mit eigenen URLs"
+        },
+        "full": {
+          "title": "Getrennte Dienste",
+          "short": "Jeder Dienst hat seine eigene URL"
+        },
+        "identifiable": {
+          "title": "Nur AAS-Repository",
+          "short": "Teilmodelle über ihre Verwaltungsschalen"
+        }
+      }
     }
   },
   "security": {
@@ -344,9 +554,6 @@
     "agent_busy": "Die Unterhaltung ist beschäftigt"
   },
   "admin": {
-    "title": "Infrastrukturen",
-    "subtitle": "AAS-Infrastrukturen, die Studio-Benutzern zur Verfügung stehen. Endpunkte werden vor dem Speichern geprüft.",
-    "search": "Infrastrukturen suchen",
     "add": "Infrastruktur hinzufügen",
     "edit": "Infrastruktur bearbeiten",
     "view": "Infrastruktur",
@@ -379,11 +586,8 @@
     },
     "delete": "Löschen",
     "deleteConfirm": "„{name}“ löschen? Damit wird die Konfiguration aus Studio entfernt, keine Daten in der Infrastruktur.",
-    "probe": "Verbindung prüfen",
-    "probeOk": "Alle Endpunkte erreichbar",
-    "probeFailed": "Einige Endpunkte sind nicht erreichbar",
     "probeOkText": "{name}: Der Endpunkt hat geantwortet. | {name}: Alle {count} Endpunkte haben geantwortet.",
-    "probeFailedText": "{name}: keine Antwort von {endpoints}",
+    "probeFailedText": "Verbindungsprüfung bei {name} für {endpoints} fehlgeschlagen",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "name": "Name",
@@ -420,7 +624,6 @@
       "delegated_user": "Jeder Benutzer autorisiert die Infrastruktur mit seinem eigenen Konto (Authorization Code mit PKCE)."
     },
     "revision": "Revision",
-    "noInfrastructures": "Keine Infrastrukturen konfiguriert.",
     "deployment": "Bereitstellung",
     "sharingNote": "Teilen erfordert „Ihr Konto“ als Zugriffsmodus: Bei anderen Modi kann die Infrastruktur Benutzer nicht unterscheiden.",
     "template": "Vorlage",
@@ -494,7 +697,6 @@
       "changeFeed": "Die Dienste melden Änderungen, sodass Studio zeigen kann, was sich kürzlich geändert hat.",
       "rebac": "Die Dienste prüfen den Zugriff pro Benutzer und Verwaltungsschale (beziehungsbasierte Zugriffskontrolle), sodass Verwaltungsschalen geteilt werden können."
     },
-    "probedAt": "Geprüft {time}",
     "ids": "Kennungen",
     "idScheme": "Kennungsschema",
     "idSchemeHint": "Wie Studio die Kennungen neuer Shells und Submodelle erzeugt; Nutzer können sie je Ressource ersetzen.",
@@ -802,7 +1004,6 @@
       "refresh": "Automatische Aktualisierung ein- oder ausschalten",
       "dashboard": "Zur Startseite des Ziels",
       "concepts": "Zu den Konzeptbeschreibungen",
-      "infrastructures": "Infrastrukturen verwalten",
       "import": "AASX-, JSON- oder XML-Datei importieren",
       "submodels": "Zu den Teilmodellen"
     },
@@ -1251,7 +1452,6 @@
     "refreshHint": "Solange eine Verwaltungsschale geöffnet und das Fenster sichtbar ist",
     "interval": "Intervall",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "Die in Studio verfügbaren Infrastrukturen verwalten",
     "sync": "Registry und Discovery",
     "syncSubtitle": "Nach Uploads und Löschungen kann Studio Deskriptoren von Verwaltungsschalen und Teilmodellen sowie Asset-Links auf Infrastrukturen schreiben, deren Server das nicht selbst tun.",
     "syncDefault": "Standard der Infrastruktur ({mode})",

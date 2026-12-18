@@ -72,8 +72,8 @@ test('keeps saved preferences when a shell opened by its URL remembers itself', 
   expect(preferences).toMatchObject({ theme: 'dark', targetsView: 'list' })
   // The title is cut to what the schema allows, so the record stays valid.
   const recent = (preferences.recent as Record<string, Array<{ key: string, title: string }>>)[target]!
-  expect(recent[0]).toEqual({ key: key(shellId), title: longTitle.slice(0, 500) })
-  expect(recent[1]).toEqual({ key: 'b3RoZXI', title: 'Other shell' })
+  expect(recent[0]).toEqual({ key: key(shellId), title: longTitle.slice(0, 500), kind: 'shell', shellKey: null, openedAt: expect.any(String) })
+  expect(recent[1]).toEqual({ key: 'b3RoZXI', title: 'Other shell', kind: 'shell', shellKey: null, openedAt: null })
   await expect(page.locator('.v-application.v-theme--dark')).toBeVisible()
 })
 

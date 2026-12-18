@@ -45,20 +45,10 @@
   },
   "home": {
     "title": "AAS-Ziele",
-    "subtitle": "Such dir 'ne Infrastruktur aus, dann kannste in die Verwaltungsschalen kieken.",
-    "search": "Ziele suchen",
-    "filters": {
-      "state": "Wie't steht",
-      "ready": "Läuft",
-      "required": "Wa brauchen die Erlaubnis"
-    },
     "signInTitle": "Bei {name} rinjehn",
     "signInText": "Studio holt dir deine AAS-Sachen. Meld dich mit dem Konto von deine Firma an, denn jeht's weiter.",
-    "noTargets": "Hier is noch janüscht einjerichtet.",
-    "noTargetsAdmin": "Mach 'ne Infrastruktur dazu, denn jeht's los.",
     "noTargetsUser": "Frach ma den Studio-Admin, der soll eene dazu machen.",
     "addInfrastructure": "Infrastruktur dazu machen",
-    "subtitleCount": "Such dir eene von {n} Infrastrukturen aus, dann kannste in die Verwaltungsschalen kieken.",
     "resetFilters": "Allet wieder wie vorher",
     "view": {
       "label": "Wie't aussieht",
@@ -219,16 +209,10 @@
     "app_backend_failed": "Det Backend von de App is umjefallen."
   },
   "admin": {
-    "title": "Infrastrukturen",
-    "subtitle": "AAS-Infrastrukturen für die Leute im Studio. Die Endpunkte werden vor'm Speichern ausprobiert.",
-    "search": "Infrastrukturen suchen",
     "add": "Infrastruktur dazu machen",
     "edit": "An de Infrastruktur rumbasteln",
     "delete": "Wegschmeißen",
     "deleteConfirm": "„{name}“ wegschmeißen? Denn is nur die Konfiguration im Studio weg, die Daten in de Infrastruktur bleiben.",
-    "probe": "Kieken, ob's jeht",
-    "probeOk": "Allet da",
-    "probeFailed": "Paar sind nich da",
     "probeOkText": "{name}: Der Endpunkt hat jeantwortet. | {name}: Alle {count} Endpunkte ham jeantwortet.",
     "probeFailedText": "{name}: von {endpoints} kommt nüscht",
     "save": "Speichern",
@@ -267,7 +251,6 @@
       "delegated_user": "Jeder erlaubt die Infrastruktur mit seinem eijenen Konto (Authorization Code mit PKCE)."
     },
     "revision": "Revision",
-    "noInfrastructures": "Hier is keene Infrastruktur einjerichtet.",
     "deployment": "Bereitstellung",
     "sharingNote": "Für't Teilen brauchste „Dein Konto“ als Zugriffsart: Sonst weeß die Infrastruktur nich, wer wer is.",
     "template": "Vorlage",
@@ -340,8 +323,7 @@
       "history": "Die Dienste behalten die alten Versionen, denn kann Studio zeigen, wie Verwaltungsschalen und Teilmodelle früher ma waren.",
       "changeFeed": "Die Dienste sagen Bescheid, wenn sich wat ändert, denn kann Studio zeigen, wat neu is.",
       "rebac": "Die Dienste kieken für jeden und jede Verwaltungsschale, wer rin darf (beziehungsbasiert), denn kann man Verwaltungsschalen teilen."
-    },
-    "probedAt": "Jekiekt {time}"
+    }
   },
   "apps": {
     "title": "Apps",
@@ -436,8 +418,7 @@
       "settings": "Einstellungen uffmachen",
       "refresh": "Von alleene neu laden an- oder ausmachen",
       "dashboard": "Nach Hause zum Ziel",
-      "concepts": "Zu de Konzeptbeschreibungen",
-      "infrastructures": "Infrastrukturen verwalten"
+      "concepts": "Zu de Konzeptbeschreibungen"
     }
   },
   "capabilities": {
@@ -716,7 +697,6 @@
     "refreshHint": "Solange 'ne Verwaltungsschale uff is und man det Fenster sieht",
     "interval": "Wie oft",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "Die Infrastrukturen im Studio verwalten",
     "sync": "Registry und Discovery",
     "syncSubtitle": "Nach'm Hochladen und Wegschmeißen kann Studio die Deskriptoren von Verwaltungsschalen und Teilmodellen und die Asset-Links uff Infrastrukturen schreiben, wo der Server det nich selber macht.",
     "syncDefault": "Wie't die Infrastruktur will ({mode})",

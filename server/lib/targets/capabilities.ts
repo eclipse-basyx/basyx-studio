@@ -15,7 +15,9 @@ import { announcedFeatures } from './profiles'
 export function liveCapabilities (record: Pick<InfrastructureRecord, 'endpoints' | 'template' | 'serviceProfiles' | 'security' | 'listSource'>): TargetCapabilities {
   const environment = environmentUrl(record) !== undefined
   const announced = announcedFeatures(record)
-  const listSource = record.listSource === 'registry' && serviceUrl(record, 'aasRegistry') !== undefined ? 'registry' : 'repository'
+  const registry = serviceUrl(record, 'aasRegistry') !== undefined
+  const repository = serviceUrl(record, 'aasRepository') !== undefined
+  const listSource = registry && (record.listSource === 'registry' || !repository) ? 'registry' : 'repository'
   // Queries run where the list comes from, else on the other AAS service that can.
   const queryable = { registry: announced.query.aasRegistry, repository: announced.query.aasRepository }
   const other = listSource === 'registry' ? 'repository' : 'registry'

@@ -36,4 +36,41 @@
   $card-title-font-size: 1rem,
   $card-title-line-height: 1.5rem,
   $card-title-letter-spacing: 0.009375em,
+  // Sizes of the targets page design (Claude Design, "AAS Targets
+  // redesign") that Material's scale lacks, as `text-*` classes: its 14 px
+  // body without letter spacing, the drawer's title (22 px), section and
+  // card titles (18 px), drawer section titles (15 px), tile titles
+  // (17 px), dialog titles (20 px), the first-run headline (34 px), its
+  // lead (16 px), the add dialog's address (15 px) and the 13 px secondary
+  // text.
+  $typography: (
+    'title-panel': ('size': 1.375rem, 'weight': 500, 'line-height': 1.3636363636, 'letter-spacing': 0, 'font-family': inherit),
+    'body-page': ('size': .875rem, 'weight': 400, 'line-height': 1.4285714286, 'letter-spacing': 0, 'font-family': inherit),
+    'title-section': ('size': 1.125rem, 'weight': 500, 'line-height': 1.4444444444, 'letter-spacing': 0, 'font-family': inherit),
+    'title-group': ('size': .9375rem, 'weight': 500, 'line-height': 1.3333333333, 'letter-spacing': 0, 'font-family': inherit),
+    'title-tile': ('size': 1.0625rem, 'weight': 500, 'line-height': 1.4117647059, 'letter-spacing': 0, 'font-family': inherit),
+    'headline-intro': ('size': 2.125rem, 'weight': 500, 'line-height': 1.2352941176, 'letter-spacing': -.01em, 'font-family': inherit),
+    'title-dialog': ('size': 1.25rem, 'weight': 500, 'line-height': 1.4, 'letter-spacing': 0, 'font-family': inherit),
+    'body-lead': ('size': 1rem, 'weight': 400, 'line-height': 1.5, 'letter-spacing': 0, 'font-family': inherit),
+    'body-address': ('size': .9375rem, 'weight': 400, 'line-height': 1.4666666667, 'letter-spacing': 0, 'font-family': inherit),
+    'body-compact': ('size': .8125rem, 'weight': 400, 'line-height': 1.5384615385, 'letter-spacing': 0, 'font-family': inherit),
+  ),
+  // Vuetify's 4 px steps, and the steps between them the same design uses
+  // (2, 3, 5, 6, 10, 14 and 18 px), e.g. `ga-1-5` or `px-2-5`.
+  $spacers: (
+    0: 0, 1: 4px, 2: 8px, 3: 12px, 4: 16px, 5: 20px, 6: 24px, 7: 28px, 8: 32px,
+    9: 36px, 10: 40px, 11: 44px, 12: 48px, 13: 52px, 14: 56px, 15: 60px, 16: 64px,
+    '0-5': 2px, '0-75': 3px, '1-25': 5px, '1-5': 6px, '2-5': 10px, '3-5': 14px, '4-5': 18px,
+  ),
+  // The 1.5 px outline of the same design's diagrams, as `border-1-5`.
+  $borders: ('1-5': 1.5px),
+  // Radii of the same design, as `rounded-*` values: tags (6 px), boxes and
+  // menus (10 px), tiles (12 px), panels (14 px) and dialogs (16 px).
+  $rounded: (
+    'tag': 6px,
+    'box': 10px,
+    'tile': 12px,
+    'panel': 14px,
+    'dialog': 16px,
+  ),
 );

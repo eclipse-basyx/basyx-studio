@@ -57,21 +57,10 @@
   },
   "home": {
     "title": "AAS-doelen",
-    "subtitle": "Kies een infrastructuur om de Asset Administration Shells ervan te doorzoeken.",
-    "search": "Doelen zoeken",
-    "filters": {
-      "state": "Status",
-      "access": "Toegang",
-      "ready": "Gereed",
-      "required": "Autorisatie nodig"
-    },
     "signInTitle": "Aanmelden bij {name}",
     "signInText": "Studio benadert je AAS-infrastructuren namens jou. Meld je aan met het account van je organisatie om verder te gaan.",
-    "noTargets": "Er zijn nog geen infrastructuren geconfigureerd.",
-    "noTargetsAdmin": "Voeg een infrastructuur toe om te beginnen.",
     "noTargetsUser": "Vraag een Studio-beheerder om er een toe te voegen.",
     "addInfrastructure": "Infrastructuur toevoegen",
-    "subtitleCount": "Kies een van de {n} infrastructuren om de Asset Administration Shells ervan te doorzoeken.",
     "resetFilters": "Zoekopdracht en filters herstellen",
     "view": {
       "label": "Weergave",
@@ -265,9 +254,6 @@
     "agent_busy": "Het gesprek is bezig"
   },
   "admin": {
-    "title": "Infrastructuren",
-    "subtitle": "AAS-infrastructuren die beschikbaar zijn voor Studio-gebruikers. Endpoints worden gecontroleerd voordat ze worden opgeslagen.",
-    "search": "Infrastructuren zoeken",
     "add": "Infrastructuur toevoegen",
     "edit": "Infrastructuur bewerken",
     "view": "Infrastructuur",
@@ -300,11 +286,8 @@
     },
     "delete": "Verwijderen",
     "deleteConfirm": "‘{name}’ verwijderen? Hiermee wordt de configuratie uit Studio verwijderd, niet de gegevens in de infrastructuur.",
-    "probe": "Verbinding controleren",
-    "probeOk": "Alle endpoints bereikbaar",
-    "probeFailed": "Sommige endpoints zijn niet bereikbaar",
     "probeOkText": "{name}: het endpoint heeft geantwoord. | {name}: alle {count} endpoints hebben geantwoord.",
-    "probeFailedText": "{name}: geen antwoord van {endpoints}",
+    "probeFailedText": "Verbindingscontrole van {name} mislukt voor {endpoints}",
     "save": "Opslaan",
     "cancel": "Annuleren",
     "name": "Naam",
@@ -341,7 +324,6 @@
       "delegated_user": "Elke gebruiker autoriseert de infrastructuur met een eigen account (authorization code met PKCE)."
     },
     "revision": "Revisie",
-    "noInfrastructures": "Geen infrastructuren geconfigureerd.",
     "deployment": "Implementatie",
     "sharingNote": "Delen vereist ‘Jouw account’ als toegangsmodus: bij andere modi kan de infrastructuur gebruikers niet van elkaar onderscheiden.",
     "template": "Sjabloon",
@@ -415,7 +397,6 @@
       "changeFeed": "De services melden wijzigingen, zodat Studio kan tonen wat er onlangs is gewijzigd.",
       "rebac": "De services controleren de toegang per gebruiker en AAS (relatiegebaseerde toegangscontrole), zodat AAS'en kunnen worden gedeeld."
     },
-    "probedAt": "Gecontroleerd {time}",
     "connections": {
       "title": "Verbindingen",
       "help": "Diensten waarnaar inhoud van deze infrastructuur verwijst, maar die geen AAS-diensten zijn, zoals een tijdreeksdatabase, en HTTP-diensten die apps aanroepen. Studio bewaart hun inloggegevens en gebruikt ze alleen voor inhoud uit deze infrastructuur en voor de apps die eraan gekoppeld zijn.",
@@ -712,7 +693,6 @@
       "refresh": "Automatisch vernieuwen aan- of uitzetten",
       "dashboard": "Naar de startpagina van het doel",
       "concepts": "Naar conceptbeschrijvingen",
-      "infrastructures": "Infrastructuren beheren",
       "import": "AASX-, JSON- of XML-bestand importeren",
       "submodels": "Naar submodellen"
     }
@@ -997,6 +977,227 @@
     "feedLimits": "De gebeurtenisfeed van de infrastructuur noemt de gewijzigde AAS of het gewijzigde submodel, niet het element of wie het heeft gewijzigd.",
     "submodelSubtitle": "Wijzigingen van dit submodel"
   },
+  "targets": {
+    "title": "Waar wil je vandaag werken?",
+    "openPackage": "AASX-pakket openen",
+    "addMore": "Meer opties voor YAML-import en -export",
+    "importHint": "Infrastructuren uit een andere Studio",
+    "exportHint": "Alle infrastructuren als YAML",
+    "checked": "Gecontroleerd {time}",
+    "latencyChecked": "{ms} ms · gecontroleerd {time}",
+    "status": {
+      "online": "{n} online",
+      "signIn": "{n} wacht op aanmelding | {n} wachten op aanmelding",
+      "down": "{n} met problemen",
+      "checkAll": "Alles controleren"
+    },
+    "state": {
+      "online": "Online",
+      "signIn": "Wacht op aanmelding",
+      "partial": "Deels mislukt",
+      "down": "Controle mislukt",
+      "unchecked": "Nog niet gecontroleerd"
+    },
+    "recent": {
+      "title": "Ga verder waar je gebleven was",
+      "showAll": "Geschiedenis tonen",
+      "showFewer": "Minder tonen",
+      "shell": "Shell",
+      "submodel": "Submodel",
+      "opened": "geopend {time}"
+    },
+    "infrastructures": {
+      "title": "Infrastructuren",
+      "search": "Zoeken op naam of adres",
+      "filters": "Infrastructuren filteren",
+      "all": "Alle · {n}",
+      "online": "Online · {n}",
+      "signIn": "Aanmelden vereist · {n}",
+      "problem": "Problemen · {n}",
+      "access": "Toegang",
+      "deployment": "Implementatie",
+      "searchName": "Zoeken op naam of beschrijving"
+    },
+    "services": {
+      "aasRepository": "Shells",
+      "submodelRepository": "Submodellen",
+      "conceptDescriptionRepository": "Concepten",
+      "registries": "Registers",
+      "aasRegistry": "AAS-register",
+      "submodelRegistry": "Submodelregister",
+      "aasDiscovery": "Detectie",
+      "submodelRegistryShort": "SM-register"
+    },
+    "endpoints": {
+      "aasEnvironment": "AAS-omgeving",
+      "aasRegistry": "AAS-register",
+      "submodelRegistry": "Submodelregister",
+      "aasDiscovery": "Detectie",
+      "aasRepository": "AAS-repository",
+      "submodelRepository": "Submodelrepository",
+      "conceptDescriptionRepository": "Repository voor conceptbeschrijvingen"
+    },
+    "card": {
+      "manage": "{name} beheren",
+      "services": "Ingestelde services",
+      "signInTitle": "Meld je aan om de shells te bekijken",
+      "signInText": "Deze infrastructuur controleert de toegang per gebruiker. Studio opent de aanmeldpagina en keert hier terug.",
+      "signIn": "Aanmelden",
+      "checkAgain": "Opnieuw controleren",
+      "since": "sinds {time}",
+      "servicesAnswer": "Eindpunten bereikbaar · {ms} ms",
+      "failed": "Verbindingscontrole mislukt voor {endpoints}"
+    },
+    "menu": {
+      "check": "Verbinding controleren",
+      "settings": "Instellingen bekijken",
+      "managedDelete": "Vastgelegd in het implementatiebestand. Pas het daar aan."
+    },
+    "local": {
+      "title": "Op deze computer",
+      "subtitle": "AASX-pakketten geopend in Studio",
+      "open": ".aasx-bestanden openen",
+      "openHint": "Kies bestanden op je schijf"
+    },
+    "footnote": {
+      "admin": "Iedereen in Studio deelt deze infrastructuren. Voeg bovenaan de pagina een infrastructuur toe of bewerk deze via het bijbehorende menu.",
+      "user": "Iedereen in Studio deelt deze infrastructuren. Alleen beheerders kunnen ze toevoegen en wijzigen."
+    },
+    "firstRun": {
+      "title": "Verbind Studio met je eerste shells",
+      "text": "Studio leest en bewerkt shells op een AAS-server, in een lokaal pakket of in een BaSyx-instantie die je hier start.",
+      "connect": "Een infrastructuur verbinden",
+      "connectText": "Plak het adres van een AAS-server. Studio detecteert de services en de aanmeldmethode.",
+      "connectAction": "Infrastructuur toevoegen",
+      "open": "AASX-pakket openen",
+      "openText": "Werk met een lokaal bestand of begin met een leeg pakket en sla het later op.",
+      "openAction": "Bestand kiezen",
+      "docker": "BaSyx lokaal starten",
+      "dockerText": "Start met Docker een AAS-omgeving op deze computer. Na het opstarten verschijnt deze hier.",
+      "dockerAction": "Instellen met Docker",
+      "moving": "Stap je over van een andere Studio?",
+      "importAction": "Infrastructuren uit YAML importeren"
+    },
+    "drawer": {
+      "sections": "Secties",
+      "tabs": {
+        "overview": "Overzicht",
+        "endpoints": "Eindpunten",
+        "access": "Toegang",
+        "connections": "Verbindingen",
+        "apps": "App-instellingen"
+      },
+      "deployed": "Implementatiewijze",
+      "change": "Wijzigen",
+      "edit": "Bewerken",
+      "connection": "Bereikbaarheid van eindpunten",
+      "responseTimes": "Reactietijd van de laatste {n} controles, tussen {min} en {max} milliseconden",
+      "now": "Nu",
+      "nowLatency": "Nu · {ms} ms",
+      "access": "Toegang",
+      "accessTitles": {
+        "unsecured": "Iedereen heeft toegang",
+        "deployment_client_credentials": "Studio meldt zich aan met een eigen serviceaccount",
+        "delegated_user": "Iedereen meldt zich aan met een eigen account"
+      },
+      "certificate": "Certificaat",
+      "none": "Geen",
+      "features": "Mogelijkheden",
+      "featureTexts": {
+        "history": "Bekijk de shells zoals ze er op een eerder tijdstip uitzagen.",
+        "changeFeed": "Bekijk recente wijzigingen.",
+        "rebac": "Toegang per persoon en shell (ReBAC)."
+      },
+      "noFeatures": "De services melden geen optionele functies.",
+      "noConnections": "Geen verbindingen met andere services.",
+      "noAppSettings": "Geen enkele app heeft instellingen voor deze infrastructuur.",
+      "shellList": "Shelllijst",
+      "registryEntries": "Registervermeldingen",
+      "serverSyncs": "Beheerd door de server",
+      "newIds": "Nieuwe identificatiecodes",
+      "remove": "Uit Studio verwijderen",
+      "removeText": "Alleen deze configuratie wordt verwijderd. De shells en submodellen blijven op de infrastructuur staan.",
+      "checkedToday": "Vandaag om {time} gecontroleerd",
+      "checkedYesterday": "Gisteren om {time} gecontroleerd",
+      "issuer": "Uitgever",
+      "accessTexts": {
+        "unsecured": "Geen aanmeldgegevens nodig. Iedereen in Studio ziet dezelfde shells.",
+        "deployment_client_credentials": "Studio gebruikt één account voor iedereen. De infrastructuur kan gebruikers niet onderscheiden.",
+        "delegated_user": "De infrastructuur onderscheidt gebruikers, zodat ze shells kunnen delen."
+      },
+      "featureTitles": {
+        "history": "Geschiedenis",
+        "changeFeed": "Wijzigingenfeed",
+        "rebac": "Delen"
+      },
+      "boundApps": "gekoppeld aan {count} app | gekoppeld aan {count} apps"
+    },
+    "add": {
+      "title": "Infrastructuur toevoegen",
+      "steps": {
+        "address": "Adres",
+        "access": "Toegang",
+        "name": "Naam, verbindingen en controle"
+      },
+      "where": "Waar draait de service?",
+      "whereHint": "Plak de basis-URL van een AAS-omgeving, register of repository. Studio controleert de beschikbare services.",
+      "answers": "Reageert",
+      "noAnswer": "Geen antwoord",
+      "found": {
+        "mono-all": "AAS-omgeving gevonden",
+        "mono-repo": "AAS-repository’s gevonden",
+        "identifiable": "AAS-repository gevonden",
+        "full": "AAS-services gevonden"
+      },
+      "foundText": "Aantal reacties: {count}. Gemiddelde reactietijd van {ms} ms.",
+      "nothing": "Geen antwoord op dit adres: {error}",
+      "noServices": "Het adres reageert, maar er is geen AAS-service gevonden. Controleer het pad of kies de implementatie en vul de URL’s in.",
+      "announces": {
+        "history": "Geschiedenis beschikbaar",
+        "changeFeed": "Wijzigingenfeed beschikbaar",
+        "rebac": "Delen beschikbaar"
+      },
+      "signIn": "Aanmelden vereist",
+      "privateNetwork": "Op deze computer of in een privénetwerk",
+      "shape": "Hoe is de omgeving ingericht?",
+      "detected": "Gedetecteerd",
+      "moreUrls": "Andere services in deze implementatie",
+      "signInDetected": "Dit adres vereist aanmelding. Studio heeft aanmeldgegevens nodig om de gegevens te lezen.",
+      "registryOptions": "Instellingen voor registers en identificatiecodes",
+      "toAccess": "Verder naar toegang",
+      "toName": "Doorgaan",
+      "save": "Toevoegen en controleren",
+      "importYaml": "Uit YAML importeren",
+      "added": "{name} is toegevoegd. Alle eindpunten reageerden.",
+      "required": "Verplicht",
+      "httpUrl": "Voer een HTTP- of HTTPS-URL in",
+      "stepsLabel": "Stappen",
+      "lead": {
+        "mono-all": "Alle services hebben hetzelfde adres.",
+        "mono-repo": "De repository’s hebben hetzelfde adres.",
+        "identifiable": "Het adres verwijst naar een AAS-repository.",
+        "full": "Controleer hieronder de URL’s van de gevonden services."
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "AAS-omgeving",
+          "short": "Eén URL voor alles"
+        },
+        "mono-repo": {
+          "title": "Omgeving en registers",
+          "short": "Registers met eigen URL’s"
+        },
+        "full": {
+          "title": "Afzonderlijke services",
+          "short": "Elke service heeft een eigen URL"
+        },
+        "identifiable": {
+          "title": "Alleen AAS-repository",
+          "short": "Submodellen via hun shells"
+        }
+      }
+    }
+  },
   "landing": {
     "subtitle": "AAS-infrastructuur",
     "openViewer": "AAS'en openen",
@@ -1054,7 +1255,6 @@
     "refreshHint": "Zolang een AAS geopend is en het venster zichtbaar is",
     "interval": "Interval",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "De infrastructuren beheren die in Studio beschikbaar zijn",
     "sync": "Register en discovery",
     "syncSubtitle": "Na uploads en verwijderingen kan Studio AAS- en submodeldescriptors en assetkoppelingen schrijven op infrastructuren waarvan de servers dat niet zelf doen.",
     "syncDefault": "Standaard van de infrastructuur ({mode})",

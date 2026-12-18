@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { BrandingAssetSlot, BrandingSettings } from '#shared/branding'
-import type { AgentId, AppProjectOrigin, AppSettingValues, ClientCertificateSummary, Connection, ConversationEvent, EndpointInput, InfrastructureAppSettings, InfrastructureTemplate, ListSource, Preferences, SecuritySummary, ServiceProfiles, StackComponentId, StackSpec, SyncSettings } from '#shared/contract'
+import type { AgentId, AppProjectOrigin, AppSettingValues, CheckedEndpoint, ClientCertificateSummary, Connection, ConversationEvent, EndpointInput, InfrastructureAppSettings, InfrastructureTemplate, ListSource, Preferences, SecuritySummary, ServiceProfiles, StackComponentId, StackSpec, SyncSettings } from '#shared/contract'
 import type { AppManifest } from '@basyx/studio-sdk/protocol'
 import { sql } from 'drizzle-orm'
 import { boolean, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
@@ -49,6 +49,16 @@ export const infrastructures = pgTable('infrastructures', {
   ...timestamps,
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/**
+ * The last connection checks of each infrastructure (the targets page's
+ * status and response times), newest kept, older ones deleted.
+ */
+export const infrastructureChecks = pgTable('infrastructure_checks', {
+  infrastructureId: text('infrastructure_id').notNull().references(() => infrastructures.id, { onDelete: 'cascade' }),
+  checkedAt: timestamp('checked_at', { withTimezone: true }).notNull(),
+  endpoints: jsonb('endpoints').$type<CheckedEndpoint[]>().notNull(),
+}, table => [primaryKey({ columns: [table.infrastructureId, table.checkedAt] })])
 
 export const studioSessions = pgTable('studio_sessions', {
   /** SHA-256 of the session cookie value; the raw value is never stored. */

@@ -30,6 +30,15 @@ test.beforeEach(async ({ page }) => {
   installationId = await installApp(page, new Uint8Array(await readFile(join(root, 'examples/apps/dist/asset-board.zip'))))
 })
 
+/** Opens an infrastructure's dialog from its card's menu on the targets page. */
+async function editInfrastructure (page: Page, name: string): Promise<void> {
+  await page.goto('/')
+  // Many infrastructures are listed as rows by default; the cards show their menus without hovering.
+  await page.getByRole('button', { name: 'Cards' }).click()
+  await page.getByRole('button', { name: `Manage ${name}` }).click()
+  await page.getByText('Edit infrastructure', { exact: true }).click()
+}
+
 /** Registers the open BaSyx server with the app's settings, replacing a leftover of the same name. */
 async function register (page: Page, name: string, apps: unknown[]): Promise<string> {
   const api = await studioApi(page)
@@ -68,8 +77,7 @@ test('runs one package on two infrastructures with their own asset types, set by
   await expect(board(page).locator('[data-test="not-configured"]')).toBeVisible()
 
   // An administrator sets them in the infrastructure's dialog.
-  await page.goto('/?panel=infrastructures')
-  await page.getByText('E2E settings south', { exact: true }).click()
+  await editInfrastructure(page, 'E2E settings south')
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: /Asset board/ }).click()
   const types = dialog.getByRole('combobox', { name: 'Asset types' })
@@ -107,8 +115,7 @@ test('drops values the installed version does not take on the next save, and kee
   await page.goto(`/targets/${west}/apps/${installationId}/asset-board`)
   await expect(board(page).locator('[data-test="not-configured"]')).toBeVisible()
 
-  await page.goto('/?panel=infrastructures')
-  await page.getByText('E2E settings west', { exact: true }).click()
+  await editInfrastructure(page, 'E2E settings west')
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('[data-test="obsolete-settings"]')).toContainText('colour')
   await dialog.getByRole('button', { name: 'Save' }).click()

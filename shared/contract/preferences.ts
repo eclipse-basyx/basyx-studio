@@ -12,10 +12,27 @@ const shellKey = z.string().regex(/^[\w-]{1,4000}$/)
 /** Longest title kept of a recently opened shell. */
 export const recentTitleLength = 500
 
-/** A recently opened shell with the title it had; older entries are a bare key. */
+/**
+ * A recently opened shell or submodel with the title it had and when it was
+ * opened (the targets page's *Pick up where you left off*). Older entries
+ * are a bare key, or have no kind and time: shells opened at an unknown time.
+ */
 const recentShell = z.union([
-  z.object({ key: shellKey, title: z.string().max(recentTitleLength).nullable() }),
-  shellKey.transform(key => ({ key, title: null })),
+  z.object({
+    key: shellKey,
+    title: z.string().max(recentTitleLength).nullable(),
+    kind: z.enum(['shell', 'submodel']).default('shell'),
+    /** The shell a submodel was opened in; `null` for one opened from the submodel list. */
+    shellKey: shellKey.nullable().default(null),
+    // Targets compares times as text across infrastructures.
+    openedAt: z.iso.datetime({ offset: true })
+      .transform(value => new Date(value).toISOString())
+      // An offset can move the UTC year outside the four digits we can read.
+      .pipe(z.iso.datetime())
+      .nullable()
+      .default(null),
+  }),
+  shellKey.transform(key => ({ key, title: null, kind: 'shell' as const, shellKey: null, openedAt: null })),
 ])
 export type RecentShell = z.infer<typeof recentShell>
 
@@ -40,6 +57,7 @@ export type RailGroupSettings = z.infer<typeof railGroupSettings>
  * keys stored by earlier versions are ignored and removed on the next save.
  */
 export const preferencesSchema = z.object({
+  /** Recently opened shells and submodels per target, newest first. */
   recent: z.record(z.string().max(100), z.array(recentShell).max(50)).default({}),
   /** Preferred language of multi-language values, e.g. `en` or `de`. */
   /**

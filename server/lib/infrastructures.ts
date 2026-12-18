@@ -10,15 +10,17 @@ import type { DeclaredInfrastructure } from './infrastructure-file'
 import type { ClientCertificate, NetworkFailureKind, OutboundPolicy } from './network/guarded-fetch'
 import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { isDeepStrictEqual } from 'node:util'
+import { and, asc, eq, inArray, isNotNull, isNull, max, sql } from 'drizzle-orm'
 import { infrastructureInputSchema } from '#shared/contract'
-import { infrastructures } from '../database/schema'
+import { infrastructureChecks, infrastructures } from '../database/schema'
 import { changedApps, requireValidAppSettings } from './apps/settings'
 import { recordAudit } from './audit'
 import { ConfigurationError } from './config'
 import { readSecretReference, storeConnections } from './connections/secrets'
 import { randomToken } from './crypto/cipher'
 import { Pkcs12Error, readPkcs12 } from './crypto/pkcs12'
+import { pendingProbe, recordChecks, refreshChecks, staleCheckMs } from './infrastructure-checks'
 import { analyzeInfrastructureFile, exportInfrastructureFile } from './infrastructure-file'
 import { rejectUrl } from './network/address-policy'
 import { checkHost, createGuardedFetch, NetworkFailure, releaseCertificateAgents } from './network/guarded-fetch'
@@ -82,41 +84,53 @@ export function targetPolicy (
   }
 }
 
+/** Decide whether to retry discovery from the same snapshot as the profiles. */
+function discoveryRows (deps: StudioDeps) {
+  return deps.db.select({ record: infrastructures, lastCheck: max(infrastructureChecks.checkedAt) })
+    .from(infrastructures)
+    .leftJoin(infrastructureChecks, and(isNull(infrastructures.probedAt), eq(infrastructures.id, infrastructureChecks.infrastructureId)))
+    .groupBy(infrastructures.id)
+}
+
+function needsDiscovery ({ record, lastCheck }: { record: InfrastructureRecord, lastCheck: Date | null }) {
+  return !record.probedAt && (!lastCheck || Date.now() - lastCheck.getTime() >= staleCheckMs)
+}
+
 export async function listInfrastructures (deps: StudioDeps): Promise<InfrastructureRecord[]> {
-  const records = await deps.db.select().from(infrastructures).orderBy(asc(infrastructures.name))
-  return Promise.all(records.map(record => withProfiles(deps, record)))
+  const rows = await discoveryRows(deps).orderBy(asc(infrastructures.name))
+  const stale = rows.filter(row => needsDiscovery(row)).map(row => row.record)
+  if (stale.length === 0) {
+    return rows.map(row => row.record)
+  }
+  await refreshChecks(deps, stale, probeInfrastructure)
+  return deps.db.select().from(infrastructures).orderBy(asc(infrastructures.name))
 }
 
 export async function getInfrastructure (deps: StudioDeps, id: string): Promise<InfrastructureRecord> {
-  const [record] = await deps.db.select().from(infrastructures).where(eq(infrastructures.id, id))
-  if (!record) {
-    throw new StudioProblem('not_found', 'No such target.')
+  const read = async () => {
+    const [row] = await discoveryRows(deps).where(eq(infrastructures.id, id))
+    if (!row) {
+      throw new StudioProblem('not_found', 'No such target.')
+    }
+    return row
   }
-  return withProfiles(deps, record)
-}
-
-/**
- * Infrastructures saved before Studio stored profiles (migration 0003) are
- * probed once when first loaded, so their features do not wait for an
- * administrator. A failed probe leaves them unprobed for the next load.
- */
-async function withProfiles (deps: StudioDeps, record: InfrastructureRecord): Promise<InfrastructureRecord> {
-  if (record.probedAt) {
+  const row = await read()
+  const { record } = row
+  if (!needsDiscovery(row)) {
     return record
   }
-  const certificate = await resolveClientCertificate(deps, record).catch(() => null)
-  if (certificate === null) {
-    return record
+  const active = pendingProbe(record)
+  if (!active) {
+    await refreshChecks(deps, [record], probeInfrastructure)
+    return (await read()).record
   }
-  const probe = await probeEndpoints(deps, record, certificate)
-  if (probe.endpoints.every(endpoint => !endpoint.reachable)) {
-    return record
+  // The list writes the whole batch later. Only use this result for the same configuration.
+  const probe = await active
+  const current = (await read()).record
+  if (current.revision !== record.revision || current.probedAt || !probe.endpoints.some(endpoint => endpoint.reachable)) {
+    return current
   }
-  const [updated] = await deps.db.update(infrastructures)
-    .set({ serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) })
-    .where(eq(infrastructures.id, record.id))
-    .returning()
-  return updated ?? record
+  return { ...current, serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) }
 }
 
 function parseInput (deps: StudioDeps, raw: unknown): ParsedInput {
@@ -391,7 +405,7 @@ function forgetClientCertificates (id: string): void {
 }
 
 /** The `profiles` of a `/description` answer, or `null` if it has none. */
-async function profilesOf (response: Response): Promise<string[] | null> {
+export async function profilesOf (response: Response): Promise<string[] | null> {
   if (!response.ok) {
     await response.body?.cancel()
     return null
@@ -424,6 +438,8 @@ async function probeWithFailures (
 ): Promise<{ probe: ProbeResult, failures: NetworkFailureKind[] }> {
   const guardedFetch = createGuardedFetch(targetPolicy(deps, record, clientCertificate))
   const failures: NetworkFailureKind[] = []
+  // Order overlapping checks by dispatch, not by the slowest endpoint.
+  const checkedAt = new Date().toISOString()
   const results = await Promise.all(record.endpoints.map(async endpoint => {
     const started = performance.now()
     try {
@@ -437,7 +453,20 @@ async function probeWithFailures (
       return { type: endpoint.type, reachable: false, status: null, latencyMs: null, error: error instanceof Error ? error.message : 'request failed', profiles: null }
     }
   }))
-  return { probe: { checkedAt: new Date().toISOString(), endpoints: results }, failures }
+  return { probe: { checkedAt, endpoints: results }, failures }
+}
+
+export async function probeInfrastructure (deps: StudioDeps, record: InfrastructureRecord): Promise<ProbeResult> {
+  const certificate = await resolveClientCertificate(deps, record).catch(() => null)
+  if (certificate === null) {
+    return {
+      checkedAt: new Date().toISOString(),
+      endpoints: record.endpoints.map(({ type }) => ({
+        type, reachable: false, status: null, latencyMs: null, error: 'client_certificate_invalid', profiles: null,
+      })),
+    }
+  }
+  return probeEndpoints(deps, record, certificate)
 }
 
 /** The profiles of a probe, per endpoint type, as stored with the infrastructure. */
@@ -474,9 +503,7 @@ export async function reprobeInfrastructure (deps: StudioDeps, id: string): Prom
     throw new StudioProblem('not_found', 'No such infrastructure.')
   }
   const probe = await probeEndpoints(deps, record, await resolveClientCertificate(deps, record))
-  await deps.db.update(infrastructures)
-    .set({ serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) })
-    .where(eq(infrastructures.id, id))
+  await recordChecks(deps, [{ id, revision: record.revision, probe, replaceProfiles: true }])
   return probe
 }
 
@@ -527,8 +554,20 @@ export async function createInfrastructure (deps: StudioDeps, actor: Actor, raw:
     allowPrivateNetwork: input.allowPrivateNetwork,
     createdBy: actor.subject,
   }).returning()
+  await recordChecks(deps, [{ id: record!.id, revision: record!.revision, probe }])
   await recordAudit(deps, { action: 'infrastructure.create', outcome: 'success', requestId, actorSubject: actor.subject, targetId: record!.id, details: appSettingsDetails([], input.apps) })
   return record!
+}
+
+type ProbeSettings = Pick<InfrastructureRecord, 'endpoints' | 'allowPrivateNetwork' | 'clientCertificate' | 'clientCertificateCiphertext'>
+
+function sameProbeSettings (current: ProbeSettings, next: Pick<typeof infrastructures.$inferInsert, keyof ProbeSettings>) {
+  // Imported files and the editor can list the same endpoints in different orders.
+  return current.endpoints.length === next.endpoints.length
+    && current.endpoints.every(old => next.endpoints.some(item => item.type === old.type && item.url === old.url))
+    && current.allowPrivateNetwork === next.allowPrivateNetwork
+    && isDeepStrictEqual(current.clientCertificate, next.clientCertificate)
+    && current.clientCertificateCiphertext === next.clientCertificateCiphertext
 }
 
 export async function updateInfrastructure (
@@ -550,29 +589,40 @@ export async function updateInfrastructure (
   const connections = storeConnections(deps, input.connections, previous)
   const probe = await requireReachable(deps, input, identity)
 
-  const [record] = await deps.db.update(infrastructures).set({
-    name: input.name,
-    description: input.description ?? null,
-    template: input.template,
-    endpoints: input.endpoints,
-    listSource: input.listSource,
-    sync: input.sync,
-    serviceProfiles: storedProfiles(probe),
-    probedAt: new Date(probe.checkedAt),
-    security,
-    secretCiphertext,
-    ...certificate,
-    ...connections,
-    appSettings: input.apps,
-    allowPrivateNetwork: input.allowPrivateNetwork,
-    revision: expectedRevision + 1,
-    updatedAt: new Date(),
-  }).where(and(eq(infrastructures.id, id), eq(infrastructures.revision, expectedRevision))).returning()
-  if (!record) {
-    throw new StudioProblem('revision_conflict', 'The infrastructure was changed in the meantime. Reload it and try again.')
-  }
+  const changed = !sameProbeSettings(previous, { ...input, ...certificate })
+  const record = await deps.db.transaction(async tx => {
+    // A check can finish while the editor is validating the proposed configuration.
+    const [current] = await tx.select({ probedAt: infrastructures.probedAt }).from(infrastructures).where(eq(infrastructures.id, id)).for('update')
+    const keepProfiles = !changed && current?.probedAt && current.probedAt.getTime() >= Date.parse(probe.checkedAt)
+    const [updated] = await tx.update(infrastructures).set({
+      name: input.name,
+      description: input.description ?? null,
+      template: input.template,
+      endpoints: input.endpoints,
+      listSource: input.listSource,
+      sync: input.sync,
+      serviceProfiles: keepProfiles ? undefined : storedProfiles(probe),
+      probedAt: keepProfiles ? undefined : new Date(probe.checkedAt),
+      security,
+      secretCiphertext,
+      ...certificate,
+      ...connections,
+      appSettings: input.apps,
+      allowPrivateNetwork: input.allowPrivateNetwork,
+      revision: expectedRevision + 1,
+      updatedAt: new Date(),
+    }).where(and(eq(infrastructures.id, id), eq(infrastructures.revision, expectedRevision))).returning()
+    if (!updated) {
+      throw new StudioProblem('revision_conflict', 'The infrastructure was changed in the meantime. Reload it and try again.')
+    }
+    if (changed) {
+      await tx.delete(infrastructureChecks).where(eq(infrastructureChecks.infrastructureId, id))
+    }
+    return updated
+  })
   forgetOidcClients()
   forgetClientCertificates(id)
+  await recordChecks(deps, [{ id, revision: record.revision, probe }])
   await recordAudit(deps, { action: 'infrastructure.update', outcome: 'success', requestId, actorSubject: actor.subject, targetId: id, details: appSettingsDetails(previous.appSettings, input.apps) })
   return record
 }
@@ -663,8 +713,6 @@ export async function reconcileManagedInfrastructures (deps: StudioDeps, declare
           endpoints: input.endpoints,
           listSource: input.listSource,
           sync: input.sync,
-          serviceProfiles: {},
-          probedAt: null,
           security,
           secretCiphertext,
           ...certificate,
@@ -685,7 +733,11 @@ export async function reconcileManagedInfrastructures (deps: StudioDeps, declare
   await deps.db.transaction(async tx => {
     await tx.execute(sql`select pg_advisory_xact_lock(${reconcileLockId})`)
     const existing = await tx
-      .select({ id: infrastructures.id, managedKey: infrastructures.managedKey, managedDigest: infrastructures.managedDigest, revision: infrastructures.revision })
+      .select({
+        id: infrastructures.id, managedKey: infrastructures.managedKey, managedDigest: infrastructures.managedDigest, revision: infrastructures.revision,
+        endpoints: infrastructures.endpoints, allowPrivateNetwork: infrastructures.allowPrivateNetwork,
+        clientCertificate: infrastructures.clientCertificate, clientCertificateCiphertext: infrastructures.clientCertificateCiphertext,
+      })
       .from(infrastructures)
       .where(isNotNull(infrastructures.managedKey))
     const byKey = new Map(existing.map(row => [row.managedKey!, row]))
@@ -700,9 +752,16 @@ export async function reconcileManagedInfrastructures (deps: StudioDeps, declare
       } else if (current.managedDigest === entry.digest) {
         outcome.unchanged.push(entry.key)
       } else {
+        const changed = !sameProbeSettings(current, entry.values)
         await tx.update(infrastructures)
-          .set({ ...entry.values, revision: current.revision + 1, updatedAt: new Date() })
+          .set({
+            ...entry.values, revision: current.revision + 1, updatedAt: new Date(),
+            serviceProfiles: changed ? {} : undefined, probedAt: changed ? null : undefined,
+          })
           .where(eq(infrastructures.id, current.id))
+        if (changed) {
+          await tx.delete(infrastructureChecks).where(eq(infrastructureChecks.infrastructureId, current.id))
+        }
         outcome.updated.push(entry.key)
         audits.push({ action: 'infrastructure.update', targetId: current.id })
       }
