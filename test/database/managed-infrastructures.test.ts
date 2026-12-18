@@ -7,7 +7,7 @@ import type { Actor, StudioDeps } from '~~/server/lib/deps'
 import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { eq } from 'drizzle-orm'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { infrastructures } from '~~/server/database/schema'
 import { ConfigurationError, loadStudioConfig } from '~~/server/lib/config'
 import { SecretCipher } from '~~/server/lib/crypto/cipher'
@@ -195,17 +195,18 @@ infrastructures:
     }
   })
 
-  it('opens a healthy infrastructure before a slow peer completes the discovery batch', async () => {
+  it('opens a healthy target immediately and preserves a newer admin probe when a slow peer finishes', async () => {
     const started = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     const requests: string[] = []
+    let fastStatus = 200
     const server = createServer(async (request, response) => {
       requests.push(request.url!)
       if (request.url === '/slow/description') {
         started.resolve(undefined)
         await release.promise
       }
-      response.writeHead(200, { 'content-type': 'application/json' })
+      response.writeHead(request.url === '/fast/description' ? fastStatus : 200, { 'content-type': 'application/json' })
       response.end(JSON.stringify({ profiles: ['profile'] }))
     })
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -221,15 +222,27 @@ infrastructures:
         allowPrivateNetwork: true, security: { mode: 'unsecured' as const },
       })))
       const list = listInfrastructures(deps)
+      const newer = new Date(Date.now() + 60_000)
       try {
         await started.promise
         const direct = await getInfrastructure(deps, 'fast')
         expect(direct.serviceProfiles).toEqual({ aasEnvironment: ['profile'] })
+        expect(requests.toSorted()).toEqual(['/fast/description', '/slow/description'])
+
+        // The administrator clears the profile while the batch still waits for Slow.
+        fastStatus = 404
+        vi.useFakeTimers({ toFake: ['Date'], now: newer })
+        await reprobeInfrastructure(deps, 'fast')
       } finally {
+        vi.useRealTimers()
         release.resolve(undefined)
         await list
       }
-      expect(requests.toSorted()).toEqual(['/fast/description', '/slow/description'])
+      const fast = await getInfrastructure(deps, 'fast')
+      expect(fast.probedAt).toEqual(newer)
+      expect(fast.serviceProfiles).toEqual({ aasEnvironment: null })
+      const health = (await targetHealth(deps)).find(item => item.targetId === 'fast')
+      expect(health?.checks.map(check => check.endpoints[0]?.status)).toEqual([404, 200])
     } finally {
       await new Promise(resolve => server.close(resolve))
     }

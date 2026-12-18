@@ -41,9 +41,13 @@ export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Pr
         continue
       }
       const { checkedAt, endpoints } = check.probe
-      // A partial outage or failed admin probe can leave individual profiles unknown.
-      const discovered = endpoints.filter(endpoint => endpoint.reachable && (!probedAt
-        || (serviceProfiles[endpoint.type] == null && endpoint.profiles !== null)))
+      // A slow batch may finish after a newer admin probe cleared a profile.
+      // Keep both checks in history, but only fill gaps from a newer result.
+      const newer = !probedAt || Date.parse(checkedAt) > probedAt.getTime()
+      const discovered = newer
+        ? endpoints.filter(endpoint => endpoint.reachable && (!probedAt
+          || (serviceProfiles[endpoint.type] == null && endpoint.profiles !== null)))
+        : []
       if (discovered.length > 0) {
         const values = JSON.stringify({ ...serviceProfiles, ...Object.fromEntries(discovered.map(endpoint => [endpoint.type, endpoint.profiles])) })
         profiles.push(sql`(${id}, ${checkedAt}::timestamptz, ${values}::jsonb)`)
