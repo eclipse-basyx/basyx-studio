@@ -287,7 +287,7 @@
     "delete": "Verwijderen",
     "deleteConfirm": "‘{name}’ verwijderen? Hiermee wordt de configuratie uit Studio verwijderd, niet de gegevens in de infrastructuur.",
     "probeOkText": "{name}: het endpoint heeft geantwoord. | {name}: alle {count} endpoints hebben geantwoord.",
-    "probeFailedText": "{name}: geen antwoord van {endpoints}",
+    "probeFailedText": "Verbindingscontrole van {name} mislukt voor {endpoints}",
     "save": "Opslaan",
     "cancel": "Annuleren",
     "name": "Naam",
@@ -994,8 +994,8 @@
     "state": {
       "online": "Online",
       "signIn": "Wacht op aanmelding",
-      "partial": "Deels onbereikbaar",
-      "down": "Geen antwoord",
+      "partial": "Deels mislukt",
+      "down": "Controle mislukt",
       "unchecked": "Nog niet gecontroleerd"
     },
     "recent": {
@@ -1043,17 +1043,10 @@
       "signInTitle": "Meld je aan om de shells te bekijken",
       "signInText": "Deze infrastructuur controleert de toegang per gebruiker. Studio opent de aanmeldpagina en keert hier terug.",
       "signIn": "Aanmelden",
-      "down": "Geen enkel eindpunt reageerde. Je kunt de shells pas openen zodra er weer verbinding is.",
-      "partial": "Geen antwoord bij de laatste controle ({endpoints}). {effect}",
       "checkAgain": "Opnieuw controleren",
-      "effects": {
-        "aasRepository": "De shells kunnen niet worden geopend.",
-        "submodelRepository": "Je kunt de shells openen, maar hun submodellen niet.",
-        "conceptDescriptionRepository": "Je kunt de shells openen, maar de conceptbeschrijvingen niet.",
-        "other": "Sommige inhoud is niet beschikbaar."
-      },
       "since": "sinds {time}",
-      "servicesAnswer": "Eindpunten bereikbaar · {ms} ms"
+      "servicesAnswer": "Eindpunten bereikbaar · {ms} ms",
+      "failed": "Verbindingscontrole mislukt voor {endpoints}"
     },
     "menu": {
       "check": "Verbinding controleren",

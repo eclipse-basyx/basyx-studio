@@ -287,7 +287,7 @@
     "delete": "削除",
     "deleteConfirm": "「{name}」を削除しますか？Studio から構成が削除されるだけで、インフラストラクチャ内のデータは削除されません。",
     "probeOkText": "{name}: {count} 件すべてのエンドポイントが応答しました。",
-    "probeFailedText": "{name}: {endpoints} から応答がありません",
+    "probeFailedText": "{name} の {endpoints} の接続確認に失敗しました",
     "save": "保存",
     "cancel": "キャンセル",
     "name": "名前",
@@ -994,8 +994,8 @@
     "state": {
       "online": "オンライン",
       "signIn": "ログイン待ち",
-      "partial": "一部停止中",
-      "down": "応答なし",
+      "partial": "一部の確認に失敗",
+      "down": "確認に失敗",
       "unchecked": "未確認"
     },
     "recent": {
@@ -1043,17 +1043,10 @@
       "signInTitle": "シェルを表示するにはログインしてください",
       "signInText": "ユーザーごとにアクセス権を確認します。Studio はログインページを開き、完了後にここに戻ります。",
       "signIn": "ログイン",
-      "down": "応答したエンドポイントがありません。接続が復旧するまでシェルを開けません。",
-      "partial": "前回の確認で応答がなかった項目（{endpoints}）。{effect}",
       "checkAgain": "再確認",
-      "effects": {
-        "aasRepository": "シェルを開けません。",
-        "submodelRepository": "シェルは開けますが、サブモデルは開けません。",
-        "conceptDescriptionRepository": "シェルは開けますが、概念記述は開けません。",
-        "other": "一部のコンテンツを開けません。"
-      },
       "since": "{time} から",
-      "servicesAnswer": "エンドポイントに接続可能 · {ms} ms"
+      "servicesAnswer": "エンドポイントに接続可能 · {ms} ms",
+      "failed": "{endpoints} の接続確認に失敗しました"
     },
     "menu": {
       "check": "接続を確認",

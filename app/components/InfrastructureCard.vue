@@ -173,16 +173,13 @@ SPDX-License-Identifier: MIT
 
   const pills = computed(() => servicePills(props.health))
 
-  /** What did not answer, and what that means for the user. */
+  // The check probes /description. A failed check does not rule out opening shells.
   const failingText = computed(() => {
-    const failing = props.summary.failing
-    if (props.summary.state === 'down') {
-      return t('targets.card.down')
-    }
-    const names = failing.map(endpoint => t(`targets.endpoints.${endpoint.type}`)).join(', ')
-    const only = failing.length === 1 ? failing[0]!.type : null
-    const effect = only && ['aasRepository', 'submodelRepository', 'conceptDescriptionRepository'].includes(only) ? only : 'other'
-    return t('targets.card.partial', { endpoints: names, effect: t(`targets.card.effects.${effect}`) }, failing.length)
+    const endpoints = props.summary.failing.map(endpoint => {
+      const name = t(`targets.endpoints.${endpoint.type}`)
+      return endpoint.status == null ? name : `${name} (HTTP ${endpoint.status})`
+    })
+    return t('targets.card.failed', { endpoints: endpoints.join(', ') })
   })
 
   const features = computed(() => [

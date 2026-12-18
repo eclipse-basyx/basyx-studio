@@ -287,7 +287,7 @@
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer « {name} » ? Cela retire la configuration de Studio, pas les données de l'infrastructure.",
     "probeOkText": "{name} : le point de terminaison a répondu. | {name} : les {count} points de terminaison ont répondu.",
-    "probeFailedText": "{name} : pas de réponse de {endpoints}",
+    "probeFailedText": "Échec du test de connexion de {name} pour {endpoints}",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "name": "Nom",
@@ -994,8 +994,8 @@
     "state": {
       "online": "En ligne",
       "signIn": "En attente de connexion",
-      "partial": "Panne partielle",
-      "down": "Sans réponse",
+      "partial": "Échec partiel",
+      "down": "Échec du test",
       "unchecked": "Non vérifié"
     },
     "recent": {
@@ -1043,17 +1043,10 @@
       "signInTitle": "Connectez-vous pour voir les coquilles",
       "signInText": "Cette infrastructure vérifie les accès individuels. Studio ouvre la page de connexion puis revient ici.",
       "signIn": "Se connecter",
-      "down": "Aucun point de terminaison n’a répondu. Les coquilles resteront indisponibles jusqu’au rétablissement de la connexion.",
-      "partial": "Aucune réponse lors de la dernière vérification ({endpoints}). {effect}",
       "checkAgain": "Vérifier à nouveau",
-      "effects": {
-        "aasRepository": "Les coquilles sont indisponibles.",
-        "submodelRepository": "Les coquilles sont disponibles, mais pas leurs sous-modèles.",
-        "conceptDescriptionRepository": "Les coquilles sont disponibles, mais pas les descriptions de concepts.",
-        "other": "Une partie du contenu est indisponible."
-      },
       "since": "depuis {time}",
-      "servicesAnswer": "Points de terminaison accessibles · {ms} ms"
+      "servicesAnswer": "Points de terminaison accessibles · {ms} ms",
+      "failed": "Échec du test de connexion pour {endpoints}"
     },
     "menu": {
       "check": "Vérifier la connexion",

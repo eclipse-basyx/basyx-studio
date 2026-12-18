@@ -287,7 +287,7 @@
     "delete": "删除",
     "deleteConfirm": "删除“{name}”？这只会从 Studio 中移除配置，不会删除基础设施中的任何数据。",
     "probeOkText": "{name}：全部 {count} 个端点均已响应。",
-    "probeFailedText": "{name}：{endpoints} 无响应",
+    "probeFailedText": "{name} 的 {endpoints} 连接检查失败",
     "save": "保存",
     "cancel": "取消",
     "name": "名称",
@@ -994,8 +994,8 @@
     "state": {
       "online": "在线",
       "signIn": "等待登录",
-      "partial": "部分不可用",
-      "down": "无响应",
+      "partial": "部分检查失败",
+      "down": "检查失败",
       "unchecked": "尚未检查"
     },
     "recent": {
@@ -1043,17 +1043,10 @@
       "signInTitle": "登录以查看管理壳",
       "signInText": "此基础设施按用户检查访问权限。Studio 会打开登录页，登录后返回此处。",
       "signIn": "登录",
-      "down": "上次检查时所有端点均无响应。恢复连接后才能打开管理壳。",
-      "partial": "上次检查时 {endpoints} 无响应。{effect}",
       "checkAgain": "重新检查",
-      "effects": {
-        "aasRepository": "无法打开管理壳。",
-        "submodelRepository": "可以打开管理壳，但无法打开其子模型。",
-        "conceptDescriptionRepository": "可以打开管理壳，但无法打开概念描述。",
-        "other": "部分内容无法打开。"
-      },
       "since": "自 {time} 起",
-      "servicesAnswer": "端点可达 · {ms} 毫秒"
+      "servicesAnswer": "端点可达 · {ms} 毫秒",
+      "failed": "{endpoints} 的连接检查失败"
     },
     "menu": {
       "check": "检查连接",

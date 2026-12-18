@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { accessFormOf, infrastructureFormOf, infrastructureInputOf, securityInputOf } from '~~/app/utils/infrastructure-form'
 import { suggestDeployment } from '~~/server/lib/infrastructure-detection'
 import { liveCapabilities } from '~~/server/lib/targets/capabilities'
-import { infrastructureInputSchema } from '#shared/contract'
+import { defaultSyncSettings, infrastructureInputSchema } from '#shared/contract'
 
 describe('infrastructure access form', () => {
   it('keeps the existing secret and delegated loopback host when editing', () => {
@@ -47,4 +47,20 @@ it('keeps the submodel repository preference on rename when shells come from the
   expect(saved.listSource).toBe('repository')
   expect(liveCapabilities({ ...saved, serviceProfiles: {}, security: { mode: 'unsecured' } }))
     .toMatchObject({ listSource: 'registry', submodelListSource: 'repository' })
+})
+
+it.each([
+  ['', defaultSyncSettings.idPrefix],
+  [' '.repeat(3), defaultSyncSettings.idPrefix],
+  ['x'.repeat(201), defaultSyncSettings.idPrefix],
+  ['https://plant.example/id/', 'https://plant.example/id/'],
+])('accepts UUIDs with a hidden prefix (#%#)', async (idPrefix, expected) => {
+  const form = infrastructureFormOf(false)
+  form.name = 'UUID plant'
+  form.sync.idScheme = 'uuid'
+  form.sync.idPrefix = idPrefix
+  const endpoints = [{ type: 'aasEnvironment' as const, url: 'https://plant.example' }]
+  const saved = infrastructureInputSchema.parse(await infrastructureInputOf(form, endpoints, false))
+  expect(saved.sync.idScheme).toBe('uuid')
+  expect(saved.sync.idPrefix).toBe(expected)
 })

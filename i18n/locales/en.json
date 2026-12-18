@@ -86,8 +86,8 @@
     "state": {
       "online": "Online",
       "signIn": "Waiting for you",
-      "partial": "Partly down",
-      "down": "Not answering",
+      "partial": "Some checks failed",
+      "down": "Check failed",
       "unchecked": "Not checked yet"
     },
     "recent": {
@@ -135,17 +135,10 @@
       "signInTitle": "Sign in to see its shells",
       "signInText": "This infrastructure checks access per person. Studio opens its sign-in page and comes back here.",
       "signIn": "Sign in",
-      "down": "No endpoint answered at the last check. Its shells cannot be opened until it answers again.",
-      "partial": "{endpoints} did not answer at the last check. {effect} | {endpoints} did not answer at the last check. {effect}",
       "checkAgain": "Check again",
-      "effects": {
-        "aasRepository": "Its shells do not open.",
-        "submodelRepository": "Shells open, their submodels do not.",
-        "conceptDescriptionRepository": "Shells open, concept descriptions do not.",
-        "other": "Some of what it serves does not open."
-      },
       "since": "since {time}",
-      "servicesAnswer": "Endpoints reachable · {ms} ms"
+      "servicesAnswer": "Endpoints reachable · {ms} ms",
+      "failed": "Connection check failed for {endpoints}"
     },
     "menu": {
       "check": "Check connection",
@@ -594,7 +587,7 @@
     "delete": "Delete",
     "deleteConfirm": "Delete \"{name}\"? This removes the configuration from Studio, not any data in the infrastructure.",
     "probeOkText": "{name}: the endpoint answered. | {name}: all {count} endpoints answered.",
-    "probeFailedText": "{name}: no answer from {endpoints}",
+    "probeFailedText": "Connection check failed for {endpoints} on {name}",
     "save": "Save",
     "cancel": "Cancel",
     "name": "Name",

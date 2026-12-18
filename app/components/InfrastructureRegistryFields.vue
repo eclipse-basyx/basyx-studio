@@ -56,6 +56,8 @@ SPDX-License-Identifier: MIT
     v-if="sync.idScheme === 'iri'"
     v-model="sync.idPrefix"
     :label="t('admin.idPrefix')"
+    maxlength="200"
+    :rules="[required]"
   />
 </template>
 
@@ -67,6 +69,7 @@ SPDX-License-Identifier: MIT
   const listSource = defineModel<ListSource>('listSource', { required: true })
   const sync = defineModel<SyncSettings>('sync', { required: true })
   const { t } = useI18n()
+  const { required } = useInfrastructureRules()
   const idSchemeItems = computed(() => [
     { value: 'iri', title: t('admin.idSchemes.iri') },
     { value: 'uuid', title: t('admin.idSchemes.uuid') },

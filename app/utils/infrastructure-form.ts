@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { EndpointInput, EndpointType, Infrastructure, InfrastructureInput, SecuritySummary } from '#shared/contract'
-import { defaultSyncSettings, endpointTypes, serviceUrl } from '#shared/contract'
+import { defaultSyncSettings, endpointTypes, serviceUrl, syncSettingsSchema } from '#shared/contract'
 import { copySettingValues, settingValuesOf } from './app-settings'
 import { connectionFormOf, connectionInputOf } from './connections'
 
@@ -97,7 +97,9 @@ export async function infrastructureInputOf (form: ReturnType<typeof infrastruct
     template: form.template,
     endpoints,
     listSource: hasRepository ? form.listSource : 'registry',
-    sync: form.sync,
+    sync: form.sync.idScheme === 'uuid' && !syncSettingsSchema.shape.idPrefix.safeParse(form.sync.idPrefix).success
+      ? { ...form.sync, idPrefix: defaultSyncSettings.idPrefix }
+      : form.sync,
     security: securityInputOf(form.access, desktop),
     clientCertificate: await certificateInput(form.certificate, desktop),
     allowPrivateNetwork: form.allowPrivateNetwork,

@@ -734,7 +734,7 @@ SPDX-License-Identifier: MIT
         const failed = result.endpoints.filter(endpoint => !endpoint.reachable)
         notifications.notify(failed.length === 0
           ? { text: t('admin.probeOkText', { name: target.name, count: result.endpoints.length }, result.endpoints.length), color: 'success' }
-          : { text: t('admin.probeFailedText', { name: target.name, endpoints: failed.map(endpoint => `${t(`admin.endpointTypes.${endpoint.type}`)} (${endpoint.error})`).join(', ') }), color: 'error' })
+          : { text: t('admin.probeFailedText', { name: target.name, endpoints: failed.map(endpoint => `${t(`admin.endpointTypes.${endpoint.type}`)} (${endpoint.error ?? `HTTP ${endpoint.status}`})`).join(', ') }), color: 'error' })
         await refresh()
       } else {
         await manualCheck([target.id])

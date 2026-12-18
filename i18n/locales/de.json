@@ -86,8 +86,8 @@
     "state": {
       "online": "Erreichbar",
       "signIn": "Wartet auf Sie",
-      "partial": "Teilweise gestört",
-      "down": "Antwortet nicht",
+      "partial": "Teils fehlgeschlagen",
+      "down": "Prüfung fehlgeschlagen",
       "unchecked": "Noch nicht geprüft"
     },
     "recent": {
@@ -135,17 +135,10 @@
       "signInTitle": "Melden Sie sich an, um die Verwaltungsschalen zu sehen",
       "signInText": "Diese Infrastruktur prüft den Zugriff je Person. Studio öffnet ihre Anmeldeseite und kehrt hierher zurück.",
       "signIn": "Anmelden",
-      "down": "Bei der letzten Prüfung hat kein Endpunkt geantwortet. Ihre Verwaltungsschalen lassen sich erst wieder öffnen, wenn sie antwortet.",
-      "partial": "{endpoints} hat bei der letzten Prüfung nicht geantwortet. {effect} | {endpoints} haben bei der letzten Prüfung nicht geantwortet. {effect}",
       "checkAgain": "Erneut prüfen",
-      "effects": {
-        "aasRepository": "Ihre Verwaltungsschalen öffnen sich nicht.",
-        "submodelRepository": "Verwaltungsschalen öffnen sich, ihre Teilmodelle nicht.",
-        "conceptDescriptionRepository": "Verwaltungsschalen öffnen sich, Konzeptbeschreibungen nicht.",
-        "other": "Ein Teil davon öffnet sich nicht."
-      },
       "since": "seit {time}",
-      "servicesAnswer": "Endpunkte erreichbar · {ms} ms"
+      "servicesAnswer": "Endpunkte erreichbar · {ms} ms",
+      "failed": "Verbindungsprüfung für {endpoints} fehlgeschlagen"
     },
     "menu": {
       "check": "Verbindung prüfen",
@@ -594,7 +587,7 @@
     "delete": "Löschen",
     "deleteConfirm": "„{name}“ löschen? Damit wird die Konfiguration aus Studio entfernt, keine Daten in der Infrastruktur.",
     "probeOkText": "{name}: Der Endpunkt hat geantwortet. | {name}: Alle {count} Endpunkte haben geantwortet.",
-    "probeFailedText": "{name}: keine Antwort von {endpoints}",
+    "probeFailedText": "Verbindungsprüfung bei {name} für {endpoints} fehlgeschlagen",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "name": "Name",

@@ -287,7 +287,7 @@
     "delete": "Eliminar",
     "deleteConfirm": "¿Eliminar «{name}»? Esto quita la configuración de Studio, no los datos de la infraestructura.",
     "probeOkText": "{name}: el endpoint respondió. | {name}: los {count} endpoints respondieron.",
-    "probeFailedText": "{name}: sin respuesta de {endpoints}",
+    "probeFailedText": "En {name} falló la comprobación de conexión de {endpoints}",
     "save": "Guardar",
     "cancel": "Cancelar",
     "name": "Nombre",
@@ -995,7 +995,7 @@
       "online": "En línea",
       "signIn": "Esperando tu inicio de sesión",
       "partial": "Fallo parcial",
-      "down": "Sin respuesta",
+      "down": "Comprobación fallida",
       "unchecked": "Sin comprobar"
     },
     "recent": {
@@ -1043,17 +1043,10 @@
       "signInTitle": "Inicia sesión para ver las AAS",
       "signInText": "Esta infraestructura comprueba el acceso de cada persona. Studio abre la página de inicio de sesión y vuelve aquí.",
       "signIn": "Iniciar sesión",
-      "down": "Ningún punto de conexión respondió. Las AAS no estarán disponibles hasta que se restablezca la conexión.",
-      "partial": "Sin respuesta en la última comprobación ({endpoints}). {effect}",
       "checkAgain": "Volver a comprobar",
-      "effects": {
-        "aasRepository": "No se pueden abrir sus AAS.",
-        "submodelRepository": "Se pueden abrir las AAS, pero no sus submodelos.",
-        "conceptDescriptionRepository": "Se pueden abrir las AAS, pero no las descripciones de conceptos.",
-        "other": "Parte del contenido no está disponible."
-      },
       "since": "desde {time}",
-      "servicesAnswer": "Puntos de conexión accesibles · {ms} ms"
+      "servicesAnswer": "Puntos de conexión accesibles · {ms} ms",
+      "failed": "Falló la comprobación de conexión de {endpoints}"
     },
     "menu": {
       "check": "Comprobar conexión",

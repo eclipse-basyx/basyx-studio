@@ -230,3 +230,30 @@ for (const initial of ['automatic', 'individual']) {
     }
   })
 }
+
+test('reports HTTP 503 for a failed description check and still opens shells', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const name = 'Plant with an unavailable description'
+  const id = await registerOpenEnvironment(page, name)
+  const api = await studioApi(page)
+  const check = {
+    checkedAt: new Date().toISOString(),
+    endpoints: [{ type: 'aasEnvironment', reachable: false, status: 503, error: null, latencyMs: 1 }],
+  }
+  try {
+    await page.route('**/studio/v1/targets/health', route => route.fulfill({
+      json: { items: [{ targetId: id, services: [], template: 'mono-all', checks: [check] }] },
+    }))
+    await page.route(`**/studio/v1/infrastructures/${id}/probe`, route => route.fulfill({ json: check }))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const card = page.getByRole('article').filter({ hasText: name })
+    await expect(card).toContainText('Connection check failed for AAS environment (HTTP 503)')
+    await card.getByRole('button', { name: 'Check again' }).click()
+    await expect(page.getByText(`Connection check failed for AAS environment URL (HTTP 503) on ${name}`)).toBeVisible()
+    await card.getByRole('link', { name: 'Open shells' }).click()
+    await expect(page.getByText('EdgeCasesShell').first()).toBeVisible()
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
