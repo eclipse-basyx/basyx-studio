@@ -205,9 +205,11 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   target, it offers only targets of the same kind: a mapping writes to
   devices or to the AAS, not both.
 - The mapping's findings name targets that cannot be written, and two
-  targets of one property without *Write in order*. A property written over
-  OPC UA without channel security gets a warning: anyone on the network
-  path can change the value. So does every property written over SNMP:
+  targets of one property without *Write in order*. As in DataLink, two
+  Modbus, OPC UA, SNMP or IO-Link properties that write the same coil or
+  register, node, OID or datapoint of a device count as one. A property
+  written over OPC UA without channel security gets a warning: anyone on
+  the network path can change the value. So does every property written over SNMP:
   SNMPv1 and SNMPv2c send the community in clear text.
 - *Write in order* sets `orderRelevant` of the mapping's Sinks list: the
   targets are written in their order, which the details of a target change,
