@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 <template>
   <!-- An infrastructure on the targets page: who it is, how it is reached,
-       which services answer and what they can do, then its state beside the
+       which services are configured and what they can do, then its state beside the
        one action that fits it. Administrators manage it from the menu. -->
   <v-card-infrastructure tag="article">
     <div class="d-flex align-start ga-3-5 pt-5 pe-3 ps-5">
@@ -21,10 +21,10 @@ SPDX-License-Identifier: MIT
         <v-icon :icon="avatar.icon" size="22" />
       </v-sheet>
 
-      <div class="flex-grow-1">
+      <div class="flex-grow-1 overflow-hidden text-break">
         <div class="d-flex flex-wrap align-center ga-2">
           <!-- The name opens the target's overview. -->
-          <h3 class="text-title-section my-0">
+          <h3 class="text-title-section my-0 text-break">
             <NuxtLink class="text-decoration-none text-high-emphasis" :to="`/targets/${target.id}`">{{ target.name }}</NuxtLink>
           </h3>
 
@@ -61,7 +61,7 @@ SPDX-License-Identifier: MIT
         {{ t(`admin.templates.${health.template}.title`) }}
       </span>
 
-      <span v-if="host" class="text-mono text-body-small">{{ host }}</span>
+      <span v-if="host" class="text-mono text-body-small text-break">{{ host }}</span>
     </div>
 
     <!-- The services, once the user may see them. -->
@@ -69,19 +69,8 @@ SPDX-License-Identifier: MIT
       <span class="text-body-small text-medium-emphasis">{{ t('targets.card.services') }}</span>
 
       <div class="d-flex flex-wrap ga-1-5">
-        <v-sheet-pill
-          v-for="pill in pills"
-          :key="pill.key"
-          :class="pill.answered === false ? 'text-problem-text font-weight-medium' : undefined"
-          :color="pill.answered === false ? 'problem-tint' : undefined"
-        >
-          <v-sheet-dot
-            :color="pill.answered === false ? 'problem' : (pill.answered ? 'online' : 'outline')"
-            height="6"
-            :rounded="pill.answered === false ? 'sm' : 'circle'"
-            width="6"
-          />
-          {{ t(`targets.services.${pill.key}`) }}
+        <v-sheet-pill v-for="pill in pills" :key="pill">
+          {{ t(`targets.services.${pill}`) }}
         </v-sheet-pill>
       </div>
     </div>
@@ -157,7 +146,7 @@ SPDX-License-Identifier: MIT
 <script lang="ts" setup>
   import type { Infrastructure, Target, TargetHealth } from '#shared/contract'
   import type { HealthSummary } from '~/utils/target-health'
-  import { accessIcons, avatarOf, failingSince, healthDots, serviceAnswered, servicePills, templateIcons } from '~/utils/target-health'
+  import { accessIcons, avatarOf, failingSince, healthDots, servicePills, templateIcons } from '~/utils/target-health'
 
   const props = defineProps<{
     target: Target
@@ -182,10 +171,7 @@ SPDX-License-Identifier: MIT
     return url ? new URL(url).host : null
   })
 
-  const pills = computed(() => servicePills(props.health).map(pill => {
-    const answers = new Set(pill.types.map(type => serviceAnswered(props.health, type)))
-    return { key: pill.key, answered: answers.has(false) ? false : (answers.has(true) ? true : null) }
-  }))
+  const pills = computed(() => servicePills(props.health))
 
   /** What did not answer, and what that means for the user. */
   const failingText = computed(() => {
@@ -205,7 +191,7 @@ SPDX-License-Identifier: MIT
     { key: 'sharing', icon: 'mdi-account-multiple-outline', on: props.target.capabilities.sharing },
   ].filter(feature => feature.on))
 
-  /** Response time and when it was checked; waiting for sign-in, that the services answer; for problems, since when. */
+  /** Response time and when it was checked; waiting for sign-in, that the endpoints answer; for problems, since when. */
   const statusDetail = computed(() => {
     const check = props.summary.check
     if (!check) {

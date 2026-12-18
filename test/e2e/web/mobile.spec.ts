@@ -29,3 +29,16 @@ test('works on a phone-sized screen', async ({ page }) => {
   await page.getByRole('button', { name: 'Show or hide the shell list' }).click()
   await expect(page.getByPlaceholder('Search shells')).toBeVisible()
 })
+
+test('keeps YAML import visible and blocks swiping past an empty address', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  await page.getByText('Add infrastructure', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const yaml = dialog.getByRole('button', { name: 'Import from YAML instead' })
+  await expect(yaml).toBeInViewport({ ratio: 1 })
+  const window = dialog.locator('.v-window')
+  await window.dispatchEvent('touchstart', { changedTouches: [{ identifier: 1, clientX: 310, clientY: 200 }] })
+  await window.dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: 25, clientY: 200 }] })
+  await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(dialog.getByText('Required', { exact: true })).toBeVisible()
+})

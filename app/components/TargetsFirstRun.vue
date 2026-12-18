@@ -81,12 +81,14 @@ SPDX-License-Identifier: MIT
     <v-row class="w-100 text-start" :gap="16">
       <v-col v-for="tile in tiles" :key="tile.key" cols="12" :md="12 / tiles.length">
         <v-card
-          class="d-flex flex-column ga-3 h-100 pa-6 border-opacity-100"
+          class="d-flex flex-column ga-3 h-100 w-100 pa-6 text-start border-opacity-100"
           :class="tile.key === 'connect' ? 'border-accent-border' : 'border-line'"
           :color="tile.key === 'connect' ? 'surface-accent-subtle' : undefined"
           :disabled="tile.key === 'open' && opening"
           rounded="dialog"
+          :tag="tile.to ? undefined : 'button'"
           :to="tile.to"
+          :type="tile.to ? undefined : 'button'"
           @click="tile.click?.()"
         >
           <v-sheet

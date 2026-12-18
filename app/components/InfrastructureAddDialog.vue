@@ -67,7 +67,7 @@ SPDX-License-Identifier: MIT
         </v-btn>
       </template>
 
-      <v-window v-model="step" class="text-body-page">
+      <v-window v-model="step" class="text-body-page" :touch="false">
         <v-window-item :value="1">
           <v-form ref="addressForm" class="d-flex flex-column ga-6 pa-6" @submit.prevent="next">
             <div class="d-flex flex-column ga-2">
@@ -87,7 +87,7 @@ SPDX-License-Identifier: MIT
                   <v-icon class="text-medium-emphasis" icon="mdi-web" size="18" />
                 </template>
 
-                <template v-if="detection && !pendingDetection" #append-inner>
+                <template v-if="detection && !pendingDetection && (answers || !detection.reachable)" #append-inner>
                   <v-sheet
                     class="d-inline-flex align-center ga-1-5 px-2-5 text-label-medium"
                     :class="answers ? 'text-online-text' : 'text-problem-text'"
@@ -165,17 +165,19 @@ SPDX-License-Identifier: MIT
 
             <ProblemAlert v-if="detectError" :error="detectError" />
 
+            <v-btn
+              v-if="xs"
+              class="align-self-start"
+              prepend-icon="mdi-tray-arrow-up"
+              :text="t('targets.add.importYaml')"
+              @click="importInstead"
+            />
+
             <!-- The deployment, as detected, and changeable. -->
             <div class="d-flex flex-column ga-2-5">
               <span id="infrastructure-shape" class="font-weight-medium">{{ t('targets.add.shape') }}</span>
 
-              <v-item-group
-                v-model="template"
-                aria-labelledby="infrastructure-shape"
-                mandatory
-                role="radiogroup"
-                @update:model-value="templateChosen = true"
-              >
+              <div aria-labelledby="infrastructure-shape" role="radiogroup">
                 <v-row :gap="10">
                   <v-col
                     v-for="option in shapes"
@@ -184,125 +186,123 @@ SPDX-License-Identifier: MIT
                     md="3"
                     sm="6"
                   >
-                    <v-item v-slot="{ isSelected, toggle }" :value="option">
-                      <v-card
-                        :aria-checked="isSelected"
-                        class="d-flex flex-column ga-2-5 h-100 pa-3-5 position-relative border-opacity-100"
-                        :class="isSelected ? 'border-md border-primary' : 'border-outline'"
-                        :color="isSelected ? 'surface-accent-subtle' : undefined"
-                        :ripple="false"
-                        role="radio"
-                        rounded="tile"
-                        @click="toggle"
+                    <v-card
+                      class="d-flex flex-column ga-2-5 h-100 pa-3-5 position-relative border-opacity-100 cursor-pointer"
+                      :class="template === option ? 'border-md border-primary' : 'border-outline'"
+                      :color="template === option ? 'surface-accent-subtle' : undefined"
+                      rounded="tile"
+                      tag="label"
+                    >
+                      <input
+                        v-model="template"
+                        :aria-label="t(`targets.add.shapes.${option}.title`)"
+                        class="position-absolute top-0 right-0 mt-3 me-3"
+                        name="deployment"
+                        type="radio"
+                        :value="option"
+                        @change="templateChosen = true"
                       >
-                        <v-icon
-                          class="position-absolute top-0 right-0 mt-3 me-3"
-                          :color="isSelected ? 'primary' : 'outline-bold'"
-                          :icon="isSelected ? 'mdi-radiobox-marked' : 'mdi-radiobox-blank'"
-                          size="16"
-                        />
 
-                        <!-- The deployment, drawn: one box for everything, a column
-                             and two registries, six services, or one repository. -->
-                        <v-sheet aria-hidden="true" class="d-flex align-center justify-center ga-1" color="transparent" height="52">
+                      <!-- The deployment, drawn: one box for everything, a column
+                           and two registries, six services, or one repository. -->
+                      <v-sheet aria-hidden="true" class="d-flex align-center justify-center ga-1" color="transparent" height="52">
+                        <v-sheet
+                          v-if="option === 'mono-all'"
+                          border
+                          class="d-flex flex-column ga-0-75 pa-1-25 border-1-5 border-opacity-100"
+                          :class="template === option ? 'border-primary' : 'border-diagram-line'"
+                          color="surface"
+                          height="44"
+                          rounded="lg"
+                          width="92"
+                        >
+                          <div v-for="row in 2" :key="row" class="d-flex flex-1-1 ga-0-75">
+                            <v-sheet
+                              v-for="cell in 3"
+                              :key="cell"
+                              class="flex-1-1"
+                              :color="template === option ? 'accent-bar' : 'diagram-fill'"
+                              rounded="sm"
+                            />
+                          </div>
+                        </v-sheet>
+
+                        <template v-else-if="option === 'mono-repo'">
                           <v-sheet
-                            v-if="option === 'mono-all'"
                             border
                             class="d-flex flex-column ga-0-75 pa-1-25 border-1-5 border-opacity-100"
-                            :class="isSelected ? 'border-primary' : 'border-diagram-line'"
+                            :class="template === option ? 'border-primary' : 'border-diagram-line'"
                             color="surface"
                             height="44"
                             rounded="lg"
-                            width="92"
+                            width="40"
                           >
-                            <div v-for="row in 2" :key="row" class="d-flex flex-1-1 ga-0-75">
-                              <v-sheet
-                                v-for="cell in 3"
-                                :key="cell"
-                                class="flex-1-1"
-                                :color="isSelected ? 'accent-bar' : 'diagram-fill'"
-                                rounded="sm"
-                              />
-                            </div>
+                            <v-sheet
+                              v-for="cell in 3"
+                              :key="cell"
+                              class="flex-1-1"
+                              :color="template === option ? 'accent-bar' : 'diagram-fill'"
+                              rounded="sm"
+                            />
                           </v-sheet>
 
-                          <template v-else-if="option === 'mono-repo'">
-                            <v-sheet
-                              border
-                              class="d-flex flex-column ga-0-75 pa-1-25 border-1-5 border-opacity-100"
-                              :class="isSelected ? 'border-primary' : 'border-diagram-line'"
-                              color="surface"
-                              height="44"
-                              rounded="lg"
-                              width="40"
-                            >
-                              <v-sheet
-                                v-for="cell in 3"
-                                :key="cell"
-                                class="flex-1-1"
-                                :color="isSelected ? 'accent-bar' : 'diagram-fill'"
-                                rounded="sm"
-                              />
-                            </v-sheet>
+                          <v-sheet
+                            v-for="box in 2"
+                            :key="box"
+                            border
+                            class="border-1-5 border-opacity-100"
+                            :class="template === option ? 'border-primary' : 'border-diagram-line'"
+                            color="surface"
+                            height="20"
+                            rounded="tag"
+                            width="22"
+                          />
+                        </template>
 
+                        <div v-else-if="option === 'full'" class="d-flex flex-column ga-1">
+                          <div v-for="row in 2" :key="row" class="d-flex ga-1">
                             <v-sheet
-                              v-for="box in 2"
-                              :key="box"
+                              v-for="cell in 3"
+                              :key="cell"
                               border
                               class="border-1-5 border-opacity-100"
-                              :class="isSelected ? 'border-primary' : 'border-diagram-line'"
-                              color="surface"
+                              :class="row === 2 && cell === 3 ? 'border-dashed border-outline-bold' : (template === option ? 'border-primary' : 'border-diagram-line')"
+                              color="transparent"
                               height="20"
                               rounded="tag"
                               width="22"
                             />
-                          </template>
-
-                          <div v-else-if="option === 'full'" class="d-flex flex-column ga-1">
-                            <div v-for="row in 2" :key="row" class="d-flex ga-1">
-                              <v-sheet
-                                v-for="cell in 3"
-                                :key="cell"
-                                border
-                                class="border-1-5 border-opacity-100"
-                                :class="row === 2 && cell === 3 ? 'border-dashed border-outline-bold' : (isSelected ? 'border-primary' : 'border-diagram-line')"
-                                color="transparent"
-                                height="20"
-                                rounded="tag"
-                                width="22"
-                              />
-                            </div>
                           </div>
+                        </div>
 
-                          <v-sheet
-                            v-else
-                            border
-                            class="d-flex pa-1-25 border-1-5 border-opacity-100"
-                            :class="isSelected ? 'border-primary' : 'border-diagram-line'"
-                            color="surface"
-                            height="44"
-                            rounded="lg"
-                            width="44"
-                          >
-                            <v-sheet class="flex-1-1" :color="isSelected ? 'accent-bar' : 'diagram-fill'" rounded="sm" />
-                          </v-sheet>
+                        <v-sheet
+                          v-else
+                          border
+                          class="d-flex pa-1-25 border-1-5 border-opacity-100"
+                          :class="template === option ? 'border-primary' : 'border-diagram-line'"
+                          color="surface"
+                          height="44"
+                          rounded="lg"
+                          width="44"
+                        >
+                          <v-sheet class="flex-1-1" :color="template === option ? 'accent-bar' : 'diagram-fill'" rounded="sm" />
                         </v-sheet>
+                      </v-sheet>
 
-                        <div class="d-flex flex-column ga-0-5">
-                          <span class="text-body-compact font-weight-medium">{{ t(`targets.add.shapes.${option}.title`) }}</span>
-                          <span class="text-body-small text-ink-muted">{{ t(`targets.add.shapes.${option}.short`) }}</span>
-                        </div>
+                      <div class="d-flex flex-column ga-0-5">
+                        <span class="text-body-compact font-weight-medium">{{ t(`targets.add.shapes.${option}.title`) }}</span>
+                        <span class="text-body-small text-ink-muted">{{ t(`targets.add.shapes.${option}.short`) }}</span>
+                      </div>
 
-                        <div v-if="detection?.template === option">
-                          <v-sheet class="d-inline-flex align-center px-2 text-label-small" color="primary" height="20" rounded="pill">
-                            {{ t('targets.add.detected') }}
-                          </v-sheet>
-                        </div>
-                      </v-card>
-                    </v-item>
+                      <div v-if="detection?.template === option">
+                        <v-sheet class="d-inline-flex align-center px-2 text-label-small" color="primary" height="20" rounded="pill">
+                          {{ t('targets.add.detected') }}
+                        </v-sheet>
+                      </div>
+                    </v-card>
                   </v-col>
                 </v-row>
-              </v-item-group>
+              </div>
             </div>
 
             <!-- The other services of this deployment, where they have URLs of their own. -->
@@ -385,7 +385,7 @@ SPDX-License-Identifier: MIT
 
       <template #actions-start>
         <v-btn
-          v-if="step === 1"
+          v-if="!xs && step === 1"
           class="text-none px-2-5"
           color="primary-strong"
           prepend-icon="mdi-tray-arrow-up"
@@ -394,7 +394,7 @@ SPDX-License-Identifier: MIT
         />
 
         <v-btn-outline
-          v-else
+          v-if="step > 1"
           :disabled="saving"
           prepend-icon="mdi-arrow-left"
           :text="t('wizard.back')"
@@ -408,7 +408,7 @@ SPDX-License-Identifier: MIT
         <v-btn-primary
           v-if="step === 1"
           append-icon="mdi-arrow-right"
-          :text="t('targets.add.toAccess')"
+          :text="xs ? t('targets.add.toName') : t('targets.add.toAccess')"
           @click="next"
         />
 
@@ -421,6 +421,7 @@ SPDX-License-Identifier: MIT
 
 <script lang="ts" setup>
   import type { EndpointType, Infrastructure, InfrastructureDetection, InfrastructureTemplate } from '#shared/contract'
+  import { useDisplay } from 'vuetify'
   import { templateRules } from '#shared/contract'
   import { StudioApiError } from '~/composables/useStudioApi'
   import { accessIcons, templateIcons } from '~/utils/target-health'
@@ -429,6 +430,7 @@ SPDX-License-Identifier: MIT
   const open = defineModel<boolean>({ required: true })
 
   const { t } = useI18n()
+  const { xs } = useDisplay()
   const api = useStudioApi()
   const session = useSessionStore()
   const notifications = useNotificationsStore()

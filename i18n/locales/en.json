@@ -80,7 +80,7 @@
     "status": {
       "online": "{n} online",
       "signIn": "{n} waits for your sign-in | {n} wait for your sign-in",
-      "down": "{n} not answering",
+      "down": "{n} with problems",
       "checkAll": "Check all"
     },
     "state": {
@@ -107,7 +107,8 @@
       "signIn": "Needs sign-in · {n}",
       "problem": "Problems · {n}",
       "access": "Access",
-      "deployment": "Deployment"
+      "deployment": "Deployment",
+      "searchName": "Search by name or description"
     },
     "services": {
       "aasRepository": "Shells",
@@ -130,7 +131,7 @@
     },
     "card": {
       "manage": "Manage {name}",
-      "services": "Services",
+      "services": "Configured services",
       "signInTitle": "Sign in to see its shells",
       "signInText": "This infrastructure checks access per person. Studio opens its sign-in page and comes back here.",
       "signIn": "Sign in",
@@ -144,7 +145,7 @@
         "other": "Some of what it serves does not open."
       },
       "since": "since {time}",
-      "servicesAnswer": "services answer · {ms} ms"
+      "servicesAnswer": "Endpoints reachable · {ms} ms"
     },
     "menu": {
       "check": "Check connection",
@@ -188,7 +189,7 @@
       "deployed": "How it is deployed",
       "change": "Change",
       "edit": "Edit",
-      "connection": "Connection",
+      "connection": "Endpoint reachability",
       "responseTimes": "Response time of the last {n} checks, between {min} and {max} milliseconds",
       "now": "Now",
       "nowLatency": "Now · {ms} ms",
@@ -274,7 +275,7 @@
         "mono-all": "One address serves all services.",
         "mono-repo": "One address serves the repositories.",
         "identifiable": "The address is an AAS repository.",
-        "full": "Each service answers at its own address."
+        "full": "Check the URLs of the detected services below."
       },
       "shapes": {
         "mono-all": {

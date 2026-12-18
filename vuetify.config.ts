@@ -466,7 +466,7 @@ export default defineVuetifyConfiguration({
       ...fieldDefaults.VTextField,
       color: 'primary',
       rounded: 'box',
-      hideDetails: true,
+      hideDetails: 'auto',
       VField: { class: 'text-body-address text-mono ps-3-5 pe-2' },
     },
     VAlert: { border: 'start', variant: 'tonal', VBtn: { size: 'small' } },

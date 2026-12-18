@@ -80,7 +80,7 @@
     "status": {
       "online": "{n} erreichbar",
       "signIn": "{n} wartet auf Ihre Anmeldung | {n} warten auf Ihre Anmeldung",
-      "down": "{n} nicht erreichbar",
+      "down": "{n} mit Problemen",
       "checkAll": "Alle prüfen"
     },
     "state": {
@@ -107,7 +107,8 @@
       "signIn": "Anmeldung nötig · {n}",
       "problem": "Probleme · {n}",
       "access": "Zugriff",
-      "deployment": "Bereitstellung"
+      "deployment": "Bereitstellung",
+      "searchName": "Nach Name oder Beschreibung suchen"
     },
     "services": {
       "aasRepository": "Verwaltungsschalen",
@@ -130,7 +131,7 @@
     },
     "card": {
       "manage": "{name} verwalten",
-      "services": "Dienste",
+      "services": "Konfigurierte Dienste",
       "signInTitle": "Melden Sie sich an, um die Verwaltungsschalen zu sehen",
       "signInText": "Diese Infrastruktur prüft den Zugriff je Person. Studio öffnet ihre Anmeldeseite und kehrt hierher zurück.",
       "signIn": "Anmelden",
@@ -144,7 +145,7 @@
         "other": "Ein Teil davon öffnet sich nicht."
       },
       "since": "seit {time}",
-      "servicesAnswer": "Dienste antworten · {ms} ms"
+      "servicesAnswer": "Endpunkte erreichbar · {ms} ms"
     },
     "menu": {
       "check": "Verbindung prüfen",
@@ -188,7 +189,7 @@
       "deployed": "Wie sie bereitgestellt ist",
       "change": "Ändern",
       "edit": "Bearbeiten",
-      "connection": "Verbindung",
+      "connection": "Erreichbarkeit der Endpunkte",
       "responseTimes": "Antwortzeit der letzten {n} Prüfungen, zwischen {min} und {max} Millisekunden",
       "now": "Jetzt",
       "nowLatency": "Jetzt · {ms} ms",
@@ -274,7 +275,7 @@
         "mono-all": "Eine Adresse stellt alle Dienste bereit.",
         "mono-repo": "Eine Adresse stellt die Repositories bereit.",
         "identifiable": "Die Adresse ist ein AAS-Repository.",
-        "full": "Jeder Dienst antwortet unter seiner eigenen Adresse."
+        "full": "Prüfe unten die URLs der erkannten Dienste."
       },
       "shapes": {
         "mono-all": {

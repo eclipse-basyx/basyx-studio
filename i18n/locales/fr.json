@@ -977,6 +977,234 @@
     "feedLimits": "Le flux d'événements de l'infrastructure indique l'AAS ou le sous-modèle modifié, pas l'élément ni qui l'a modifié.",
     "submodelSubtitle": "Modifications de ce sous-modèle"
   },
+  "targets": {
+    "title": "Où souhaitez-vous travailler aujourd’hui ?",
+    "openPackage": "Ouvrir un paquet AASX",
+    "addMore": "Autres options d’import et d’export YAML",
+    "importHint": "Infrastructures d’un autre Studio",
+    "exportHint": "Toutes les infrastructures au format YAML",
+    "checked": "Vérifié {time}",
+    "latencyChecked": "{ms} ms · vérifié {time}",
+    "status": {
+      "online": "{n} en ligne",
+      "signIn": "{n} en attente de connexion",
+      "down": "{n} en difficulté",
+      "checkAll": "Tout vérifier"
+    },
+    "state": {
+      "online": "En ligne",
+      "signIn": "En attente de connexion",
+      "partial": "Panne partielle",
+      "down": "Sans réponse",
+      "unchecked": "Non vérifié"
+    },
+    "recent": {
+      "title": "Reprendre votre travail",
+      "showAll": "Afficher l’historique",
+      "showFewer": "Afficher moins",
+      "shell": "Coquille",
+      "submodel": "Sous-modèle",
+      "opened": "ouvert {time}"
+    },
+    "infrastructures": {
+      "title": "Infrastructures",
+      "search": "Rechercher par nom ou adresse",
+      "filters": "Filtrer les infrastructures",
+      "all": "Toutes · {n}",
+      "online": "En ligne · {n}",
+      "signIn": "Connexion requise · {n}",
+      "problem": "Problèmes · {n}",
+      "access": "Accès",
+      "deployment": "Déploiement",
+      "searchName": "Rechercher par nom ou description"
+    },
+    "services": {
+      "aasRepository": "Coquilles",
+      "submodelRepository": "Sous-modèles",
+      "conceptDescriptionRepository": "Concepts",
+      "registries": "Registres",
+      "aasRegistry": "Registre AAS",
+      "submodelRegistry": "Registre de sous-modèles",
+      "aasDiscovery": "Découverte",
+      "submodelRegistryShort": "Registre SM"
+    },
+    "endpoints": {
+      "aasEnvironment": "Environnement AAS",
+      "aasRegistry": "Registre AAS",
+      "submodelRegistry": "Registre de sous-modèles",
+      "aasDiscovery": "Découverte",
+      "aasRepository": "Dépôt AAS",
+      "submodelRepository": "Dépôt de sous-modèles",
+      "conceptDescriptionRepository": "Dépôt de descriptions de concepts"
+    },
+    "card": {
+      "manage": "Gérer {name}",
+      "services": "Services configurés",
+      "signInTitle": "Connectez-vous pour voir les coquilles",
+      "signInText": "Cette infrastructure vérifie les accès individuels. Studio ouvre la page de connexion puis revient ici.",
+      "signIn": "Se connecter",
+      "down": "Aucun point de terminaison n’a répondu. Les coquilles resteront indisponibles jusqu’au rétablissement de la connexion.",
+      "partial": "Aucune réponse lors de la dernière vérification ({endpoints}). {effect}",
+      "checkAgain": "Vérifier à nouveau",
+      "effects": {
+        "aasRepository": "Les coquilles sont indisponibles.",
+        "submodelRepository": "Les coquilles sont disponibles, mais pas leurs sous-modèles.",
+        "conceptDescriptionRepository": "Les coquilles sont disponibles, mais pas les descriptions de concepts.",
+        "other": "Une partie du contenu est indisponible."
+      },
+      "since": "depuis {time}",
+      "servicesAnswer": "Points de terminaison accessibles · {ms} ms"
+    },
+    "menu": {
+      "check": "Vérifier la connexion",
+      "settings": "Voir les paramètres",
+      "managedDelete": "Définie dans le fichier de déploiement. Modifiez-la dans ce fichier."
+    },
+    "local": {
+      "title": "Sur cet ordinateur",
+      "subtitle": "Paquets AASX ouverts dans Studio",
+      "open": "Ouvrir des fichiers .aasx",
+      "openHint": "Choisissez-les sur le disque"
+    },
+    "footnote": {
+      "admin": "Les infrastructures sont partagées entre tous les utilisateurs de Studio. Seuls les administrateurs peuvent les ajouter ou les modifier.",
+      "user": "Les infrastructures sont partagées entre tous les utilisateurs de Studio. Seuls les administrateurs peuvent les ajouter ou les modifier."
+    },
+    "firstRun": {
+      "title": "Connectez Studio à vos premières coquilles",
+      "text": "Studio lit et modifie les coquilles sur un serveur AAS, dans un paquet local ou dans une instance BaSyx démarrée ici.",
+      "connect": "Connecter une infrastructure",
+      "connectText": "Collez l’adresse d’un serveur AAS. Studio détecte ses services et le mode de connexion.",
+      "connectAction": "Ajouter une infrastructure",
+      "open": "Ouvrir un paquet AASX",
+      "openText": "Ouvrez un fichier local ou créez un paquet vide à enregistrer plus tard.",
+      "openAction": "Choisir un fichier",
+      "docker": "Démarrer BaSyx en local",
+      "dockerText": "Lancez un environnement AAS sur cet ordinateur avec Docker. Il apparaîtra ici au démarrage.",
+      "dockerAction": "Configurer avec Docker",
+      "moving": "Vous changez de Studio ?",
+      "importAction": "Importer ses infrastructures depuis un fichier YAML"
+    },
+    "drawer": {
+      "sections": "Sections",
+      "tabs": {
+        "overview": "Vue d’ensemble",
+        "endpoints": "Points de terminaison",
+        "access": "Accès",
+        "connections": "Connexions",
+        "apps": "Paramètres des applications"
+      },
+      "deployed": "Mode de déploiement",
+      "change": "Changer",
+      "edit": "Modifier",
+      "connection": "Disponibilité des points de terminaison",
+      "responseTimes": "Temps de réponse des {n} dernières vérifications, entre {min} et {max} millisecondes",
+      "now": "Maintenant",
+      "nowLatency": "Maintenant · {ms} ms",
+      "access": "Accès",
+      "accessTitles": {
+        "unsecured": "Accès ouvert à tous",
+        "deployment_client_credentials": "Studio utilise son propre compte de service",
+        "delegated_user": "Chacun utilise son propre compte"
+      },
+      "certificate": "Certificat",
+      "none": "Aucun",
+      "features": "Fonctionnalités disponibles",
+      "featureTexts": {
+        "history": "Consultez les coquilles telles qu’elles étaient à une date donnée.",
+        "changeFeed": "Consultez les modifications récentes.",
+        "rebac": "Accès par personne et par coquille (ReBAC)."
+      },
+      "noFeatures": "Aucune fonctionnalité facultative annoncée par les services.",
+      "noConnections": "Aucune connexion à d’autres services.",
+      "noAppSettings": "Aucun paramètre d’application défini pour cette infrastructure.",
+      "shellList": "Liste des coquilles",
+      "registryEntries": "Entrées du registre",
+      "serverSyncs": "Le serveur tient les registres et la découverte à jour",
+      "newIds": "Nouveaux identifiants",
+      "remove": "Retirer de Studio",
+      "removeText": "Seule cette configuration sera supprimée. Les coquilles et sous-modèles resteront sur l’infrastructure.",
+      "checkedToday": "Vérifié aujourd’hui à {time}",
+      "checkedYesterday": "Vérifié hier à {time}",
+      "issuer": "Émetteur",
+      "accessTexts": {
+        "unsecured": "Aucun identifiant requis. Tous les utilisateurs de Studio voient les mêmes coquilles.",
+        "deployment_client_credentials": "Studio utilise un compte commun. L’infrastructure ne distingue pas les utilisateurs.",
+        "delegated_user": "L’infrastructure distingue les utilisateurs, ce qui permet de partager des coquilles."
+      },
+      "featureTitles": {
+        "history": "Historique",
+        "changeFeed": "Flux de modifications",
+        "rebac": "Partage"
+      },
+      "boundApps": "liée à {count} application | liée à {count} applications"
+    },
+    "add": {
+      "title": "Ajouter une infrastructure",
+      "steps": {
+        "address": "Adresse",
+        "access": "Accès",
+        "name": "Nom, connexions et vérification"
+      },
+      "where": "Où s’exécute le service ?",
+      "whereHint": "Collez l’URL de base d’un environnement, registre ou dépôt AAS. Studio détectera ses services.",
+      "answers": "Répond",
+      "noAnswer": "Sans réponse",
+      "found": {
+        "mono-all": "Environnement AAS détecté",
+        "mono-repo": "Dépôts AAS détectés",
+        "identifiable": "Dépôt AAS détecté",
+        "full": "Services AAS détectés"
+      },
+      "foundText": "Réponses reçues : {count}. Délai moyen de {ms} ms.",
+      "nothing": "Aucune réponse à cette adresse : {error}",
+      "noServices": "L’adresse répond, mais aucun service AAS n’est détecté. Vérifiez le chemin ou choisissez le déploiement et saisissez les URL ci-dessous.",
+      "announces": {
+        "history": "Historique annoncé",
+        "changeFeed": "Flux de modifications annoncé",
+        "rebac": "Partage annoncé"
+      },
+      "signIn": "Connexion requise",
+      "privateNetwork": "Sur cet ordinateur ou dans un réseau privé",
+      "shape": "Quel est le mode de déploiement ?",
+      "detected": "Détecté",
+      "moreUrls": "Autres services de ce déploiement",
+      "signInDetected": "Cette adresse demande une connexion. Studio a besoin d’identifiants pour lire les données.",
+      "registryOptions": "Paramètres des registres et identifiants",
+      "toAccess": "Passer à l’accès",
+      "toName": "Continuer",
+      "save": "Ajouter et vérifier",
+      "importYaml": "Importer depuis YAML",
+      "added": "Ajout de {name} effectué. Tous les points de terminaison ont répondu.",
+      "required": "Obligatoire",
+      "httpUrl": "Saisissez une URL HTTP ou HTTPS",
+      "stepsLabel": "Étapes",
+      "lead": {
+        "mono-all": "Une seule adresse fournit tous les services.",
+        "mono-repo": "Une seule adresse fournit les dépôts.",
+        "identifiable": "L’adresse correspond à un dépôt AAS.",
+        "full": "Vérifiez les URL des services détectés ci-dessous."
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "Environnement AAS",
+          "short": "Une URL pour tout"
+        },
+        "mono-repo": {
+          "title": "Environnement et registres",
+          "short": "URL distinctes pour les registres"
+        },
+        "full": {
+          "title": "Services séparés",
+          "short": "Une URL par service"
+        },
+        "identifiable": {
+          "title": "Dépôt AAS uniquement",
+          "short": "Sous-modèles via les coquilles"
+        }
+      }
+    }
+  },
   "landing": {
     "subtitle": "Infrastructure AAS",
     "openViewer": "Ouvrir les AAS",

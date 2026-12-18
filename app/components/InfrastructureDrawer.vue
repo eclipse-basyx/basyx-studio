@@ -76,7 +76,7 @@ SPDX-License-Identifier: MIT
             <v-btn-link v-if="changeable" :text="t('targets.drawer.change')" @click="emit('edit')" />
           </div>
 
-          <v-sheet border class="d-flex align-center pa-5 border-line border-opacity-100" color="surface-muted" rounded="tile">
+          <v-sheet border class="d-flex flex-column flex-sm-row align-center pa-4 border-line border-opacity-100" color="surface-muted" rounded="tile">
             <v-sheet class="d-flex justify-center flex-0-0" color="transparent" width="84">
               <v-sheet
                 class="d-flex align-center justify-center text-body-small font-weight-medium"
@@ -87,27 +87,26 @@ SPDX-License-Identifier: MIT
               >Studio</v-sheet>
             </v-sheet>
 
-            <v-sheet class="flex-grow-1" color="accent-line" height="2" min-width="32" />
+            <v-sheet class="d-none d-sm-block flex-grow-1" color="accent-line" height="2" min-width="24" />
 
-            <div class="d-flex flex-column flex-shrink-1 ga-2 overflow-hidden" :class="infrastructure.endpoints.length > 1 ? 'flex-grow-1' : undefined">
+            <v-sheet class="d-sm-none" color="accent-line" height="20" width="2" />
+
+            <div class="d-flex flex-column w-100 ga-2">
               <v-sheet
                 v-for="endpoint in infrastructure.endpoints"
                 :key="endpoint.type"
                 class="d-flex flex-column ga-2-5 pa-3 border-1-5 border-accent-line border-opacity-100"
-                max-width="360"
                 rounded="tile"
-                :width="infrastructure.endpoints.length > 1 ? undefined : 360"
               >
-                <span class="d-flex justify-space-between ga-2 text-body-small text-ink-muted">
-                  <span class="font-weight-medium text-no-wrap">{{ t(`targets.endpoints.${endpoint.type}`) }}</span>
-                  <span class="text-mono text-medium-emphasis text-truncate">{{ hostPath(endpoint.url) }}</span>
+                <span class="d-flex flex-wrap justify-space-between ga-2 text-body-small text-ink-muted">
+                  <span class="font-weight-medium text-break">{{ t(`targets.endpoints.${endpoint.type}`) }}</span>
+                  <span class="text-mono text-medium-emphasis text-break">{{ hostPath(endpoint.url) }}</span>
                 </span>
 
                 <v-row v-if="servicesOf(endpoint.type).length > 0" :gap="6">
-                  <v-col v-for="service in servicesOf(endpoint.type)" :key="service" cols="4">
+                  <v-col v-for="service in servicesOf(endpoint.type)" :key="service" cols="auto">
                     <v-sheet class="d-flex align-center ga-1-5 px-2 py-1-5 text-body-small" color="pill" rounded="tag">
-                      <v-sheet-dot :color="dotOf(endpoint.type).color" height="6" :rounded="dotOf(endpoint.type).rounded" width="6" />
-                      <span class="text-truncate">{{ t(`targets.services.${service === 'submodelRegistry' ? 'submodelRegistryShort' : service}`) }}</span>
+                      <span class="text-break">{{ t(`targets.services.${service === 'submodelRegistry' ? 'submodelRegistryShort' : service}`) }}</span>
                     </v-sheet>
                   </v-col>
                 </v-row>
@@ -371,11 +370,6 @@ SPDX-License-Identifier: MIT
 
   function servicesOf (endpoint: EndpointType) {
     return serviceOrder.filter(type => props.health?.services.some(service => service.type === type && service.endpoint === endpoint))
-  }
-
-  function dotOf (endpoint: EndpointType) {
-    const result = props.summary.check?.endpoints.find(entry => entry.type === endpoint)
-    return result ? healthDots[result.reachable ? 'online' : 'down'] : healthDots.unchecked
   }
 
   /** How the shell list, registry entries and new identifiers work. */

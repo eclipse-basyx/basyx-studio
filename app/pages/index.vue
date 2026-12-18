@@ -32,6 +32,9 @@ SPDX-License-Identifier: MIT
     <template v-else>
       <ProblemAlert v-if="authError" :error="authErrorProblem" />
       <ProblemAlert v-if="openError" :error="openError" />
+      <ProblemAlert v-if="health.error.value" :error="health.error.value" retry @retry="health.refetch()" />
+      <ProblemAlert v-if="session.isAdmin && infrastructures.error.value" :error="infrastructures.error.value" retry @retry="infrastructures.refetch()" />
+      <ProblemAlert v-if="checkError" :error="checkError" retry @retry="checkAll()" />
       <ProblemAlert v-if="actionError" :error="actionError" />
 
       <ProblemAlert
@@ -200,12 +203,12 @@ SPDX-License-Identifier: MIT
             <div class="d-flex flex-wrap align-center ga-2">
               <v-text-field
                 v-model="search"
-                :aria-label="t('targets.infrastructures.search')"
+                :aria-label="searchLabel"
                 clearable
                 density="compact"
-                :placeholder="t('targets.infrastructures.search')"
+                :placeholder="searchLabel"
                 prepend-inner-icon="mdi-magnify"
-                width="260"
+                width="300"
               />
 
               <v-btn-toggle v-model="view" :aria-label="t('home.view.label')" mandatory>
@@ -216,7 +219,13 @@ SPDX-License-Identifier: MIT
           </div>
 
           <div class="d-flex flex-wrap align-center ga-2">
-            <v-chip-group v-model="stateFilter" :aria-label="t('targets.infrastructures.filters')" class="ga-2 py-0" mandatory>
+            <v-chip-group
+              v-model="stateFilter"
+              :aria-label="t('targets.infrastructures.filters')"
+              class="ga-2 py-0"
+              column
+              mandatory
+            >
               <v-chip-filter
                 v-for="filter in stateFilters"
                 :key="filter.value"
@@ -229,7 +238,7 @@ SPDX-License-Identifier: MIT
             </v-chip-group>
 
             <v-divider
-              class="align-self-center mx-1"
+              class="d-none d-md-flex align-self-center mx-1"
               color="line"
               length="20"
               opacity="1"
@@ -313,6 +322,7 @@ SPDX-License-Identifier: MIT
 
                   <RecordListItem
                     :icon="avatarOf(summary.state, target.securityMode).icon"
+                    :keep-actions="activeMenu === target.id"
                     :subtitle="rowSubtitle(target)"
                     :title="target.name"
                     :to="`/targets/${target.id}`"
@@ -334,6 +344,7 @@ SPDX-License-Identifier: MIT
                         @edit="edit(target)"
                         @manage="manage(target)"
                         @remove="confirmRemove = target"
+                        @update:model-value="activeMenu = $event ? target.id : null"
                       />
 
                       <v-btn-primary
@@ -515,6 +526,9 @@ SPDX-License-Identifier: MIT
   })
   const infrastructureById = computed(() => new Map((infrastructures.data.value?.items ?? []).map(item => [item.id, item])))
 
+  const activeMenu = ref<string | null>(null)
+  const searchLabel = computed(() => session.isAdmin ? t('targets.infrastructures.search') : t('targets.infrastructures.searchName'))
+  const checkError = ref<unknown>(null)
   const checkingAll = ref(false)
   async function runChecks (scope: 'stale' | 'all', targetIds?: string[]) {
     const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds } })
@@ -522,16 +536,18 @@ SPDX-License-Identifier: MIT
   }
   onMounted(() => {
     if (!session.needsLogin) {
-      void runChecks('stale').catch(() => {})
+      void runChecks('stale').catch(error => {
+        checkError.value = error
+      })
     }
   })
   async function checkAll () {
     checkingAll.value = true
-    actionError.value = null
+    checkError.value = null
     try {
       await runChecks('all')
     } catch (error) {
-      actionError.value = error
+      checkError.value = error
     } finally {
       checkingAll.value = false
     }

@@ -1,0 +1,64 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import { expect, test } from '@playwright/test'
+import { registerOpenEnvironment, signIn, studioApi, waitUntilSettled } from './support'
+
+test('opens setup from the keyboard and changes deployment with the arrow keys', async ({ page }) => {
+  await page.route('**/studio/v1/targets', route => route.fulfill({ json: { items: [] } }))
+  await signIn(page, 'studio-admin')
+  await page.goto('/about')
+  await page.getByRole('link', { name: 'Studio home' }).click()
+  const add = page.getByRole('button', { name: /Connect an infrastructure/ })
+  await page.getByRole('button', { name: 'Import its infrastructures from YAML' }).press('Shift+Tab')
+  await expect(add).toBeFocused()
+  await add.press('Space')
+  const dialog = page.getByRole('dialog')
+  const address = dialog.getByLabel('Where does it run?')
+  await address.fill('plant.example')
+  await dialog.getByRole('button', { name: 'Continue to access' }).click()
+  await expect(dialog.getByText('An http(s) URL is required')).toBeVisible()
+  const environment = dialog.getByRole('radio', { name: 'AAS environment' })
+  await environment.focus()
+  await page.keyboard.press('ArrowRight')
+  const registries = dialog.getByRole('radio', { name: 'Environment and registries' })
+  await expect(registries).toBeFocused()
+  await expect(registries).toBeChecked()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await add.press('Enter')
+  await expect(address).toBeVisible()
+})
+
+test('keeps Manage inside a card and opens actions from List with mouse and keyboard', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const name = 'northproductionlinewithaverylongunbrokenhostnametotestwrapping.plant.example.org'
+  const id = await registerOpenEnvironment(page, name)
+  const api = await studioApi(page)
+  try {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const manage = page.getByRole('button', { name: `Manage ${name}` })
+    await expect.poll(() => manage.evaluate(button => {
+      const card = button.closest('article')!.getBoundingClientRect()
+      const bounds = button.getBoundingClientRect()
+      return bounds.left >= card.left && bounds.right <= card.right && bounds.width > 0
+    })).toBe(true)
+    await page.getByRole('button', { name: 'List', exact: true }).click()
+    const row = page.locator(`a[href="/targets/${id}"]`).filter({ hasText: name })
+    await row.hover()
+    await manage.click()
+    await page.getByText('Edit infrastructure', { exact: true }).click()
+    await expect(page.getByRole('dialog').getByLabel('Name', { exact: true })).toHaveValue(name)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await row.focus()
+    await manage.press('Enter')
+    const settings = page.locator('.v-list-item').filter({ hasText: 'View settings' })
+    await waitUntilSettled(settings)
+    await settings.press('Enter')
+    await expect(page.getByText('How it is deployed')).toBeVisible()
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})

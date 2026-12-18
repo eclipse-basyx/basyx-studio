@@ -23,11 +23,11 @@ test('switching targets never shows data of the previous target', async ({ page 
   await page.goto('/')
   await page.getByText('E2E switch open', { exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/targets/${open}$`))
-  await page.getByRole('link', { name: 'Open shells' }).click()
+  await page.getByRole('link', { name: 'Open shells' }).and(page.locator(`a[href="/targets/${open}/shells"]`)).click()
   await expect(page).toHaveURL(new RegExp(`/targets/${open}/shells$`))
   await page.getByRole('link', { name: 'Studio home' }).click()
   await page.getByText('E2E switch secured', { exact: true }).click()
-  await page.getByRole('link', { name: 'Open shells' }).click()
+  await page.getByRole('link', { name: 'Open shells' }).and(page.locator(`a[href="/targets/${secured}/shells"]`)).click()
   await expect(page).toHaveURL(new RegExp(`/targets/${secured}/shells$`))
 
   // Give the delayed answer time to arrive; it must not replace the secured list.

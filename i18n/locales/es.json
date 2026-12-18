@@ -977,6 +977,234 @@
     "feedLimits": "El feed de eventos de la infraestructura indica la AAS o el submodelo que cambió, no el elemento ni quién lo cambió.",
     "submodelSubtitle": "Cambios de este submodelo"
   },
+  "targets": {
+    "title": "¿Dónde quieres trabajar hoy?",
+    "openPackage": "Abrir paquete AASX",
+    "addMore": "Más opciones para importar o exportar YAML",
+    "importHint": "Infraestructuras de otro Studio",
+    "exportHint": "Todas las infraestructuras en YAML",
+    "checked": "Comprobado {time}",
+    "latencyChecked": "{ms} ms · comprobado {time}",
+    "status": {
+      "online": "{n} en línea",
+      "signIn": "{n} requiere iniciar sesión | {n} requieren iniciar sesión",
+      "down": "{n} con problemas",
+      "checkAll": "Comprobar todas"
+    },
+    "state": {
+      "online": "En línea",
+      "signIn": "Esperando tu inicio de sesión",
+      "partial": "Fallo parcial",
+      "down": "Sin respuesta",
+      "unchecked": "Sin comprobar"
+    },
+    "recent": {
+      "title": "Retoma el trabajo",
+      "showAll": "Mostrar historial",
+      "showFewer": "Mostrar menos",
+      "shell": "AAS",
+      "submodel": "Submodelo",
+      "opened": "abierto {time}"
+    },
+    "infrastructures": {
+      "title": "Infraestructuras",
+      "search": "Buscar por nombre o dirección",
+      "filters": "Filtrar infraestructuras",
+      "all": "Todas · {n}",
+      "online": "En línea · {n}",
+      "signIn": "Inicio de sesión · {n}",
+      "problem": "Problemas · {n}",
+      "access": "Acceso",
+      "deployment": "Despliegue",
+      "searchName": "Buscar por nombre o descripción"
+    },
+    "services": {
+      "aasRepository": "AAS",
+      "submodelRepository": "Submodelos",
+      "conceptDescriptionRepository": "Conceptos",
+      "registries": "Registros",
+      "aasRegistry": "Registro de AAS",
+      "submodelRegistry": "Registro de submodelos",
+      "aasDiscovery": "Descubrimiento",
+      "submodelRegistryShort": "Registro SM"
+    },
+    "endpoints": {
+      "aasEnvironment": "Entorno AAS",
+      "aasRegistry": "Registro de AAS",
+      "submodelRegistry": "Registro de submodelos",
+      "aasDiscovery": "Descubrimiento",
+      "aasRepository": "Repositorio de AAS",
+      "submodelRepository": "Repositorio de submodelos",
+      "conceptDescriptionRepository": "Repositorio de descripciones de conceptos"
+    },
+    "card": {
+      "manage": "Gestionar {name}",
+      "services": "Servicios configurados",
+      "signInTitle": "Inicia sesión para ver las AAS",
+      "signInText": "Esta infraestructura comprueba el acceso de cada persona. Studio abre la página de inicio de sesión y vuelve aquí.",
+      "signIn": "Iniciar sesión",
+      "down": "Ningún punto de conexión respondió. Las AAS no estarán disponibles hasta que se restablezca la conexión.",
+      "partial": "Sin respuesta en la última comprobación ({endpoints}). {effect}",
+      "checkAgain": "Volver a comprobar",
+      "effects": {
+        "aasRepository": "No se pueden abrir sus AAS.",
+        "submodelRepository": "Se pueden abrir las AAS, pero no sus submodelos.",
+        "conceptDescriptionRepository": "Se pueden abrir las AAS, pero no las descripciones de conceptos.",
+        "other": "Parte del contenido no está disponible."
+      },
+      "since": "desde {time}",
+      "servicesAnswer": "Puntos de conexión accesibles · {ms} ms"
+    },
+    "menu": {
+      "check": "Comprobar conexión",
+      "settings": "Ver ajustes",
+      "managedDelete": "Definida en el archivo de despliegue. Modifícala allí."
+    },
+    "local": {
+      "title": "En este equipo",
+      "subtitle": "Paquetes AASX abiertos en Studio",
+      "open": "Abrir archivos .aasx",
+      "openHint": "Selecciónalos en el disco"
+    },
+    "footnote": {
+      "admin": "Todos los usuarios de Studio comparten las infraestructuras. Solo los administradores pueden añadirlas y modificarlas.",
+      "user": "Todos los usuarios de Studio comparten las infraestructuras. Solo los administradores pueden añadirlas y modificarlas."
+    },
+    "firstRun": {
+      "title": "Conecta Studio a tus primeras AAS",
+      "text": "Studio lee y edita AAS en un servidor, en un paquete local o en una instancia de BaSyx iniciada aquí.",
+      "connect": "Conectar una infraestructura",
+      "connectText": "Pega la dirección de un servidor AAS. Studio detecta sus servicios y cómo iniciar sesión.",
+      "connectAction": "Añadir infraestructura",
+      "open": "Abrir paquete AASX",
+      "openText": "Trabaja con un archivo local o crea un paquete vacío y guárdalo más tarde.",
+      "openAction": "Elegir un archivo",
+      "docker": "Iniciar BaSyx localmente",
+      "dockerText": "Ejecuta un entorno AAS en este equipo con Docker. Aparecerá aquí cuando se inicie.",
+      "dockerAction": "Configurar con Docker",
+      "moving": "¿Vienes de otro Studio?",
+      "importAction": "Importar sus infraestructuras desde YAML"
+    },
+    "drawer": {
+      "sections": "Secciones",
+      "tabs": {
+        "overview": "Resumen",
+        "endpoints": "Puntos de conexión",
+        "access": "Acceso",
+        "connections": "Conexiones",
+        "apps": "Ajustes de aplicaciones"
+      },
+      "deployed": "Detalles del despliegue",
+      "change": "Cambiar",
+      "edit": "Editar",
+      "connection": "Disponibilidad de los puntos de conexión",
+      "responseTimes": "Tiempo de respuesta en las últimas {n} comprobaciones, entre {min} y {max} milisegundos",
+      "now": "Ahora",
+      "nowLatency": "Ahora · {ms} ms",
+      "access": "Acceso",
+      "accessTitles": {
+        "unsecured": "Cualquiera puede acceder",
+        "deployment_client_credentials": "Studio usa su propia cuenta de servicio",
+        "delegated_user": "Cada persona usa su propia cuenta"
+      },
+      "certificate": "Certificado",
+      "none": "Ninguno",
+      "features": "Funciones disponibles",
+      "featureTexts": {
+        "history": "Consulta las AAS en cualquier momento del pasado.",
+        "changeFeed": "Consulta los cambios recientes.",
+        "rebac": "Acceso por persona y AAS (ReBAC)."
+      },
+      "noFeatures": "Sus servicios no anuncian funciones opcionales.",
+      "noConnections": "No hay conexiones a otros servicios.",
+      "noAppSettings": "Ninguna aplicación tiene valores para esta infraestructura.",
+      "shellList": "Lista de AAS",
+      "registryEntries": "Entradas del registro",
+      "serverSyncs": "El servidor mantiene al día los registros y el servicio de descubrimiento",
+      "newIds": "Nuevos identificadores",
+      "remove": "Eliminar de Studio",
+      "removeText": "Solo se elimina esta configuración. Las AAS y los submodelos permanecen en la infraestructura.",
+      "checkedToday": "Comprobado hoy a las {time}",
+      "checkedYesterday": "Comprobado ayer a las {time}",
+      "issuer": "Emisor",
+      "accessTexts": {
+        "unsecured": "Sin credenciales. Todos los usuarios de Studio ven las mismas AAS.",
+        "deployment_client_credentials": "Studio usa una cuenta compartida. La infraestructura no distingue entre usuarios.",
+        "delegated_user": "La infraestructura distingue entre usuarios y permite compartir AAS."
+      },
+      "featureTitles": {
+        "history": "Historial",
+        "changeFeed": "Flujo de cambios",
+        "rebac": "Uso compartido"
+      },
+      "boundApps": "vinculada a {count} aplicación | vinculada a {count} aplicaciones"
+    },
+    "add": {
+      "title": "Añadir infraestructura",
+      "steps": {
+        "address": "Dirección",
+        "access": "Acceso",
+        "name": "Nombre, conexiones y revisión"
+      },
+      "where": "¿Dónde se ejecuta?",
+      "whereHint": "Pega la URL base de un entorno, registro o repositorio de AAS. Studio detectará sus servicios.",
+      "answers": "Responde",
+      "noAnswer": "Sin respuesta",
+      "found": {
+        "mono-all": "Entorno AAS encontrado",
+        "mono-repo": "Repositorios de AAS encontrados",
+        "identifiable": "Repositorio de AAS encontrado",
+        "full": "Servicios AAS encontrados"
+      },
+      "foundText": "Respuestas recibidas: {count}. Tiempo medio de {ms} ms.",
+      "nothing": "Sin respuesta en esta dirección: {error}",
+      "noServices": "La dirección responde, pero no como servicio AAS. Verifica la ruta o elige el despliegue e introduce las URL.",
+      "announces": {
+        "history": "Ofrece historial",
+        "changeFeed": "Ofrece un flujo de cambios",
+        "rebac": "Permite compartir"
+      },
+      "signIn": "Requiere iniciar sesión",
+      "privateNetwork": "En este equipo o en una red privada",
+      "shape": "¿Cómo está desplegado?",
+      "detected": "Detectado",
+      "moreUrls": "Otros servicios del despliegue",
+      "signInDetected": "La dirección requiere iniciar sesión. Studio necesita credenciales para leer los datos.",
+      "registryOptions": "Ajustes de registros e identificadores",
+      "toAccess": "Continuar al acceso",
+      "toName": "Continuar",
+      "save": "Añadir y comprobar",
+      "importYaml": "Importar desde YAML",
+      "added": "Se añadió {name}. Todos los puntos de conexión respondieron.",
+      "required": "Obligatorio",
+      "httpUrl": "Introduce una URL HTTP o HTTPS",
+      "stepsLabel": "Pasos",
+      "lead": {
+        "mono-all": "Una dirección ofrece todos los servicios.",
+        "mono-repo": "Una dirección ofrece los repositorios.",
+        "identifiable": "La dirección corresponde a un repositorio de AAS.",
+        "full": "Verifica las URL de los servicios detectados."
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "Entorno AAS",
+          "short": "Una URL para todo"
+        },
+        "mono-repo": {
+          "title": "Entorno y registros",
+          "short": "Los registros tienen URL propias"
+        },
+        "full": {
+          "title": "Servicios separados",
+          "short": "Una URL por servicio"
+        },
+        "identifiable": {
+          "title": "Solo repositorio de AAS",
+          "short": "Submodelos a través de sus AAS"
+        }
+      }
+    }
+  },
   "landing": {
     "subtitle": "Infraestructura AAS",
     "openViewer": "Abrir AAS",

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { CheckedEndpoint, ConnectionCheck, ServiceType, Target, TargetHealth } from '#shared/contract'
+import type { CheckedEndpoint, ConnectionCheck, Target, TargetHealth } from '#shared/contract'
 
 /**
  * A live target's state on the targets page: answering, waiting for the
@@ -77,17 +77,10 @@ export function failingSince (health: TargetHealth | undefined): string | null {
   return since
 }
 
-/** Whether a service answered at the last check: `null` before the first one. */
-export function serviceAnswered (health: TargetHealth | undefined, type: ServiceType): boolean | null {
-  const endpoint = health?.services.find(service => service.type === type)?.endpoint
-  const result = health?.checks[0]?.endpoints.find(entry => entry.type === endpoint)
-  return result ? result.reachable : null
-}
-
 /** The registries are one pill on a card, as users think of them. */
-export function servicePills (health: TargetHealth | undefined): Array<{ key: string, types: ServiceType[] }> {
+export function servicePills (health: TargetHealth | undefined): string[] {
   const types = health?.services.map(service => service.type) ?? []
-  const pills: Array<{ key: string, types: ServiceType[] }> = []
+  const pills: string[] = []
   for (const [key, members] of [
     ['aasRepository', ['aasRepository']],
     ['submodelRepository', ['submodelRepository']],
@@ -95,9 +88,8 @@ export function servicePills (health: TargetHealth | undefined): Array<{ key: st
     ['aasDiscovery', ['aasDiscovery']],
     ['conceptDescriptionRepository', ['conceptDescriptionRepository']],
   ] as const) {
-    const present = members.filter(type => types.includes(type))
-    if (present.length > 0) {
-      pills.push({ key, types: present })
+    if (members.some(type => types.includes(type))) {
+      pills.push(key)
     }
   }
   return pills

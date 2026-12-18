@@ -977,6 +977,234 @@
     "feedLimits": "基础设施的事件推送只指明发生变更的管理壳或子模型，不指明具体元素或修改者。",
     "submodelSubtitle": "此子模型的变更"
   },
+  "targets": {
+    "title": "今天想在哪里工作？",
+    "openPackage": "打开 AASX 包",
+    "addMore": "更多 YAML 导入和导出选项",
+    "importHint": "来自其他 Studio 的基础设施",
+    "exportHint": "将所有基础设施导出为 YAML",
+    "checked": "检查时间 {time}",
+    "latencyChecked": "{ms} 毫秒 · 检查时间 {time}",
+    "status": {
+      "online": "{n} 个在线",
+      "signIn": "{n} 个等待登录",
+      "down": "{n} 个有问题",
+      "checkAll": "全部检查"
+    },
+    "state": {
+      "online": "在线",
+      "signIn": "等待登录",
+      "partial": "部分不可用",
+      "down": "无响应",
+      "unchecked": "尚未检查"
+    },
+    "recent": {
+      "title": "继续上次的工作",
+      "showAll": "显示历史记录",
+      "showFewer": "收起",
+      "shell": "管理壳",
+      "submodel": "子模型",
+      "opened": "打开时间 {time}"
+    },
+    "infrastructures": {
+      "title": "基础设施",
+      "search": "按名称或地址搜索",
+      "filters": "筛选基础设施",
+      "all": "全部 · {n}",
+      "online": "在线 · {n}",
+      "signIn": "需要登录 · {n}",
+      "problem": "有问题 · {n}",
+      "access": "访问",
+      "deployment": "部署",
+      "searchName": "按名称或描述搜索"
+    },
+    "services": {
+      "aasRepository": "管理壳",
+      "submodelRepository": "子模型",
+      "conceptDescriptionRepository": "概念",
+      "registries": "注册表",
+      "aasRegistry": "AAS 注册表",
+      "submodelRegistry": "子模型注册表",
+      "aasDiscovery": "发现服务",
+      "submodelRegistryShort": "SM 注册表"
+    },
+    "endpoints": {
+      "aasEnvironment": "AAS 环境",
+      "aasRegistry": "AAS 注册表",
+      "submodelRegistry": "子模型注册表",
+      "aasDiscovery": "发现服务",
+      "aasRepository": "AAS 仓库",
+      "submodelRepository": "子模型仓库",
+      "conceptDescriptionRepository": "概念描述仓库"
+    },
+    "card": {
+      "manage": "管理 {name}",
+      "services": "已配置的服务",
+      "signInTitle": "登录以查看管理壳",
+      "signInText": "此基础设施按用户检查访问权限。Studio 会打开登录页，登录后返回此处。",
+      "signIn": "登录",
+      "down": "上次检查时所有端点均无响应。恢复连接后才能打开管理壳。",
+      "partial": "上次检查时 {endpoints} 无响应。{effect}",
+      "checkAgain": "重新检查",
+      "effects": {
+        "aasRepository": "无法打开管理壳。",
+        "submodelRepository": "可以打开管理壳，但无法打开其子模型。",
+        "conceptDescriptionRepository": "可以打开管理壳，但无法打开概念描述。",
+        "other": "部分内容无法打开。"
+      },
+      "since": "自 {time} 起",
+      "servicesAnswer": "端点可达 · {ms} 毫秒"
+    },
+    "menu": {
+      "check": "检查连接",
+      "settings": "查看设置",
+      "managedDelete": "已在部署文件中定义。请在该文件中修改。"
+    },
+    "local": {
+      "title": "在此计算机上",
+      "subtitle": "Studio 中已打开的 AASX 包",
+      "open": "打开 .aasx 文件",
+      "openHint": "从磁盘选择"
+    },
+    "footnote": {
+      "admin": "此 Studio 的所有用户共享基础设施。只有管理员可以添加和修改基础设施。",
+      "user": "此 Studio 的所有用户共享基础设施。只有管理员可以添加和修改基础设施。"
+    },
+    "firstRun": {
+      "title": "将 Studio 连接到首批管理壳",
+      "text": "Studio 可以读取和编辑 AAS 服务器、本地包或在此启动的 BaSyx 中的资产管理壳。",
+      "connect": "连接基础设施",
+      "connectText": "粘贴 AAS 服务器地址。Studio 会检测其服务和登录方式。",
+      "connectAction": "添加基础设施",
+      "open": "打开 AASX 包",
+      "openText": "打开本地文件，或新建空包并稍后保存。",
+      "openAction": "选择文件",
+      "docker": "在本地启动 BaSyx",
+      "dockerText": "使用 Docker 在此计算机上运行 AAS 环境。启动后会在此显示。",
+      "dockerAction": "使用 Docker 设置",
+      "moving": "从其他 Studio 迁移？",
+      "importAction": "从 YAML 导入其基础设施"
+    },
+    "drawer": {
+      "sections": "分区",
+      "tabs": {
+        "overview": "概览",
+        "endpoints": "端点",
+        "access": "访问",
+        "connections": "连接",
+        "apps": "应用设置"
+      },
+      "deployed": "部署方式",
+      "change": "更改",
+      "edit": "编辑",
+      "connection": "端点可达性",
+      "responseTimes": "最近 {n} 次检查的响应时间在 {min} 到 {max} 毫秒之间",
+      "now": "现在",
+      "nowLatency": "现在 · {ms} 毫秒",
+      "access": "访问",
+      "accessTitles": {
+        "unsecured": "所有人均可访问",
+        "deployment_client_credentials": "Studio 使用自己的服务账户登录",
+        "delegated_user": "每位用户使用自己的账户登录"
+      },
+      "certificate": "证书",
+      "none": "无",
+      "features": "可用功能",
+      "featureTexts": {
+        "history": "查看任意历史时刻的管理壳。",
+        "changeFeed": "查看最近的更改。",
+        "rebac": "按用户和管理壳控制访问权限（ReBAC）。"
+      },
+      "noFeatures": "服务未声明任何可选功能。",
+      "noConnections": "没有与其他服务的连接。",
+      "noAppSettings": "没有应用为此基础设施设置参数。",
+      "shellList": "管理壳列表",
+      "registryEntries": "注册表条目",
+      "serverSyncs": "服务器会同步更新注册表和发现服务",
+      "newIds": "新标识符",
+      "remove": "从 Studio 移除",
+      "removeText": "仅删除此配置。管理壳和子模型仍保留在基础设施中。",
+      "checkedToday": "今天 {time} 已检查",
+      "checkedYesterday": "昨天 {time} 已检查",
+      "issuer": "颁发者",
+      "accessTexts": {
+        "unsecured": "无需凭据。所有 Studio 用户看到相同的管理壳。",
+        "deployment_client_credentials": "Studio 使用共享账户，因此基础设施无法区分用户。",
+        "delegated_user": "基础设施可以区分用户，因而可以与他人共享管理壳。"
+      },
+      "featureTitles": {
+        "history": "历史记录",
+        "changeFeed": "更改流",
+        "rebac": "共享"
+      },
+      "boundApps": "已绑定 {count} 个应用"
+    },
+    "add": {
+      "title": "添加基础设施",
+      "steps": {
+        "address": "地址",
+        "access": "访问",
+        "name": "名称、连接与确认"
+      },
+      "where": "运行地址是什么？",
+      "whereHint": "粘贴 AAS 环境、注册表或仓库的基础 URL。Studio 将检测其提供的服务。",
+      "answers": "有响应",
+      "noAnswer": "无响应",
+      "found": {
+        "mono-all": "已发现 AAS 环境",
+        "mono-repo": "已发现多个 AAS 仓库",
+        "identifiable": "已发现 AAS 仓库",
+        "full": "已发现 AAS 服务"
+      },
+      "foundText": "收到 {count} 个响应，平均耗时 {ms} 毫秒。",
+      "nothing": "此地址无响应：{error}",
+      "noServices": "此地址有响应，但未检测到 AAS 服务。请检查路径，或在下方选择部署方式并输入 URL。",
+      "announces": {
+        "history": "支持历史记录",
+        "changeFeed": "支持更改流",
+        "rebac": "支持共享"
+      },
+      "signIn": "需要登录",
+      "privateNetwork": "在此计算机或专用网络中",
+      "shape": "采用哪种部署方式？",
+      "detected": "已检测",
+      "moreUrls": "此部署中的其他服务",
+      "signInDetected": "此地址要求登录。Studio 需要凭据才能读取数据。",
+      "registryOptions": "注册表和标识符设置",
+      "toAccess": "继续设置访问权限",
+      "toName": "继续",
+      "save": "添加并检查",
+      "importYaml": "改从 YAML 导入",
+      "added": "已添加 {name}。所有端点均已响应。",
+      "required": "必填",
+      "httpUrl": "请输入 HTTP 或 HTTPS URL",
+      "stepsLabel": "步骤",
+      "lead": {
+        "mono-all": "所有服务共用一个地址。",
+        "mono-repo": "各仓库共用一个地址。",
+        "identifiable": "此地址指向一个 AAS 仓库。",
+        "full": "请在下方检查已检测到的服务 URL。"
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "AAS 环境",
+          "short": "所有服务共用一个 URL"
+        },
+        "mono-repo": {
+          "title": "环境和注册表",
+          "short": "注册表使用独立 URL"
+        },
+        "full": {
+          "title": "独立服务",
+          "short": "每个服务单独设置 URL"
+        },
+        "identifiable": {
+          "title": "仅 AAS 仓库",
+          "short": "通过管理壳访问子模型"
+        }
+      }
+    }
+  },
   "landing": {
     "subtitle": "AAS 基础设施",
     "openViewer": "打开管理壳",
