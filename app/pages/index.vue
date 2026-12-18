@@ -525,14 +525,13 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script lang="ts" setup>
-  import type { Infrastructure, InfrastructureTemplate, ProbeResult, SecurityMode, Target, TargetHealth } from '#shared/contract'
+  import type { InfrastructureTemplate, SecurityMode, Target } from '#shared/contract'
   import type { DesktopBridge } from '~/composables/useDesktopBridge'
   import type { HealthFilter } from '~/utils/target-health'
-  import { useQuery, useQueryCache } from '@pinia/colada'
   import { useDisplay } from 'vuetify'
   import { StudioApiError } from '~/composables/useStudioApi'
   import { filterRecords } from '~/utils/records'
-  import { accessIcons, avatarOf, filterOf, healthDots, healthOf, templateIcons } from '~/utils/target-health'
+  import { accessIcons, avatarOf, filterOf, healthDots, templateIcons } from '~/utils/target-health'
 
   const { t } = useI18n()
   const { xs } = useDisplay()
@@ -541,134 +540,25 @@ SPDX-License-Identifier: MIT
   const branding = useBranding()
   const api = useStudioApi()
   const studioUrl = useStudioUrl()
-  const queryCache = useQueryCache()
-  const invalidate = useInvalidate()
-  const notifications = useNotificationsStore()
   const copy = useClipboard()
   const timeAgo = useTimeAgo()
   const preferences = usePreferences()
 
-  const targets = useQuery({
-    key: ['targets'],
-    query: ({ signal }) => api<{ items: Target[] }>('/targets', { signal }),
-    enabled: () => !session.needsLogin,
-  })
-  const items = computed(() => targets.data.value?.items ?? [])
-  const targetById = computed(() => new Map(items.value.map(target => [target.id, target])))
-  const workspaces = computed(() => items.value.filter(target => target.workspace))
-
-  // The stored connection checks; the page checks again what was not checked lately.
-  const healthKey = ['target-health']
-  const health = useQuery({
-    key: healthKey,
-    query: ({ signal }) => api<{ items: TargetHealth[] }>('/targets/health', { signal }),
-    enabled: () => !session.needsLogin,
-  })
-  const healthById = computed(() => new Map((health.data.value?.items ?? []).map(entry => [entry.targetId, entry])))
-
-  // Administrators see the configuration behind each card.
-  const infrastructures = useQuery({
-    key: ['admin', 'infrastructures'],
-    query: ({ signal }) => api<{ items: Infrastructure[] }>('/infrastructures', { signal }),
-    enabled: () => !session.needsLogin && session.isAdmin,
-  })
-  const infrastructureById = computed(() => new Map((infrastructures.data.value?.items ?? []).map(item => [item.id, item])))
+  const checks = useTargetChecks()
+  const {
+    targets, health, infrastructures, items, live, workspaces, lastChecked,
+    targetById, healthById, infrastructureById,
+    check, checking, checkAll, checkingAll, checkError, actionErrors,
+  } = checks
+  const {
+    addButton, moreMenu, addOpen, importOpen, startSetup,
+    drawerOpen, managedId, managed, manage, drawerEscape,
+    editOpen, editing, edit, confirmRemove, removing, askRemove, remove,
+    dialogTrigger, restoreDialogFocus, refreshAfterDialog,
+  } = useTargetDialogs(checks)
 
   const activeMenu = ref<string | null>(null)
   const searchLabel = computed(() => session.isAdmin ? t('targets.infrastructures.search') : t('targets.infrastructures.searchName'))
-  const checkError = ref<unknown>(null)
-  const checkingAll = ref(false)
-  // Every response covers all targets. Keep checks in order. Only Check all
-  // covers every target that an automatic check may still be probing.
-  const automatic = new AbortController()
-  const manual = new AbortController()
-  let checks = Promise.resolve()
-  let configurationRevision = 0
-  onScopeDispose(() => {
-    automatic.abort()
-    manual.abort()
-  })
-
-  async function runChecks (scope: 'stale' | 'all', signal: AbortSignal, targetIds?: string[]) {
-    const revision = configurationRevision
-    const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds }, signal })
-    if (signal.aborted) {
-      return
-    }
-    if (revision !== configurationRevision) {
-      // A concurrent edit or probe invalidated this snapshot. Other targets
-      // may also have announced features since that change, so reload both.
-      await refresh()
-      return
-    }
-    // The health GET can already see this discovery. Compare with the
-    // profiles actually shown on the card and in the administrator drawer.
-    // Removed targets have no row to compare. Workspaces have no health record.
-    const listsChanged = live.value.length !== result.items.length
-      || (session.isAdmin && infrastructureById.value.size !== result.items.length)
-      || result.items.some(({ targetId, probedAt }) =>
-        probedAt !== targetById.value.get(targetId)?.probedAt
-        || (session.isAdmin && probedAt !== infrastructureById.value.get(targetId)?.probedAt))
-    queryCache.cancelQueries({ key: healthKey, exact: true })
-    queryCache.setQueryData(healthKey, result)
-    // Reopening a target can reuse its detail query even after the list
-    // has refreshed. Keep its verified sign-in state separate from the list.
-    const details = queryCache.invalidateQueries({
-      key: ['targets'],
-      predicate: entry => {
-        if (entry.key.length !== 2) {
-          return false
-        }
-        const health = healthById.value.get(String(entry.key[1]))
-        const target = entry.state.value.data as Target | undefined
-        return health ? health.probedAt !== target?.probedAt : target?.kind === 'live'
-      },
-    })
-    await Promise.all([details, listsChanged && targets.refetch(), listsChanged && session.isAdmin && infrastructures.refetch()])
-  }
-
-  onMounted(() => {
-    if (!session.needsLogin) {
-      checks = runChecks('stale', automatic.signal).catch(error => {
-        if (!automatic.signal.aborted) {
-          checkError.value = error
-        }
-      })
-    }
-  })
-
-  function manualCheck (targetIds?: string[]) {
-    if (!targetIds) {
-      automatic.abort()
-    }
-    const next = checks.then(() => manual.signal.aborted ? undefined : runChecks('all', manual.signal, targetIds))
-    checks = next.catch(() => {}) // The caller reports the failure. Keep the queue usable.
-    return next
-  }
-
-  async function checkAll () {
-    if (checkingAll.value) {
-      return
-    }
-    checkingAll.value = true
-    checkError.value = null
-    try {
-      await manualCheck()
-    } catch (error) {
-      checkError.value = error
-    } finally {
-      checkingAll.value = false
-    }
-  }
-
-  const live = computed(() => items.value.filter(target => !target.workspace).map(target => {
-    const health = healthById.value.get(target.id)
-    return { target, health, summary: healthOf(target, health) }
-  }))
-  const lastChecked = computed(() => (health.data.value?.items ?? [])
-    .flatMap(entry => entry.checks[0] ? [entry.checks[0].checkedAt] : [])
-    .toSorted()
-    .at(-1) ?? null)
 
   /** The shells and submodels opened last, across the targets that are still there. */
   const showAllRecent = ref(false)
@@ -758,129 +648,6 @@ SPDX-License-Identifier: MIT
     set: value => void preferences.update(current => ({ ...current, targetsView: value })),
   })
 
-  // Managing an infrastructure (administrators): the drawer, edit, copy, check, delete.
-  const addOpen = ref(false)
-  const importOpen = ref(false)
-  const editOpen = ref(false)
-  const editing = ref<Infrastructure | null>(null)
-  const drawerOpen = ref(false)
-  const managedId = ref<string | null>(null)
-  const managed = computed(() => live.value.find(({ target }) => target.id === managedId.value) ?? null)
-  const confirmRemove = ref<Target | null>(null)
-  const removing = ref(false)
-  const checking = reactive(new Set<string>())
-  const actionErrors = shallowReactive(new Map<string, unknown>())
-  let drawerTrigger: HTMLElement | undefined
-
-  const moreMenu = useTemplateRef<{ activatorEl?: HTMLElement }>('moreMenu')
-  const dialogTrigger = shallowRef<{ id?: string, button: HTMLElement }>()
-  function rememberTrigger (target?: Target, trigger?: HTMLElement) {
-    const button = trigger ?? document.activeElement
-    if (button instanceof HTMLElement) {
-      dialogTrigger.value = { id: target?.id, button }
-    }
-  }
-
-  function startSetup (action: 'add' | 'import', trigger?: HTMLElement) {
-    rememberTrigger(undefined, trigger)
-    if (action === 'add') {
-      addOpen.value = true
-    } else {
-      importOpen.value = true
-    }
-  }
-
-  // Until a dialog takes focus, Escape can still come from its trigger.
-  function drawerEscape () {
-    if (editOpen.value) {
-      editOpen.value = false
-    } else if (confirmRemove.value) {
-      if (!removing.value) {
-        confirmRemove.value = null
-      }
-    } else {
-      drawerOpen.value = false
-    }
-  }
-
-  const firstRun = useTemplateRef<{ focus: () => void }>('firstRun')
-  const targetSearch = useTemplateRef<{ focus: () => void }>('targetSearch')
-  const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton')
-
-  function restoreFocus (button?: HTMLElement) {
-    if (button?.isConnected) {
-      button.focus({ preventScroll: true })
-    } else if (targetSearch.value) {
-      targetSearch.value.focus()
-    } else if (firstRun.value) {
-      firstRun.value.focus()
-    } else {
-      addButton.value?.$el.focus()
-    }
-  }
-
-  function restoreDialogFocus () {
-    // When setup switches to YAML import, keep the original trigger.
-    if (!addOpen.value && !importOpen.value && !editOpen.value && !confirmRemove.value) {
-      restoreFocus(dialogTrigger.value?.button)
-      dialogTrigger.value = undefined
-    }
-  }
-
-  async function refreshAfterDialog () {
-    const button = dialogTrigger.value?.button
-    await refresh()
-    // A delayed refresh can remove the button after focus has returned.
-    if (button && !button.isConnected && document.activeElement === document.body) {
-      restoreFocus()
-    }
-  }
-
-  // Another administrator can remove the open target during a check.
-  // Wait for its trigger to leave the page before restoring focus.
-  watch(managed, item => {
-    if (!item) {
-      drawerOpen.value = false
-    }
-  }, { flush: 'post' })
-
-  watch(drawerOpen, active => {
-    if (!active) {
-      if (managedId.value) {
-        actionErrors.delete(managedId.value)
-      }
-      restoreFocus(drawerTrigger)
-      drawerTrigger = undefined
-    }
-  })
-
-  function manage (target: Target, trigger?: HTMLElement) {
-    drawerTrigger = trigger
-    managedId.value = target.id
-    drawerOpen.value = true
-  }
-
-  function askRemove (target: Target, trigger?: HTMLElement) {
-    rememberTrigger(target, trigger)
-    confirmRemove.value = target
-  }
-
-  function edit (target: Target, trigger?: HTMLElement) {
-    rememberTrigger(target, trigger)
-    editing.value = infrastructureById.value.get(target.id) ?? null
-    editOpen.value = editing.value !== null
-  }
-
-  async function refresh () {
-    configurationRevision++
-    // The closed command palette also observes ['targets'] and can disable automatic refetches.
-    await Promise.all([
-      targets.refetch(),
-      invalidate(['admin', 'infrastructures'], healthKey),
-      queryCache.invalidateQueries({ key: ['targets'], predicate: entry => entry.key.length > 1 }),
-    ])
-  }
-
   /** One infrastructure in the file format, for another Studio or the deployment's file. */
   async function copyYaml (target: Target) {
     actionErrors.delete(target.id)
@@ -888,53 +655,6 @@ SPDX-License-Identifier: MIT
       await copy(await api<string>(`/infrastructures/export?ids=${encodeURIComponent(target.id)}`, { responseType: 'text' }), t('admin.yaml'))
     } catch (error) {
       actionErrors.set(target.id, error)
-    }
-  }
-
-  /**
-   * Checks one infrastructure. Administrators probe it, which also reads the
-   * features its services announce now; everyone else checks its endpoints.
-   */
-  async function check (target: Target) {
-    if (checking.has(target.id)) {
-      return
-    }
-    checking.add(target.id)
-    actionErrors.delete(target.id)
-    try {
-      if (session.isAdmin) {
-        const result = await api<ProbeResult>(`/infrastructures/${target.id}/probe`, { method: 'POST' })
-        const failed = result.endpoints.filter(endpoint => !endpoint.reachable)
-        notifications.notify(failed.length === 0
-          ? { text: t('admin.probeOkText', { name: target.name, count: result.endpoints.length }, result.endpoints.length), color: 'success' }
-          : { text: t('admin.probeFailedText', { name: target.name, endpoints: failed.map(endpoint => `${t(`admin.endpointTypes.${endpoint.type}`)} (${endpoint.error ?? `HTTP ${endpoint.status}`})`).join(', ') }), color: 'error' })
-        await refresh()
-      } else {
-        await manualCheck([target.id])
-      }
-    } catch (error) {
-      actionErrors.set(target.id, error)
-    } finally {
-      checking.delete(target.id)
-    }
-  }
-
-  async function remove () {
-    const target = confirmRemove.value
-    if (!target || removing.value) {
-      return
-    }
-    removing.value = true
-    actionErrors.delete(target.id)
-    try {
-      await api(`/infrastructures/${target.id}`, { method: 'DELETE' })
-      drawerOpen.value = false
-      await refresh()
-    } catch (error) {
-      actionErrors.set(target.id, error)
-    } finally {
-      removing.value = false
-      confirmRemove.value = null
     }
   }
 
@@ -985,7 +705,7 @@ SPDX-License-Identifier: MIT
         }
       }
       if (opened.length > 0) {
-        await queryCache.invalidateQueries({ key: ['targets'], exact: true })
+        await checks.invalidateTargetList()
       }
       if (failure) {
         throw failure
