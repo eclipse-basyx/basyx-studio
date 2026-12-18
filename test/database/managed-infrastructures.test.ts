@@ -12,9 +12,11 @@ import { ConfigurationError, loadStudioConfig } from '~~/server/lib/config'
 import { SecretCipher } from '~~/server/lib/crypto/cipher'
 import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
+import { recordChecks } from '~~/server/lib/infrastructure-checks'
 import { analyzeInfrastructureFile, parseInfrastructureFile, parseInfrastructureSources } from '~~/server/lib/infrastructure-file'
 import { deleteInfrastructure, exportInfrastructures, importInfrastructures, reconcileManagedInfrastructures, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
 import { StudioProblem } from '~~/server/lib/problem'
+import { checkTargets } from '~~/server/lib/targets/health'
 
 const migrationsDirectory = new URL('../../server/database/migrations', import.meta.url).pathname
 
@@ -144,6 +146,22 @@ describe('managed infrastructures', () => {
 
     expect((await declare('version: 1\ninfrastructures: []')).removed.toSorted()).toEqual(['factory-a', 'lab'])
     expect(await rows()).toEqual([])
+  })
+
+  it('rechecks a changed managed URL even when the previous address just answered', async () => {
+    await declare(factory)
+    const lab = (await rows()).find(row => row.managedKey === 'lab')!
+    const now = Date.now()
+    await recordChecks(deps, [{ id: lab.id, revision: lab.revision, probe: {
+      checkedAt: new Date(now).toISOString(),
+      endpoints: [{ type: 'aasRepository', reachable: true, status: 200, latencyMs: 1, error: null, profiles: null }],
+    } }])
+    const latest = async () => (await checkTargets(deps, 'stale', [lab.id], now)).find(item => item.targetId === lab.id)?.checks
+    await declare(factory)
+    expect(await latest()).toMatchObject([{ endpoints: [{ reachable: true }] }])
+    // A loopback URL with private access disabled fails without a network request.
+    await declare(factory.replace('https://lab.example.org/aas', 'http://127.0.0.1'))
+    expect(await latest()).toMatchObject([{ endpoints: [{ reachable: false }] }])
   })
 
   it('never touches infrastructures made in Studio', async () => {

@@ -1120,7 +1120,7 @@
       "noAppSettings": "Geen enkele app heeft instellingen voor deze infrastructuur.",
       "shellList": "Shelllijst",
       "registryEntries": "Registervermeldingen",
-      "serverSyncs": "De server houdt de registers en de detectieservice bij",
+      "serverSyncs": "Beheerd door de server",
       "newIds": "Nieuwe identificatiecodes",
       "remove": "Uit Studio verwijderen",
       "removeText": "Alleen deze configuratie wordt verwijderd. De shells en submodellen blijven op de infrastructuur staan.",

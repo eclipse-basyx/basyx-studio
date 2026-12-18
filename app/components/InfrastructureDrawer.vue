@@ -383,9 +383,12 @@ SPDX-License-Identifier: MIT
     if (has('aasRegistry') && has('aasRepository')) {
       rows.push({ label: t('targets.drawer.shellList'), value: t(`admin.listSources.${infrastructure.listSource}`) })
     }
-    if (has('aasRegistry') || has('submodelRegistry') || has('aasDiscovery')) {
-      const serverSyncs = infrastructure.sync.serverSyncsRegistry && infrastructure.sync.serverSyncsDiscovery
-      rows.push({ label: t('targets.drawer.registryEntries'), value: serverSyncs ? t('targets.drawer.serverSyncs') : t(`admin.syncModes.${infrastructure.sync.studioDefault}`) })
+    const syncMode = (serverSyncs: boolean) => serverSyncs ? t('targets.drawer.serverSyncs') : t(`admin.syncModes.${infrastructure.sync.studioDefault}`)
+    if (has('aasRegistry') || has('submodelRegistry')) {
+      rows.push({ label: t('targets.drawer.registryEntries'), value: syncMode(infrastructure.sync.serverSyncsRegistry) })
+    }
+    if (has('aasDiscovery')) {
+      rows.push({ label: t('targets.services.aasDiscovery'), value: syncMode(infrastructure.sync.serverSyncsDiscovery) })
     }
     rows.push(infrastructure.sync.idScheme === 'iri'
       ? { label: t('targets.drawer.newIds'), value: `${infrastructure.sync.idPrefix}…`, mono: true }

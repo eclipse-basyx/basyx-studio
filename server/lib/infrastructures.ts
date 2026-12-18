@@ -12,7 +12,7 @@ import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { infrastructureInputSchema } from '#shared/contract'
-import { infrastructures } from '../database/schema'
+import { infrastructureChecks, infrastructures } from '../database/schema'
 import { changedApps, requireValidAppSettings } from './apps/settings'
 import { recordAudit } from './audit'
 import { ConfigurationError } from './config'
@@ -707,6 +707,7 @@ export async function reconcileManagedInfrastructures (deps: StudioDeps, declare
         await tx.update(infrastructures)
           .set({ ...entry.values, revision: current.revision + 1, updatedAt: new Date() })
           .where(eq(infrastructures.id, current.id))
+        await tx.delete(infrastructureChecks).where(eq(infrastructureChecks.infrastructureId, current.id))
         outcome.updated.push(entry.key)
         audits.push({ action: 'infrastructure.update', targetId: current.id })
       }

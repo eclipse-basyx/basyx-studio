@@ -212,7 +212,7 @@
       "noAppSettings": "Keine App hat Werte für diese Infrastruktur.",
       "shellList": "Liste der Verwaltungsschalen",
       "registryEntries": "Registry-Einträge",
-      "serverSyncs": "Der Server hält Registries und Discovery aktuell",
+      "serverSyncs": "Vom Server verwaltet",
       "newIds": "Neue Kennungen",
       "remove": "Aus Studio entfernen",
       "removeText": "Löscht nur diese Konfiguration. Die Verwaltungsschalen und Teilmodelle bleiben auf der Infrastruktur.",

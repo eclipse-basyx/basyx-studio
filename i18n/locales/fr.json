@@ -1120,7 +1120,7 @@
       "noAppSettings": "Aucun paramètre d’application défini pour cette infrastructure.",
       "shellList": "Liste des coquilles",
       "registryEntries": "Entrées du registre",
-      "serverSyncs": "Le serveur tient les registres et la découverte à jour",
+      "serverSyncs": "Géré par le serveur",
       "newIds": "Nouveaux identifiants",
       "remove": "Retirer de Studio",
       "removeText": "Seule cette configuration sera supprimée. Les coquilles et sous-modèles resteront sur l’infrastructure.",

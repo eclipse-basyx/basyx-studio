@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test } from '@playwright/test'
-import { registerOpenEnvironment, signIn, studioApi, waitUntilSettled } from './support'
+import { edgeCasesShell, edgeCasesSubmodel, key, openTargetUrl, registerOpenEnvironment, signIn, studioApi, waitUntilSettled } from './support'
 
 test('opens setup from the keyboard and changes deployment with the arrow keys', async ({ page }) => {
   await page.route('**/studio/v1/targets', route => route.fulfill({ json: { items: [] } }))
@@ -58,6 +58,53 @@ test('keeps Manage inside a card and opens actions from List with mouse and keyb
     await waitUntilSettled(settings)
     await settings.press('Enter')
     await expect(page.getByText('How it is deployed')).toBeVisible()
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
+
+test('shows who updates registry and Discovery entries independently', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const name = 'Mixed registry sync'
+  const result = await api.post('/infrastructures', {
+    name, template: 'mono-all', endpoints: [{ type: 'aasEnvironment', url: openTargetUrl }],
+    security: { mode: 'unsecured' }, allowPrivateNetwork: true,
+    sync: { serverSyncsRegistry: true, serverSyncsDiscovery: false, studioDefault: 'autoCreate' },
+  })
+  expect(result.status()).toBe(201)
+  const { id } = await result.json()
+  try {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    await page.getByRole('button', { name: `Manage ${name}` }).click()
+    await page.getByText('View settings', { exact: true }).click()
+    const value = (label: string) => page.getByRole('term').filter({ hasText: label }).locator('+ dd')
+    await expect(value('Registry entries')).toHaveText('Maintained by the server')
+    await expect(value('Discovery')).toHaveText('Studio creates and removes the entries')
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})
+
+test('reopens a recent submodel in the view used last', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const id = await registerOpenEnvironment(page, 'Recent submodel')
+  const api = await studioApi(page)
+  const shell = key(edgeCasesShell)
+  const submodel = key(edgeCasesSubmodel)
+  const recent = async () => {
+    const preferences = await (await api.get('/me/preferences')).json()
+    return preferences.recent?.[id]?.find((item: { key: string }) => item.key === submodel)?.shellKey
+  }
+  try {
+    await page.goto(`/targets/${id}/shells/${shell}?submodel=${submodel}`)
+    await expect.poll(recent).toBe(shell)
+    const standalone = `/targets/${id}/submodels?submodel=${submodel}`
+    await page.goto(standalone)
+    await expect.poll(recent).toBeNull()
+    await page.goto('/')
+    await expect(page.locator(`a[href="${standalone}"]`)).toBeVisible()
   } finally {
     await api.delete(`/infrastructures/${id}`)
   }

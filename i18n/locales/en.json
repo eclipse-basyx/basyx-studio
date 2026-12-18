@@ -212,7 +212,7 @@
       "noAppSettings": "No app has values for this infrastructure.",
       "shellList": "Shell list",
       "registryEntries": "Registry entries",
-      "serverSyncs": "The server keeps registries and discovery up to date",
+      "serverSyncs": "Maintained by the server",
       "newIds": "New identifiers",
       "remove": "Remove from Studio",
       "removeText": "Deletes this configuration only. The shells and submodels stay on the infrastructure.",

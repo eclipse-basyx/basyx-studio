@@ -10,6 +10,10 @@ import { effectivePreferences, preferencePolicy, preferencesToStore } from '#sha
 
 const recentLimit = 8
 
+// All callers replace the entire record. Keep their writes in order per app,
+// including a shell and its selected submodel remembered on the same tick.
+const saves = new WeakMap<ReturnType<typeof useQueryCache>, Promise<Preferences>>()
+
 /** What this browser stored; anything unreadable counts as nothing stored. */
 function readLocal (storageKey: string): StoredPreferences {
   try {
@@ -73,10 +77,22 @@ export function usePreferences () {
     const previous = preferences.value
     const next = change(structuredClone(toRaw(previous)))
     queryCache.setQueryData(key, next)
-    try {
-      queryCache.setQueryData(key, await api<Preferences>('/me/preferences', { method: 'PUT', body: next }))
-    } catch {
-      queryCache.setQueryData(key, previous)
+    const pending = saves.get(queryCache) ?? Promise.resolve(previous)
+    const saving = pending.then(async stored => {
+      if (saves.get(queryCache) !== saving) {
+        return stored // A newer snapshot already includes this change.
+      }
+      try {
+        return await api<Preferences>('/me/preferences', { method: 'PUT', body: next })
+      } catch {
+        return stored
+      }
+    })
+    saves.set(queryCache, saving)
+    const saved = await saving
+    if (saves.get(queryCache) === saving) {
+      saves.delete(queryCache)
+      queryCache.setQueryData(key, saved)
     }
   }
 
@@ -88,13 +104,13 @@ export function usePreferences () {
   /**
    * Remembers an opened shell or submodel, newest first, with the time; keeps
    * `recentLimit` of each kind per target. Does nothing if it is already the
-   * most recent entry under that title and was opened in the last minute.
+   * most recent entry in that view under that title and was opened in the last minute.
    */
   function remember (targetId: string, entry: Pick<RecentShell, 'key' | 'kind' | 'shellKey'>, fullTitle: string) {
     const title = fullTitle.slice(0, recentTitleLength)
     const entries = preferences.value.recent[targetId] ?? []
     const latest = entries[0]
-    if (latest?.key === entry.key && latest.kind === entry.kind && latest.title === title && latest.openedAt && Date.now() - Date.parse(latest.openedAt) < 60_000) {
+    if (latest?.key === entry.key && latest.kind === entry.kind && latest.shellKey === entry.shellKey && latest.title === title && latest.openedAt && Date.now() - Date.parse(latest.openedAt) < 60_000) {
       return
     }
     return update(current => {

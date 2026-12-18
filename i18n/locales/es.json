@@ -1120,7 +1120,7 @@
       "noAppSettings": "Ninguna aplicación tiene valores para esta infraestructura.",
       "shellList": "Lista de AAS",
       "registryEntries": "Entradas del registro",
-      "serverSyncs": "El servidor mantiene al día los registros y el servicio de descubrimiento",
+      "serverSyncs": "El servidor se encarga de la sincronización",
       "newIds": "Nuevos identificadores",
       "remove": "Eliminar de Studio",
       "removeText": "Solo se elimina esta configuración. Las AAS y los submodelos permanecen en la infraestructura.",

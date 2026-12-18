@@ -1120,7 +1120,7 @@
       "noAppSettings": "没有应用为此基础设施设置参数。",
       "shellList": "管理壳列表",
       "registryEntries": "注册表条目",
-      "serverSyncs": "服务器会同步更新注册表和发现服务",
+      "serverSyncs": "由服务器维护",
       "newIds": "新标识符",
       "remove": "从 Studio 移除",
       "removeText": "仅删除此配置。管理壳和子模型仍保留在基础设施中。",

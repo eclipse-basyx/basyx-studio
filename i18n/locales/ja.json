@@ -1120,7 +1120,7 @@
       "noAppSettings": "このインフラのアプリ設定はありません。",
       "shellList": "シェル一覧",
       "registryEntries": "レジストリのエントリ",
-      "serverSyncs": "サーバーがレジストリとディスカバリを最新の状態に保ちます",
+      "serverSyncs": "サーバーが管理",
       "newIds": "新しい識別子",
       "remove": "Studio から削除",
       "removeText": "この設定のみを削除します。シェルとサブモデルはインフラに残ります。",
