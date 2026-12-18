@@ -117,9 +117,11 @@ export function usePreferences () {
    */
   function remember (targetId: string, entry: Pick<RecentShell, 'key' | 'kind' | 'shellKey'>, fullTitle: string) {
     const title = fullTitle.slice(0, recentTitleLength)
-    const entries = preferences.value.recent[targetId] ?? []
-    const latest = entries[0]
-    if (latest?.key === entry.key && latest.kind === entry.kind && latest.shellKey === entry.shellKey && latest.title === title && latest.openedAt && Date.now() - Date.parse(latest.openedAt) < 60_000) {
+    const history = preferences.value.recent
+    const latest = history[targetId]?.[0]
+    if (latest?.key === entry.key && latest.kind === entry.kind && latest.shellKey === entry.shellKey
+      && latest.title === title && latest.openedAt && Date.now() - Date.parse(latest.openedAt) < 60_000
+      && Object.values(history).every(items => (items[0]?.openedAt ?? '') <= latest.openedAt!)) {
       return
     }
     return update(current => {

@@ -299,7 +299,7 @@ SPDX-License-Identifier: MIT
             <v-row v-if="view === 'grid'" :gap="16">
               <v-col v-for="{ target, health: targetHealth, summary } in filtered" :key="target.id" cols="12" lg="6">
                 <InfrastructureCard
-                  :checking="checking === target.id"
+                  :checking="checking.has(target.id)"
                   :editable="session.canEditInfrastructures"
                   :health="targetHealth"
                   :infrastructure="infrastructureById.get(target.id)"
@@ -452,7 +452,7 @@ SPDX-License-Identifier: MIT
         <InfrastructureDrawer
           v-if="managed"
           v-model="drawerOpen"
-          :checking="checking === managed.target.id"
+          :checking="checking.has(managed.target.id)"
           :editable="session.canEditInfrastructures"
           :health="managed.health"
           :infrastructure="infrastructureById.get(managed.target.id)"
@@ -532,7 +532,21 @@ SPDX-License-Identifier: MIT
   const checkingAll = ref(false)
   // Each response replaces the whole list, even when checking one target.
   let currentCheck: AbortController | undefined
-  onScopeDispose(() => currentCheck?.abort())
+  let manualChecks = Promise.resolve()
+  let disposed = false
+  onScopeDispose(() => {
+    disposed = true
+    currentCheck?.abort()
+  })
+
+  // A manual check supersedes the automatic read. Queue manual checks so a
+  // second card cannot cancel the first or replace its result with old data.
+  function manualCheck (targetIds?: string[]) {
+    const next = manualChecks.then(() => disposed ? undefined : runChecks('all', targetIds))
+    manualChecks = next.catch(() => {}) // The caller reports the failure. Keep the queue usable.
+    return next
+  }
+
   async function runChecks (scope: 'stale' | 'all', targetIds?: string[]) {
     currentCheck?.abort()
     const controller = new AbortController()
@@ -562,7 +576,7 @@ SPDX-License-Identifier: MIT
     checkingAll.value = true
     checkError.value = null
     try {
-      await runChecks('all')
+      await manualCheck()
     } catch (error) {
       checkError.value = error
     } finally {
@@ -671,7 +685,7 @@ SPDX-License-Identifier: MIT
   const managed = computed(() => live.value.find(({ target }) => target.id === managedId.value) ?? null)
   const confirmRemove = ref<Target | null>(null)
   const removing = ref(false)
-  const checking = ref<string | null>(null)
+  const checking = reactive(new Set<string>())
   const actionError = ref<unknown>(null)
 
   function manage (target: Target) {
@@ -709,7 +723,7 @@ SPDX-License-Identifier: MIT
    * features its services announce now; everyone else checks its endpoints.
    */
   async function check (target: Target) {
-    checking.value = target.id
+    checking.add(target.id)
     actionError.value = null
     try {
       if (session.isAdmin) {
@@ -720,12 +734,12 @@ SPDX-License-Identifier: MIT
           : { text: t('admin.probeFailedText', { name: target.name, endpoints: failed.map(endpoint => `${t(`admin.endpointTypes.${endpoint.type}`)} (${endpoint.error})`).join(', ') }), color: 'error' })
         await refresh()
       } else {
-        await runChecks('all', [target.id])
+        await manualCheck([target.id])
       }
     } catch (error) {
       actionError.value = error
     } finally {
-      checking.value = null
+      checking.delete(target.id)
     }
   }
 

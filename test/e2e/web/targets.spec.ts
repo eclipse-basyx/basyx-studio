@@ -148,3 +148,44 @@ for (const method of ['GET', 'POST']) {
     }
   })
 }
+
+test('keeps both card retries when a reader checks two offline targets', async ({ page }) => {
+  await signIn(page, 'alice')
+  await page.goto('/about')
+  const ids = ['North', 'South']
+  const targets = ids.map(id => ({ id, name: id, securityMode: 'unsecured', capabilities: {} }))
+  await page.route('**/studio/v1/targets', route => route.fulfill({ json: { items: targets } }))
+  const first = Promise.withResolvers<undefined>()
+  const release = Promise.withResolvers<undefined>()
+  const recovered = new Set<string>()
+  await page.route('**/studio/v1/targets/health', async route => {
+    const request = route.request()
+    const id = request.method() === 'POST' && request.postDataJSON().targetIds?.[0]
+    if (id === 'North') {
+      first.resolve(undefined)
+      await release.promise
+    }
+    if (id) {
+      recovered.add(id)
+    }
+    const items = ids.map(targetId => ({
+      targetId, template: 'mono-repo', services: [],
+      checks: [{ checkedAt: new Date().toISOString(), endpoints: [{ type: 'aasEnvironment', reachable: recovered.has(targetId) }] }],
+    }))
+    await route.fulfill({ json: { items } })
+  })
+  await page.getByRole('link', { name: 'Studio home' }).click()
+  await page.getByRole('button', { name: 'Cards', exact: true }).click()
+  const card = (name: string) => page.getByRole('article').filter({ hasText: name })
+  const retry = (name: string) => card(name).getByRole('button', { name: 'Check again' })
+  try {
+    await retry('North').click()
+    await first.promise
+    await retry('South').click()
+  } finally {
+    release.resolve(undefined)
+  }
+  for (const id of ids) {
+    await expect(card(id).getByText('Online', { exact: true })).toBeVisible()
+  }
+})
