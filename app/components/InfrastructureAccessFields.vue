@@ -11,6 +11,7 @@ SPDX-License-Identifier: MIT
     :items="modes"
     :label="t('admin.securityMode')"
     persistent-hint
+    @update:model-value="emit('mode-selected')"
   />
 
   <v-alert v-if="signInDetected && access.mode === 'unsecured'" :text="t('targets.add.signInDetected')" type="warning" />
@@ -55,6 +56,7 @@ SPDX-License-Identifier: MIT
   import { securityModes } from '#shared/contract'
 
   defineProps<{ signInDetected?: boolean }>()
+  const emit = defineEmits<{ 'mode-selected': [] }>()
   const access = defineModel<ReturnType<typeof accessFormOf>>({ required: true })
   const { t } = useI18n()
   const session = useSessionStore()

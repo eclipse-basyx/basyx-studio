@@ -169,7 +169,13 @@ SPDX-License-Identifier: MIT
             <div class="d-flex flex-column ga-2-5">
               <span id="infrastructure-shape" class="font-weight-medium">{{ t('targets.add.shape') }}</span>
 
-              <v-item-group v-model="template" aria-labelledby="infrastructure-shape" mandatory role="radiogroup">
+              <v-item-group
+                v-model="template"
+                aria-labelledby="infrastructure-shape"
+                mandatory
+                role="radiogroup"
+                @update:model-value="templateChosen = true"
+              >
                 <v-row :gap="10">
                   <v-col
                     v-for="option in shapes"
@@ -306,11 +312,12 @@ SPDX-License-Identifier: MIT
               <v-text-field
                 v-for="type in extraFields"
                 :key="type"
-                v-model="urls[type]"
                 :hint="t(`admin.endpointHints.${type}`)"
                 :label="t(`admin.endpointTypes.${type}`)"
+                :model-value="urls[type]"
                 persistent-hint
                 :rules="endpointRules(template, urls, type)"
+                @update:model-value="setUrl(type, $event)"
               />
             </div>
 
@@ -328,7 +335,7 @@ SPDX-License-Identifier: MIT
 
         <v-window-item :value="2">
           <v-form ref="accessForm" class="d-flex flex-column ga-3 pa-6" @submit.prevent="next">
-            <InfrastructureAccessFields v-model="access" :sign-in-detected="detection?.signIn" />
+            <InfrastructureAccessFields v-model="access" :sign-in-detected="detection?.signIn" @mode-selected="modeChosen = true" />
 
             <v-divider />
             <InfrastructureCertificateFields v-model="model.certificate" />
@@ -437,7 +444,10 @@ SPDX-License-Identifier: MIT
   const pendingDetection = shallowRef<Promise<void> | null>(null)
   const detectError = ref<unknown>(null)
   const model = reactive(infrastructureFormOf(session.isDesktop))
-  const { name, description, template, urls, access, allowPrivateNetwork } = toRefs(model)
+  const { name, description, template, access, allowPrivateNetwork } = toRefs(model)
+  const templateChosen = ref(false)
+  const modeChosen = ref(false)
+  const manualUrls = ref<Partial<Record<EndpointType, string>>>({})
   const saving = ref(false)
   const error = ref<unknown>(null)
 
@@ -446,6 +456,9 @@ SPDX-License-Identifier: MIT
       step.value = 1
       address.value = ''
       Object.assign(model, infrastructureFormOf(session.isDesktop))
+      templateChosen.value = false
+      modeChosen.value = false
+      manualUrls.value = {}
       error.value = null
     }
   })
@@ -474,28 +487,35 @@ SPDX-License-Identifier: MIT
     return detected.length > 0 ? [...detected] : ['aasRepository', 'submodelRepository']
   }
 
-  /** Fills the endpoints of a deployment from the address and what it answered. */
-  function fillUrls () {
+  // An edited service also confirms its deployment. A later suggestion must
+  // neither hide the field nor fill an intentionally cleared URL.
+  function setUrl (type: EndpointType, value: string | null) {
+    templateChosen.value = true
+    manualUrls.value[type] = value ?? ''
+  }
+
+  const urls = computed(() => {
     const next = endpointUrlsOf(detection.value?.template === template.value ? detection.value.endpoints : [])
     for (const type of primaryTypes(template.value)) {
       next[type] ||= base.value
     }
-    urls.value = next
-  }
-  watch(template, fillUrls)
+    return { ...next, ...manualUrls.value }
+  })
+
+  watch(detection, result => {
+    if (!modeChosen.value) {
+      access.value.mode = result?.signIn ? 'delegated_user' : 'unsecured'
+    }
+    if (!templateChosen.value) {
+      template.value = result?.template ?? 'mono-all'
+    }
+  })
 
   // Debounce typing. Blur, Enter and Continue share the same request for this address.
   let timer: ReturnType<typeof setTimeout> | undefined
   let controller: AbortController | undefined
   watch([open, address, allowPrivateNetwork], ([isOpen, url], [, previousUrl], onCleanup) => {
     if (isOpen && previousUrl && url !== previousUrl) {
-      // Drop suggestions for the old address while keeping separately entered service URLs.
-      const previousBase = detection.value?.url ?? previousUrl.trim().replace(/\/+$/, '')
-      for (const type of templateRules[template.value].allowed) {
-        if (urls.value[type] === previousBase) {
-          urls.value[type] = ''
-        }
-      }
       if (detection.value && name.value === new URL(detection.value.url).hostname) {
         name.value = ''
       }
@@ -536,16 +556,9 @@ SPDX-License-Identifier: MIT
         return
       }
       detection.value = result
-      if (result.signIn && access.value.mode === 'unsecured') {
-        access.value.mode = 'delegated_user'
-      }
       if (!name.value) {
         name.value = new URL(result.url).hostname
       }
-      if (result.template) {
-        template.value = result.template
-      }
-      fillUrls()
     } catch (error_) {
       if (!signal.aborted) {
         detection.value = null

@@ -8,7 +8,11 @@ import { expect, test } from '@playwright/test'
 import { closeStudio, launchStudio } from './support'
 
 let url: string
-const server = createServer((_request, response) => {
+const server = createServer((request, response) => {
+  if (request.url?.startsWith('/secured/')) {
+    response.writeHead(401).end()
+    return
+  }
   response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ result: [], paging_metadata: {} }))
 })
 
@@ -42,6 +46,13 @@ test('detects local services after opt-in and saves only the selected URLs', asy
     const discovery = dialog.getByLabel('Discovery URL', { exact: true })
     await expect(discovery).toHaveValue(url)
     await discovery.fill('')
+    const registry = dialog.getByLabel('AAS registry URL', { exact: true })
+    await registry.fill(`${url}/registry`)
+    await address.fill(`${url}/corrected`)
+    await permission.check()
+    await expect(dialog.getByText('Found an AAS environment')).toBeVisible()
+    await expect(registry).toHaveValue(`${url}/registry`)
+    await expect(discovery).toHaveValue('')
     await dialog.getByRole('button', { name: 'Continue to access' }).click()
     await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
     await dialog.getByLabel('Name', { exact: true }).fill('Local plant')
@@ -51,8 +62,56 @@ test('detects local services after opt-in and saves only the selected URLs', asy
     expect(response.status()).toBe(201)
     const saved = await response.json()
     expect(saved.allowPrivateNetwork).toBe(true)
+    expect(saved.template).toBe('full')
+    expect(saved.endpoints).toContainEqual({ type: 'aasRegistry', url: `${url}/registry` })
+    expect(saved.endpoints).toContainEqual({ type: 'aasRepository', url: `${url}/corrected` })
     expect(saved.endpoints).not.toContainEqual(expect.objectContaining({ type: 'aasDiscovery' }))
     await expect(window.getByRole('link', { name: 'Local plant', exact: true })).toBeVisible()
+  } finally {
+    await closeStudio(app)
+  }
+})
+
+test('updates automatic sign-in for a new address and keeps an explicit access mode', async () => {
+  const { app, window } = await launchStudio()
+  try {
+    await window.getByText('Add infrastructure', { exact: true }).click()
+    const dialog = window.getByRole('dialog')
+    const address = dialog.getByLabel('Where does it run?')
+    const permission = dialog.getByRole('checkbox', { name: 'Allow loopback and private-network addresses' })
+    const next = dialog.getByRole('button', { name: 'Continue to access' })
+    const back = dialog.getByRole('button', { name: 'Back' })
+    const issuer = dialog.getByLabel('Issuer URL', { exact: true })
+    await address.fill(`${url}/secured`)
+    await permission.check()
+    await next.click()
+    await expect(issuer).toBeVisible()
+    await back.click()
+
+    await address.fill(url)
+    await permission.check()
+    await next.click()
+    const unsecured = dialog.getByText('Unsecured', { exact: true })
+    await expect(unsecured).toBeVisible()
+    await expect(issuer).toBeHidden()
+
+    await unsecured.click()
+    await window.getByRole('option', { name: 'Your account' }).click()
+    await expect(issuer).toBeVisible()
+    await back.click()
+    await address.fill(`${url}/different`)
+    await permission.check()
+    await next.click()
+    await expect(issuer).toBeVisible()
+
+    await dialog.getByText('Your account', { exact: true }).click()
+    await window.getByRole('option', { name: 'Unsecured' }).click()
+    await back.click()
+    await address.fill(`${url}/secured`)
+    await permission.check()
+    await next.click()
+    await expect(unsecured).toBeVisible()
+    await expect(issuer).toBeHidden()
   } finally {
     await closeStudio(app)
   }
