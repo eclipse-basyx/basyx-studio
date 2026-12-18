@@ -55,8 +55,8 @@ shells and missing timestamps default to `null`.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /targets` | Lists visible live infrastructures and local AASX workspaces with status, capabilities and permissions. |
-| `GET /targets/health` | Returns each live target's deployment, services and up to 24 stored connection checks, newest first. |
+| `GET /targets` | Lists visible live infrastructures and local AASX workspaces with status, capabilities and permissions. Live targets include the time of the profile discovery behind their capabilities (`probedAt`). |
+| `GET /targets/health` | Returns each live target's deployment, services, profile discovery time (`probedAt`) and up to 24 stored connection checks, newest first. |
 | `POST /targets/health` | Checks endpoints and returns health for all live targets. Optional `targetIds` restricts which targets to check. The default `scope` of `stale` skips checks less than five minutes old. With `all`, the interval is ten seconds. |
 | `GET /targets/{targetId}` | Returns the detailed status of a target; credentials and unsafe internal details stay hidden. Capabilities (among others `search`, `queryTarget`, `elementSearch`, `listSource`, `submodelListSource`, `submodelSearch`) follow from the stored service profiles ([ADR 0021](../adr/0021-feature-detection-from-service-profiles.md)); `registrySync` names the sync default and the user override where Studio keeps registries and discovery up to date. |
 | `PUT /targets/{targetId}/activation` | Checks rights/health and sets the active target of the session. The decision about unsaved UI drafts comes from the frontend in the request. |

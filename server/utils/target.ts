@@ -154,6 +154,7 @@ export function toTarget (record: InfrastructureRecord, authenticationState: Aut
   return {
     id: record.id,
     kind: 'live',
+    probedAt: record.probedAt?.toISOString() ?? null,
     name: record.name,
     description: record.description,
     securityMode: record.security.mode,

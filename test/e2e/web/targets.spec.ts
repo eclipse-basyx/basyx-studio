@@ -413,16 +413,18 @@ test('reports HTTP 503 for a failed description check and still opens shells', a
   }
 })
 
-for (const overlap of [false, true]) {
-  test(`refreshes newly announced History on an online repository ${overlap ? 'during a second probe' : 'after Check all'}`, async ({ page }) => {
+for (const timing of ['after Check all', 'during a second probe', 'when the initial health read returns first']) {
+  test(`refreshes newly announced History on an online repository ${timing}`, async ({ page }) => {
     await signIn(page, 'studio-admin')
     const api = await studioApi(page)
     const name = 'Returning environment'
     const id = await registerOpenEnvironment(page, name)
-    const other = overlap ? await registerOpenEnvironment(page, 'Second environment') : undefined
+    const delayedRead = timing === 'when the initial health read returns first'
+    const other = timing === 'during a second probe' ? await registerOpenEnvironment(page, 'Second environment') : undefined
     const started = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     let discovered = false
+    const profileTime = () => discovered ? '2026-01-01T10:01:00Z' : '2026-01-01T10:00:00Z'
     try {
       await page.goto('/about')
       for (const [path, field] of [['targets', 'capabilities'], ['infrastructures', 'announced']] as const) {
@@ -430,6 +432,7 @@ for (const overlap of [false, true]) {
           const response = await route.fetch()
           const { items } = await response.json()
           const item = items.find((entry: { id: string }) => entry.id === id)
+          item.probedAt = profileTime()
           item[field].history = discovered
           await route.fulfill({ json: { items } })
         })
@@ -440,19 +443,34 @@ for (const overlap of [false, true]) {
           started.resolve(undefined)
           await release.promise
           discovered = true
+        } else if (delayedRead) {
+          // Keep the automatic check pending. The initial GET sees the manual
+          // check's discovery before the manual response reaches the browser.
+          if (request.method() === 'GET') {
+            await started.promise
+            discovered = true
+          } else {
+            await release.promise
+          }
         }
-        const probedAt = discovered ? '2026-01-01T10:01:00Z' : '2026-01-01T10:00:00Z'
+        const probedAt = profileTime()
         const checks = [{ checkedAt: probedAt, endpoints: [{ type: 'aasEnvironment', reachable: true, status: 200 }] }]
         return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', probedAt, checks }] } })
       })
       await page.getByRole('link', { name: 'Studio home' }).click()
       await page.getByRole('button', { name: 'Cards', exact: true }).click()
       const card = page.getByRole('article').filter({ hasText: name })
-      await expect(card.getByText('Online', { exact: true })).toBeVisible()
+      const online = card.getByText('Online', { exact: true })
+      if (!delayedRead) {
+        await expect(online).toBeVisible()
+      }
       await expect(card.getByText('History', { exact: true })).toHaveCount(0)
       const manage = card.getByRole('button', { name: `Manage ${name}` })
       await expect(manage).toBeVisible()
       await page.getByRole('button', { name: 'Check all', exact: true }).click()
+      if (delayedRead) {
+        await expect(online).toBeVisible()
+      }
       if (other) {
         await started.promise
         const refreshed = page.waitForResponse(response => response.url().endsWith('/targets/health') && response.request().method() === 'GET')
@@ -466,6 +484,7 @@ for (const overlap of [false, true]) {
       await page.locator('.v-overlay--active').getByText('View settings', { exact: true }).click()
       await expect(page.locator('.v-navigation-drawer').filter({ hasText: name }).getByText('History', { exact: true })).toBeVisible()
     } finally {
+      started.resolve(undefined)
       release.resolve(undefined)
       if (other) {
         await api.delete(`/infrastructures/${other}`)

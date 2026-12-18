@@ -543,6 +543,7 @@ SPDX-License-Identifier: MIT
     enabled: () => !session.needsLogin,
   })
   const items = computed(() => targets.data.value?.items ?? [])
+  const targetById = computed(() => new Map(items.value.map(target => [target.id, target])))
   const workspaces = computed(() => items.value.filter(target => target.workspace))
 
   // The stored connection checks; the page checks again what was not checked lately.
@@ -589,9 +590,11 @@ SPDX-License-Identifier: MIT
       await refresh()
       return
     }
-    // A reachable service can start announcing features without changing status.
+    // The health GET can already see this discovery. Compare with the
+    // profiles actually shown on the card and in the administrator drawer.
     const profilesChanged = result.items.some(({ targetId, probedAt }) =>
-      probedAt && probedAt !== healthById.value.get(targetId)?.probedAt)
+      probedAt !== targetById.value.get(targetId)?.probedAt
+      || (session.isAdmin && probedAt !== infrastructureById.value.get(targetId)?.probedAt))
     queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
     if (profilesChanged) {
@@ -645,10 +648,9 @@ SPDX-License-Identifier: MIT
   /** The shells and submodels opened last, across the targets that are still there. */
   const showAllRecent = ref(false)
   const recentItems = computed(() => {
-    const byId = new Map(items.value.map(target => [target.id, target]))
     return Object.entries(preferences.preferences.value.recent)
       .flatMap(([targetId, entries]) => {
-        const target = byId.get(targetId)
+        const target = targetById.value.get(targetId)
         return target ? entries.map(entry => ({ ...entry, target })) : []
       })
       .toSorted((a, b) => (b.openedAt ?? '').localeCompare(a.openedAt ?? ''))

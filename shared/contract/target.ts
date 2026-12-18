@@ -129,6 +129,8 @@ export const targetSchema = z.object({
   securityMode: securityModeSchema.nullable(),
   authenticationState: authenticationStateSchema,
   capabilities: targetCapabilitiesSchema,
+  /** When a live target's service profiles were read. Workspaces have no probe. */
+  probedAt: z.string().nullable().optional(),
   workspace: workspaceStateSchema.nullable(),
   /**
    * Whether Studio writes descriptors and asset links after uploads and
