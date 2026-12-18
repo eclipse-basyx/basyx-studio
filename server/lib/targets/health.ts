@@ -13,9 +13,10 @@ import { probeInfrastructure } from '../infrastructures'
 /** Checking all again ("Check all") skips infrastructures checked this recently. */
 export const minCheckIntervalMs = 10_000
 
-function healthOfRecords (records: Pick<InfrastructureRecord, 'id' | 'template' | 'endpoints'>[], checks: Map<string, ConnectionCheck[]>): TargetHealth[] {
+function healthOfRecords (records: Pick<InfrastructureRecord, 'id' | 'template' | 'endpoints' | 'probedAt'>[], checks: Map<string, ConnectionCheck[]>): TargetHealth[] {
   return records.map(record => ({
     targetId: record.id,
+    probedAt: record.probedAt?.toISOString() ?? null,
     template: record.template,
     services: serviceTypes.flatMap(type => {
       const endpoint = servingEndpoint(record, type)
@@ -27,7 +28,7 @@ function healthOfRecords (records: Pick<InfrastructureRecord, 'id' | 'template' 
 
 /** The deployment and stored connection checks of every live target, newest first. */
 export async function targetHealth (deps: StudioDeps): Promise<TargetHealth[]> {
-  const records = await deps.db.select({ id: infrastructures.id, template: infrastructures.template, endpoints: infrastructures.endpoints }).from(infrastructures)
+  const records = await deps.db.select({ id: infrastructures.id, template: infrastructures.template, endpoints: infrastructures.endpoints, probedAt: infrastructures.probedAt }).from(infrastructures)
   const checks = await listChecks(deps)
   return healthOfRecords(records, checks)
 }

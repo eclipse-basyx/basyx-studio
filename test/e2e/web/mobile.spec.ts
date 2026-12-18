@@ -88,3 +88,30 @@ test('keeps all Dutch setup actions in view at 320 px', async ({ page }) => {
   await back.click()
   await expect(next).toBeVisible()
 })
+
+test('keeps German List names, status and actions visible on a narrow phone', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const id = await registerOpenEnvironment(page, 'Plant North')
+  const api = await studioApi(page)
+  try {
+    await page.context().addCookies([{ name: 'i18n_redirected', value: 'de', url: new URL(page.url()).origin }])
+    await page.setViewportSize({ width: 320, height: 720 })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Liste', exact: true }).click()
+    const row = page.locator(`a[href="/targets/${id}"]`)
+    await expect(row.getByText('Erreichbar', { exact: true })).toBeVisible()
+    await row.scrollIntoViewIfNeeded()
+    await expect.poll(() => row.evaluate(element => {
+      const content = element.querySelector<HTMLElement>('.v-list-item__content')!
+      const title = element.querySelector<HTMLElement>('.v-list-item-title')!
+      return title.scrollWidth <= title.clientWidth && content.scrollWidth <= content.clientWidth
+    })).toBe(true)
+    await expect(row.getByRole('button', { name: 'Plant North verwalten' })).toBeInViewport({ ratio: 1 })
+    const open = row.getByRole('button', { name: 'Verwaltungsschalen öffnen' })
+    await expect(open).toBeInViewport({ ratio: 1 })
+    await open.click()
+    await expect(page).toHaveURL(new RegExp(`/targets/${id}/shells`))
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
+})

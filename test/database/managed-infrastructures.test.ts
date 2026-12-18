@@ -17,7 +17,7 @@ import { recordChecks } from '~~/server/lib/infrastructure-checks'
 import { analyzeInfrastructureFile, parseInfrastructureFile, parseInfrastructureSources } from '~~/server/lib/infrastructure-file'
 import { deleteInfrastructure, exportInfrastructures, importInfrastructures, listInfrastructures, reconcileManagedInfrastructures, reprobeInfrastructure, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
 import { StudioProblem } from '~~/server/lib/problem'
-import { checkTargets } from '~~/server/lib/targets/health'
+import { checkTargets, targetHealth } from '~~/server/lib/targets/health'
 
 const migrationsDirectory = new URL('../../server/database/migrations', import.meta.url).pathname
 
@@ -219,6 +219,8 @@ infrastructures:
       } }])
     }
     expect((await lab()).serviceProfiles).toEqual({ aasRepository: ['shells'], submodelRepository: ['history'] })
+    const health = await targetHealth(deps)
+    expect(health.find(item => item.targetId === id)?.probedAt).toBe(new Date(1).toISOString())
   })
 
   it('rechecks a changed managed URL even when the previous address just answered', async () => {

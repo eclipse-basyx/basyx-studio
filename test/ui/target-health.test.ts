@@ -18,7 +18,7 @@ function check (time: string, repository: boolean, registry: boolean): Connectio
 }
 
 it('counts only consecutive checks with the same failing endpoints', () => {
-  const target: TargetHealth = { targetId: 'plant', template: 'full', services: [], checks: [] }
+  const target: TargetHealth = { targetId: 'plant', probedAt: null, template: 'full', services: [], checks: [] }
   expect(failingSince(target)).toBeNull()
   target.checks.unshift(check('09:20', false, false), check('09:15', false, false), check('09:00', true, false))
   expect(failingSince(target)).toBe('2026-01-01T09:15:00Z')

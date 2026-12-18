@@ -372,6 +372,8 @@ export type ConnectionCheck = z.infer<typeof connectionCheckSchema>
  */
 export const targetHealthSchema = z.object({
   targetId: z.string(),
+  /** Last update to the service profiles, independent of endpoint reachability. */
+  probedAt: z.string().nullable(),
   template: infrastructureTemplateSchema,
   services: z.array(z.object({ type: endpointTypeSchema.exclude(['aasEnvironment']), endpoint: endpointTypeSchema })),
   checks: z.array(connectionCheckSchema).max(connectionCheckHistory),

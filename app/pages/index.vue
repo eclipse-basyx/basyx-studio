@@ -349,6 +349,9 @@ SPDX-License-Identifier: MIT
 
                       <v-btn-primary
                         v-if="target.authenticationState === 'required'"
+                        v-tooltip="{ text: t('targets.card.signIn'), disabled: !xs }"
+                        :aria-label="t('targets.card.signIn')"
+                        :icon="xs && 'mdi-key-variant'"
                         prepend-icon="mdi-key-variant"
                         size="small"
                         :text="t('targets.card.signIn')"
@@ -357,7 +360,10 @@ SPDX-License-Identifier: MIT
 
                       <v-btn-primary
                         v-else
+                        v-tooltip="{ text: t('landing.openViewer'), disabled: !xs }"
                         append-icon="mdi-arrow-right"
+                        :aria-label="t('landing.openViewer')"
+                        :icon="xs && 'mdi-arrow-right'"
                         size="small"
                         :text="t('landing.openViewer')"
                         @click.stop.prevent="navigateTo(`/targets/${target.id}/shells`)"
@@ -494,11 +500,13 @@ SPDX-License-Identifier: MIT
   import type { DesktopBridge } from '~/composables/useDesktopBridge'
   import type { HealthFilter } from '~/utils/target-health'
   import { useQuery, useQueryCache } from '@pinia/colada'
+  import { useDisplay } from 'vuetify'
   import { StudioApiError } from '~/composables/useStudioApi'
   import { filterRecords } from '~/utils/records'
   import { accessIcons, avatarOf, filterOf, healthDots, healthOf, templateIcons } from '~/utils/target-health'
 
   const { t } = useI18n()
+  const { xs } = useDisplay()
   const route = useRoute()
   const session = useSessionStore()
   const branding = useBranding()
@@ -562,15 +570,12 @@ SPDX-License-Identifier: MIT
       await health.refetch()
       return
     }
-    // One repository can recover and announce features while the others stay online.
-    const recovered = result.items.some(({ targetId, checks }) => {
-      const previous = healthById.value.get(targetId)?.checks[0] ?? checks[1]
-      return previous?.endpoints.some(endpoint => !endpoint.reachable
-        && checks[0]?.endpoints.some(current => current.type === endpoint.type && current.reachable))
-    })
+    // A reachable service can start announcing features without changing status.
+    const profilesChanged = result.items.some(({ targetId, probedAt }) =>
+      probedAt && probedAt !== healthById.value.get(targetId)?.probedAt)
     queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
-    if (recovered) {
+    if (profilesChanged) {
       await Promise.all([targets.refetch(), session.isAdmin && infrastructures.refetch()])
     }
   }

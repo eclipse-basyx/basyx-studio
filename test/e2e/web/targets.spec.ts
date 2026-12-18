@@ -272,12 +272,12 @@ test('reports HTTP 503 for a failed description check and still opens shells', a
   }
 })
 
-test('refreshes the card and drawer when Check all discovers features after an outage', async ({ page }) => {
+test('refreshes features when an online repository first announces History', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const api = await studioApi(page)
   const name = 'Returning environment'
   const id = await registerOpenEnvironment(page, name)
-  let online = false
+  let discovered = false
   try {
     await page.goto('/about')
     for (const [path, field] of [['targets', 'capabilities'], ['infrastructures', 'announced']] as const) {
@@ -285,25 +285,23 @@ test('refreshes the card and drawer when Check all discovers features after an o
         const response = await route.fetch()
         const { items } = await response.json()
         const item = items.find((entry: { id: string }) => entry.id === id)
-        item[field].history = online
+        item[field].history = discovered
         await route.fulfill({ json: { items: [item] } })
       })
     }
     await page.route('**/targets/health', route => {
       const request = route.request()
       if (request.method() === 'POST' && request.postDataJSON().scope === 'all') {
-        online = true
+        discovered = true
       }
-      const checks = [{ checkedAt: new Date().toISOString(), endpoints: [
-        { type: 'aasRepository', reachable: true, status: 200 },
-        { type: 'submodelRepository', reachable: online, status: online ? 200 : 503 },
-      ] }]
-      return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'full', checks }] } })
+      const probedAt = discovered ? '2026-01-01T10:01:00Z' : '2026-01-01T10:00:00Z'
+      const checks = [{ checkedAt: probedAt, endpoints: [{ type: 'aasEnvironment', reachable: true, status: 200 }] }]
+      return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', probedAt, checks }] } })
     })
     await page.getByRole('link', { name: 'Studio home' }).click()
     await page.getByRole('button', { name: 'Cards', exact: true }).click()
     const card = page.getByRole('article').filter({ hasText: name })
-    await expect(card.getByText('Some checks failed', { exact: true })).toBeVisible()
+    await expect(card.getByText('Online', { exact: true })).toBeVisible()
     await expect(card.getByText('History', { exact: true })).toHaveCount(0)
     const manage = card.getByRole('button', { name: `Manage ${name}` })
     await expect(manage).toBeVisible()
