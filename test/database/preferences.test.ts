@@ -52,6 +52,21 @@ describe('user preferences', () => {
     })
   })
 
+  it('normalizes recent opening times so text order matches chronological order', async () => {
+    const deps = { db: handle.db }
+    await savePreferences(deps, 'frank', { recent: { t1: [
+      { key: 'a', title: null, openedAt: '2026-01-01T09:00:00.900Z' },
+      { key: 'b', title: null, openedAt: '2026-01-01T09:00:00Z' },
+      { key: 'c', title: null, openedAt: '2026-01-01T09:59:59+01:00' },
+    ] } })
+    const { recent } = await getPreferences(deps, 'frank')
+    expect(recent.t1?.map(item => item.openedAt)).toEqual([
+      '2026-01-01T09:00:00.900Z',
+      '2026-01-01T09:00:00.000Z',
+      '2026-01-01T08:59:59.000Z',
+    ])
+  })
+
   it('rejects invalid values', async () => {
     await expect(savePreferences({ db: handle.db }, 'alice', { refreshIntervalSeconds: 0 })).rejects.toThrow(StudioProblem)
   })
