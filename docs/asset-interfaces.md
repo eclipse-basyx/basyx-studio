@@ -209,8 +209,8 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   Modbus, OPC UA, SNMP or IO-Link properties that write the same coil or
   register, node, OID or datapoint of a device count as one. A property
   written over OPC UA without channel security gets a warning: anyone on
-  the network path can change the value. So does every property written over SNMP:
-  SNMPv1 and SNMPv2c send the community in clear text.
+  the network path can change the value. So does every property written
+  over SNMP: SNMPv1 and SNMPv2c send the community in clear text.
 - *Write in order* sets `orderRelevant` of the mapping's Sinks list: the
   targets are written in their order, which the details of a target change,
   and two targets may write the same property, such as for a pulse.

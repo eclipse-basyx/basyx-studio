@@ -716,10 +716,7 @@ function deviceSinkFindings (configuration: MappingConfiguration, resolve: (refe
     findings.push({ severity: 'error', code: 'deviceSinksMixed', path: configuration.path })
   }
   if (!configuration.ordered) {
-    const addresses = devices.map(sink => {
-      const { item, property } = resolve(sink.reference).aid!
-      return deviceAddress(item, property)
-    })
+    const addresses = targets.flatMap(target => target.aid ? [deviceAddress(target.aid.item, target.aid.property)] : [])
     for (const [index, sink] of devices.entries()) {
       for (const [offset, other] of devices.slice(index + 1).entries()) {
         const address = addresses[index]
