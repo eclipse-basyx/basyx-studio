@@ -5,16 +5,22 @@
 import type { ConnectionCheck, TargetHealth } from '#shared/contract'
 import type { StudioDeps } from '../deps'
 import type { InfrastructureRecord } from '../infrastructures'
+import { eq } from 'drizzle-orm'
 import { serviceTypes, servingEndpoint } from '#shared/contract'
-import { infrastructures } from '../../database/schema'
-import { listChecks, refreshChecks, staleCheckMs } from '../infrastructure-checks'
+import { infrastructureChecks, infrastructures } from '../../database/schema'
+import { checkHistory, refreshChecks, staleCheckMs } from '../infrastructure-checks'
 import { probeInfrastructure } from '../infrastructures'
 
 /** Checking all again ("Check all") skips infrastructures checked this recently. */
 export const minCheckIntervalMs = 10_000
 
-function healthOfRecords (records: Pick<InfrastructureRecord, 'id' | 'template' | 'endpoints' | 'probedAt'>[], checks: Map<string, ConnectionCheck[]>): TargetHealth[] {
-  return records.map(record => ({
+interface HealthRow {
+  record: Pick<InfrastructureRecord, 'id' | 'template' | 'endpoints' | 'probedAt'>
+  checks: ConnectionCheck[] | null
+}
+
+function healthOfRecords (rows: HealthRow[]): TargetHealth[] {
+  return rows.map(({ record, checks }) => ({
     targetId: record.id,
     probedAt: record.probedAt?.toISOString() ?? null,
     template: record.template,
@@ -22,15 +28,18 @@ function healthOfRecords (records: Pick<InfrastructureRecord, 'id' | 'template' 
       const endpoint = servingEndpoint(record, type)
       return endpoint ? [{ type, endpoint: endpoint.type }] : []
     }),
-    checks: checks.get(record.id) ?? [],
+    checks: checks ?? [],
   }))
 }
 
 /** The deployment and stored connection checks of every live target, newest first. */
 export async function targetHealth (deps: StudioDeps): Promise<TargetHealth[]> {
-  const records = await deps.db.select({ id: infrastructures.id, template: infrastructures.template, endpoints: infrastructures.endpoints, probedAt: infrastructures.probedAt }).from(infrastructures)
-  const checks = await listChecks(deps)
-  return healthOfRecords(records, checks)
+  const { id, template, endpoints, probedAt } = infrastructures
+  const rows = await deps.db.select({ record: { id, template, endpoints, probedAt }, checks: checkHistory })
+    .from(infrastructures)
+    .leftJoin(infrastructureChecks, eq(infrastructureChecks.infrastructureId, id))
+    .groupBy(id)
+  return healthOfRecords(rows)
 }
 
 /**
@@ -41,16 +50,18 @@ export async function targetHealth (deps: StudioDeps): Promise<TargetHealth[]> {
  */
 export async function checkTargets (deps: StudioDeps, scope: 'stale' | 'all', targetIds?: readonly string[], now = Date.now()): Promise<TargetHealth[]> {
   const maxAge = scope === 'all' ? minCheckIntervalMs : staleCheckMs
-  const checks = await listChecks(deps)
-  const records = await deps.db.select().from(infrastructures)
+  const rows = await deps.db.select({ record: infrastructures, checks: checkHistory })
+    .from(infrastructures)
+    .leftJoin(infrastructureChecks, eq(infrastructureChecks.infrastructureId, infrastructures.id))
+    .groupBy(infrastructures.id)
   const requested = targetIds && new Set(targetIds)
-  const stale = records.filter(record => {
-    const latest = checks.get(record.id)?.[0]
+  const stale = rows.filter(({ record, checks }) => {
+    const latest = checks?.[0]
     return (!requested || requested.has(record.id)) && (!latest || now - Date.parse(latest.checkedAt) >= maxAge)
   })
   if (stale.length === 0) {
-    return healthOfRecords(records, checks)
+    return healthOfRecords(rows)
   }
-  await refreshChecks(deps, stale, probeInfrastructure)
+  await refreshChecks(deps, stale.map(({ record }) => record), probeInfrastructure)
   return targetHealth(deps)
 }

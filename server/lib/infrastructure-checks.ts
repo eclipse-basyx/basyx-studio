@@ -18,6 +18,19 @@ function sharedEndpoint ({ type, reachable, status, latencyMs, error }: CheckedE
   }
 }
 
+// Read the deployment and its history in one snapshot, even during an edit.
+// The left join also returns targets that have never been checked.
+export const checkHistory = sql`
+  json_agg(json_build_object(
+    'checkedAt', ${infrastructureChecks.checkedAt},
+    'endpoints', ${infrastructureChecks.endpoints}
+  ) order by ${infrastructureChecks.checkedAt} desc)
+  filter (where ${infrastructureChecks.checkedAt} is not null)
+`.mapWith((rows: ConnectionCheck[] | null) => (rows ?? []).map(row => ({
+      checkedAt: new Date(row.checkedAt).toISOString(),
+      endpoints: row.endpoints.map(endpoint => sharedEndpoint(endpoint)),
+    })))
+
 interface PendingCheck {
   id: string
   revision: number

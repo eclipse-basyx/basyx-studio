@@ -303,7 +303,7 @@ infrastructures:
     }
   })
 
-  it('discards checks of the old URL on edit but keeps history across a rename', async () => {
+  it.each([false, true])('discards checks of the old URL but keeps history across a rename (reordered: %s)', async reordered => {
     const started = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
     const server = createServer(async (request, response) => {
@@ -321,8 +321,11 @@ infrastructures:
         throw new Error('Expected a TCP port')
       }
       const input = (path: string) => ({
-        name: 'Plant', template: 'mono-all' as const, security: { mode: 'unsecured' as const },
-        endpoints: [{ type: 'aasEnvironment' as const, url: `http://127.0.0.1:${address.port}/${path}` }],
+        name: 'Plant', template: 'full' as const, security: { mode: 'unsecured' as const },
+        endpoints: [
+          { type: 'aasRepository' as const, url: `http://127.0.0.1:${address.port}/${path}` },
+          { type: 'submodelRepository' as const, url: `http://127.0.0.1:${address.port}/sm` },
+        ],
         allowPrivateNetwork: true,
       })
       deps.config.allowPrivateNetworkTargets = true
@@ -338,7 +341,11 @@ infrastructures:
         await edit
       }
       expect(await checks()).toEqual([200])
-      await updateInfrastructure(deps, admin, 'plant', 2, { ...input('new'), name: 'Renamed' }, 'rename')
+      const rename = { ...input('new'), name: 'Renamed' }
+      if (reordered) {
+        rename.endpoints.reverse()
+      }
+      await updateInfrastructure(deps, admin, 'plant', 2, rename, 'rename')
       expect(await checks()).toEqual([200, 200])
     } finally {
       await new Promise(resolve => server.close(resolve))

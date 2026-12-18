@@ -602,7 +602,10 @@ export async function updateInfrastructure (
       throw new StudioProblem('revision_conflict', 'The infrastructure was changed in the meantime. Reload it and try again.')
     }
     // A check of the old configuration may have finished while we probed the new one.
-    if (!isDeepStrictEqual(previous.endpoints, input.endpoints)
+    // Imported files and the editor can list the same endpoints in different orders.
+    const sameEndpoints = previous.endpoints.length === input.endpoints.length
+      && previous.endpoints.every(old => input.endpoints.some(next => next.type === old.type && next.url === old.url))
+    if (!sameEndpoints
       || previous.allowPrivateNetwork !== input.allowPrivateNetwork
       || !isDeepStrictEqual(previous.clientCertificate, certificate.clientCertificate)
       || previous.clientCertificateCiphertext !== certificate.clientCertificateCiphertext) {

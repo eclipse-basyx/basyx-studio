@@ -31,13 +31,14 @@ describe('infrastructure connection checks', () => {
     await handle.close()
   })
 
-  it('returns fresh health with one read each of infrastructure and history', async () => {
+  it('reads each deployment and its history in one snapshot on GET and fresh POST', async () => {
     const deps = { db: handle.db } as unknown as StudioDeps
     const checkedAt = new Date(0).toISOString()
     await recordChecks(deps, [{ id: 'demo', revision: 1, probe: { checkedAt, endpoints: [] } }])
-    const expected = await targetHealth(deps)
-    const reads = vi.spyOn(handle.db, 'select')
+    const reads = vi.spyOn(PglitePreparedQuery.prototype, 'execute')
     try {
+      const expected = await targetHealth(deps)
+      expect(reads).toHaveBeenCalledTimes(1)
       expect(await checkTargets(deps, 'stale', undefined, 1000)).toEqual(expected)
       expect(reads).toHaveBeenCalledTimes(2)
     } finally {
@@ -130,7 +131,7 @@ describe('infrastructure connection checks', () => {
     }
   })
 
-  it.each([1, 100])('uses seven statements for a stale refresh of %i targets', async count => {
+  it.each([1, 100])('uses five statements for a stale refresh of %i targets', async count => {
     const deps = { db: handle.db } as unknown as StudioDeps
     const ids = Array.from({ length: count }, (_, index) => `batch-${count}-${index}`)
     await handle.db.insert(infrastructures).values(ids.map(id => ({
@@ -141,8 +142,8 @@ describe('infrastructure connection checks', () => {
     try {
       const health = await checkTargets(deps, 'stale', ids)
       expect(health.filter(item => ids.includes(item.targetId) && item.checks.length === 1)).toHaveLength(count)
-      // Two initial reads, lock current revisions, insert, prune and two final reads.
-      expect(statements).toHaveBeenCalledTimes(7)
+      // Initial snapshot, lock current revisions, insert, prune and final snapshot.
+      expect(statements).toHaveBeenCalledTimes(5)
     } finally {
       statements.mockRestore()
     }
