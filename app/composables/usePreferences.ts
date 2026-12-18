@@ -74,7 +74,16 @@ export function usePreferences () {
     if (local.value) {
       return updateLocal(change)
     }
-    const previous = preferences.value
+    // A cold start can open a resource before the saved preferences arrive.
+    // Never replace a complete record with defaults after a failed read.
+    if (!query.data.value) {
+      await query.refresh()
+    }
+    const previous = query.data.value
+    if (!previous) {
+      return
+    }
+    queryCache.cancelQueries({ key, exact: true })
     const next = change(structuredClone(toRaw(previous)))
     queryCache.setQueryData(key, next)
     const pending = saves.get(queryCache) ?? Promise.resolve(previous)

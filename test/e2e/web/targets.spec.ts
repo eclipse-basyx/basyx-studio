@@ -109,3 +109,33 @@ test('reopens a recent submodel in the view used last', async ({ page }) => {
     await api.delete(`/infrastructures/${id}`)
   }
 })
+
+test('keeps the fresh connection check when the initial health read is slow', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const name = 'Recovered plant'
+  const id = await registerOpenEnvironment(page, name)
+  const release = Promise.withResolvers<undefined>()
+  try {
+    await page.goto('/about')
+    await page.route('**/studio/v1/targets/health', async route => {
+      if (route.request().method() === 'POST') {
+        return route.continue()
+      }
+      await release.promise
+      const old = { targetId: id, services: [], checks: [{ checkedAt: new Date(0).toISOString(), endpoints: [{ type: 'aasEnvironment', reachable: false }] }] }
+      await route.fulfill({ json: { items: [old] } })
+    })
+    const cancelled = page.waitForEvent('requestfailed', request => request.url().endsWith('/targets/health') && request.method() === 'GET')
+    await page.getByRole('link', { name: 'Studio home' }).click()
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const card = page.getByRole('article').filter({ hasText: name })
+    await expect(card.getByText('Online', { exact: true })).toBeVisible()
+    release.resolve(undefined)
+    await cancelled
+    await expect(card.getByText('Online', { exact: true })).toBeVisible()
+  } finally {
+    release.resolve(undefined)
+    await api.delete(`/infrastructures/${id}`)
+  }
+})

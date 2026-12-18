@@ -532,6 +532,8 @@ SPDX-License-Identifier: MIT
   const checkingAll = ref(false)
   async function runChecks (scope: 'stale' | 'all', targetIds?: string[]) {
     const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds } })
+    // The initial read can still be returning the previous checks.
+    queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
   }
   onMounted(() => {
