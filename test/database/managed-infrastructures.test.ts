@@ -15,7 +15,7 @@ import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
 import { recordChecks } from '~~/server/lib/infrastructure-checks'
 import { analyzeInfrastructureFile, parseInfrastructureFile, parseInfrastructureSources } from '~~/server/lib/infrastructure-file'
-import { deleteInfrastructure, exportInfrastructures, importInfrastructures, listInfrastructures, reconcileManagedInfrastructures, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
+import { deleteInfrastructure, exportInfrastructures, importInfrastructures, listInfrastructures, reconcileManagedInfrastructures, reprobeInfrastructure, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
 import { StudioProblem } from '~~/server/lib/problem'
 import { checkTargets } from '~~/server/lib/targets/health'
 
@@ -149,7 +149,7 @@ describe('managed infrastructures', () => {
     expect(await rows()).toEqual([])
   })
 
-  it('shares profile discovery with health checks and retries after an outage', async () => {
+  it.each([false, true])('shares discovery and recovers after an outage (admin retried: %s)', async retry => {
     let calls = 0
     let online = false
     const server = createServer((request, response) => {
@@ -180,16 +180,45 @@ infrastructures:
       await visit()
       expect(calls).toBe(1)
 
+      if (retry) {
+        await reprobeInfrastructure(deps, first[0]!.id)
+      }
       online = true
       const checkedAt = Date.parse(health[0]!.checks[0]!.checkedAt)
-      await checkTargets(deps, 'all', undefined, checkedAt + 10_000)
+      await checkTargets(deps, 'all', undefined, checkedAt + 60_000)
       const [recovered] = await visit()
       expect(recovered[0]?.serviceProfiles).toEqual({ aasEnvironment: ['profile'] })
       expect(recovered[0]?.probedAt).not.toBeNull()
-      expect(calls).toBe(2)
+      expect(calls).toBe(retry ? 3 : 2)
     } finally {
       await new Promise(resolve => server.close(resolve))
     }
+  })
+
+  it('discovers a recovered repository without replacing profiles already announced by another', async () => {
+    await declare(`version: 1
+infrastructures:
+  - key: lab
+    name: Lab
+    template: full
+    endpoints:
+      - { type: aasRepository, url: "https://lab.example.org/aas" }
+      - { type: submodelRepository, url: "https://lab.example.org/sm" }
+    security: { mode: unsecured }
+`)
+    const lab = async () => (await rows()).find(row => row.managedKey === 'lab')!
+    const { id, revision } = await lab()
+    const sample = { latencyMs: 1, error: null }
+    for (const online of [false, true]) {
+      await recordChecks(deps, [{ id, revision, probe: {
+        checkedAt: new Date(Number(online)).toISOString(),
+        endpoints: [
+          { ...sample, type: 'aasRepository', reachable: true, status: 200, profiles: online ? null : ['shells'] },
+          { ...sample, type: 'submodelRepository', reachable: online, status: online ? 200 : 503, profiles: online ? ['history'] : null },
+        ],
+      } }])
+    }
+    expect((await lab()).serviceProfiles).toEqual({ aasRepository: ['shells'], submodelRepository: ['history'] })
   })
 
   it('rechecks a changed managed URL even when the previous address just answered', async () => {

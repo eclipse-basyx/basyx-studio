@@ -294,13 +294,16 @@ test('refreshes the card and drawer when Check all discovers features after an o
       if (request.method() === 'POST' && request.postDataJSON().scope === 'all') {
         online = true
       }
-      const checks = [{ checkedAt: new Date().toISOString(), endpoints: [{ type: 'aasEnvironment', reachable: online, status: online ? 200 : 503 }] }]
-      return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', checks }] } })
+      const checks = [{ checkedAt: new Date().toISOString(), endpoints: [
+        { type: 'aasRepository', reachable: true, status: 200 },
+        { type: 'submodelRepository', reachable: online, status: online ? 200 : 503 },
+      ] }]
+      return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'full', checks }] } })
     })
     await page.getByRole('link', { name: 'Studio home' }).click()
     await page.getByRole('button', { name: 'Cards', exact: true }).click()
     const card = page.getByRole('article').filter({ hasText: name })
-    await expect(card.getByText('Check failed', { exact: true })).toBeVisible()
+    await expect(card.getByText('Some checks failed', { exact: true })).toBeVisible()
     await expect(card.getByText('History', { exact: true })).toHaveCount(0)
     const manage = card.getByRole('button', { name: `Manage ${name}` })
     await expect(manage).toBeVisible()
@@ -311,5 +314,42 @@ test('refreshes the card and drawer when Check all discovers features after an o
     await expect(page.locator('.v-navigation-drawer').filter({ hasText: name }).getByText('History', { exact: true })).toBeVisible()
   } finally {
     await api.delete(`/infrastructures/${id}`)
+  }
+})
+
+test('submits Delete only once when Enter is repeated during the request', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const name = 'Retiring environment'
+  const id = await registerOpenEnvironment(page, name)
+  const release = Promise.withResolvers<undefined>()
+  let requests = 0
+  await page.route(`**/studio/v1/infrastructures/${id}`, async route => {
+    if (route.request().method() !== 'DELETE') {
+      return route.continue()
+    }
+    requests++
+    await release.promise
+    await route.continue()
+  })
+  try {
+    await page.goto('/')
+    const manage = page.getByRole('button', { name: `Manage ${name}` })
+    await manage.click()
+    await page.getByText('Delete', { exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const remove = dialog.getByRole('button', { name: 'Delete', exact: true })
+    await remove.press('Enter')
+    await expect.poll(() => requests).toBe(1)
+    await expect(remove).toBeDisabled()
+    await page.keyboard.press('Enter')
+    release.resolve(undefined)
+    await expect(dialog).toBeHidden()
+    await expect(manage).toHaveCount(0)
+    expect(requests).toBe(1)
+  } finally {
+    release.resolve(undefined)
+    if (requests === 0) {
+      await (await studioApi(page)).delete(`/infrastructures/${id}`)
+    }
   }
 })

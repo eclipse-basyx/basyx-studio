@@ -28,26 +28,29 @@ interface PendingCheck {
 export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Promise<void> {
   const pending = new Map(batch.map(check => [check.id, check]))
   await deps.db.transaction(async tx => {
-    const records = await tx.select({ id: infrastructures.id, revision: infrastructures.revision, probedAt: infrastructures.probedAt })
+    const records = await tx.select({ id: infrastructures.id, revision: infrastructures.revision, probedAt: infrastructures.probedAt, serviceProfiles: infrastructures.serviceProfiles })
       .from(infrastructures)
       .where(inArray(infrastructures.id, [...pending.keys()]))
       .orderBy(infrastructures.id)
       .for('update')
     const profiles = []
     const rows = []
-    for (const { id, revision, probedAt } of records) {
+    for (const { id, revision, probedAt, serviceProfiles } of records) {
       const check = pending.get(id)!
       if (revision !== check.revision) {
         continue
       }
       const { checkedAt, endpoints } = check.probe
-      if (!probedAt && endpoints.some(endpoint => endpoint.reachable)) {
-        const values = JSON.stringify(Object.fromEntries(endpoints.map(endpoint => [endpoint.type, endpoint.profiles])))
+      // A partial outage or failed admin probe can leave individual profiles unknown.
+      const discovered = endpoints.filter(endpoint => endpoint.reachable && (!probedAt
+        || (serviceProfiles[endpoint.type] == null && endpoint.profiles !== null)))
+      if (discovered.length > 0) {
+        const values = JSON.stringify({ ...serviceProfiles, ...Object.fromEntries(discovered.map(endpoint => [endpoint.type, endpoint.profiles])) })
         profiles.push(sql`(${id}, ${checkedAt}::timestamptz, ${values}::jsonb)`)
       }
       rows.push({ infrastructureId: id, checkedAt: new Date(checkedAt), endpoints: endpoints.map(endpoint => sharedEndpoint(endpoint)) })
     }
-    // Bootstrap profiles only once, under the same revision locks as the history.
+    // Save discoveries under the same revision locks as the history.
     if (profiles.length > 0) {
       await tx.execute(sql`
         update ${infrastructures} as i set service_profiles = p.profiles, probed_at = p.at

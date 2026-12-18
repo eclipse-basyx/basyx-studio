@@ -467,13 +467,20 @@ SPDX-License-Identifier: MIT
           @remove="confirmRemove = managed.target"
         />
 
-        <v-dialog max-width="480" :model-value="confirmRemove !== null" @update:model-value="confirmRemove = null">
+        <v-dialog max-width="480" :model-value="confirmRemove !== null" :persistent="removing" @update:model-value="confirmRemove = null">
           <DialogCard :title="t('admin.delete')">
             {{ t('admin.deleteConfirm', { name: confirmRemove?.name ?? '' }) }}
 
             <template #actions>
-              <v-btn :text="t('admin.cancel')" @click="confirmRemove = null" />
-              <v-btn-primary color="error" :loading="removing" :text="t('admin.delete')" @click="remove" />
+              <v-btn :disabled="removing" :text="t('admin.cancel')" @click="confirmRemove = null" />
+
+              <v-btn-primary
+                color="error"
+                :disabled="removing"
+                :loading="removing"
+                :text="t('admin.delete')"
+                @click="remove"
+              />
             </template>
           </DialogCard>
         </v-dialog>
@@ -555,11 +562,11 @@ SPDX-License-Identifier: MIT
       await health.refetch()
       return
     }
-    // A managed target's first successful check also discovers its service profiles.
+    // One repository can recover and announce features while the others stay online.
     const recovered = result.items.some(({ targetId, checks }) => {
       const previous = healthById.value.get(targetId)?.checks[0] ?? checks[1]
-      return checks[0]?.endpoints.some(endpoint => endpoint.reachable)
-        && previous && !previous.endpoints.some(endpoint => endpoint.reachable)
+      return previous?.endpoints.some(endpoint => !endpoint.reachable
+        && checks[0]?.endpoints.some(current => current.type === endpoint.type && current.reachable))
     })
     queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
@@ -771,7 +778,7 @@ SPDX-License-Identifier: MIT
 
   async function remove () {
     const target = confirmRemove.value
-    if (!target) {
+    if (!target || removing.value) {
       return
     }
     removing.value = true
