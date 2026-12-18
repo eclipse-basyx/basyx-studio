@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { infrastructureChecks, infrastructures } from '~~/server/database/schema'
 import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
-import { listChecks, recordChecks } from '~~/server/lib/infrastructure-checks'
+import { recordChecks } from '~~/server/lib/infrastructure-checks'
 import { suggestDeployment } from '~~/server/lib/infrastructure-detection'
 import * as infrastructure from '~~/server/lib/infrastructures'
 import { checkTargets, targetHealth } from '~~/server/lib/targets/health'
@@ -157,7 +157,7 @@ describe('infrastructure connection checks', () => {
         endpoints: [{ type: 'aasRepository', reachable: true, status: 200, latencyMs: index, error: null, profiles: ['p'] }],
       } }])
     }
-    const checks = (await listChecks(deps)).get('demo')!
+    const checks = (await targetHealth(deps)).find(item => item.targetId === 'demo')!.checks
     expect(checks).toHaveLength(connectionCheckHistory)
     expect(checks[0]!.endpoints[0]).toEqual({ type: 'aasRepository', reachable: true, status: 200, latencyMs: connectionCheckHistory + 2, error: null })
     expect(checks.at(-1)!.endpoints[0]!.latencyMs).toBe(3)

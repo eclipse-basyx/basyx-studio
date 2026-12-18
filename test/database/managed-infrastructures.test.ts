@@ -7,6 +7,7 @@ import type { Actor, StudioDeps } from '~~/server/lib/deps'
 import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 import { eq } from 'drizzle-orm'
+import { PglitePreparedQuery } from 'drizzle-orm/pglite'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { infrastructures } from '~~/server/database/schema'
 import { ConfigurationError, loadStudioConfig } from '~~/server/lib/config'
@@ -177,6 +178,16 @@ infrastructures:
       const [first, , health] = await visit()
       expect(first[0]?.probedAt).toBeNull()
       expect(health[0]?.checks[0]?.endpoints[0]?.status).toBe(503)
+      // The unprobed record and retry decision must come from the same snapshot.
+      const reads = vi.spyOn(PglitePreparedQuery.prototype, 'execute')
+      try {
+        await listInfrastructures(deps)
+        expect(reads).toHaveBeenCalledTimes(1)
+        await getInfrastructure(deps, first[0]!.id)
+        expect(reads).toHaveBeenCalledTimes(2)
+      } finally {
+        reads.mockRestore()
+      }
       await visit()
       expect(calls).toBe(1)
 
@@ -248,10 +259,11 @@ infrastructures:
     }
   })
 
-  it.each(['batch', 'administrator'])('orders overlapping checks by start time when a %s probe waits on one endpoint', async initial => {
+  it.each(['batch', 'administrator', 'rename'])('orders overlapping checks by start time when a %s probe waits on one endpoint', async initial => {
     const slow = Promise.withResolvers<undefined>()
     const fast = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
+    const rename = initial === 'rename'
     let first = true
     const server = createServer(async (request, response) => {
       const repository = request.url === '/shells/description'
@@ -259,10 +271,10 @@ infrastructures:
         slow.resolve(undefined)
         await release.promise
       }
-      const history = first && !repository
+      const history = (rename ? !first : first) && !repository
       response.writeHead(repository || history ? 200 : 404, { 'content-type': 'application/json' })
       response.end(JSON.stringify({ profiles: history ? ['history'] : ['shells'] }))
-      if (history) {
+      if (first && !repository) {
         fast.resolve(undefined)
       }
     })
@@ -274,19 +286,22 @@ infrastructures:
       }
       const url = `http://127.0.0.1:${address.port}`
       deps.config.allowPrivateNetworkTargets = true
-      await handle.db.insert(infrastructures).values({
-        id: 'plant', name: 'Plant', template: 'full', createdBy: 'deployment',
-        endpoints: [{ type: 'aasRepository', url: `${url}/shells` }, { type: 'submodelRepository', url: `${url}/submodels` }],
-        allowPrivateNetwork: true, security: { mode: 'unsecured' },
-      })
+      const input = {
+        name: 'Plant', template: 'full' as const,
+        endpoints: [{ type: 'aasRepository' as const, url: `${url}/shells` }, { type: 'submodelRepository' as const, url: `${url}/submodels` }],
+        allowPrivateNetwork: true, security: { mode: 'unsecured' as const },
+      }
+      await handle.db.insert(infrastructures).values({ ...input, id: 'plant', createdBy: 'admin', probedAt: new Date(0) })
       const start = Date.now()
       vi.useFakeTimers({ toFake: ['Date'], now: start })
-      const pending = initial === 'batch' ? checkTargets(deps, 'all') : reprobeInfrastructure(deps, 'plant')
+      const pending = rename
+        ? updateInfrastructure(deps, admin, 'plant', 1, { ...input, name: 'South' }, 'rename')
+        : (initial === 'batch' ? checkTargets(deps, 'all') : reprobeInfrastructure(deps, 'plant'))
       try {
         await Promise.all([slow.promise, fast.promise])
         first = false
         vi.setSystemTime(start + 100)
-        await reprobeInfrastructure(deps, 'plant')
+        await (rename ? checkTargets(deps, 'all') : reprobeInfrastructure(deps, 'plant'))
       } finally {
         vi.setSystemTime(start + 200)
         release.resolve(undefined)
@@ -294,9 +309,9 @@ infrastructures:
       }
       const plant = await getInfrastructure(deps, 'plant')
       expect(plant.probedAt).toEqual(new Date(start + 100))
-      expect(plant.serviceProfiles).toEqual({ aasRepository: ['shells'], submodelRepository: null })
+      expect(plant.serviceProfiles).toEqual({ aasRepository: ['shells'], submodelRepository: rename ? ['history'] : null })
       const health = (await targetHealth(deps)).find(item => item.targetId === 'plant')
-      expect(health?.checks.map(check => check.endpoints[1]?.status)).toEqual([404, 200])
+      expect(health?.checks.map(check => check.endpoints[1]?.status)).toEqual(rename ? [200, 404] : [404, 200])
     } finally {
       vi.useRealTimers()
       await new Promise(resolve => server.close(resolve))
@@ -389,8 +404,12 @@ infrastructures:
       endpoints: [{ type: 'aasRepository', reachable: true, status: 200, latencyMs: 1, error: null, profiles: null }],
     } }])
     const latest = async () => (await checkTargets(deps, 'stale', [lab.id], now)).find(item => item.targetId === lab.id)?.checks
-    await declare(factory)
-    expect(await latest()).toMatchObject([{ endpoints: [{ reachable: true }] }])
+    const before = await latest()
+    await declare(factory.replace('name: Lab', 'name: Renamed'))
+    expect(await latest()).toEqual(before)
+    expect((await rows()).find(row => row.id === lab.id)).toMatchObject({
+      name: 'Renamed', probedAt: new Date(now), serviceProfiles: { aasRepository: null },
+    })
     // A loopback URL with private access disabled fails without a network request.
     await declare(factory.replace('https://lab.example.org/aas', 'http://127.0.0.1'))
     expect(await latest()).toMatchObject([{ endpoints: [{ reachable: false }] }])

@@ -5,7 +5,7 @@
 import type { CheckedEndpoint, ConnectionCheck, ProbeResult } from '#shared/contract'
 import type { StudioDeps } from './deps'
 import type { InfrastructureRecord } from './infrastructures'
-import { desc, inArray, sql } from 'drizzle-orm'
+import { inArray, sql } from 'drizzle-orm'
 import { connectionCheckHistory } from '#shared/contract'
 import { infrastructureChecks, infrastructures } from '../database/schema'
 
@@ -90,18 +90,6 @@ export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Pr
     const expired = tx.select({ id: ranked.infrastructureId, time: ranked.checkedAt }).from(ranked).where(sql`${ranked.rank} > ${connectionCheckHistory}`)
     await tx.delete(infrastructureChecks).where(sql`(${infrastructureId}, ${checkedAt}) in (${expired})`)
   })
-}
-
-/** The stored checks of every infrastructure, newest first. */
-export async function listChecks (deps: StudioDeps, ids?: string[]): Promise<Map<string, ConnectionCheck[]>> {
-  const rows = await deps.db.select().from(infrastructureChecks).where(ids ? inArray(infrastructureChecks.infrastructureId, ids) : undefined).orderBy(desc(infrastructureChecks.checkedAt))
-  const checks = new Map<string, ConnectionCheck[]>()
-  for (const row of rows) {
-    const list = checks.get(row.infrastructureId) ?? []
-    list.push({ checkedAt: row.checkedAt.toISOString(), endpoints: row.endpoints.map(endpoint => sharedEndpoint(endpoint)) })
-    checks.set(row.infrastructureId, list)
-  }
-  return checks
 }
 
 /** Opening Targets retries an unsuccessful first probe after the same interval. */
