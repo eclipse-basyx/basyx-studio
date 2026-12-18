@@ -103,7 +103,7 @@ describe('infrastructure connection checks', () => {
     })))
     const started = Promise.withResolvers<undefined>()
     const release = Promise.withResolvers<undefined>()
-    const probes = vi.spyOn(infrastructure, 'probeEndpoints').mockImplementation(async (_, record) => {
+    const probes = vi.spyOn(infrastructure, 'probeInfrastructure').mockImplementation(async (_, record) => {
       if (record.endpoints.length === 0) {
         started.resolve(undefined)
         await release.promise

@@ -19,7 +19,7 @@ import { ConfigurationError } from './config'
 import { readSecretReference, storeConnections } from './connections/secrets'
 import { randomToken } from './crypto/cipher'
 import { Pkcs12Error, readPkcs12 } from './crypto/pkcs12'
-import { recordChecks } from './infrastructure-checks'
+import { listChecks, recordChecks, refreshChecks, staleCheckMs } from './infrastructure-checks'
 import { analyzeInfrastructureFile, exportInfrastructureFile } from './infrastructure-file'
 import { rejectUrl } from './network/address-policy'
 import { checkHost, createGuardedFetch, NetworkFailure, releaseCertificateAgents } from './network/guarded-fetch'
@@ -83,41 +83,40 @@ export function targetPolicy (
   }
 }
 
+/** Managed and legacy infrastructures have no profiles until the first successful check. */
+async function discoverProfiles (deps: StudioDeps, records: InfrastructureRecord[]) {
+  const unknown = records.filter(record => !record.probedAt)
+  if (unknown.length === 0) {
+    return false
+  }
+  const checks = await listChecks(deps, unknown.map(record => record.id))
+  const stale = unknown.filter(record => {
+    const latest = checks.get(record.id)?.[0]
+    return !latest || Date.now() - Date.parse(latest.checkedAt) >= staleCheckMs
+  })
+  if (stale.length === 0) {
+    return false
+  }
+  await refreshChecks(deps, stale, probeInfrastructure)
+  return true
+}
+
 export async function listInfrastructures (deps: StudioDeps): Promise<InfrastructureRecord[]> {
-  const records = await deps.db.select().from(infrastructures).orderBy(asc(infrastructures.name))
-  return Promise.all(records.map(record => withProfiles(deps, record)))
+  const list = () => deps.db.select().from(infrastructures).orderBy(asc(infrastructures.name))
+  const records = await list()
+  return await discoverProfiles(deps, records) ? list() : records
 }
 
 export async function getInfrastructure (deps: StudioDeps, id: string): Promise<InfrastructureRecord> {
-  const [record] = await deps.db.select().from(infrastructures).where(eq(infrastructures.id, id))
-  if (!record) {
-    throw new StudioProblem('not_found', 'No such target.')
-  }
-  return withProfiles(deps, record)
-}
-
-/**
- * Infrastructures saved before Studio stored profiles (migration 0003) are
- * probed once when first loaded, so their features do not wait for an
- * administrator. A failed probe leaves them unprobed for the next load.
- */
-async function withProfiles (deps: StudioDeps, record: InfrastructureRecord): Promise<InfrastructureRecord> {
-  if (record.probedAt) {
+  const read = async () => {
+    const [record] = await deps.db.select().from(infrastructures).where(eq(infrastructures.id, id))
+    if (!record) {
+      throw new StudioProblem('not_found', 'No such target.')
+    }
     return record
   }
-  const certificate = await resolveClientCertificate(deps, record).catch(() => null)
-  if (certificate === null) {
-    return record
-  }
-  const probe = await probeEndpoints(deps, record, certificate)
-  if (probe.endpoints.every(endpoint => !endpoint.reachable)) {
-    return record
-  }
-  const [updated] = await deps.db.update(infrastructures)
-    .set({ serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) })
-    .where(eq(infrastructures.id, record.id))
-    .returning()
-  return updated ?? record
+  const record = await read()
+  return await discoverProfiles(deps, [record]) ? read() : record
 }
 
 function parseInput (deps: StudioDeps, raw: unknown): ParsedInput {
@@ -439,6 +438,19 @@ async function probeWithFailures (
     }
   }))
   return { probe: { checkedAt: new Date().toISOString(), endpoints: results }, failures }
+}
+
+export async function probeInfrastructure (deps: StudioDeps, record: InfrastructureRecord): Promise<ProbeResult> {
+  const certificate = await resolveClientCertificate(deps, record).catch(() => null)
+  if (certificate === null) {
+    return {
+      checkedAt: new Date().toISOString(),
+      endpoints: record.endpoints.map(({ type }) => ({
+        type, reachable: false, status: null, latencyMs: null, error: 'client_certificate_invalid', profiles: null,
+      })),
+    }
+  }
+  return probeEndpoints(deps, record, certificate)
 }
 
 /** The profiles of a probe, per endpoint type, as stored with the infrastructure. */

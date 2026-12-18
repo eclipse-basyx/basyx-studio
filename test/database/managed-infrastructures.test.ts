@@ -5,6 +5,7 @@
 import type { DatabaseHandle } from '~~/server/lib/database/client'
 import type { Actor, StudioDeps } from '~~/server/lib/deps'
 import { randomBytes } from 'node:crypto'
+import { createServer } from 'node:http'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { infrastructures } from '~~/server/database/schema'
@@ -14,7 +15,7 @@ import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
 import { recordChecks } from '~~/server/lib/infrastructure-checks'
 import { analyzeInfrastructureFile, parseInfrastructureFile, parseInfrastructureSources } from '~~/server/lib/infrastructure-file'
-import { deleteInfrastructure, exportInfrastructures, importInfrastructures, reconcileManagedInfrastructures, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
+import { deleteInfrastructure, exportInfrastructures, importInfrastructures, listInfrastructures, reconcileManagedInfrastructures, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
 import { StudioProblem } from '~~/server/lib/problem'
 import { checkTargets } from '~~/server/lib/targets/health'
 
@@ -146,6 +147,49 @@ describe('managed infrastructures', () => {
 
     expect((await declare('version: 1\ninfrastructures: []')).removed.toSorted()).toEqual(['factory-a', 'lab'])
     expect(await rows()).toEqual([])
+  })
+
+  it('shares profile discovery with health checks and retries after an outage', async () => {
+    let calls = 0
+    let online = false
+    const server = createServer((request, response) => {
+      calls++
+      response.writeHead(online ? 200 : 503, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ profiles: ['profile'] }))
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a TCP port')
+      }
+      deps.config.allowPrivateNetworkTargets = true
+      await declare(`version: 1
+infrastructures:
+  - key: managed
+    name: Managed
+    template: mono-all
+    endpoints: [{ type: aasEnvironment, url: "http://127.0.0.1:${address.port}" }]
+    security: { mode: unsecured }
+    allowPrivateNetwork: true
+`)
+      const visit = () => Promise.all([listInfrastructures(deps), listInfrastructures(deps), checkTargets(deps, 'stale')])
+      const [first, , health] = await visit()
+      expect(first[0]?.probedAt).toBeNull()
+      expect(health[0]?.checks[0]?.endpoints[0]?.status).toBe(503)
+      await visit()
+      expect(calls).toBe(1)
+
+      online = true
+      const checkedAt = Date.parse(health[0]!.checks[0]!.checkedAt)
+      await checkTargets(deps, 'all', undefined, checkedAt + 10_000)
+      const [recovered] = await visit()
+      expect(recovered[0]?.serviceProfiles).toEqual({ aasEnvironment: ['profile'] })
+      expect(recovered[0]?.probedAt).not.toBeNull()
+      expect(calls).toBe(2)
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
   })
 
   it('rechecks a changed managed URL even when the previous address just answered', async () => {

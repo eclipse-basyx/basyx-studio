@@ -2,46 +2,16 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { ConnectionCheck, ProbeResult, TargetHealth } from '#shared/contract'
+import type { ConnectionCheck, TargetHealth } from '#shared/contract'
 import type { StudioDeps } from '../deps'
 import type { InfrastructureRecord } from '../infrastructures'
 import { serviceTypes, servingEndpoint } from '#shared/contract'
 import { infrastructures } from '../../database/schema'
-import { listChecks, recordChecks } from '../infrastructure-checks'
-import { probeEndpoints, resolveClientCertificate } from '../infrastructures'
+import { listChecks, refreshChecks, staleCheckMs } from '../infrastructure-checks'
+import { probeInfrastructure } from '../infrastructures'
 
-/** A check older than this is stale: opening the targets page checks again. */
-export const staleCheckMs = 5 * 60_000
 /** Checking all again ("Check all") skips infrastructures checked this recently. */
 export const minCheckIntervalMs = 10_000
-
-// One check per infrastructure at a time, however many pages ask for it.
-const running = new Map<string, Promise<void>>()
-
-async function probe (deps: StudioDeps, record: InfrastructureRecord): Promise<ProbeResult> {
-  const certificate = await resolveClientCertificate(deps, record).catch(() => null)
-  if (certificate === null) {
-    return {
-      checkedAt: new Date().toISOString(),
-      endpoints: record.endpoints.map(({ type }) => ({
-        type, reachable: false, status: null, latencyMs: null, error: 'client_certificate_invalid', profiles: null,
-      })),
-    }
-  }
-  return probeEndpoints(deps, record, certificate)
-}
-
-async function refresh (deps: StudioDeps, records: InfrastructureRecord[]) {
-  const queue = records.values()
-  const results = new Map<string, ProbeResult>()
-  async function worker () {
-    for (const record of queue) {
-      results.set(record.id, await probe(deps, record))
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(6, records.length) }, worker))
-  await recordChecks(deps, records.map(({ id, revision }) => ({ id, revision, probe: results.get(id)! })))
-}
 
 function healthOfRecords (records: Pick<InfrastructureRecord, 'id' | 'template' | 'endpoints'>[], checks: Map<string, ConnectionCheck[]>): TargetHealth[] {
   return records.map(record => ({
@@ -72,36 +42,14 @@ export async function checkTargets (deps: StudioDeps, scope: 'stale' | 'all', ta
   const maxAge = scope === 'all' ? minCheckIntervalMs : staleCheckMs
   const checks = await listChecks(deps)
   const records = await deps.db.select().from(infrastructures)
-  const pending = new Set<Promise<void>>()
   const requested = targetIds && new Set(targetIds)
-  const stale: InfrastructureRecord[] = []
-  const key = (record: InfrastructureRecord) => `${record.id}:${record.revision}`
-  for (const record of records) {
+  const stale = records.filter(record => {
     const latest = checks.get(record.id)?.[0]
-    if ((requested && !requested.has(record.id)) || (latest && now - Date.parse(latest.checkedAt) < maxAge)) {
-      continue
-    }
-    const active = running.get(key(record))
-    if (active) {
-      pending.add(active)
-    } else {
-      stale.push(record)
-    }
-  }
-  if (stale.length > 0) {
-    const batch = refresh(deps, stale).finally(() => {
-      for (const record of stale) {
-        running.delete(key(record))
-      }
-    })
-    for (const record of stale) {
-      running.set(key(record), batch)
-    }
-    pending.add(batch)
-  }
-  if (pending.size === 0) {
+    return (!requested || requested.has(record.id)) && (!latest || now - Date.parse(latest.checkedAt) >= maxAge)
+  })
+  if (stale.length === 0) {
     return healthOfRecords(records, checks)
   }
-  await Promise.all(pending)
+  await refreshChecks(deps, stale, probeInfrastructure)
   return targetHealth(deps)
 }

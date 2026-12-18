@@ -4,6 +4,7 @@
 
 import type { CheckedEndpoint, ConnectionCheck, ProbeResult } from '#shared/contract'
 import type { StudioDeps } from './deps'
+import type { InfrastructureRecord } from './infrastructures'
 import { desc, inArray, sql } from 'drizzle-orm'
 import { connectionCheckHistory } from '#shared/contract'
 import { infrastructureChecks, infrastructures } from '../database/schema'
@@ -27,22 +28,33 @@ interface PendingCheck {
 export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Promise<void> {
   const pending = new Map(batch.map(check => [check.id, check]))
   await deps.db.transaction(async tx => {
-    const records = await tx.select({ id: infrastructures.id, revision: infrastructures.revision })
+    const records = await tx.select({ id: infrastructures.id, revision: infrastructures.revision, probedAt: infrastructures.probedAt })
       .from(infrastructures)
       .where(inArray(infrastructures.id, [...pending.keys()]))
       .orderBy(infrastructures.id)
       .for('update')
-    const rows = records.flatMap(({ id, revision }) => {
+    const profiles = []
+    const rows = []
+    for (const { id, revision, probedAt } of records) {
       const check = pending.get(id)!
       if (revision !== check.revision) {
-        return []
+        continue
       }
-      return [{
-        infrastructureId: id,
-        checkedAt: new Date(check.probe.checkedAt),
-        endpoints: check.probe.endpoints.map(endpoint => sharedEndpoint(endpoint)),
-      }]
-    })
+      const { checkedAt, endpoints } = check.probe
+      if (!probedAt && endpoints.some(endpoint => endpoint.reachable)) {
+        const values = JSON.stringify(Object.fromEntries(endpoints.map(endpoint => [endpoint.type, endpoint.profiles])))
+        profiles.push(sql`(${id}, ${checkedAt}::timestamptz, ${values}::jsonb)`)
+      }
+      rows.push({ infrastructureId: id, checkedAt: new Date(checkedAt), endpoints: endpoints.map(endpoint => sharedEndpoint(endpoint)) })
+    }
+    // Bootstrap profiles only once, under the same revision locks as the history.
+    if (profiles.length > 0) {
+      await tx.execute(sql`
+        update ${infrastructures} as i set service_profiles = p.profiles, probed_at = p.at
+        from (values ${sql.join(profiles, sql`, `)}) as p(id, at, profiles)
+        where i.id = p.id
+      `)
+    }
     if (rows.length === 0) {
       return
     }
@@ -58,8 +70,8 @@ export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Pr
 }
 
 /** The stored checks of every infrastructure, newest first. */
-export async function listChecks (deps: StudioDeps): Promise<Map<string, ConnectionCheck[]>> {
-  const rows = await deps.db.select().from(infrastructureChecks).orderBy(desc(infrastructureChecks.checkedAt))
+export async function listChecks (deps: StudioDeps, ids?: string[]): Promise<Map<string, ConnectionCheck[]>> {
+  const rows = await deps.db.select().from(infrastructureChecks).where(ids ? inArray(infrastructureChecks.infrastructureId, ids) : undefined).orderBy(desc(infrastructureChecks.checkedAt))
   const checks = new Map<string, ConnectionCheck[]>()
   for (const row of rows) {
     const list = checks.get(row.infrastructureId) ?? []
@@ -67,4 +79,49 @@ export async function listChecks (deps: StudioDeps): Promise<Map<string, Connect
     checks.set(row.infrastructureId, list)
   }
   return checks
+}
+
+/** Opening Targets retries an unsuccessful first probe after the same interval. */
+export const staleCheckMs = 5 * 60_000
+
+type Probe = (deps: StudioDeps, record: InfrastructureRecord) => Promise<ProbeResult>
+const running = new Map<string, Promise<void>>()
+
+async function refresh (deps: StudioDeps, records: InfrastructureRecord[], probe: Probe) {
+  const queue = records.values()
+  const results = new Map<string, ProbeResult>()
+  async function worker () {
+    for (const record of queue) {
+      results.set(record.id, await probe(deps, record))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(6, records.length) }, worker))
+  await recordChecks(deps, records.map(({ id, revision }) => ({ id, revision, probe: results.get(id)! })))
+}
+
+/** List requests and health checks join the same batch for a given configuration. */
+export async function refreshChecks (deps: StudioDeps, records: InfrastructureRecord[], probe: Probe) {
+  const pending = new Set<Promise<void>>()
+  const stale: InfrastructureRecord[] = []
+  const key = (record: InfrastructureRecord) => `${record.id}:${record.revision}`
+  for (const record of records) {
+    const active = running.get(key(record))
+    if (active) {
+      pending.add(active)
+    } else {
+      stale.push(record)
+    }
+  }
+  if (stale.length > 0) {
+    const batch = refresh(deps, stale, probe).finally(() => {
+      for (const record of stale) {
+        running.delete(key(record))
+      }
+    })
+    for (const record of stale) {
+      running.set(key(record), batch)
+    }
+    pending.add(batch)
+  }
+  await Promise.all(pending)
 }
