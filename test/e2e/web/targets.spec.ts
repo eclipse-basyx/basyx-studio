@@ -457,7 +457,25 @@ for (const timing of ['after Check all', 'during a second probe', 'when the init
         const checks = [{ checkedAt: probedAt, endpoints: [{ type: 'aasEnvironment', reachable: true, status: 200 }] }]
         return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', probedAt, checks }] } })
       })
-      await page.getByRole('link', { name: 'Studio home' }).click()
+      const home = page.getByRole('link', { name: 'Studio home' })
+      const openTarget = async () => {
+        await page.getByRole('button', { name: 'List', exact: true }).click()
+        await page.locator(`a[href="/targets/${id}"]`).filter({ hasText: name }).click()
+        const history = page.locator('.v-chip').filter({ hasText: /^History$/ })
+        await expect(history).toBeVisible()
+        return history
+      }
+      await home.click()
+      if (timing === 'after Check all') {
+        await page.route(`**/studio/v1/targets/${id}`, async route => {
+          const target = await (await route.fetch()).json()
+          target.capabilities.history = discovered
+          target.probedAt = profileTime()
+          await route.fulfill({ json: target })
+        })
+        await expect(await openTarget()).toHaveClass(/text-disabled/)
+        await home.click()
+      }
       await page.getByRole('button', { name: 'Cards', exact: true }).click()
       const card = page.getByRole('article').filter({ hasText: name })
       const online = card.getByText('Online', { exact: true })
@@ -482,7 +500,13 @@ for (const timing of ['after Check all', 'during a second probe', 'when the init
       await expect(card.getByText('History', { exact: true })).toBeVisible()
       await manage.click()
       await page.locator('.v-overlay--active').getByText('View settings', { exact: true }).click()
-      await expect(page.locator('.v-navigation-drawer').filter({ hasText: name }).getByText('History', { exact: true })).toBeVisible()
+      const drawer = page.locator('.v-navigation-drawer').filter({ hasText: name })
+      await expect(drawer.getByText('History', { exact: true })).toBeVisible()
+      if (timing === 'after Check all') {
+        await page.keyboard.press('Escape')
+        await expect(manage).toBeFocused()
+        await expect(await openTarget()).not.toHaveClass(/text-disabled/)
+      }
     } finally {
       started.resolve(undefined)
       release.resolve(undefined)

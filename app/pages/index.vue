@@ -597,9 +597,20 @@ SPDX-License-Identifier: MIT
       || (session.isAdmin && probedAt !== infrastructureById.value.get(targetId)?.probedAt))
     queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
-    if (profilesChanged) {
-      await Promise.all([targets.refetch(), session.isAdmin && infrastructures.refetch()])
-    }
+    // Reopening a target can reuse its detail query even after the list
+    // has refreshed. Keep its verified sign-in state separate from the list.
+    const details = queryCache.invalidateQueries({
+      key: ['targets'],
+      predicate: entry => {
+        if (entry.key.length !== 2) {
+          return false
+        }
+        const health = healthById.value.get(String(entry.key[1]))
+        const target = entry.state.value.data as Target | undefined
+        return health !== undefined && health.probedAt !== target?.probedAt
+      },
+    })
+    await Promise.all([details, profilesChanged && targets.refetch(), profilesChanged && session.isAdmin && infrastructures.refetch()])
   }
 
   onMounted(() => {
