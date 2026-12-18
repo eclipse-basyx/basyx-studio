@@ -53,3 +53,38 @@ test('retries detection for the same address after an error and after reopening 
   await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(dialog.getByText(second, { exact: true })).toBeVisible()
 })
+
+test('keeps an explicit click on the default environment while detection is pending', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const url = 'https://plant.example.org'
+  const release = Promise.withResolvers<undefined>()
+  await page.route('**/infrastructures/detect', async route => {
+    await release.promise
+    await route.fulfill({ json: {
+      url, reachable: true, services: ['aasRepository'], template: 'identifiable', endpoints: [{ type: 'aasRepository', url }],
+      announced: { history: false, changeFeed: false, rebac: false }, latencyMs: 1, error: null, privateNetwork: false, signIn: false,
+    } })
+  })
+  await page.route('**/infrastructures', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 201, json: { id: 'fixture', name: 'Plant' } })
+    : route.continue())
+  await page.getByText('Add infrastructure', { exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const environment = dialog.getByRole('radio', { name: 'AAS environment', exact: true })
+  const detecting = page.waitForRequest('**/infrastructures/detect')
+  await dialog.getByLabel('Where does it run?').fill(url)
+  await detecting
+  try {
+    await expect(environment).toBeChecked()
+    await environment.click()
+  } finally {
+    release.resolve(undefined)
+  }
+  await expect(dialog.getByText('Answers', { exact: true })).toBeVisible()
+  await expect(environment).toBeChecked()
+  await dialog.getByRole('button', { name: 'Continue to access' }).click()
+  await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
+  const submission = page.waitForRequest(request => request.url().endsWith('/infrastructures') && request.method() === 'POST')
+  await dialog.getByRole('button', { name: 'Add and check' }).click()
+  expect((await submission).postDataJSON()).toMatchObject({ template: 'mono-all', endpoints: [{ type: 'aasEnvironment', url }] })
+})

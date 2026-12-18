@@ -88,43 +88,44 @@ export async function listChecks (deps: StudioDeps, ids?: string[]): Promise<Map
 export const staleCheckMs = 5 * 60_000
 
 type Probe = (deps: StudioDeps, record: InfrastructureRecord) => Promise<ProbeResult>
-const running = new Map<string, Promise<void>>()
+const running = new Map<string, { probe: Promise<ProbeResult>, saved: Promise<void> }>()
+const key = (record: InfrastructureRecord) => `${record.id}:${record.revision}`
 
-async function refresh (deps: StudioDeps, records: InfrastructureRecord[], probe: Probe) {
-  const queue = records.values()
-  const results = new Map<string, ProbeResult>()
-  async function worker () {
-    for (const record of queue) {
-      results.set(record.id, await probe(deps, record))
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(6, records.length) }, worker))
-  await recordChecks(deps, records.map(({ id, revision }) => ({ id, revision, probe: results.get(id)! })))
+/** A direct read only needs its own probe, even while the batch is still running. */
+export function pendingProbe (record: InfrastructureRecord) {
+  return running.get(key(record))?.probe
 }
 
 /** List requests and health checks join the same batch for a given configuration. */
 export async function refreshChecks (deps: StudioDeps, records: InfrastructureRecord[], probe: Probe) {
   const pending = new Set<Promise<void>>()
-  const stale: InfrastructureRecord[] = []
-  const key = (record: InfrastructureRecord) => `${record.id}:${record.revision}`
-  for (const record of records) {
+  const stale = records.filter(record => {
     const active = running.get(key(record))
     if (active) {
-      pending.add(active)
-    } else {
-      stale.push(record)
+      pending.add(active.saved)
     }
-  }
+    return !active
+  })
   if (stale.length > 0) {
-    const batch = refresh(deps, stale, probe).finally(() => {
+    // Start at most six probes. Each completion admits the next queued record.
+    const starts = stale.map(() => Promise.withResolvers<undefined>())
+    const waiting = starts.values()
+    const advance = () => waiting.next().value?.resolve(undefined)
+    const probes = stale.map((record, index) => starts[index]!.promise.then(() => probe(deps, record)).finally(advance))
+    const saved = Promise.all(probes).then(results =>
+      recordChecks(deps, stale.map(({ id, revision }, index) => ({ id, revision, probe: results[index]! }))),
+    ).finally(() => {
       for (const record of stale) {
         running.delete(key(record))
       }
     })
-    for (const record of stale) {
-      running.set(key(record), batch)
+    for (const [index, record] of stale.entries()) {
+      running.set(key(record), { probe: probes[index]!, saved })
+      if (index < 6) {
+        advance()
+      }
     }
-    pending.add(batch)
+    pending.add(saved)
   }
   await Promise.all(pending)
 }

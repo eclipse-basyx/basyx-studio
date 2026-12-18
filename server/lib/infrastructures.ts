@@ -19,7 +19,7 @@ import { ConfigurationError } from './config'
 import { readSecretReference, storeConnections } from './connections/secrets'
 import { randomToken } from './crypto/cipher'
 import { Pkcs12Error, readPkcs12 } from './crypto/pkcs12'
-import { listChecks, recordChecks, refreshChecks, staleCheckMs } from './infrastructure-checks'
+import { listChecks, pendingProbe, recordChecks, refreshChecks, staleCheckMs } from './infrastructure-checks'
 import { analyzeInfrastructureFile, exportInfrastructureFile } from './infrastructure-file'
 import { rejectUrl } from './network/address-policy'
 import { checkHost, createGuardedFetch, NetworkFailure, releaseCertificateAgents } from './network/guarded-fetch'
@@ -84,27 +84,27 @@ export function targetPolicy (
 }
 
 /** Managed and legacy infrastructures have no profiles until the first successful check. */
-async function discoverProfiles (deps: StudioDeps, records: InfrastructureRecord[]) {
+async function undiscovered (deps: StudioDeps, records: InfrastructureRecord[]) {
   const unknown = records.filter(record => !record.probedAt)
   if (unknown.length === 0) {
-    return false
+    return []
   }
   const checks = await listChecks(deps, unknown.map(record => record.id))
-  const stale = unknown.filter(record => {
+  return unknown.filter(record => {
     const latest = checks.get(record.id)?.[0]
     return !latest || Date.now() - Date.parse(latest.checkedAt) >= staleCheckMs
   })
-  if (stale.length === 0) {
-    return false
-  }
-  await refreshChecks(deps, stale, probeInfrastructure)
-  return true
 }
 
 export async function listInfrastructures (deps: StudioDeps): Promise<InfrastructureRecord[]> {
   const list = () => deps.db.select().from(infrastructures).orderBy(asc(infrastructures.name))
   const records = await list()
-  return await discoverProfiles(deps, records) ? list() : records
+  const stale = await undiscovered(deps, records)
+  if (stale.length === 0) {
+    return records
+  }
+  await refreshChecks(deps, stale, probeInfrastructure)
+  return list()
 }
 
 export async function getInfrastructure (deps: StudioDeps, id: string): Promise<InfrastructureRecord> {
@@ -116,7 +116,21 @@ export async function getInfrastructure (deps: StudioDeps, id: string): Promise<
     return record
   }
   const record = await read()
-  return await discoverProfiles(deps, [record]) ? read() : record
+  if ((await undiscovered(deps, [record])).length === 0) {
+    return record
+  }
+  const active = pendingProbe(record)
+  if (!active) {
+    await refreshChecks(deps, [record], probeInfrastructure)
+    return read()
+  }
+  // The list writes the whole batch later. Only use this result for the same configuration.
+  const probe = await active
+  const current = await read()
+  if (current.revision !== record.revision || current.probedAt || !probe.endpoints.some(endpoint => endpoint.reachable)) {
+    return current
+  }
+  return { ...current, serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) }
 }
 
 function parseInput (deps: StudioDeps, raw: unknown): ParsedInput {

@@ -201,6 +201,7 @@ SPDX-License-Identifier: MIT
                         type="radio"
                         :value="option"
                         @change="templateChosen = true"
+                        @click="templateChosen = true"
                       >
 
                       <!-- The deployment, drawn: one box for everything, a column

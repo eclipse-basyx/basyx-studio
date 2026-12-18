@@ -15,7 +15,7 @@ import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
 import { recordChecks } from '~~/server/lib/infrastructure-checks'
 import { analyzeInfrastructureFile, parseInfrastructureFile, parseInfrastructureSources } from '~~/server/lib/infrastructure-file'
-import { deleteInfrastructure, exportInfrastructures, importInfrastructures, listInfrastructures, reconcileManagedInfrastructures, reprobeInfrastructure, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
+import { deleteInfrastructure, exportInfrastructures, getInfrastructure, importInfrastructures, listInfrastructures, reconcileManagedInfrastructures, reprobeInfrastructure, toInfrastructure, updateInfrastructure } from '~~/server/lib/infrastructures'
 import { StudioProblem } from '~~/server/lib/problem'
 import { checkTargets, targetHealth } from '~~/server/lib/targets/health'
 
@@ -190,6 +190,46 @@ infrastructures:
       expect(recovered[0]?.serviceProfiles).toEqual({ aasEnvironment: ['profile'] })
       expect(recovered[0]?.probedAt).not.toBeNull()
       expect(calls).toBe(retry ? 3 : 2)
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
+  it('opens a healthy infrastructure before a slow peer completes the discovery batch', async () => {
+    const started = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const requests: string[] = []
+    const server = createServer(async (request, response) => {
+      requests.push(request.url!)
+      if (request.url === '/slow/description') {
+        started.resolve(undefined)
+        await release.promise
+      }
+      response.writeHead(200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ profiles: ['profile'] }))
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a TCP port')
+      }
+      deps.config.allowPrivateNetworkTargets = true
+      await handle.db.insert(infrastructures).values(['fast', 'slow'].map(id => ({
+        id, name: id, template: 'mono-all' as const, createdBy: 'deployment',
+        endpoints: [{ type: 'aasEnvironment' as const, url: `http://127.0.0.1:${address.port}/${id}` }],
+        allowPrivateNetwork: true, security: { mode: 'unsecured' as const },
+      })))
+      const list = listInfrastructures(deps)
+      try {
+        await started.promise
+        const direct = await getInfrastructure(deps, 'fast')
+        expect(direct.serviceProfiles).toEqual({ aasEnvironment: ['profile'] })
+      } finally {
+        release.resolve(undefined)
+        await list
+      }
+      expect(requests.toSorted()).toEqual(['/fast/description', '/slow/description'])
     } finally {
       await new Promise(resolve => server.close(resolve))
     }
