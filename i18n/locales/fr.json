@@ -1060,7 +1060,7 @@
       "openHint": "Choisissez-les sur le disque"
     },
     "footnote": {
-      "admin": "Les infrastructures sont partagées entre tous les utilisateurs de Studio. Seuls les administrateurs peuvent les ajouter ou les modifier.",
+      "admin": "Tous les utilisateurs de Studio partagent ces infrastructures. Ajoutez une infrastructure en haut de la page ou modifiez-la depuis son menu.",
       "user": "Les infrastructures sont partagées entre tous les utilisateurs de Studio. Seuls les administrateurs peuvent les ajouter ou les modifier."
     },
     "firstRun": {

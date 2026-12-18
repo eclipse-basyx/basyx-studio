@@ -414,6 +414,7 @@ export default defineVuetifyConfiguration({
       class: 'border-accent-border border-opacity-100 d-flex flex-wrap align-center justify-space-between gc-6 gr-4 px-6 py-5',
       VBtnPrimary: { height: 40, class: 'text-none px-4' },
       VBtnOutline: { height: 40, class: 'text-none px-4 border-outline-strong border-opacity-100' },
+      VBtnGroupIcon: { variant: 'flat', color: 'surface' },
       VBtnGroup: { density: 'comfortable', variant: 'flat', color: 'surface', class: 'border-outline-strong border-opacity-100', VBtn: { rounded: false } },
     },
     VCardInfrastructure: {

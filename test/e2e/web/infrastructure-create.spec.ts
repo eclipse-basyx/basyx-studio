@@ -19,6 +19,7 @@ test('creates an infrastructure with a client certificate and an InfluxDB connec
     settings: [{ key: 'site', title: { en: 'Site name' }, type: 'string', scope: 'infrastructure', default: null }],
   }] } }))
   const submitted: unknown[] = []
+  const release = Promise.withResolvers<undefined>()
   const created = {
     id: 'fixture-plant', name: 'Plant', kind: 'live', description: null, securityMode: 'unsecured',
     authenticationState: 'not_required', capabilities: noCapabilities, workspace: null, registrySync: null,
@@ -28,7 +29,7 @@ test('creates an infrastructure with a client certificate and an InfluxDB connec
     const { items } = await response.json()
     return route.fulfill({ json: { items: submitted.length === 2 ? [...items, created] : items } })
   })
-  await page.route('**/infrastructures', route => {
+  await page.route('**/infrastructures', async route => {
     if (route.request().method() !== 'POST') {
       return route.continue()
     }
@@ -39,6 +40,7 @@ test('creates an infrastructure with a client certificate and an InfluxDB connec
         retryable: false, violations: [{ path: 'clientCertificate', message: 'wrong passphrase' }],
       } })
     }
+    await release.promise
     return route.fulfill({ status: 201, json: { id: created.id, name: created.name } })
   })
 
@@ -78,7 +80,15 @@ test('creates an infrastructure with a client certificate and an InfluxDB connec
   await dialog.getByRole('button', { name: 'Back' }).click()
   await dialog.getByLabel('Passphrase reference', { exact: true }).fill('env:PLANT_PASS')
   await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Add and check' }).click()
+  const save = dialog.getByRole('button', { name: 'Add and check' })
+  try {
+    await save.press('Enter')
+    await expect.poll(() => submitted.length).toBe(2)
+    await expect(save).toBeDisabled()
+    await page.keyboard.press('Enter')
+  } finally {
+    release.resolve(undefined)
+  }
   await expect(dialog).toBeHidden()
   await expect(createdLink).toBeVisible()
   expect(submitted).toHaveLength(2)

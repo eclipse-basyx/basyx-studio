@@ -152,7 +152,7 @@
       "openHint": "Wählen Sie sie auf Ihrem Datenträger aus"
     },
     "footnote": {
-      "admin": "Infrastrukturen gelten für alle, die dieses Studio nutzen. Administratoren fügen sie über die Menüs der Karten hinzu und ändern sie dort; alle anderen sehen dieselben Karten ohne diese Aktionen.",
+      "admin": "Alle in Studio nutzen dieselben Infrastrukturen. Fügen Sie oben auf der Seite eine Infrastruktur hinzu oder bearbeiten Sie sie über ihr Menü.",
       "user": "Infrastrukturen gelten für alle, die dieses Studio nutzen. Administratoren fügen sie hinzu und ändern sie."
     },
     "firstRun": {

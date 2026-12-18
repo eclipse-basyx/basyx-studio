@@ -152,7 +152,7 @@
       "openHint": "Choose them from your disk"
     },
     "footnote": {
-      "admin": "Infrastructures are shared with everyone who uses this Studio. Administrators add and change them from the cards' menus; everyone else sees the same cards without those actions.",
+      "admin": "Everyone in Studio shares these infrastructures. Add one at the top of the page or use its menu to edit it.",
       "user": "Infrastructures are shared with everyone who uses this Studio. Administrators add and change them."
     },
     "firstRun": {

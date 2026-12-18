@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test } from '@playwright/test'
-import { edgeCasesShell, key, registerOpenEnvironment, signIn } from './support'
+import { edgeCasesShell, key, registerOpenEnvironment, signIn, studioApi } from './support'
 
 // Phone-sized layout (plan D10): the bottom bar, no horizontal scrolling,
 // and the shell list and details as overlays.
@@ -41,4 +41,26 @@ test('keeps YAML import visible and blocks swiping past an empty address', async
   await window.dispatchEvent('touchend', { changedTouches: [{ identifier: 1, clientX: 25, clientY: 200 }] })
   await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(dialog.getByText('Required', { exact: true })).toBeVisible()
+})
+
+test('shows a failed Studio probe inside the active drawer and clears it on close', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const id = await registerOpenEnvironment(page, 'Phone test')
+  const api = await studioApi(page)
+  try {
+    await page.route(`**/infrastructures/${id}/probe`, route => route.fulfill({ status: 503, json: {} }))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    await page.getByRole('button', { name: 'Manage Phone test' }).click()
+    await page.getByText('View settings', { exact: true }).click()
+    const drawer = page.locator('.v-navigation-drawer').filter({ hasText: 'Phone test' })
+    await drawer.getByRole('button', { name: 'Check connection' }).click()
+    const error = drawer.getByText('Studio could not be reached.')
+    await expect(error).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => drawer.getByRole('alert').evaluate(alert => alert.scrollHeight <= alert.clientHeight)).toBe(true)
+    await drawer.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(page.getByText('Studio could not be reached.')).toHaveCount(0)
+  } finally {
+    await api.delete(`/infrastructures/${id}`)
+  }
 })

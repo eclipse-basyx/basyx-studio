@@ -38,6 +38,11 @@ test('keeps Manage inside a card and opens actions from List with mouse and keyb
   try {
     await page.goto('/')
     await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const group = page.locator('.v-btn-group').filter({ hasText: 'Add infrastructure' })
+    await expect.poll(() => group.getByRole('button').evaluateAll(buttons => {
+      const colors = buttons.map(button => getComputedStyle(button).backgroundColor)
+      return colors.length === 2 && colors[0] === colors[1] && colors[0] !== 'rgba(0, 0, 0, 0)'
+    })).toBe(true)
     const manage = page.getByRole('button', { name: `Manage ${name}` })
     await expect.poll(() => manage.evaluate(button => {
       const card = button.closest('article')!.getBoundingClientRect()
@@ -58,6 +63,15 @@ test('keeps Manage inside a card and opens actions from List with mouse and keyb
     await waitUntilSettled(settings)
     await settings.press('Enter')
     await expect(page.getByText('How it is deployed')).toBeVisible()
+    const drawer = page.locator('.v-navigation-drawer').filter({ hasText: name })
+    const close = drawer.getByRole('button', { name: 'Close', exact: true })
+    await expect(close).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(drawer.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(close).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(manage).toBeFocused()
   } finally {
     await api.delete(`/infrastructures/${id}`)
   }

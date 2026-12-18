@@ -1060,7 +1060,7 @@
       "openHint": "Selecciónalos en el disco"
     },
     "footnote": {
-      "admin": "Todos los usuarios de Studio comparten las infraestructuras. Solo los administradores pueden añadirlas y modificarlas.",
+      "admin": "Todos los usuarios de Studio comparten estas infraestructuras. Añade una en la parte superior de la página o edítala desde su menú.",
       "user": "Todos los usuarios de Studio comparten las infraestructuras. Solo los administradores pueden añadirlas y modificarlas."
     },
     "firstRun": {

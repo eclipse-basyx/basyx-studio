@@ -35,7 +35,7 @@ SPDX-License-Identifier: MIT
       <ProblemAlert v-if="health.error.value" :error="health.error.value" retry @retry="health.refetch()" />
       <ProblemAlert v-if="session.isAdmin && infrastructures.error.value" :error="infrastructures.error.value" retry @retry="infrastructures.refetch()" />
       <ProblemAlert v-if="checkError" :error="checkError" retry @retry="checkAll()" />
-      <ProblemAlert v-if="actionError" :error="actionError" />
+      <ProblemAlert v-if="actionError && !drawerOpen" :error="actionError.error" />
 
       <ProblemAlert
         v-if="targets.error.value"
@@ -308,7 +308,7 @@ SPDX-License-Identifier: MIT
                   @check="check(target)"
                   @copy-yaml="copyYaml(target)"
                   @edit="edit(target)"
-                  @manage="manage(target)"
+                  @manage="manage(target, $event)"
                   @remove="confirmRemove = target"
                 />
               </v-col>
@@ -322,7 +322,7 @@ SPDX-License-Identifier: MIT
 
                   <RecordListItem
                     :icon="avatarOf(summary.state, target.securityMode).icon"
-                    :keep-actions="activeMenu === target.id"
+                    :keep-actions="activeMenu === target.id || (drawerOpen && managedId === target.id)"
                     :subtitle="rowSubtitle(target)"
                     :title="target.name"
                     :to="`/targets/${target.id}`"
@@ -342,7 +342,7 @@ SPDX-License-Identifier: MIT
                         @check="check(target)"
                         @copy-yaml="copyYaml(target)"
                         @edit="edit(target)"
-                        @manage="manage(target)"
+                        @manage="manage(target, $event)"
                         @remove="confirmRemove = target"
                         @update:model-value="activeMenu = $event ? target.id : null"
                       />
@@ -433,7 +433,9 @@ SPDX-License-Identifier: MIT
         </section>
 
         <p v-if="live.length > 0" class="text-body-compact text-medium-emphasis border-t border-line-soft border-opacity-100 pt-2 mb-0">
-          {{ session.isAdmin ? t('targets.footnote.admin') : t('targets.footnote.user') }}
+          {{ session.isAdmin && !session.canEditInfrastructures
+            ? t('admin.fixedByDeployment')
+            : t(session.isAdmin ? 'targets.footnote.admin' : 'targets.footnote.user') }}
         </p>
       </template>
 
@@ -452,6 +454,7 @@ SPDX-License-Identifier: MIT
         <InfrastructureDrawer
           v-if="managed"
           v-model="drawerOpen"
+          :action-error="actionError?.targetId === managed.target.id ? actionError.error : null"
           :checking="checking.has(managed.target.id)"
           :editable="session.canEditInfrastructures"
           :health="managed.health"
@@ -689,9 +692,20 @@ SPDX-License-Identifier: MIT
   const confirmRemove = ref<Target | null>(null)
   const removing = ref(false)
   const checking = reactive(new Set<string>())
-  const actionError = ref<unknown>(null)
+  const actionError = shallowRef<{ targetId: string, error: unknown } | null>(null)
+  let drawerTrigger: HTMLElement | undefined
 
-  function manage (target: Target) {
+  watch(drawerOpen, active => {
+    if (!active) {
+      actionError.value = null
+      drawerTrigger?.focus({ preventScroll: true })
+      drawerTrigger = undefined
+    }
+  })
+
+  function manage (target: Target, trigger?: HTMLElement) {
+    actionError.value = null
+    drawerTrigger = trigger
     managedId.value = target.id
     drawerOpen.value = true
   }
@@ -717,7 +731,7 @@ SPDX-License-Identifier: MIT
     try {
       await copy(await api<string>(`/infrastructures/export?ids=${encodeURIComponent(target.id)}`, { responseType: 'text' }), t('admin.yaml'))
     } catch (error) {
-      actionError.value = error
+      actionError.value = { targetId: target.id, error }
     }
   }
 
@@ -740,7 +754,7 @@ SPDX-License-Identifier: MIT
         await manualCheck([target.id])
       }
     } catch (error) {
-      actionError.value = error
+      actionError.value = { targetId: target.id, error }
     } finally {
       checking.delete(target.id)
     }
@@ -758,7 +772,7 @@ SPDX-License-Identifier: MIT
       drawerOpen.value = false
       await refresh()
     } catch (error) {
-      actionError.value = error
+      actionError.value = { targetId: target.id, error }
     } finally {
       removing.value = false
       confirmRemove.value = null

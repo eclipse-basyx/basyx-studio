@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
   <!-- An infrastructure, managed where it is listed (administrators): how it
        is deployed, how it answers, how people get in, what it can do, and
        its connections, beside the actions on it. -->
-  <v-navigation-drawer-infrastructure v-model="open" :aria-label="target.name">
+  <v-navigation-drawer-infrastructure v-model="open" :aria-label="target.name" retain-focus @keydown.esc.stop="open = false">
     <div class="d-flex flex-column h-100">
       <div class="bg-card-header border-b border-line border-opacity-100 d-flex flex-column ga-4 pt-5 ps-6 pe-4">
         <div class="d-flex align-start ga-3-5">
@@ -42,6 +42,7 @@ SPDX-License-Identifier: MIT
           </div>
 
           <v-btn
+            ref="closeButton"
             :aria-label="t('common.close')"
             class="text-ink-muted"
             height="40"
@@ -66,6 +67,7 @@ SPDX-License-Identifier: MIT
         </v-tabs>
       </div>
 
+      <ProblemAlert v-if="actionError" class="flex-0-0" :error="actionError" />
       <v-progress-linear v-if="!infrastructure" />
 
       <div v-else class="flex-grow-1 overflow-y-auto d-flex flex-column ga-7 pa-6">
@@ -324,9 +326,18 @@ SPDX-License-Identifier: MIT
     health?: TargetHealth
     editable?: boolean
     checking?: boolean
+    actionError?: unknown
   }>()
   const emit = defineEmits<{ 'check': [], 'copy-yaml': [], 'edit': [], 'remove': [] }>()
   const open = defineModel<boolean>({ required: true })
+
+  const closeButton = useTemplateRef('closeButton')
+  watch(open, async active => {
+    if (active) {
+      await nextTick()
+      closeButton.value?.$el.focus({ preventScroll: true })
+    }
+  }, { immediate: true })
 
   const { t, d } = useI18n()
   const timeAgo = useTimeAgo()

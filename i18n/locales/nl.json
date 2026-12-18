@@ -1060,7 +1060,7 @@
       "openHint": "Kies bestanden op je schijf"
     },
     "footnote": {
-      "admin": "Iedereen in Studio deelt deze infrastructuren. Alleen beheerders kunnen ze toevoegen en wijzigen.",
+      "admin": "Iedereen in Studio deelt deze infrastructuren. Voeg bovenaan de pagina een infrastructuur toe of bewerk deze via het bijbehorende menu.",
       "user": "Iedereen in Studio deelt deze infrastructuren. Alleen beheerders kunnen ze toevoegen en wijzigen."
     },
     "firstRun": {

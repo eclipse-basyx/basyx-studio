@@ -44,7 +44,7 @@ SPDX-License-Identifier: MIT
         @check="emit('check')"
         @copy-yaml="emit('copy-yaml')"
         @edit="emit('edit')"
-        @manage="emit('manage')"
+        @manage="emit('manage', $event)"
         @remove="emit('remove')"
       />
     </div>
@@ -158,7 +158,7 @@ SPDX-License-Identifier: MIT
     editable?: boolean
     checking?: boolean
   }>()
-  const emit = defineEmits<{ 'manage': [], 'check': [], 'edit': [], 'copy-yaml': [], 'remove': [] }>()
+  const emit = defineEmits<{ 'manage': [trigger?: HTMLElement], 'check': [], 'edit': [], 'copy-yaml': [], 'remove': [] }>()
 
   const { t, d } = useI18n()
   const timeAgo = useTimeAgo()

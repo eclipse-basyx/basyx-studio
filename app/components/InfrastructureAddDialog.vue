@@ -414,7 +414,14 @@ SPDX-License-Identifier: MIT
         />
 
         <v-btn-primary v-else-if="step === 2" append-icon="mdi-arrow-right" :text="t('targets.add.toName')" @click="next" />
-        <v-btn-primary v-else :loading="saving" :text="t('targets.add.save')" @click="save" />
+
+        <v-btn-primary
+          v-else
+          :disabled="saving"
+          :loading="saving"
+          :text="t('targets.add.save')"
+          @click="save"
+        />
       </template>
     </DialogCard>
   </v-dialog-infrastructure>
@@ -627,12 +634,15 @@ SPDX-License-Identifier: MIT
   const violations = computed(() => error.value instanceof StudioApiError ? error.value.problem?.violations ?? [] : [])
 
   async function save () {
-    if (!(await nameForm.value?.validate())?.valid) {
+    if (saving.value) {
       return
     }
     saving.value = true
     error.value = null
     try {
+      if (!(await nameForm.value?.validate())?.valid) {
+        return
+      }
       const body = await infrastructureInputOf(model, endpoints.value, session.isDesktop)
       const saved = await api<Infrastructure>('/infrastructures', { method: 'POST', body })
       notifications.notify({ text: t('targets.add.added', { name: saved.name }), color: 'success' })
