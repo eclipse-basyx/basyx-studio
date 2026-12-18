@@ -315,9 +315,9 @@ function iolinkAccess (form: AidForm, write: boolean): boolean {
     : ['', 'GET'].includes(method) && ['R', 'RO', 'RW'].includes(access)
 }
 
-/** The interface's base, else the scheme and host of an absolute href, since `base` is optional in AID 1.2. */
+/** The interface's base, else the scheme and host of an absolute href without its user, since `base` is optional in AID 1.2. */
 function iolinkBaseOf (item: AidInterface, href: string): string {
-  const absolute = /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)/i.exec(href)
+  const absolute = /^([a-z][a-z\d+.-]*):\/\/(?:[^/?#]*@)?([^/?#]+)/i.exec(href)
   return item.base || (absolute ? `${absolute[1]}://${absolute[2]}/` : '')
 }
 

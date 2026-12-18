@@ -239,6 +239,14 @@ describe('writing to assets', () => {
   const port = addInterface(writable, 'iolink', 'Valve', 'iolink.http://master/iolink/v1/devices/master1port4')
   addProperty(writable, port, 'open', { type: 'integer' }, { terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
   addProperty(writable, port, 'close', { type: 'integer' }, { terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  // Without a base, an absolute href names the master, without its user.
+  const noBase = addInterface(writable, 'iolink', 'Valve without base')
+  addProperty(writable, noBase, 'on', { type: 'integer' }, { href: 'iolink.http://admin@master/iolink/v1/devices/master1port5', terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  addProperty(writable, noBase, 'off', { type: 'integer' }, { href: 'iolink.http://master/iolink/v1/devices/master1port5', terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  // `?id=` and `/?id=` name a node of the base's server, with its path.
+  const server = addInterface(writable, 'opcua', 'Server with a path', 'opc.tcp://pm-200.local:4840/UA')
+  addProperty(writable, server, 'level', { type: 'number' }, { href: '?id=ns=2;s=Tank.Level' })
+  addProperty(writable, server, 'level_setpoint', { type: 'number' }, { href: '/?id=ns=2;s=Tank.Level' })
   const device = (path: string) => referenceTo(writable, path)!
   const submodels = [writable, operational]
 
@@ -369,6 +377,8 @@ describe('writing to assets', () => {
     ['IO-Link', iolink, 'valves', 'outputs'],
     ['IO-Link parameter', iolink, 'mode', 'mode_value'],
     ['IO-Link base', port, 'open', 'close'],
+    ['IO-Link href', noBase, 'on', 'off'],
+    ['OPC UA server', server, 'level', 'level_setpoint'],
   ])('writes one %s address twice only in order, as DataLink compares them', async (_, itf, first, second) => {
     const submodel = newAimcSubmodel('urn:test:aimc')
     addConfiguration(submodel)
