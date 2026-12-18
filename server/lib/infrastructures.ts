@@ -10,6 +10,7 @@ import type { DeclaredInfrastructure } from './infrastructure-file'
 import type { ClientCertificate, NetworkFailureKind, OutboundPolicy } from './network/guarded-fetch'
 import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { isDeepStrictEqual } from 'node:util'
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import { infrastructureInputSchema } from '#shared/contract'
 import { infrastructureChecks, infrastructures } from '../database/schema'
@@ -578,27 +579,37 @@ export async function updateInfrastructure (
   const connections = storeConnections(deps, input.connections, previous)
   const probe = await requireReachable(deps, input, identity)
 
-  const [record] = await deps.db.update(infrastructures).set({
-    name: input.name,
-    description: input.description ?? null,
-    template: input.template,
-    endpoints: input.endpoints,
-    listSource: input.listSource,
-    sync: input.sync,
-    serviceProfiles: storedProfiles(probe),
-    probedAt: new Date(probe.checkedAt),
-    security,
-    secretCiphertext,
-    ...certificate,
-    ...connections,
-    appSettings: input.apps,
-    allowPrivateNetwork: input.allowPrivateNetwork,
-    revision: expectedRevision + 1,
-    updatedAt: new Date(),
-  }).where(and(eq(infrastructures.id, id), eq(infrastructures.revision, expectedRevision))).returning()
-  if (!record) {
-    throw new StudioProblem('revision_conflict', 'The infrastructure was changed in the meantime. Reload it and try again.')
-  }
+  const record = await deps.db.transaction(async tx => {
+    const [updated] = await tx.update(infrastructures).set({
+      name: input.name,
+      description: input.description ?? null,
+      template: input.template,
+      endpoints: input.endpoints,
+      listSource: input.listSource,
+      sync: input.sync,
+      serviceProfiles: storedProfiles(probe),
+      probedAt: new Date(probe.checkedAt),
+      security,
+      secretCiphertext,
+      ...certificate,
+      ...connections,
+      appSettings: input.apps,
+      allowPrivateNetwork: input.allowPrivateNetwork,
+      revision: expectedRevision + 1,
+      updatedAt: new Date(),
+    }).where(and(eq(infrastructures.id, id), eq(infrastructures.revision, expectedRevision))).returning()
+    if (!updated) {
+      throw new StudioProblem('revision_conflict', 'The infrastructure was changed in the meantime. Reload it and try again.')
+    }
+    // A check of the old configuration may have finished while we probed the new one.
+    if (!isDeepStrictEqual(previous.endpoints, input.endpoints)
+      || previous.allowPrivateNetwork !== input.allowPrivateNetwork
+      || !isDeepStrictEqual(previous.clientCertificate, certificate.clientCertificate)
+      || previous.clientCertificateCiphertext !== certificate.clientCertificateCiphertext) {
+      await tx.delete(infrastructureChecks).where(eq(infrastructureChecks.infrastructureId, id))
+    }
+    return updated
+  })
   forgetOidcClients()
   forgetClientCertificates(id)
   await recordChecks(deps, [{ id, revision: record.revision, probe }])

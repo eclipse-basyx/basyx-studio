@@ -303,6 +303,48 @@ infrastructures:
     }
   })
 
+  it('discards checks of the old URL on edit but keeps history across a rename', async () => {
+    const started = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const server = createServer(async (request, response) => {
+      if (request.url === '/new/description') {
+        started.resolve(undefined)
+        await release.promise
+      }
+      response.writeHead(request.url === '/old/description' ? 503 : 200, { 'content-type': 'application/json' })
+      response.end(JSON.stringify({ profiles: ['profile'] }))
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    try {
+      const address = server.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('Expected a TCP port')
+      }
+      const input = (path: string) => ({
+        name: 'Plant', template: 'mono-all' as const, security: { mode: 'unsecured' as const },
+        endpoints: [{ type: 'aasEnvironment' as const, url: `http://127.0.0.1:${address.port}/${path}` }],
+        allowPrivateNetwork: true,
+      })
+      deps.config.allowPrivateNetworkTargets = true
+      await handle.db.insert(infrastructures).values({ ...input('old'), id: 'plant', probedAt: new Date(0), createdBy: 'admin' })
+      const checks = async () => (await targetHealth(deps))[0]!.checks.map(check => check.endpoints[0]?.status)
+      const edit = updateInfrastructure(deps, admin, 'plant', 1, input('new'), 'edit')
+      try {
+        await started.promise
+        await reprobeInfrastructure(deps, 'plant')
+        expect(await checks()).toEqual([503])
+      } finally {
+        release.resolve(undefined)
+        await edit
+      }
+      expect(await checks()).toEqual([200])
+      await updateInfrastructure(deps, admin, 'plant', 2, { ...input('new'), name: 'Renamed' }, 'rename')
+      expect(await checks()).toEqual([200, 200])
+    } finally {
+      await new Promise(resolve => server.close(resolve))
+    }
+  })
+
   it('discovers a recovered repository without replacing profiles already announced by another', async () => {
     await declare(`version: 1
 infrastructures:
