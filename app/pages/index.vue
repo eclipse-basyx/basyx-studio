@@ -566,8 +566,9 @@ SPDX-License-Identifier: MIT
       return
     }
     if (revision !== configurationRevision) {
-      // A save, deletion or admin probe changed the snapshot in the meantime.
-      await health.refetch()
+      // A concurrent edit or probe invalidated this snapshot. Other targets
+      // may also have announced features since that change, so reload both.
+      await refresh()
       return
     }
     // A reachable service can start announcing features without changing status.

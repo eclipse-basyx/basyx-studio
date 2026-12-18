@@ -272,48 +272,67 @@ test('reports HTTP 503 for a failed description check and still opens shells', a
   }
 })
 
-test('refreshes features when an online repository first announces History', async ({ page }) => {
-  await signIn(page, 'studio-admin')
-  const api = await studioApi(page)
-  const name = 'Returning environment'
-  const id = await registerOpenEnvironment(page, name)
-  let discovered = false
-  try {
-    await page.goto('/about')
-    for (const [path, field] of [['targets', 'capabilities'], ['infrastructures', 'announced']] as const) {
-      await page.route(`**/studio/v1/${path}`, async route => {
-        const response = await route.fetch()
-        const { items } = await response.json()
-        const item = items.find((entry: { id: string }) => entry.id === id)
-        item[field].history = discovered
-        await route.fulfill({ json: { items: [item] } })
-      })
-    }
-    await page.route('**/targets/health', route => {
-      const request = route.request()
-      if (request.method() === 'POST' && request.postDataJSON().scope === 'all') {
-        discovered = true
+for (const overlap of [false, true]) {
+  test(`refreshes newly announced History on an online repository ${overlap ? 'during a second probe' : 'after Check all'}`, async ({ page }) => {
+    await signIn(page, 'studio-admin')
+    const api = await studioApi(page)
+    const name = 'Returning environment'
+    const id = await registerOpenEnvironment(page, name)
+    const other = overlap ? await registerOpenEnvironment(page, 'Second environment') : undefined
+    const started = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    let discovered = false
+    try {
+      await page.goto('/about')
+      for (const [path, field] of [['targets', 'capabilities'], ['infrastructures', 'announced']] as const) {
+        await page.route(`**/studio/v1/${path}`, async route => {
+          const response = await route.fetch()
+          const { items } = await response.json()
+          const item = items.find((entry: { id: string }) => entry.id === id)
+          item[field].history = discovered
+          await route.fulfill({ json: { items } })
+        })
       }
-      const probedAt = discovered ? '2026-01-01T10:01:00Z' : '2026-01-01T10:00:00Z'
-      const checks = [{ checkedAt: probedAt, endpoints: [{ type: 'aasEnvironment', reachable: true, status: 200 }] }]
-      return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', probedAt, checks }] } })
-    })
-    await page.getByRole('link', { name: 'Studio home' }).click()
-    await page.getByRole('button', { name: 'Cards', exact: true }).click()
-    const card = page.getByRole('article').filter({ hasText: name })
-    await expect(card.getByText('Online', { exact: true })).toBeVisible()
-    await expect(card.getByText('History', { exact: true })).toHaveCount(0)
-    const manage = card.getByRole('button', { name: `Manage ${name}` })
-    await expect(manage).toBeVisible()
-    await page.getByRole('button', { name: 'Check all', exact: true }).click()
-    await expect(card.getByText('History', { exact: true })).toBeVisible()
-    await manage.click()
-    await page.getByText('View settings', { exact: true }).click()
-    await expect(page.locator('.v-navigation-drawer').filter({ hasText: name }).getByText('History', { exact: true })).toBeVisible()
-  } finally {
-    await api.delete(`/infrastructures/${id}`)
-  }
-})
+      await page.route('**/targets/health', async route => {
+        const request = route.request()
+        if (request.method() === 'POST' && request.postDataJSON().scope === 'all') {
+          started.resolve(undefined)
+          await release.promise
+          discovered = true
+        }
+        const probedAt = discovered ? '2026-01-01T10:01:00Z' : '2026-01-01T10:00:00Z'
+        const checks = [{ checkedAt: probedAt, endpoints: [{ type: 'aasEnvironment', reachable: true, status: 200 }] }]
+        return route.fulfill({ json: { items: [{ targetId: id, services: [], template: 'mono-all', probedAt, checks }] } })
+      })
+      await page.getByRole('link', { name: 'Studio home' }).click()
+      await page.getByRole('button', { name: 'Cards', exact: true }).click()
+      const card = page.getByRole('article').filter({ hasText: name })
+      await expect(card.getByText('Online', { exact: true })).toBeVisible()
+      await expect(card.getByText('History', { exact: true })).toHaveCount(0)
+      const manage = card.getByRole('button', { name: `Manage ${name}` })
+      await expect(manage).toBeVisible()
+      await page.getByRole('button', { name: 'Check all', exact: true }).click()
+      if (other) {
+        await started.promise
+        const refreshed = page.waitForResponse(response => response.url().endsWith('/targets/health') && response.request().method() === 'GET')
+        await page.getByRole('button', { name: 'Manage Second environment' }).click()
+        await page.getByText('Check connection', { exact: true }).click()
+        await refreshed
+      }
+      release.resolve(undefined)
+      await expect(card.getByText('History', { exact: true })).toBeVisible()
+      await manage.click()
+      await page.locator('.v-overlay--active').getByText('View settings', { exact: true }).click()
+      await expect(page.locator('.v-navigation-drawer').filter({ hasText: name }).getByText('History', { exact: true })).toBeVisible()
+    } finally {
+      release.resolve(undefined)
+      if (other) {
+        await api.delete(`/infrastructures/${other}`)
+      }
+      await api.delete(`/infrastructures/${id}`)
+    }
+  })
+}
 
 test('submits Delete only once when Enter is repeated during the request', async ({ page }) => {
   await signIn(page, 'studio-admin')
