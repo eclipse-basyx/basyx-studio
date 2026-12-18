@@ -298,8 +298,8 @@ const iolinkTypes: Record<string, [kind: 'boolean' | 'uint' | 'int' | 'float32' 
   string: ['string', 0], stringt: ['string', 0],
 }
 
-/** A device's process data or a parameter in the master's API, with an optional `/value`. */
-const iolinkResource = /^.*\/devices\/[^/]+(?:\/processdata(?:\/getdata)?(?:\/value)?|\/parameters\/[^/]+(?:\/subindices\/[^/]+)?(?:\/value)?)?$/
+/** A device's process data or a parameter in the master's API, with an optional `/value`: the device, and the parameter if it is one. */
+const iolinkResource = /^(.*\/devices\/[^/]+)(?:\/processdata(?:\/getdata)?(?:\/value)?|(\/parameters\/[^/]+(?:\/subindices\/[^/]+)?)(?:\/value)?)?$/
 
 /** The top-level property that is or holds the property, whose form reads and writes it. */
 function iolinkTop (item: AidInterface, property: AidProperty): AidProperty | undefined {
@@ -315,9 +315,9 @@ function iolinkAccess (form: AidForm, write: boolean): boolean {
     : ['', 'GET'].includes(method) && ['R', 'RO', 'RW'].includes(access)
 }
 
-/** The interface's base, else the scheme and host of an absolute href, since `base` is optional in AID 1.2. */
+/** The interface's base, else the scheme and host of an absolute href without its user, since `base` is optional in AID 1.2. */
 function iolinkBaseOf (item: AidInterface, href: string): string {
-  const absolute = /^([a-z][a-z\d+.-]*):\/\/([^/?#]+)/i.exec(href)
+  const absolute = /^([a-z][a-z\d+.-]*):\/\/(?:[^/?#]*@)?([^/?#]+)/i.exec(href)
   return item.base || (absolute ? `${absolute[1]}://${absolute[2]}/` : '')
 }
 
@@ -567,6 +567,90 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
   ]
 }
 
+/** A URL's host and port, with the binding's default port. */
+function hostPort (url: URL, port: string): string {
+  return url.port ? url.host : `${url.hostname}:${port}`
+}
+
+// Each binding's address of a device sink as DataLink's plan compiler names
+// it (`node`), from the interface's base and the form's href; `undefined`
+// where DataLink would not take them.
+
+/** modbus://host:port/unit/table/address, the host as the href writes it. */
+function modbusAddress (base: string, href: string, property: AidProperty): string | undefined {
+  const at = new URL(base)
+  const target = new URL(href, at)
+  const [, unit, address] = /^\/*(\d+)\/(\d+)\/*$/.exec(target.pathname) ?? []
+  if (!['modbus+tcp:', 'modbus:'].includes(at.protocol) || target.protocol !== at.protocol || target.host.toLowerCase() !== at.host.toLowerCase()
+    || !unit || !address || Number(unit) > 255 || Number(address) > 65_535) {
+    return undefined
+  }
+  const term = (idShort: string) => termValue(property.form!.terms, idShort) ?? ''
+  const coil = ['writeSingleCoil', 'writeMultipleCoils'].includes(term('modv_function')) || (!term('modv_function') && term('modv_entity') === 'Coil')
+  return `modbus://${hostPort(target, '502')}/${Number(unit)}/${coil ? 'coil' : 'holding'}/${Number(address)}`
+}
+
+/** The endpoint, its host in lower case, and the node ID as written. */
+function opcuaAddress (base: string, href: string): string | undefined {
+  const at = new URL(base)
+  const target = new URL(href, at)
+  const id = /^\?id=([^&]+)$/.exec(target.search)?.[1]
+  if (at.protocol !== 'opc.tcp:' || target.protocol !== at.protocol || hostPort(target, '4840').toLowerCase() !== hostPort(at, '4840').toLowerCase()
+    || target.hash || href.endsWith('#') || !id || !nodeIdOfHref(href)) {
+    return undefined
+  }
+  // The binding's `?id=` and `/?id=` name a node of the base's server.
+  const server = /^\/?\?/.test(href) ? at : target
+  return `opc.tcp://${hostPort(server, '4840').toLowerCase()}${server.pathname.replace(/\/$/, '')}#${decodeURIComponent(id)}`
+}
+
+/** snmp://host:port/OID, the agent as the base writes it. */
+function snmpAddress (base: string, href: string): string | undefined {
+  const at = new URL(base)
+  const url = /^[a-z][a-z\d+.-]*:/i.test(href) ? new URL(href) : undefined
+  if (at.protocol !== 'snmp:' || (url && (url.protocol !== 'snmp:' || hostPort(url, '161').toLowerCase() !== hostPort(at, '161').toLowerCase()))) {
+    return undefined
+  }
+  const oid = (url?.pathname ?? href).replace(/^\/*\.?/, '')
+  return /^\d+(?:\.\d+)+$/.test(oid) ? `snmp://${hostPort(at, '161')}/${oid}` : undefined
+}
+
+/** The URL DataLink posts to: a parameter's value, or the output process data. */
+function iolinkAddress (base: string, href: string): string | undefined {
+  const master = /^iolink\.(https?):\/\/([^/?#]+)/i.exec(base)
+  const path = new URL(/^[a-z][a-z\d+.-]*:/i.test(href) ? new URL(href).pathname : href, base.replace(/^iolink\./i, '')).pathname
+  const [, device, parameter] = iolinkResource.exec(path) ?? []
+  return master && device ? `${master[1]!.toLowerCase()}://${master[2]}${device}${parameter ?? '/processdata'}/value` : undefined
+}
+
+const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, property: AidProperty) => string | undefined>> = {
+  modbus: modbusAddress,
+  opcua: opcuaAddress,
+  snmp: snmpAddress,
+  iolink: iolinkAddress,
+}
+
+/**
+ * Where a device sink writes, as DataLink names it to find two sinks of one
+ * mapping that write the same place: a Modbus coil or register, an OPC UA
+ * node, an SNMP object or an IO-Link datapoint by its address on the device.
+ * `undefined` for HTTP and MQTT, which it compares by AID property, and for
+ * a sink it does not take.
+ */
+function deviceAddress (item: AidInterface, property: AidProperty): string | undefined {
+  const href = property.form?.href ?? ''
+  const address = item.binding && deviceAddresses[item.binding]
+  // IO-Link alone takes a form without href, which names the base's device.
+  if (!address || (!href && item.binding !== 'iolink') || deviceSinkProblems(item, property).length > 0) {
+    return undefined
+  }
+  try {
+    return address(iolinkBaseOf(item, href), href, property)
+  } catch {
+    return undefined
+  }
+}
+
 /** Whether a property is written over OPC UA without channel security: no `uav_channelsec` scheme, or security mode None. */
 export function insecureOpcUa (item: AidInterface, property: AidProperty): boolean {
   if (item.binding !== 'opcua') {
@@ -632,9 +716,13 @@ function deviceSinkFindings (configuration: MappingConfiguration, resolve: (refe
     findings.push({ severity: 'error', code: 'deviceSinksMixed', path: configuration.path })
   }
   if (!configuration.ordered) {
+    const addresses = targets.flatMap(target => target.aid ? [deviceAddress(target.aid.item, target.aid.property)] : [])
     for (const [index, sink] of devices.entries()) {
-      for (const other of devices.slice(index + 1).filter(entry => sameTarget(entry.reference, sink.reference))) {
-        findings.push({ severity: 'error', code: 'deviceSinkTwice', path: configuration.path, params: { first: sink.sinkId, second: other.sinkId } })
+      for (const [offset, other] of devices.slice(index + 1).entries()) {
+        const address = addresses[index]
+        if (sameTarget(other.reference, sink.reference) || (address !== undefined && address === addresses[index + 1 + offset])) {
+          findings.push({ severity: 'error', code: 'deviceSinkTwice', path: configuration.path, params: { first: sink.sinkId, second: other.sinkId } })
+        }
       }
     }
   }

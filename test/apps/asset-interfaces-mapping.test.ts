@@ -225,6 +225,28 @@ describe('writing to assets', () => {
   addProperty(writable, iolink, 'valves', { type: 'integer' }, { href: '/iolink/v1/devices/master1port2', terms: { iolv_type: 'uint8', iolv_accessRights: 'RW' } })
   addProperty(writable, iolink, 'valve1', { type: 'boolean' }, { href: '/iolink/v1/devices/master1port2', terms: { iolv_type: 'BooleanT', iolv_accessRights: 'W', iolv_bitOffset: '0' } })
   addProperty(writable, iolink, 'pressure', { type: 'number' }, { href: '/iolink/v1/devices/master1port3', terms: { iolv_type: 'float32' } })
+  // Properties that write where another one does, under another AID path,
+  // as DataLink resolves them: the default port, case, an absolute href.
+  addProperty(writable, 'InterfaceMODBUS', 'setpoint_l1', { type: 'number' }, { href: '/1/3000', terms: { modv_entity: 'HoldingRegister', modv_type: 'xsd:float' } })
+  addProperty(writable, 'InterfaceMODBUS', 'trip_l1', { type: 'boolean' }, { href: '3000', terms: { modv_function: 'writeSingleCoil' } })
+  addProperty(writable, 'InterfaceOPCUA', 'temperature_setpoint', { type: 'number' }, { href: 'opc.tcp://PM-200.local/?id=ns%3D2%3Bs%3DDevice.Temperature' })
+  addProperty(writable, snmp, 'hostname', { type: 'string' }, { href: 'snmp://switch.local:161/.1.3.6.1.2.1.1.5.0' })
+  addProperty(writable, iolink, 'outputs', { type: 'integer' }, { href: '/iolink/v1/devices/master1port2/processdata/value', terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  const parameter = (index: string) => ({ href: `/iolink/v1/devices/master1port2/parameters/${index}`, terms: { iolv_type: 'uint8', iolv_accessRights: 'RW' } })
+  addProperty(writable, iolink, 'mode', { type: 'integer' }, parameter('58'))
+  addProperty(writable, iolink, 'mode_value', { type: 'integer' }, parameter('58/value'))
+  addProperty(writable, iolink, 'delay', { type: 'integer' }, parameter('59'))
+  const port = addInterface(writable, 'iolink', 'Valve', 'iolink.http://master/iolink/v1/devices/master1port4')
+  addProperty(writable, port, 'open', { type: 'integer' }, { terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  addProperty(writable, port, 'close', { type: 'integer' }, { terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  // Without a base, an absolute href names the master, without its user.
+  const noBase = addInterface(writable, 'iolink', 'Valve without base')
+  addProperty(writable, noBase, 'on', { type: 'integer' }, { href: 'iolink.http://admin@master/iolink/v1/devices/master1port5', terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  addProperty(writable, noBase, 'off', { type: 'integer' }, { href: 'iolink.http://master/iolink/v1/devices/master1port5', terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  // `?id=` and `/?id=` name a node of the base's server, with its path.
+  const server = addInterface(writable, 'opcua', 'Server with a path', 'opc.tcp://pm-200.local:4840/UA')
+  addProperty(writable, server, 'level', { type: 'number' }, { href: '?id=ns=2;s=Tank.Level' })
+  addProperty(writable, server, 'level_setpoint', { type: 'number' }, { href: '/?id=ns=2;s=Tank.Level' })
   const device = (path: string) => referenceTo(writable, path)!
   const submodels = [writable, operational]
 
@@ -346,6 +368,38 @@ describe('writing to assets', () => {
       ['error', 'deviceSinkIolinkPart', 'valve1', 'valve1'],
       ['warning', 'deviceSinkIolinkBoolean', 'valve1', ''],
     ])
+  })
+
+  it.each([
+    ['Modbus', 'InterfaceMODBUS', 'current_l1', 'setpoint_l1'],
+    ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
+    ['SNMP', snmp, 'sysName', 'hostname'],
+    ['IO-Link', iolink, 'valves', 'outputs'],
+    ['IO-Link parameter', iolink, 'mode', 'mode_value'],
+    ['IO-Link base', port, 'open', 'close'],
+    ['IO-Link href', noBase, 'on', 'off'],
+    ['OPC UA server', server, 'level', 'level_setpoint'],
+  ])('writes one %s address twice only in order, as DataLink compares them', async (_, itf, first, second) => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'value')
+    addSink(submodel, 0, device(at(itf, first)), 'a')
+    addSink(submodel, 0, device(at(itf, second)), 'b')
+    expect((await check(submodel)).findings.filter(finding => finding.code === 'deviceSinkTwice')).toEqual([{ severity: 'error', code: 'deviceSinkTwice', path: 'MappingConfigurations[0]', params: { first: 'a', second: 'b' } }])
+    setOrdered(submodel, 0, true)
+    expect((await check(submodel)).findings.filter(finding => finding.code === 'deviceSinkTwice')).toEqual([])
+  })
+
+  it.each([
+    ['a Modbus coil from the holding register with its number', 'InterfaceMODBUS', 'current_l1', 'trip_l1'],
+    ['two parameters of one IO-Link device', iolink, 'mode', 'delay'],
+  ])('tells %s', async (_, itf, first, second) => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Overheated'), 'trip')
+    addSink(submodel, 0, device(at(itf, first)), 'a')
+    addSink(submodel, 0, device(at(itf, second)), 'b')
+    expect((await check(submodel)).findings.filter(finding => finding.code === 'deviceSinkTwice')).toEqual([])
   })
 
   it('takes targets of the kind of the mapping\'s other sinks', async () => {
