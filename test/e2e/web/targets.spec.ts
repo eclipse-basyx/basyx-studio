@@ -218,6 +218,62 @@ test('ignores repeated Enter during Check all and Check connection', async ({ pa
   }
 })
 
+for (const first of ['North', 'South']) {
+  test(`keeps both connection errors when ${first} fails first`, async ({ page }) => {
+    await signIn(page, 'studio-admin')
+    const api = await studioApi(page)
+    const north = await registerOpenEnvironment(page, 'North')
+    const south = await registerOpenEnvironment(page, 'South')
+    const pending = [north, south].map(id => ({
+      path: `/infrastructures/${id}/probe`,
+      started: Promise.withResolvers<undefined>(),
+      release: Promise.withResolvers<undefined>(),
+    }))
+    try {
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Cards', exact: true }).click()
+      for (const [index, name] of ['North', 'South'].entries()) {
+        const request = pending[index]!
+        await page.route(`**${request.path}`, async route => {
+          request.started.resolve(undefined)
+          await request.release.promise
+          await route.fulfill({ status: 503, json: {} })
+        })
+        await page.getByRole('button', { name: `Manage ${name}` }).click()
+        await page.getByText('View settings', { exact: true }).click()
+        const drawer = page.locator('.v-navigation-drawer').filter({ hasText: name })
+        await drawer.getByRole('button', { name: 'Check connection' }).click()
+        await request.started.promise
+        if (name === 'North') {
+          await drawer.getByRole('button', { name: 'Close', exact: true }).click()
+        }
+      }
+      const drawer = page.locator('.v-navigation-drawer').filter({ hasText: 'South' })
+      for (const request of first === 'North' ? pending : pending.toReversed()) {
+        const response = page.waitForResponse(response => response.url().endsWith(request.path))
+        request.release.resolve(undefined)
+        await response
+        if (request === pending[1]) {
+          await expect(drawer.getByText('Studio could not be reached.')).toBeVisible()
+        }
+      }
+      await expect(drawer.getByText('Studio could not be reached.')).toBeVisible()
+      await drawer.getByRole('button', { name: 'Close', exact: true }).click()
+      const alert = page.getByRole('alert').filter({ hasText: 'Studio could not be reached.' })
+      await expect(alert).toHaveCount(1)
+      await expect(alert).toContainText('North')
+      await alert.getByRole('button').click()
+      await expect(alert).toHaveCount(0)
+    } finally {
+      for (const request of pending) {
+        request.release.resolve(undefined)
+      }
+      await api.delete(`/infrastructures/${north}`)
+      await api.delete(`/infrastructures/${south}`)
+    }
+  })
+}
+
 test('shows who updates registry and Discovery entries independently', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const api = await studioApi(page)

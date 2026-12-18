@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 
 <template>
   <v-alert :icon="icon" :title="message" :type="type">
+    <slot />
     <div v-if="detail" class="text-body-medium">{{ detail }}</div>
 
     <div v-if="apiError?.problem" class="text-body-small text-medium-emphasis mt-1">

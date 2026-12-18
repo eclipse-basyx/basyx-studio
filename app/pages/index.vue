@@ -35,7 +35,18 @@ SPDX-License-Identifier: MIT
       <ProblemAlert v-if="health.error.value" :error="health.error.value" retry @retry="health.refetch()" />
       <ProblemAlert v-if="session.isAdmin && infrastructures.error.value" :error="infrastructures.error.value" retry @retry="infrastructures.refetch()" />
       <ProblemAlert v-if="checkError" :error="checkError" retry @retry="checkAll()" />
-      <ProblemAlert v-if="actionError && !drawerOpen" :error="actionError.error" />
+
+      <template v-if="!drawerOpen">
+        <ProblemAlert
+          v-for="[id, error] in actionErrors"
+          :key="id"
+          closable
+          :error="error"
+          @click:close="actionErrors.delete(id)"
+        >
+          {{ targetById.get(id)?.name }}
+        </ProblemAlert>
+      </template>
 
       <ProblemAlert
         v-if="targets.error.value"
@@ -471,7 +482,7 @@ SPDX-License-Identifier: MIT
         <InfrastructureDrawer
           v-if="managed"
           v-model="drawerOpen"
-          :action-error="actionError?.targetId === managed.target.id ? actionError.error : null"
+          :action-error="actionErrors.get(managed.target.id)"
           :checking="checking.has(managed.target.id)"
           :editable="session.canEditInfrastructures"
           :health="managed.health"
@@ -755,7 +766,7 @@ SPDX-License-Identifier: MIT
   const confirmRemove = ref<Target | null>(null)
   const removing = ref(false)
   const checking = reactive(new Set<string>())
-  const actionError = shallowRef<{ targetId: string, error: unknown } | null>(null)
+  const actionErrors = shallowReactive(new Map<string, unknown>())
   let drawerTrigger: HTMLElement | undefined
 
   const moreMenu = useTemplateRef<{ activatorEl?: HTMLElement }>('moreMenu')
@@ -824,14 +835,15 @@ SPDX-License-Identifier: MIT
 
   watch(drawerOpen, active => {
     if (!active) {
-      actionError.value = null
+      if (managedId.value) {
+        actionErrors.delete(managedId.value)
+      }
       restoreFocus(drawerTrigger)
       drawerTrigger = undefined
     }
   })
 
   function manage (target: Target, trigger?: HTMLElement) {
-    actionError.value = null
     drawerTrigger = trigger
     managedId.value = target.id
     drawerOpen.value = true
@@ -860,11 +872,11 @@ SPDX-License-Identifier: MIT
 
   /** One infrastructure in the file format, for another Studio or the deployment's file. */
   async function copyYaml (target: Target) {
-    actionError.value = null
+    actionErrors.delete(target.id)
     try {
       await copy(await api<string>(`/infrastructures/export?ids=${encodeURIComponent(target.id)}`, { responseType: 'text' }), t('admin.yaml'))
     } catch (error) {
-      actionError.value = { targetId: target.id, error }
+      actionErrors.set(target.id, error)
     }
   }
 
@@ -877,7 +889,7 @@ SPDX-License-Identifier: MIT
       return
     }
     checking.add(target.id)
-    actionError.value = null
+    actionErrors.delete(target.id)
     try {
       if (session.isAdmin) {
         const result = await api<ProbeResult>(`/infrastructures/${target.id}/probe`, { method: 'POST' })
@@ -890,7 +902,7 @@ SPDX-License-Identifier: MIT
         await manualCheck([target.id])
       }
     } catch (error) {
-      actionError.value = { targetId: target.id, error }
+      actionErrors.set(target.id, error)
     } finally {
       checking.delete(target.id)
     }
@@ -902,13 +914,13 @@ SPDX-License-Identifier: MIT
       return
     }
     removing.value = true
-    actionError.value = null
+    actionErrors.delete(target.id)
     try {
       await api(`/infrastructures/${target.id}`, { method: 'DELETE' })
       drawerOpen.value = false
       await refresh()
     } catch (error) {
-      actionError.value = { targetId: target.id, error }
+      actionErrors.set(target.id, error)
     } finally {
       removing.value = false
       confirmRemove.value = null
