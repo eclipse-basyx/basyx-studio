@@ -321,9 +321,10 @@ SPDX-License-Identifier: MIT
               />
             </div>
 
-            <v-expansion-panels>
-              <v-expansion-panel :title="t('targets.add.registryOptions')">
-                <v-expansion-panel-text>
+            <v-expansion-panels v-model="settingsPanel">
+              <v-expansion-panel :title="t('targets.add.registryOptions')" value="registry">
+                <!-- Keep active rules registered when the panel is collapsed. -->
+                <v-expansion-panel-text eager>
                   <div class="d-flex flex-column ga-3">
                     <InfrastructureRegistryFields v-model:list-source="model.listSource" v-model:sync="model.sync" :deployment="{ template, endpoints }" />
                   </div>
@@ -442,6 +443,7 @@ SPDX-License-Identifier: MIT
 
   const step = ref(1)
   const address = ref('')
+  const settingsPanel = ref<string>()
   const detection = ref<InfrastructureDetection | null>(null)
   const pendingDetection = shallowRef<Promise<void> | null>(null)
   const detectError = ref<unknown>(null)
@@ -457,6 +459,7 @@ SPDX-License-Identifier: MIT
     if (isOpen) {
       step.value = 1
       address.value = ''
+      settingsPanel.value = undefined
       Object.assign(model, infrastructureFormOf(session.isDesktop))
       templateChosen.value = false
       modeChosen.value = false
@@ -607,6 +610,9 @@ SPDX-License-Identifier: MIT
     const form = step.value === 1 ? addressForm.value : accessForm.value
     if (step.value === 1) {
       await detect()
+      if (model.sync.idScheme === 'iri' && required(model.sync.idPrefix) !== true) {
+        settingsPanel.value = 'registry'
+      }
     }
     if ((await form?.validate())?.valid && open.value && !signal?.aborted && step.value === currentStep) {
       step.value++
