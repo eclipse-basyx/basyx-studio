@@ -274,6 +274,36 @@ for (const first of ['North', 'South']) {
   })
 }
 
+test('shows other action errors after a refresh removes the open drawer’s target', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const north = await registerOpenEnvironment(page, 'North')
+  const south = await registerOpenEnvironment(page, 'South')
+  try {
+    await page.route(`**/infrastructures/${north}/probe`, async route => {
+      const response = await route.fetch()
+      // Another administrator removes North before its check reaches the page.
+      expect((await api.delete(`/infrastructures/${north}`)).status()).toBe(204)
+      await route.fulfill({ response })
+    })
+    await page.route(`**/infrastructures/${south}/probe`, route => route.fulfill({ status: 503, json: {} }))
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    await page.getByRole('button', { name: 'Manage North' }).click()
+    await page.getByText('View settings', { exact: true }).click()
+    const drawer = page.locator('.v-navigation-drawer').filter({ hasText: 'North' })
+    await drawer.getByRole('button', { name: 'Check connection' }).click()
+    await expect(drawer).toHaveCount(0)
+    await expect(page.getByPlaceholder('Search by name or address')).toBeFocused()
+    await page.getByRole('button', { name: 'Manage South' }).click()
+    await page.getByText('Check connection', { exact: true }).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'South' })).toContainText('Studio could not be reached.')
+  } finally {
+    await api.delete(`/infrastructures/${north}`)
+    await api.delete(`/infrastructures/${south}`)
+  }
+})
+
 test('shows who updates registry and Discovery entries independently', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const api = await studioApi(page)

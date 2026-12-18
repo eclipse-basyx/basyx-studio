@@ -833,6 +833,14 @@ SPDX-License-Identifier: MIT
     }
   }
 
+  // Another administrator can remove the open target during a check.
+  // Wait for its trigger to leave the page before restoring focus.
+  watch(managed, item => {
+    if (!item) {
+      drawerOpen.value = false
+    }
+  }, { flush: 'post' })
+
   watch(drawerOpen, active => {
     if (!active) {
       if (managedId.value) {
