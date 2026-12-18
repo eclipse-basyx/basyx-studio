@@ -65,11 +65,17 @@ export const healthDots: Record<HealthState, { color: string, rounded: string, t
   unchecked: { color: 'outline', rounded: 'circle', text: 'text-medium-emphasis' },
 }
 
-/** When the endpoints that fail now started failing: the oldest of the unbroken run of failed checks. */
+/** Oldest uninterrupted check with the same set of failing endpoints. */
 export function failingSince (health: TargetHealth | undefined): string | null {
+  const checks = health?.checks ?? []
+  const failing = new Set(checks[0]?.endpoints.filter(endpoint => !endpoint.reachable).map(endpoint => endpoint.type))
+  if (failing.size === 0) {
+    return null
+  }
   let since: string | null = null
-  for (const check of health?.checks ?? []) {
-    if (check.endpoints.every(endpoint => endpoint.reachable)) {
+  for (const check of checks) {
+    const failures = check.endpoints.filter(endpoint => !endpoint.reachable)
+    if (failures.length !== failing.size || failures.some(endpoint => !failing.has(endpoint.type))) {
       break
     }
     since = check.checkedAt

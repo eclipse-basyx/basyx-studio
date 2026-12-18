@@ -530,48 +530,51 @@ SPDX-License-Identifier: MIT
   const searchLabel = computed(() => session.isAdmin ? t('targets.infrastructures.search') : t('targets.infrastructures.searchName'))
   const checkError = ref<unknown>(null)
   const checkingAll = ref(false)
-  // Each response replaces the whole list, even when checking one target.
-  let currentCheck: AbortController | undefined
-  let manualChecks = Promise.resolve()
-  let disposed = false
+  // Every response covers all targets. Keep checks in order. Only Check all
+  // covers every target that an automatic check may still be probing.
+  const automatic = new AbortController()
+  const manual = new AbortController()
+  let checks = Promise.resolve()
+  let configurationRevision = 0
   onScopeDispose(() => {
-    disposed = true
-    currentCheck?.abort()
+    automatic.abort()
+    manual.abort()
   })
 
-  // A manual check supersedes the automatic read. Queue manual checks so a
-  // second card cannot cancel the first or replace its result with old data.
-  function manualCheck (targetIds?: string[]) {
-    const next = manualChecks.then(() => disposed ? undefined : runChecks('all', targetIds))
-    manualChecks = next.catch(() => {}) // The caller reports the failure. Keep the queue usable.
-    return next
+  async function runChecks (scope: 'stale' | 'all', signal: AbortSignal, targetIds?: string[]) {
+    const revision = configurationRevision
+    const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds }, signal })
+    if (signal.aborted) {
+      return
+    }
+    if (revision !== configurationRevision) {
+      // A save, deletion or admin probe changed the snapshot in the meantime.
+      await health.refetch()
+      return
+    }
+    queryCache.cancelQueries({ key: healthKey, exact: true })
+    queryCache.setQueryData(healthKey, result)
   }
 
-  async function runChecks (scope: 'stale' | 'all', targetIds?: string[]) {
-    currentCheck?.abort()
-    const controller = new AbortController()
-    currentCheck = controller
-    const { signal } = controller
-    try {
-      const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds }, signal })
-      if (!signal.aborted) {
-        // The initial read can still be returning the previous checks.
-        queryCache.cancelQueries({ key: healthKey, exact: true })
-        queryCache.setQueryData(healthKey, result)
-      }
-    } catch (error) {
-      if (!signal.aborted) {
-        throw error
-      }
-    }
-  }
   onMounted(() => {
     if (!session.needsLogin) {
-      void runChecks('stale').catch(error => {
-        checkError.value = error
+      checks = runChecks('stale', automatic.signal).catch(error => {
+        if (!automatic.signal.aborted) {
+          checkError.value = error
+        }
       })
     }
   })
+
+  function manualCheck (targetIds?: string[]) {
+    if (!targetIds) {
+      automatic.abort()
+    }
+    const next = checks.then(() => manual.signal.aborted ? undefined : runChecks('all', manual.signal, targetIds))
+    checks = next.catch(() => {}) // The caller reports the failure. Keep the queue usable.
+    return next
+  }
+
   async function checkAll () {
     checkingAll.value = true
     checkError.value = null
@@ -699,7 +702,7 @@ SPDX-License-Identifier: MIT
   }
 
   async function refresh () {
-    currentCheck?.abort()
+    configurationRevision++
     // The closed command palette also observes ['targets'] and can disable automatic refetches.
     await Promise.all([
       targets.refetch(),
