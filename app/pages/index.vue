@@ -59,7 +59,7 @@ SPDX-License-Identifier: MIT
 
       <!-- Nothing connected yet: the ways to get to shells. -->
       <TargetsFirstRun
-        v-else-if="targets.data.value && items.length === 0"
+        v-else-if="targets.data.value?.items.length === 0"
         ref="firstRun"
         :can-add="session.canEditInfrastructures"
         :can-open="bridge !== null"
@@ -120,7 +120,7 @@ SPDX-License-Identifier: MIT
                 ref="addButton"
                 prepend-icon="mdi-plus"
                 :text="t('home.addInfrastructure')"
-                @click="startSetup('add', addButton?.$el)"
+                @click="startSetup('add')"
               />
 
               <v-menu ref="moreMenu">
@@ -142,7 +142,7 @@ SPDX-License-Identifier: MIT
                     prepend-icon="mdi-file-import-outline"
                     :subtitle="t('targets.importHint')"
                     :title="t('admin.import')"
-                    @click="startSetup('import', moreMenu?.activatorEl)"
+                    @click="startSetup('import')"
                   />
 
                   <v-list-item
@@ -311,17 +311,17 @@ SPDX-License-Identifier: MIT
 
           <template v-if="filtered.length > 0">
             <v-row v-if="view === 'grid'" :gap="16">
-              <v-col v-for="{ target, health: targetHealth, summary } in filtered" :key="target.id" cols="12" lg="6">
+              <v-col v-for="{ target, health: targetHealth, summary, infrastructure } in filtered" :key="target.id" cols="12" lg="6">
                 <InfrastructureCard
                   :checking="checking.has(target.id)"
                   :editable="session.canEditInfrastructures"
                   :health="targetHealth"
-                  :infrastructure="infrastructureById.get(target.id)"
+                  :infrastructure="infrastructure"
                   :summary="summary"
                   :target="target"
                   @check="check(target)"
                   @copy-yaml="copyYaml(target)"
-                  @edit="edit(target, $event)"
+                  @edit="edit(infrastructure, $event)"
                   @manage="manage(target, $event)"
                   @remove="askRemove(target, $event)"
                 />
@@ -331,13 +331,13 @@ SPDX-License-Identifier: MIT
             <!-- Many infrastructures at a glance: one row each, the action on hover. -->
             <v-card-infrastructure v-else>
               <v-list-records>
-                <template v-for="({ target, summary }, index) in filtered" :key="target.id">
+                <template v-for="({ target, health: targetHealth, summary, infrastructure }, index) in filtered" :key="target.id">
                   <v-divider v-if="index > 0" />
 
                   <RecordListItem
                     :icon="avatarOf(summary.state, target.securityMode).icon"
-                    :keep-actions="activeMenu === target.id || dialogTrigger?.id === target.id || (drawerOpen && managedId === target.id)"
-                    :subtitle="rowSubtitle(target)"
+                    :keep-actions="activeMenu === target.id || keepActions(target.id)"
+                    :subtitle="rowSubtitle(target, targetHealth?.template)"
                     :title="target.name"
                     :to="`/targets/${target.id}`"
                   >
@@ -350,12 +350,12 @@ SPDX-License-Identifier: MIT
 
                     <template #actions>
                       <InfrastructureMenu
-                        v-if="infrastructureById.has(target.id)"
+                        v-if="infrastructure"
                         :editable="session.canEditInfrastructures"
-                        :infrastructure="infrastructureById.get(target.id)!"
+                        :infrastructure="infrastructure"
                         @check="check(target)"
                         @copy-yaml="copyYaml(target)"
-                        @edit="edit(target, $event)"
+                        @edit="edit(infrastructure, $event)"
                         @manage="manage(target, $event)"
                         @remove="askRemove(target, $event)"
                         @update:model-value="activeMenu = $event ? target.id : null"
@@ -486,12 +486,12 @@ SPDX-License-Identifier: MIT
           :checking="checking.has(managed.target.id)"
           :editable="session.canEditInfrastructures"
           :health="managed.health"
-          :infrastructure="infrastructureById.get(managed.target.id)"
+          :infrastructure="managed.infrastructure"
           :summary="managed.summary"
           :target="managed.target"
           @check="check(managed.target)"
           @copy-yaml="copyYaml(managed.target)"
-          @edit="edit(managed.target)"
+          @edit="edit(managed.infrastructure)"
           @keydown.esc.stop="drawerEscape"
           @remove="askRemove(managed.target)"
         />
@@ -546,15 +546,14 @@ SPDX-License-Identifier: MIT
 
   const checks = useTargetChecks()
   const {
-    targets, health, infrastructures, items, live, workspaces, lastChecked,
-    targetById, healthById, infrastructureById,
+    targets, health, infrastructures, live, workspaces, lastChecked, targetById,
     check, checking, checkAll, checkingAll, checkError, actionErrors,
   } = checks
   const {
-    addButton, moreMenu, addOpen, importOpen, startSetup,
-    drawerOpen, managedId, managed, manage, drawerEscape,
+    addOpen, importOpen, startSetup,
+    drawerOpen, managed, manage, drawerEscape,
     editOpen, editing, edit, confirmRemove, removing, askRemove, remove,
-    dialogTrigger, restoreDialogFocus, refreshAfterDialog,
+    keepActions, restoreDialogFocus, refreshAfterDialog,
   } = useTargetDialogs(checks)
 
   const activeMenu = ref<string | null>(null)
@@ -621,8 +620,8 @@ SPDX-License-Identifier: MIT
     ...templateFilter.value,
   ])])
 
-  const filtered = computed(() => filterRecords(live.value, search.value, [], ({ target }) => ({
-    text: [target.name, target.description, ...(infrastructureById.value.get(target.id)?.endpoints.map(endpoint => endpoint.url) ?? [])],
+  const filtered = computed(() => filterRecords(live.value, search.value, [], ({ target, infrastructure }) => ({
+    text: [target.name, target.description, ...(infrastructure?.endpoints.map(endpoint => endpoint.url) ?? [])],
     facets: [],
   })).filter(({ target, health, summary }) =>
     (stateFilter.value === 'all' || filterOf(summary.state) === stateFilter.value)
@@ -636,8 +635,7 @@ SPDX-License-Identifier: MIT
     templateFilter.value = []
   }
 
-  function rowSubtitle (target: Target): string {
-    const template = healthById.value.get(target.id)?.template
+  function rowSubtitle (target: Target, template?: InfrastructureTemplate): string {
     return [target.description, target.securityMode && t(`security.${target.securityMode}`), template && t(`admin.templates.${template}.title`)].filter(Boolean).join(' · ')
   }
 

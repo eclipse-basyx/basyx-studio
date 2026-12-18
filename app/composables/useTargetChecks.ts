@@ -46,7 +46,7 @@ export function useTargetChecks () {
 
   const live = computed(() => items.value.filter(target => !target.workspace).map(target => {
     const health = healthById.value.get(target.id)
-    return { target, health, summary: healthOf(target, health) }
+    return { target, health, summary: healthOf(target, health), infrastructure: infrastructureById.value.get(target.id) }
   }))
   const lastChecked = computed(() => (health.data.value?.items ?? [])
     .flatMap(entry => entry.checks[0] ? [entry.checks[0].checkedAt] : [])
@@ -191,8 +191,7 @@ export function useTargetChecks () {
   }
 
   return {
-    targets, health, infrastructures, items, live, workspaces, lastChecked,
-    targetById, healthById, infrastructureById,
+    targets, health, infrastructures, live, workspaces, lastChecked, targetById,
     check, checking, checkAll, checkingAll, checkError, actionErrors,
     refresh, invalidateTargetList,
   }

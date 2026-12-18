@@ -5,10 +5,10 @@
 import type { Infrastructure, Target } from '#shared/contract'
 import type { useTargetChecks } from './useTargetChecks'
 
-type DialogTargets = Pick<ReturnType<typeof useTargetChecks>, 'live' | 'infrastructureById' | 'refresh' | 'actionErrors'>
+type DialogTargets = Pick<ReturnType<typeof useTargetChecks>, 'live' | 'refresh' | 'actionErrors'>
 
 /** Manage the Targets page's dialogs and restore focus when their triggers disappear. */
-export function useTargetDialogs ({ live, infrastructureById, refresh, actionErrors }: DialogTargets) {
+export function useTargetDialogs ({ live, refresh, actionErrors }: DialogTargets) {
   const api = useStudioApi()
   const addOpen = ref(false)
   const importOpen = ref(false)
@@ -21,17 +21,24 @@ export function useTargetDialogs ({ live, infrastructureById, refresh, actionErr
   const removing = ref(false)
   let drawerTrigger: HTMLElement | undefined
 
+  const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton')
   const moreMenu = useTemplateRef<{ activatorEl?: HTMLElement }>('moreMenu')
   const dialogTrigger = shallowRef<{ id?: string, button: HTMLElement }>()
-  function rememberTrigger (target?: Target, trigger?: HTMLElement) {
+  // Keep the row's focus target mounted while its dialog or drawer is open.
+  function keepActions (id: string) {
+    return dialogTrigger.value?.id === id || (drawerOpen.value && managedId.value === id)
+  }
+
+  function rememberTrigger (id?: string, trigger?: HTMLElement) {
     const button = trigger ?? document.activeElement
     if (button instanceof HTMLElement) {
-      dialogTrigger.value = { id: target?.id, button }
+      dialogTrigger.value = { id, button }
     }
   }
 
-  function startSetup (action: 'add' | 'import', trigger?: HTMLElement) {
-    rememberTrigger(undefined, trigger)
+  function startSetup (action: 'add' | 'import') {
+    // First-run actions have no toolbar. Fall back to the focused button.
+    rememberTrigger(undefined, action === 'add' ? addButton.value?.$el : moreMenu.value?.activatorEl)
     if (action === 'add') {
       addOpen.value = true
     } else {
@@ -54,7 +61,6 @@ export function useTargetDialogs ({ live, infrastructureById, refresh, actionErr
 
   const firstRun = useTemplateRef<{ focus: () => void }>('firstRun')
   const targetSearch = useTemplateRef<{ focus: () => void }>('targetSearch')
-  const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton')
 
   function restoreFocus (button?: HTMLElement) {
     if (button?.isConnected) {
@@ -110,14 +116,16 @@ export function useTargetDialogs ({ live, infrastructureById, refresh, actionErr
   }
 
   function askRemove (target: Target, trigger?: HTMLElement) {
-    rememberTrigger(target, trigger)
+    rememberTrigger(target.id, trigger)
     confirmRemove.value = target
   }
 
-  function edit (target: Target, trigger?: HTMLElement) {
-    rememberTrigger(target, trigger)
-    editing.value = infrastructureById.value.get(target.id) ?? null
-    editOpen.value = editing.value !== null
+  function edit (infrastructure: Infrastructure | undefined, trigger?: HTMLElement) {
+    if (infrastructure) {
+      rememberTrigger(infrastructure.id, trigger)
+      editing.value = infrastructure
+      editOpen.value = true
+    }
   }
 
   async function remove () {
@@ -140,9 +148,9 @@ export function useTargetDialogs ({ live, infrastructureById, refresh, actionErr
   }
 
   return {
-    addButton, moreMenu, addOpen, importOpen, startSetup,
-    drawerOpen, managedId, managed, manage, drawerEscape,
+    addOpen, importOpen, startSetup,
+    drawerOpen, managed, manage, drawerEscape,
     editOpen, editing, edit, confirmRemove, removing, askRemove, remove,
-    dialogTrigger, restoreDialogFocus, refreshAfterDialog,
+    keepActions, restoreDialogFocus, refreshAfterDialog,
   }
 }

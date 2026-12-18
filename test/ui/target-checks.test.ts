@@ -21,12 +21,15 @@ function snapshot (probedAt: string | null): { items: TargetHealth[] } {
   return { items: [{ targetId: 'plant', probedAt, template: 'full', checks: [], services: [] }] }
 }
 
+function profile (probedAt: string | null) {
+  return { id: 'plant', kind: 'live', probedAt }
+}
+
 async function setup (isAdmin = false) {
-  const plant = { id: 'plant', kind: 'live', probedAt: null }
   const stored = {
-    '/targets': { items: [plant] },
+    '/targets': { items: [profile(null)] },
     '/targets/health': snapshot(null),
-    '/infrastructures': { items: [plant] },
+    '/infrastructures': { items: [profile(null)] },
   }
   const post = vi.fn(async (_body: unknown, _signal: AbortSignal) => stored['/targets/health'])
   const api = vi.fn(async (path: keyof typeof stored, request: { body?: unknown, signal: AbortSignal }) =>
@@ -71,7 +74,7 @@ it('queues a single-target check behind an automatic check and allows retry afte
   const error = new Error('Unavailable')
   post.mockReturnValueOnce(automatic.promise).mockRejectedValueOnce(error)
   mount()
-  const plant = checks.items.value[0]!
+  const plant = checks.live.value[0]!.target
   const first = checks.check(plant)
   await checks.check(plant)
   expect(post).toHaveBeenCalledTimes(1)
@@ -91,13 +94,13 @@ it('cancels the active check and drops queued work when leaving Targets', async 
   const automatic = Promise.withResolvers<ReturnType<typeof snapshot>>()
   post.mockReturnValueOnce(automatic.promise)
   mount()
-  const queued = checks.check(checks.items.value[0]!)
+  const queued = checks.check(checks.live.value[0]!.target)
   scope.stop()
   expect(post.mock.calls[0]![1].aborted).toBe(true)
   automatic.resolve(snapshot('outdated'))
   await queued
   expect(post).toHaveBeenCalledOnce()
-  expect(checks.healthById.value.get('plant')?.probedAt).toBeNull()
+  expect(checks.live.value[0]!.health?.probedAt).toBeNull()
 })
 
 it('discards a check that predates an edit and reads the latest discovery again', async () => {
@@ -110,15 +113,21 @@ it('discards a check that predates an edit and reads the latest discovery again'
   stored['/targets/health'] = snapshot('current')
   pending.resolve(snapshot('outdated'))
   await all
-  expect(checks.healthById.value.get('plant')?.probedAt).toBe('current')
+  expect(checks.live.value[0]!.health?.probedAt).toBe('current')
 })
 
 it('refreshes stale cards and settings even if the health read already saw the discovery', async () => {
-  const { checks, cache, api, stored } = await setup(true)
+  const { checks, cache, stored } = await setup(true)
+  stored['/targets'] = { items: [profile('current')] }
+  stored['/infrastructures'] = { items: [profile('current')] }
   stored['/targets/health'] = snapshot('current')
   cache.setQueryData(['target-health'], stored['/targets/health'])
   await checks.checkAll()
-  expect(api.mock.calls.map(([path]) => path).toSorted()).toEqual(['/infrastructures', '/targets', '/targets/health'])
+  expect(checks.live.value[0]).toMatchObject({
+    target: { probedAt: 'current' },
+    infrastructure: { probedAt: 'current' },
+    health: { probedAt: 'current' },
+  })
 })
 
 it('invalidates removed live details without disturbing workspaces or nested queries', async () => {
