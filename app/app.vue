@@ -110,7 +110,7 @@ SPDX-License-Identifier: MIT
   const { xs } = useDisplay()
   const defaults = computed(() => ({
     ...shapeDefaults.value,
-    ...(xs.value ? { VDialog: { fullscreen: true } } : {}),
+    ...(xs.value ? { VDialog: { fullscreen: true }, VDialogInfrastructure: { fullscreen: true } } : {}),
   }))
   function refreshBranding () {
     // A temporary network failure leaves the last context in place.

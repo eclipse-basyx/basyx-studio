@@ -302,6 +302,12 @@ SPDX-License-Identifier: MIT
   const branding = useBranding()
   useHead(() => ({ title: submodelKey.value ? `${submodelLabel.value} · ${branding.name.value}` : undefined }))
   const fileName = computed(() => String(submodelJson.value.idShort ?? 'submodel').replaceAll(/[^\w-]/g, '_'))
+  // Remembered once the submodel is loaded, with the title the user saw.
+  watch(() => metadata.data.value?.key, key => {
+    if (key && submodelKey.value) {
+      void preferences.rememberSubmodel(targetId.value, submodelKey.value, submodelLabel.value, null)
+    }
+  }, { immediate: true })
   const isTemplate = computed(() => submodelJson.value.kind === 'Template')
   const semanticId = computed(() => (submodelJson.value.semanticId?.keys?.[0]?.value as string | undefined) ?? null)
   const administration = computed(() => {

@@ -143,6 +143,12 @@ function shade (hex: string, amount: number): string {
   return toHex(channels(hex).map(channel => channel + (target - channel) * Math.abs(amount)))
 }
 
+/** Mixes `amount` (0 to 1) of one colour into another. */
+function mix (base: string, color: string, amount: number): string {
+  const over = channels(color)
+  return toHex(channels(base).map((channel, index) => channel + (over[index]! - channel) * amount))
+}
+
 /**
  * A custom accent's shade for a mode: darkened until it reaches 4.5:1 with
  * white, or lightened until it does with the lightest dark surface, so text
@@ -177,10 +183,23 @@ export function themeColors (accent: string, background: BackgroundName, dark: b
   const mode = dark ? 'dark' : 'light'
   const tone = backgrounds[background][mode]
   const second = secondaryColor && hexColorPattern.test(secondaryColor) ? readableShade(secondaryColor, dark) : secondary[mode]
+  const primary = accentShade(accent, dark)
   return {
-    ...withOnColors({ primary: accentShade(accent, dark), secondary: second, background: tone.background, surface: tone.surface, frame: tone.frame }),
+    ...withOnColors({ primary, secondary: second, background: tone.background, surface: tone.surface, frame: tone.frame }),
     'surface-light': tone['surface-light'],
     'card-header': tone['card-header'],
+    // Surfaces, borders and text tinted with the accent, as the targets page
+    // design draws them: its header band, light boxes and tiles, avatars,
+    // selected chips, accent borders, the deployment diagram's lines, the
+    // response-time bars, and text on these tints.
+    'surface-accent': mix(tone.surface, primary, dark ? 0.12 : 0.06),
+    'surface-accent-subtle': mix(tone.surface, primary, dark ? 0.07 : 0.035),
+    'accent-tint': mix(tone.surface, primary, dark ? 0.16 : 0.067),
+    'accent-selected': mix(tone.surface, primary, dark ? 0.2 : 0.09),
+    'accent-border': mix(tone.surface, primary, dark ? 0.3 : 0.14),
+    'accent-line': mix(tone.surface, primary, 0.5),
+    'accent-bar': mix(tone.surface, primary, dark ? 0.45 : 0.39),
+    'primary-strong': mix(primary, dark ? '#FFFFFF' : '#000000', dark ? 0.2 : 0.24),
   }
 }
 
@@ -192,6 +211,9 @@ export function themeColors (accent: string, background: BackgroundName, dark: b
  */
 export const roundedDefaults = {
   ...roundedShapeDefaults,
+  VSheetHero: { rounded: 'xl' },
+  VCardInfrastructure: { rounded: 'xl' },
+  VBtnOutline: { rounded: 'pill' },
   VBtnWidgetIcon: { rounded: 'pill' },
   VCardPane: { rounded: 'xl' },
 }

@@ -45,20 +45,10 @@
   },
   "home": {
     "title": "AAS-Ziele",
-    "subtitle": "Such d'r e Infrastruktur raus, donn kannscht in die Verwaltungsschale gucke.",
-    "search": "Ziele suche",
-    "filters": {
-      "state": "Wie's steht",
-      "ready": "Alla hopp",
-      "required": "Mer brauche die Erlaubnis"
-    },
     "signInTitle": "Bei {name} oomelde",
     "signInText": "Studio holt d'r doi AAS-Sache. Meld dich mit em Konto vun doiner Firma oo, donn geht's weider.",
-    "noTargets": "Do is noch gar nix oigericht.",
-    "noTargetsAdmin": "Mach e Infrastruktur dezu, donn geht's los.",
     "noTargetsUser": "Froog mol de Studio-Admin, der soll äni dezu mache.",
     "addInfrastructure": "Infrastruktur dezu mache",
-    "subtitleCount": "Such d'r äni vun {n} Infrastrukture raus, donn kannscht in die Verwaltungsschale gucke.",
     "resetFilters": "Alles widder wie vorher",
     "view": {
       "label": "Wie's aussieht",
@@ -219,16 +209,10 @@
     "app_backend_failed": "Es Backend vun de App is umgfalle."
   },
   "admin": {
-    "title": "Infrastrukture",
-    "subtitle": "AAS-Infrastrukture fer die Leit im Studio. Die Endpunkte werre vorm Speichere ausbrowiert.",
-    "search": "Infrastrukture suche",
     "add": "Infrastruktur dezu mache",
     "edit": "Oo de Infrastruktur rumschaffe",
     "delete": "Fortschmeiße",
     "deleteConfirm": "„{name}“ fortschmeiße? Donn is nur die Konfiguration im Studio fort, die Date in de Infrastruktur bleiwe.",
-    "probe": "Gucke, ob's geht",
-    "probeOk": "Alles do",
-    "probeFailed": "Paar sinn net do",
     "probeOkText": "{name}: De Endpunkt hot gantwort. | {name}: All {count} Endpunkte hawwe gantwort.",
     "probeFailedText": "{name}: vun {endpoints} kummt nix",
     "save": "Speichere",
@@ -267,7 +251,6 @@
       "delegated_user": "Jeder erlaabt die Infrastruktur mit soim eigene Konto (Authorization Code mit PKCE)."
     },
     "revision": "Revision",
-    "noInfrastructures": "Do is kä Infrastruktur oigericht.",
     "deployment": "Bereitstellung",
     "sharingNote": "Fer's Teile brauchscht „Doi Konto“ als Zugriffsart: Sunscht wääß die Infrastruktur net, wer wer is.",
     "template": "Vorlaach",
@@ -340,8 +323,7 @@
       "history": "Die Dienschte behalle die alte Versione, donn kann Studio zeiche, wie Verwaltungsschale unn Teilmodelle frieher emol ware.",
       "changeFeed": "Die Dienschte sage Bscheid, wann sich ebbes ännert, donn kann Studio zeiche, was nei is.",
       "rebac": "Die Dienschte gucke fer jeden unn jedi Verwaltungsschal, wer noi derf (beziehungsbasiert), donn kann mer Verwaltungsschale teile."
-    },
-    "probedAt": "Geguckt {time}"
+    }
   },
   "apps": {
     "title": "Apps",
@@ -436,8 +418,7 @@
       "settings": "Oistellunge uffmache",
       "refresh": "Vun selwer nei lade oo- odder ausmache",
       "dashboard": "Hääm zum Ziel",
-      "concepts": "Zu de Konzeptbeschreiwunge",
-      "infrastructures": "Infrastrukture verwalte"
+      "concepts": "Zu de Konzeptbeschreiwunge"
     }
   },
   "capabilities": {
@@ -716,7 +697,6 @@
     "refreshHint": "Solang e Verwaltungsschal uff is unn mer's Fenschter sieht",
     "interval": "Wie oft",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "Die Infrastrukture im Studio verwalte",
     "sync": "Registry unn Discovery",
     "syncSubtitle": "Nochem Nuffschicke unn Fortschmeiße kann Studio die Deskriptore vun Verwaltungsschale unn Teilmodelle unn die Asset-Links uff Infrastrukture schreiwe, wo de Server des net selwer macht.",
     "syncDefault": "Wie's die Infrastruktur will ({mode})",

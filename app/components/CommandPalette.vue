@@ -175,9 +175,6 @@ SPDX-License-Identifier: MIT
     // The page's copy and paste (K10) and the selected node's structure actions.
     items.push(...structureActions.actions
       .map(action => ({ ...action, group: '' })))
-    if (session.isAdmin) {
-      items.push({ key: 'infrastructures', group: '', title: t('palette.actions.infrastructures'), icon: 'mdi-server-plus-outline', run: () => panel.open('infrastructures') })
-    }
     return items.map(item => ({ ...item, group: t('palette.groups.actions') }))
   })
 

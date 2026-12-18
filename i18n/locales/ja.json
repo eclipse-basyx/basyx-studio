@@ -57,21 +57,10 @@
   },
   "home": {
     "title": "AAS ターゲット",
-    "subtitle": "インフラストラクチャを選択して、その Asset Administration Shell を参照します。",
-    "search": "ターゲットを検索",
-    "filters": {
-      "state": "状態",
-      "access": "アクセス",
-      "ready": "準備完了",
-      "required": "認可が必要"
-    },
     "signInTitle": "{name} にサインイン",
     "signInText": "Studio はあなたに代わって AAS インフラストラクチャにアクセスします。続行するには、組織のアカウントでサインインしてください。",
-    "noTargets": "インフラストラクチャはまだ構成されていません。",
-    "noTargetsAdmin": "インフラストラクチャを追加して始めましょう。",
     "noTargetsUser": "Studio の管理者に追加を依頼してください。",
     "addInfrastructure": "インフラストラクチャを追加",
-    "subtitleCount": "{n} 件のインフラストラクチャから 1 つを選択して、その Asset Administration Shell を参照します。",
     "resetFilters": "検索とフィルターをリセット",
     "view": {
       "label": "表示",
@@ -265,9 +254,6 @@
     "agent_busy": "会話は処理中です"
   },
   "admin": {
-    "title": "インフラストラクチャ",
-    "subtitle": "Studio のユーザーが利用できる AAS インフラストラクチャです。エンドポイントは保存前に確認されます。",
-    "search": "インフラストラクチャを検索",
     "add": "インフラストラクチャを追加",
     "edit": "インフラストラクチャを編集",
     "view": "インフラストラクチャ",
@@ -300,9 +286,6 @@
     },
     "delete": "削除",
     "deleteConfirm": "「{name}」を削除しますか？Studio から構成が削除されるだけで、インフラストラクチャ内のデータは削除されません。",
-    "probe": "接続を確認",
-    "probeOk": "すべてのエンドポイントに接続できます",
-    "probeFailed": "一部のエンドポイントに接続できません",
     "probeOkText": "{name}: {count} 件すべてのエンドポイントが応答しました。",
     "probeFailedText": "{name}: {endpoints} から応答がありません",
     "save": "保存",
@@ -341,7 +324,6 @@
       "delegated_user": "各ユーザーが自分のアカウントでインフラストラクチャを認可します（PKCE 付き authorization code）。"
     },
     "revision": "リビジョン",
-    "noInfrastructures": "インフラストラクチャは構成されていません。",
     "deployment": "デプロイ",
     "sharingNote": "共有するには、アクセスモードを「あなたのアカウント」にする必要があります。他のモードでは、インフラストラクチャがユーザーを区別できません。",
     "template": "テンプレート",
@@ -415,7 +397,6 @@
       "changeFeed": "サービスが変更を報告するため、Studio は最近の変更を表示できます。",
       "rebac": "サービスがユーザーと管理シェルごとにアクセスを確認するため（関係ベースのアクセス制御）、管理シェルを共有できます。"
     },
-    "probedAt": "確認日時 {time}",
     "connections": {
       "title": "接続",
       "help": "このインフラストラクチャのコンテンツが参照する、AAS サービスではないサービス（時系列データベースなど）と、アプリが呼び出す HTTP サービスです。Studio は認証情報を保管し、このインフラストラクチャから読み取るコンテンツと、バインドされたアプリにのみ使用します。",
@@ -712,7 +693,6 @@
       "refresh": "自動更新のオン/オフを切り替え",
       "dashboard": "ターゲットのホームページへ移動",
       "concepts": "コンセプト記述へ移動",
-      "infrastructures": "インフラストラクチャを管理",
       "import": "AASX、JSON、XML ファイルをインポート",
       "submodels": "サブモデルへ移動"
     }
@@ -1054,7 +1034,6 @@
     "refreshHint": "管理シェルが開いていて、ウィンドウが表示されている間",
     "interval": "間隔",
     "seconds": "{count} 秒",
-    "infrastructuresSubtitle": "Studio で利用できるインフラストラクチャを管理します",
     "sync": "レジストリとディスカバリー",
     "syncSubtitle": "サーバーが自動で行わないインフラストラクチャでは、アップロードや削除の後に Studio が管理シェルとサブモデルのディスクリプター、およびアセットリンクを書き込めます。",
     "syncDefault": "インフラストラクチャの既定値（{mode}）",

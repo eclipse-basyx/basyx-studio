@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 -->
 
 <template>
-  <v-container>
+  <v-container class="d-flex flex-column ga-10 text-body-page">
     <v-empty-state
       v-if="session.needsLogin"
       :text="branding.signInMessage.value ?? t('home.signInText')"
@@ -30,230 +30,687 @@ SPDX-License-Identifier: MIT
     </v-empty-state>
 
     <template v-else>
-      <PageHeader :subtitle="items.length > 3 ? t('home.subtitleCount', items.length) : t('home.subtitle')" :title="t('home.title')">
-        <template #actions>
-          <v-btn-secondary
-            v-if="session.canEditInfrastructures"
-            prepend-icon="mdi-plus"
-            :text="t('home.addInfrastructure')"
-            @click="addOpen = true"
-          />
-
-          <v-btn-secondary
-            v-if="bridge"
-            :loading="opening"
-            prepend-icon="mdi-package-variant-plus"
-            :text="t('workspace.new')"
-            @click="newPackage"
-          />
-
-          <v-btn-primary
-            v-if="bridge"
-            :loading="opening"
-            prepend-icon="mdi-folder-open-outline"
-            :text="t('workspace.open')"
-            @click="openPackage"
-          />
-        </template>
-      </PageHeader>
-
-      <ProblemAlert v-if="authError" class="mb-4" :error="authErrorProblem" />
-      <ProblemAlert v-if="openError" class="mb-4" :error="openError" />
+      <ProblemAlert v-if="authError" :error="authErrorProblem" />
+      <ProblemAlert v-if="openError" :error="openError" />
+      <ProblemAlert v-if="actionError" :error="actionError" />
 
       <ProblemAlert
         v-if="targets.error.value"
-        class="mb-4"
         :error="targets.error.value"
         retry
         @retry="targets.refetch()"
       />
 
-      <v-card v-if="targets.isPending.value">
-        <v-skeleton-loader type="list-item-avatar-two-line@3" />
-      </v-card>
+      <v-skeleton-loader v-if="targets.isPending.value" type="heading, card@2" />
 
-      <!-- One card, as the other record lists: the search across its full
-           width beside the view, the filters in the search field's menu. -->
-      <v-card v-else-if="items.length > 0">
-        <ListFilterBar
-          v-model:search="search"
-          v-model:selected="selected"
-          :groups="filterGroups"
-          :placeholder="t('home.search')"
-        >
-          <template #append>
-            <v-btn-toggle v-model="view" :aria-label="t('home.view.label')" mandatory>
-              <v-btn-toggle-icon v-tooltip="t('home.view.grid')" :aria-label="t('home.view.grid')" icon="mdi-view-grid-outline" value="grid" />
-              <v-btn-toggle-icon v-tooltip="t('home.view.list')" :aria-label="t('home.view.list')" icon="mdi-view-list-outline" value="list" />
-            </v-btn-toggle>
-          </template>
-        </ListFilterBar>
+      <!-- Nothing connected yet: the ways to get to shells. -->
+      <TargetsFirstRun
+        v-else-if="targets.data.value && items.length === 0"
+        :can-add="session.canEditInfrastructures"
+        :can-open="bridge !== null"
+        :opening="opening"
+        @add="addOpen = true"
+        @import="importOpen = true"
+        @open="openPackage"
+      />
 
-        <v-divider />
+      <template v-else-if="targets.data.value">
+        <!-- What is connected, at a glance, and how to add more. -->
+        <v-sheet-hero aria-labelledby="hero-title" tag="section">
+          <div class="d-flex flex-column ga-1-5 flex-1-1">
+            <h1 id="hero-title" class="text-headline-small font-weight-medium my-0">{{ t('targets.title') }}</h1>
 
-        <template v-if="filtered.length > 0">
-          <v-card-text v-if="view === 'grid'">
-            <v-row density="compact">
-              <v-col
-                v-for="target in filtered"
-                :key="target.id"
-                cols="12"
-                lg="4"
-                sm="6"
+            <div class="d-flex flex-wrap align-center gc-4 gr-1 text-body-compact text-ink-muted">
+              <span v-for="entry in statusLine" :key="entry.state" class="d-inline-flex align-center ga-1-5">
+                <v-sheet-dot :color="healthDots[entry.state].color" :rounded="healthDots[entry.state].rounded" />
+                {{ t(`targets.status.${entry.state}`, { n: entry.count }, entry.count) }}
+              </span>
+
+              <span v-if="lastChecked" class="text-medium-emphasis">{{ t('targets.checked', { time: timeAgo(lastChecked) }) }}</span>
+
+              <v-btn
+                v-if="live.length > 0"
+                class="ms-n2 px-2 text-body-compact font-weight-medium"
+                color="primary-strong"
+                :loading="checkingAll"
+                prepend-icon="mdi-refresh"
+                size="small"
+                :text="t('targets.status.checkAll')"
+                @click="checkAll"
+              />
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap ga-2">
+            <v-btn-primary
+              v-if="bridge"
+              :loading="opening"
+              prepend-icon="mdi-folder-open-outline"
+              :text="t('targets.openPackage')"
+              @click="openPackage"
+            />
+
+            <v-btn-outline
+              v-if="bridge"
+              :loading="opening"
+              prepend-icon="mdi-file-plus-outline"
+              :text="t('workspace.new')"
+              @click="newPackage"
+            />
+
+            <v-btn-group v-if="session.isAdmin">
+              <v-btn
+                v-if="session.canEditInfrastructures"
+                prepend-icon="mdi-plus"
+                :text="t('home.addInfrastructure')"
+                @click="addOpen = true"
+              />
+
+              <v-menu>
+                <template #activator="{ props: menu }">
+                  <v-btn-group-icon
+                    v-if="session.canEditInfrastructures"
+                    v-tooltip="t('targets.addMore')"
+                    v-bind="menu"
+                    :aria-label="t('targets.addMore')"
+                    icon="mdi-chevron-down"
+                  />
+
+                  <v-btn v-else v-bind="menu" prepend-icon="mdi-file-export-outline" :text="t('admin.exportAll')" />
+                </template>
+
+                <v-list>
+                  <v-list-item
+                    v-if="session.canEditInfrastructures"
+                    prepend-icon="mdi-file-import-outline"
+                    :subtitle="t('targets.importHint')"
+                    :title="t('admin.import')"
+                    @click="importOpen = true"
+                  />
+
+                  <v-list-item
+                    :disabled="live.length === 0"
+                    download
+                    :href="studioUrl.api('/infrastructures/export?download')"
+                    prepend-icon="mdi-file-export-outline"
+                    :subtitle="t('targets.exportHint')"
+                    :title="t('admin.exportAll')"
+                  />
+                </v-list>
+              </v-menu>
+            </v-btn-group>
+          </div>
+        </v-sheet-hero>
+
+        <!-- Continue with the shells and submodels opened last. -->
+        <section v-if="recentItems.length > 0" aria-labelledby="recent-title" class="d-flex flex-column ga-3-5">
+          <div class="d-flex flex-wrap align-baseline justify-space-between ga-4">
+            <h2 id="recent-title" class="text-title-section my-0">{{ t('targets.recent.title') }}</h2>
+
+            <v-btn
+              v-if="recentItems.length > 3"
+              class="px-2 text-body-compact font-weight-medium"
+              color="primary"
+              size="small"
+              :text="showAllRecent ? t('targets.recent.showFewer') : t('targets.recent.showAll')"
+              @click="showAllRecent = !showAllRecent"
+            />
+          </div>
+
+          <v-row :gap="12">
+            <v-col
+              v-for="item in recentItems.slice(0, showAllRecent ? undefined : 3)"
+              :key="`${item.target.id}:${item.kind}:${item.key}`"
+              cols="12"
+              lg="4"
+              sm="6"
+            >
+              <v-card-tile class="d-flex align-center ga-3 px-4 py-3-5" :to="item.to">
+                <v-sheet
+                  class="d-flex align-center justify-center flex-0-0"
+                  :class="item.target.workspace ? 'text-secondary' : 'text-primary'"
+                  :color="item.target.workspace ? 'secondary-tint' : 'accent-tint'"
+                  height="40"
+                  rounded="box"
+                  width="40"
+                >
+                  <v-icon :icon="item.kind === 'shell' ? 'mdi-package-variant' : 'mdi-file-document-outline'" size="20" />
+                </v-sheet>
+
+                <div class="d-flex flex-column flex-grow-1 overflow-hidden">
+                  <span class="font-weight-medium text-truncate">{{ item.title ?? item.key }}</span>
+                  <span class="text-body-compact text-medium-emphasis text-truncate">{{ item.subtitle }}</span>
+                </div>
+
+                <v-icon class="text-medium-emphasis" icon="mdi-chevron-right" size="16" />
+              </v-card-tile>
+            </v-col>
+          </v-row>
+        </section>
+
+        <!-- Infrastructures: browse and, for administrators, manage. -->
+        <section v-if="live.length > 0" aria-labelledby="infrastructures-title" class="d-flex flex-column ga-4">
+          <div class="d-flex flex-wrap align-center justify-space-between gc-4 gr-3">
+            <div class="d-flex align-baseline ga-2-5">
+              <h2 id="infrastructures-title" class="text-title-section my-0">{{ t('targets.infrastructures.title') }}</h2>
+              <span class="text-body-compact text-medium-emphasis">{{ live.length }}</span>
+            </div>
+
+            <div class="d-flex flex-wrap align-center ga-2">
+              <v-text-field
+                v-model="search"
+                :aria-label="t('targets.infrastructures.search')"
+                clearable
+                density="compact"
+                :placeholder="t('targets.infrastructures.search')"
+                prepend-inner-icon="mdi-magnify"
+                width="260"
+              />
+
+              <v-btn-toggle v-model="view" :aria-label="t('home.view.label')" mandatory>
+                <v-btn-toggle-icon v-tooltip="t('home.view.grid')" :aria-label="t('home.view.grid')" icon="mdi-view-grid-outline" value="grid" />
+                <v-btn-toggle-icon v-tooltip="t('home.view.list')" :aria-label="t('home.view.list')" icon="mdi-view-list-outline" value="list" />
+              </v-btn-toggle>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-center ga-2">
+            <v-chip-group v-model="stateFilter" :aria-label="t('targets.infrastructures.filters')" class="ga-2 py-0" mandatory>
+              <v-chip-filter
+                v-for="filter in stateFilters"
+                :key="filter.value"
+                :class="filter.value === stateFilter ? 'bg-accent-selected border-primary text-primary-strong font-weight-medium' : 'border-outline text-ink-muted'"
+                :value="filter.value"
               >
-                <TargetCard :target="target" />
+                <v-sheet-dot v-if="filter.dot" class="me-1-5" :color="healthDots[filter.dot].color" :rounded="healthDots[filter.dot].rounded" />
+                {{ t(`targets.infrastructures.${filter.value}`, { n: filter.count }) }}
+              </v-chip-filter>
+            </v-chip-group>
+
+            <v-divider
+              class="align-self-center mx-1"
+              color="line"
+              length="20"
+              opacity="1"
+              vertical
+            />
+
+            <v-menu :close-on-content-click="false">
+              <template #activator="{ props: menu }">
+                <v-chip-filter
+                  v-bind="menu"
+                  append-icon="mdi-chevron-down"
+                  class="pe-2"
+                  :class="accessFilter.length > 0 ? 'bg-accent-selected border-primary text-primary-strong font-weight-medium' : 'border-outline text-ink-muted'"
+                >
+                  {{ accessFilter.length > 0 ? `${t('targets.infrastructures.access')} · ${accessFilter.length}` : t('targets.infrastructures.access') }}
+                </v-chip-filter>
+              </template>
+
+              <v-list>
+                <v-list-item
+                  v-for="mode in accessModes"
+                  :key="mode"
+                  :active="accessFilter.includes(mode)"
+                  :prepend-icon="accessIcons[mode]"
+                  :title="t(`security.${mode}`)"
+                  @click="accessFilter = toggled(accessFilter, mode)"
+                />
+              </v-list>
+            </v-menu>
+
+            <v-menu :close-on-content-click="false">
+              <template #activator="{ props: menu }">
+                <v-chip-filter
+                  v-bind="menu"
+                  append-icon="mdi-chevron-down"
+                  class="pe-2"
+                  :class="templateFilter.length > 0 ? 'bg-accent-selected border-primary text-primary-strong font-weight-medium' : 'border-outline text-ink-muted'"
+                >
+                  {{ templateFilter.length > 0 ? `${t('targets.infrastructures.deployment')} · ${templateFilter.length}` : t('targets.infrastructures.deployment') }}
+                </v-chip-filter>
+              </template>
+
+              <v-list>
+                <v-list-item
+                  v-for="template in templates"
+                  :key="template"
+                  :active="templateFilter.includes(template)"
+                  :prepend-icon="templateIcons[template]"
+                  :subtitle="t(`admin.templates.${template}.short`)"
+                  :title="t(`admin.templates.${template}.title`)"
+                  @click="templateFilter = toggled(templateFilter, template)"
+                />
+              </v-list>
+            </v-menu>
+          </div>
+
+          <template v-if="filtered.length > 0">
+            <v-row v-if="view === 'grid'" :gap="16">
+              <v-col v-for="{ target, health: targetHealth, summary } in filtered" :key="target.id" cols="12" lg="6">
+                <InfrastructureCard
+                  :checking="checking === target.id"
+                  :editable="session.canEditInfrastructures"
+                  :health="targetHealth"
+                  :infrastructure="infrastructureById.get(target.id)"
+                  :summary="summary"
+                  :target="target"
+                  @check="check(target)"
+                  @copy-yaml="copyYaml(target)"
+                  @edit="edit(target)"
+                  @manage="manage(target)"
+                  @remove="confirmRemove = target"
+                />
               </v-col>
             </v-row>
-          </v-card-text>
 
-          <!-- Many targets at a glance: one row each, the action on hover. -->
-          <v-list-records v-else>
-            <template v-for="(target, index) in filtered" :key="target.id">
-              <v-divider v-if="index > 0" />
+            <!-- Many infrastructures at a glance: one row each, the action on hover. -->
+            <v-card-infrastructure v-else>
+              <v-list-records>
+                <template v-for="({ target, summary }, index) in filtered" :key="target.id">
+                  <v-divider v-if="index > 0" />
 
-              <RecordListItem
-                :icon="targetIcon(target)"
-                :subtitle="targetSubtitle(target, t('landing.subtitle'))"
-                :title="target.name"
-                :to="`/targets/${target.id}`"
-              >
-                <template #meta>
-                  <TargetChips :target="target" />
+                  <RecordListItem
+                    :icon="avatarOf(summary.state, target.securityMode).icon"
+                    :subtitle="rowSubtitle(target)"
+                    :title="target.name"
+                    :to="`/targets/${target.id}`"
+                  >
+                    <template #meta>
+                      <span class="d-inline-flex align-center ga-2 text-body-compact">
+                        <v-sheet-dot :color="healthDots[summary.state].color" :rounded="healthDots[summary.state].rounded" />
+                        <span class="font-weight-medium" :class="healthDots[summary.state].text">{{ t(`targets.state.${summary.state}`) }}</span>
+                      </span>
+                    </template>
+
+                    <template #actions>
+                      <InfrastructureMenu
+                        v-if="infrastructureById.has(target.id)"
+                        :editable="session.canEditInfrastructures"
+                        :infrastructure="infrastructureById.get(target.id)!"
+                        @check="check(target)"
+                        @copy-yaml="copyYaml(target)"
+                        @edit="edit(target)"
+                        @manage="manage(target)"
+                        @remove="confirmRemove = target"
+                      />
+
+                      <v-btn-primary
+                        v-if="target.authenticationState === 'required'"
+                        prepend-icon="mdi-key-variant"
+                        size="small"
+                        :text="t('targets.card.signIn')"
+                        @click.stop.prevent="navigateTo(`/targets/${target.id}/shells`)"
+                      />
+
+                      <v-btn-primary
+                        v-else
+                        append-icon="mdi-arrow-right"
+                        size="small"
+                        :text="t('landing.openViewer')"
+                        @click.stop.prevent="navigateTo(`/targets/${target.id}/shells`)"
+                      />
+                    </template>
+                  </RecordListItem>
                 </template>
-
-                <template #actions>
-                  <v-btn-primary
-                    v-if="target.authenticationState === 'required'"
-                    prepend-icon="mdi-key-outline"
-                    size="small"
-                    :text="t('target.authorize')"
-                    @click.stop.prevent="navigateTo(`/targets/${target.id}/shells`)"
-                  />
-
-                  <v-btn-primary
-                    v-else
-                    append-icon="mdi-arrow-right"
-                    size="small"
-                    :text="t('landing.openViewer')"
-                    @click.stop.prevent="navigateTo(`/targets/${target.id}/shells`)"
-                  />
-                </template>
-              </RecordListItem>
-            </template>
-          </v-list-records>
-        </template>
-
-        <v-empty-state
-          v-else
-          icon="mdi-magnify"
-          :text="t('lists.noMatches')"
-        >
-          <template #actions>
-            <v-btn-secondary :text="t('home.resetFilters')" @click="resetFilters" />
+              </v-list-records>
+            </v-card-infrastructure>
           </template>
-        </v-empty-state>
-      </v-card>
 
-      <v-empty-state
-        v-else-if="targets.data.value"
-        icon="mdi-server-network-off"
-        :text="session.canEditInfrastructures ? t('home.noTargetsAdmin') : t('home.noTargetsUser')"
-        :title="t('home.noTargets')"
-      >
-        <template v-if="session.canEditInfrastructures" #actions>
-          <v-btn-primary :text="t('home.addInfrastructure')" @click="addOpen = true" />
-        </template>
-      </v-empty-state>
+          <v-empty-state v-else icon="mdi-magnify" :text="t('lists.noMatches')">
+            <template #actions>
+              <v-btn-secondary :text="t('home.resetFilters')" @click="resetFilters" />
+            </template>
+          </v-empty-state>
+        </section>
 
-      <InfrastructureDialog v-if="session.canEditInfrastructures" v-model="addOpen" :existing="null" @saved="added" />
+        <!-- Local packages, on the desktop. -->
+        <section v-if="bridge || workspaces.length > 0" aria-labelledby="local-title" class="d-flex flex-column ga-3-5">
+          <div class="d-flex flex-wrap align-baseline ga-2-5">
+            <h2 id="local-title" class="text-title-section my-0">{{ t('targets.local.title') }}</h2>
+            <span class="text-body-compact text-medium-emphasis">{{ t('targets.local.subtitle') }}</span>
+          </div>
+
+          <v-row :gap="12">
+            <v-col
+              v-for="target in workspaces"
+              :key="target.id"
+              cols="12"
+              lg="4"
+              sm="6"
+            >
+              <v-card-tile class="d-flex flex-column ga-3 h-100 pa-4" :to="`/targets/${target.id}/shells`">
+                <div class="d-flex align-center ga-3">
+                  <v-sheet
+                    class="d-flex align-center justify-center flex-0-0 text-secondary"
+                    color="secondary-tint"
+                    height="40"
+                    rounded="box"
+                    width="40"
+                  >
+                    <v-icon icon="mdi-package-variant" size="20" />
+                  </v-sheet>
+
+                  <div class="d-flex flex-column overflow-hidden">
+                    <span class="font-weight-medium text-truncate">{{ target.workspace?.fileName ?? target.name }}</span>
+                    <span class="text-body-small text-medium-emphasis text-truncate">{{ t('workspace.localFile') }}</span>
+                  </div>
+                </div>
+
+                <span class="d-inline-flex align-center ga-1-5 text-body-compact" :class="target.workspace?.unsavedChanges ? 'text-waiting-text' : 'text-online-text'">
+                  <v-sheet-dot :color="target.workspace?.unsavedChanges ? 'waiting' : 'online'" />
+                  {{ t(target.workspace?.unsavedChanges ? 'workspace.unsaved' : 'workspace.saved') }}
+                </span>
+              </v-card-tile>
+            </v-col>
+
+            <v-col v-if="bridge" cols="12" lg="4" sm="6">
+              <v-card-tile
+                class="d-flex flex-column align-center justify-center ga-1-5 h-100 pa-4 text-center text-ink-muted border-dashed border-outline-strong"
+                color="surface-muted"
+                :disabled="opening"
+                min-height="104"
+                @click="openPackage"
+              >
+                <v-icon color="primary" icon="mdi-tray-arrow-up" size="20" />
+                <span class="font-weight-medium">{{ t('targets.local.open') }}</span>
+                <span class="text-body-small text-medium-emphasis">{{ t('targets.local.openHint') }}</span>
+              </v-card-tile>
+            </v-col>
+          </v-row>
+        </section>
+
+        <p v-if="live.length > 0" class="text-body-compact text-medium-emphasis border-t border-line-soft border-opacity-100 pt-2 mb-0">
+          {{ session.isAdmin ? t('targets.footnote.admin') : t('targets.footnote.user') }}
+        </p>
+      </template>
+
+      <template v-if="session.isAdmin">
+        <InfrastructureAddDialog v-if="session.canEditInfrastructures" v-model="addOpen" @import="importOpen = true" @saved="refresh" />
+        <InfrastructureImportDialog v-if="session.canEditInfrastructures" v-model="importOpen" @imported="refresh" />
+
+        <InfrastructureDialog
+          v-if="editing"
+          v-model="editOpen"
+          :existing="editing"
+          :readonly="!session.canEditInfrastructures || editing.managed"
+          @saved="refresh"
+        />
+
+        <InfrastructureDrawer
+          v-if="managed"
+          v-model="drawerOpen"
+          :checking="checking === managed.target.id"
+          :editable="session.canEditInfrastructures"
+          :health="managed.health"
+          :infrastructure="infrastructureById.get(managed.target.id)"
+          :summary="managed.summary"
+          :target="managed.target"
+          @check="check(managed.target)"
+          @copy-yaml="copyYaml(managed.target)"
+          @edit="edit(managed.target)"
+          @remove="confirmRemove = managed.target"
+        />
+
+        <v-dialog max-width="480" :model-value="confirmRemove !== null" @update:model-value="confirmRemove = null">
+          <DialogCard :title="t('admin.delete')">
+            {{ t('admin.deleteConfirm', { name: confirmRemove?.name ?? '' }) }}
+
+            <template #actions>
+              <v-btn :text="t('admin.cancel')" @click="confirmRemove = null" />
+              <v-btn-primary color="error" :loading="removing" :text="t('admin.delete')" @click="remove" />
+            </template>
+          </DialogCard>
+        </v-dialog>
+      </template>
     </template>
   </v-container>
 </template>
 
 <script lang="ts" setup>
-  import type { Target } from '#shared/contract'
+  import type { Infrastructure, InfrastructureTemplate, ProbeResult, SecurityMode, Target, TargetHealth } from '#shared/contract'
   import type { DesktopBridge } from '~/composables/useDesktopBridge'
-  import type { FilterGroup } from '~/utils/records'
+  import type { HealthFilter } from '~/utils/target-health'
   import { useQuery, useQueryCache } from '@pinia/colada'
   import { StudioApiError } from '~/composables/useStudioApi'
-  import { securityModeIcons, targetIcon, targetSubtitle } from '~/utils/aas'
   import { filterRecords } from '~/utils/records'
+  import { accessIcons, avatarOf, filterOf, healthDots, healthOf, templateIcons } from '~/utils/target-health'
 
   const { t } = useI18n()
   const route = useRoute()
   const session = useSessionStore()
   const branding = useBranding()
   const api = useStudioApi()
+  const studioUrl = useStudioUrl()
   const queryCache = useQueryCache()
+  const invalidate = useInvalidate()
+  const notifications = useNotificationsStore()
+  const copy = useClipboard()
+  const timeAgo = useTimeAgo()
+  const preferences = usePreferences()
 
   const targets = useQuery({
     key: ['targets'],
     query: ({ signal }) => api<{ items: Target[] }>('/targets', { signal }),
     enabled: () => !session.needsLogin,
   })
-
   const items = computed(() => targets.data.value?.items ?? [])
+  const workspaces = computed(() => items.value.filter(target => target.workspace))
 
-  /** Whether a target is ready to browse, waits for authorization, or is a local package. */
-  type TargetState = 'ready' | 'required' | 'workspace'
-  function stateOf (target: Target): TargetState {
-    if (target.workspace) {
-      return 'workspace'
+  // The stored connection checks; the page checks again what was not checked lately.
+  const healthKey = ['target-health']
+  const health = useQuery({
+    key: healthKey,
+    query: ({ signal }) => api<{ items: TargetHealth[] }>('/targets/health', { signal }),
+    enabled: () => !session.needsLogin,
+  })
+  const healthById = computed(() => new Map((health.data.value?.items ?? []).map(entry => [entry.targetId, entry])))
+
+  // Administrators see the configuration behind each card.
+  const infrastructures = useQuery({
+    key: ['admin', 'infrastructures'],
+    query: ({ signal }) => api<{ items: Infrastructure[] }>('/infrastructures', { signal }),
+    enabled: () => !session.needsLogin && session.isAdmin,
+  })
+  const infrastructureById = computed(() => new Map((infrastructures.data.value?.items ?? []).map(item => [item.id, item])))
+
+  const checkingAll = ref(false)
+  async function runChecks (scope: 'stale' | 'all', targetIds?: string[]) {
+    const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds } })
+    queryCache.setQueryData(healthKey, result)
+  }
+  onMounted(() => {
+    if (!session.needsLogin) {
+      void runChecks('stale').catch(() => {})
     }
-    return target.authenticationState === 'required' ? 'required' : 'ready'
+  })
+  async function checkAll () {
+    checkingAll.value = true
+    actionError.value = null
+    try {
+      await runChecks('all')
+    } catch (error) {
+      actionError.value = error
+    } finally {
+      checkingAll.value = false
+    }
   }
 
-  /** Security mode, or `workspace` for a local package. */
-  function kindOf (target: Target): string {
-    return target.securityMode ?? 'workspace'
-  }
+  const live = computed(() => items.value.filter(target => !target.workspace).map(target => {
+    const health = healthById.value.get(target.id)
+    return { target, health, summary: healthOf(target, health) }
+  }))
+  const lastChecked = computed(() => (health.data.value?.items ?? [])
+    .flatMap(entry => entry.checks[0] ? [entry.checks[0].checkedAt] : [])
+    .toSorted()
+    .at(-1) ?? null)
 
-  // Kept while the user visits other pages (usePageState).
-  const search = usePageState<string | null>('targets:search', () => null)
-  const selected = usePageState<string[]>('targets:filters', () => [])
-
-  // Filters for the states and kinds of access that occur; a group with a
-  // single option would not filter anything. Local packages are an access kind.
-  const filterGroups = computed<FilterGroup[]>(() => [
-    {
-      title: t('home.filters.state'),
-      options: (['ready', 'required'] as const)
-        .filter(state => items.value.some(target => stateOf(target) === state))
-        .map(state => ({ value: `state:${state}`, title: t(`home.filters.${state}`) })),
-    },
-    {
-      title: t('home.filters.access'),
-      options: [...new Set(items.value.map(target => kindOf(target)))].map(kind => ({
-        value: `security:${kind}`,
-        title: kind === 'workspace' ? t('workspace.localFile') : t(`security.${kind}`),
-        icon: kind === 'workspace' ? 'mdi-package-variant-closed' : securityModeIcons[kind],
-      })),
-    },
-  ].filter(group => group.options.length > 1))
-
-  // Cards for a few targets, rows for many, until the user picks a view;
-  // the choice is a user preference, saved in the background.
-  const preferences = usePreferences()
-  const view = computed({
-    get: () => preferences.preferences.value.targetsView ?? (items.value.length > 6 ? 'list' : 'grid'),
-    set: value => void preferences.update(current => ({ ...current, targetsView: value })),
+  /** The shells and submodels opened last, across the targets that are still there. */
+  const showAllRecent = ref(false)
+  const recentItems = computed(() => {
+    const byId = new Map(items.value.map(target => [target.id, target]))
+    return Object.entries(preferences.preferences.value.recent)
+      .flatMap(([targetId, entries]) => {
+        const target = byId.get(targetId)
+        return target ? entries.map(entry => ({ ...entry, target })) : []
+      })
+      .toSorted((a, b) => (b.openedAt ?? '').localeCompare(a.openedAt ?? ''))
+      .slice(0, 9)
+      .map(entry => ({
+        ...entry,
+        to: entry.kind === 'shell'
+          ? `/targets/${entry.target.id}/shells/${entry.key}`
+          : (entry.shellKey
+            ? { path: `/targets/${entry.target.id}/shells/${entry.shellKey}`, query: { submodel: entry.key } }
+            : { path: `/targets/${entry.target.id}/submodels`, query: { submodel: entry.key } }),
+        subtitle: [
+          t(`targets.recent.${entry.kind}`),
+          entry.target.name,
+          ...(entry.openedAt ? [t('targets.recent.opened', { time: timeAgo(entry.openedAt) })] : []),
+        ].join(' · '),
+      }))
   })
 
-  const filtered = computed(() => filterRecords(items.value, search.value, selected.value, target => ({
-    text: [target.name, target.description, target.workspace?.fileName],
-    facets: [`state:${stateOf(target)}`, `security:${kindOf(target)}`],
-  })))
+  // Search and filters, kept while the user visits other pages (usePageState).
+  const search = usePageState<string | null>('targets:search', () => null)
+  const stateFilter = usePageState<'all' | HealthFilter>('targets:state', () => 'all')
+  const accessFilter = usePageState<SecurityMode[]>('targets:access', () => [])
+  const templateFilter = usePageState<InfrastructureTemplate[]>('targets:templates', () => [])
+
+  function toggled<T> (list: T[], value: T): T[] {
+    return list.includes(value) ? list.filter(entry => entry !== value) : [...list, value]
+  }
+
+  const stateFilters = computed(() => {
+    const counts = { online: 0, signIn: 0, problem: 0 }
+    for (const { summary } of live.value) {
+      const group = filterOf(summary.state)
+      if (group) {
+        counts[group]++
+      }
+    }
+    return [
+      { value: 'all', dot: null, count: live.value.length },
+      { value: 'online', dot: 'online', count: counts.online },
+      { value: 'signIn', dot: 'signIn', count: counts.signIn },
+      { value: 'problem', dot: 'down', count: counts.problem },
+    ] as const
+  })
+  const statusLine = computed(() => stateFilters.value.flatMap(({ dot, count }) => dot && count ? [{ state: dot, count }] : []))
+  const accessModes = computed(() => [...new Set(live.value.flatMap(({ target }) => target.securityMode ? [target.securityMode] : []))])
+  const templates = computed(() => [...new Set(live.value.flatMap(({ health }) => health ? [health.template] : []))])
+
+  const filtered = computed(() => filterRecords(live.value, search.value, [], ({ target }) => ({
+    text: [target.name, target.description, ...(infrastructureById.value.get(target.id)?.endpoints.map(endpoint => endpoint.url) ?? [])],
+    facets: [],
+  })).filter(({ target, health, summary }) =>
+    (stateFilter.value === 'all' || filterOf(summary.state) === stateFilter.value)
+    && (accessFilter.value.length === 0 || (target.securityMode !== null && accessFilter.value.includes(target.securityMode)))
+    && (templateFilter.value.length === 0 || (health && templateFilter.value.includes(health.template)))))
 
   function resetFilters () {
     search.value = null
-    selected.value = []
+    stateFilter.value = 'all'
+    accessFilter.value = []
+    templateFilter.value = []
   }
 
-  // An infrastructure added here becomes a target in this list.
+  function rowSubtitle (target: Target): string {
+    const template = healthById.value.get(target.id)?.template
+    return [target.description, target.securityMode && t(`security.${target.securityMode}`), template && t(`admin.templates.${template}.title`)].filter(Boolean).join(' · ')
+  }
+
+  // Cards for a few infrastructures, rows for many, until the user picks a
+  // view; the choice is a user preference, saved in the background.
+  const view = computed({
+    get: () => preferences.preferences.value.targetsView ?? (live.value.length > 6 ? 'list' : 'grid'),
+    set: value => void preferences.update(current => ({ ...current, targetsView: value })),
+  })
+
+  // Managing an infrastructure (administrators): the drawer, edit, copy, check, delete.
   const addOpen = ref(false)
-  const invalidate = useInvalidate()
-  async function added () {
-    await invalidate(['targets'], ['admin', 'infrastructures'])
+  const importOpen = ref(false)
+  const editOpen = ref(false)
+  const editing = ref<Infrastructure | null>(null)
+  const drawerOpen = ref(false)
+  const managedId = ref<string | null>(null)
+  const managed = computed(() => live.value.find(({ target }) => target.id === managedId.value) ?? null)
+  const confirmRemove = ref<Target | null>(null)
+  const removing = ref(false)
+  const checking = ref<string | null>(null)
+  const actionError = ref<unknown>(null)
+
+  function manage (target: Target) {
+    managedId.value = target.id
+    drawerOpen.value = true
+  }
+
+  function edit (target: Target) {
+    editing.value = infrastructureById.value.get(target.id) ?? null
+    editOpen.value = editing.value !== null
+  }
+
+  async function refresh () {
+    // The closed command palette also observes ['targets'] and can disable automatic refetches.
+    await Promise.all([
+      targets.refetch(),
+      invalidate(['admin', 'infrastructures'], healthKey),
+      queryCache.invalidateQueries({ key: ['targets'], predicate: entry => entry.key.length > 1 }),
+    ])
+  }
+
+  /** One infrastructure in the file format, for another Studio or the deployment's file. */
+  async function copyYaml (target: Target) {
+    actionError.value = null
+    try {
+      await copy(await api<string>(`/infrastructures/export?ids=${encodeURIComponent(target.id)}`, { responseType: 'text' }), t('admin.yaml'))
+    } catch (error) {
+      actionError.value = error
+    }
+  }
+
+  /**
+   * Checks one infrastructure. Administrators probe it, which also reads the
+   * features its services announce now; everyone else checks its endpoints.
+   */
+  async function check (target: Target) {
+    checking.value = target.id
+    actionError.value = null
+    try {
+      if (session.isAdmin) {
+        const result = await api<ProbeResult>(`/infrastructures/${target.id}/probe`, { method: 'POST' })
+        const failed = result.endpoints.filter(endpoint => !endpoint.reachable)
+        notifications.notify(failed.length === 0
+          ? { text: t('admin.probeOkText', { name: target.name, count: result.endpoints.length }, result.endpoints.length), color: 'success' }
+          : { text: t('admin.probeFailedText', { name: target.name, endpoints: failed.map(endpoint => `${t(`admin.endpointTypes.${endpoint.type}`)} (${endpoint.error})`).join(', ') }), color: 'error' })
+        await refresh()
+      } else {
+        await runChecks('all', [target.id])
+      }
+    } catch (error) {
+      actionError.value = error
+    } finally {
+      checking.value = null
+    }
+  }
+
+  async function remove () {
+    const target = confirmRemove.value
+    if (!target) {
+      return
+    }
+    removing.value = true
+    actionError.value = null
+    try {
+      await api(`/infrastructures/${target.id}`, { method: 'DELETE' })
+      drawerOpen.value = false
+      await refresh()
+    } catch (error) {
+      actionError.value = error
+    } finally {
+      removing.value = false
+      confirmRemove.value = null
+    }
   }
 
   const authError = computed(() => typeof route.query.authError === 'string' ? route.query.authError : null)

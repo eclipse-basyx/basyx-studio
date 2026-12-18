@@ -4,9 +4,9 @@
 
 import type { LocationQuery } from 'vue-router'
 
-export type PanelName = 'settings' | 'infrastructures' | 'apps' | 'branding'
+export type PanelName = 'settings' | 'apps' | 'branding'
 
-const adminPanels = new Set<PanelName>(['infrastructures', 'apps', 'branding'])
+const adminPanels = new Set<PanelName>(['apps', 'branding'])
 
 /**
  * Settings and the administration views open in place of the current page, in the
@@ -22,7 +22,7 @@ export function usePanel () {
 
   const current = computed<PanelName | null>(() => {
     const name = route.value.query.panel
-    if (session.needsLogin || (name !== 'settings' && name !== 'infrastructures' && name !== 'apps' && name !== 'branding')) {
+    if (session.needsLogin || (name !== 'settings' && name !== 'apps' && name !== 'branding')) {
       return null
     }
     if ((adminPanels.has(name) && !session.isAdmin) || (name === 'branding' && session.context?.brandingEditable === false)) {

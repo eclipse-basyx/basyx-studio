@@ -57,21 +57,10 @@
   },
   "home": {
     "title": "Cibles AAS",
-    "subtitle": "Choisissez une infrastructure pour parcourir ses Asset Administration Shells.",
-    "search": "Rechercher des cibles",
-    "filters": {
-      "state": "État",
-      "access": "Accès",
-      "ready": "Prêtes",
-      "required": "Autorisation requise"
-    },
     "signInTitle": "Se connecter à {name}",
     "signInText": "Studio accède à vos infrastructures AAS en votre nom. Connectez-vous avec le compte de votre organisation pour continuer.",
-    "noTargets": "Aucune infrastructure n'est encore configurée.",
-    "noTargetsAdmin": "Ajoutez une infrastructure pour commencer.",
     "noTargetsUser": "Demandez à un administrateur Studio d'en ajouter une.",
     "addInfrastructure": "Ajouter une infrastructure",
-    "subtitleCount": "Choisissez l'une des {n} infrastructures pour parcourir ses Asset Administration Shells.",
     "resetFilters": "Réinitialiser la recherche et les filtres",
     "view": {
       "label": "Affichage",
@@ -265,9 +254,6 @@
     "agent_busy": "La conversation est occupée"
   },
   "admin": {
-    "title": "Infrastructures",
-    "subtitle": "Infrastructures AAS disponibles pour les utilisateurs de Studio. Les points de terminaison sont testés avant l'enregistrement.",
-    "search": "Rechercher des infrastructures",
     "add": "Ajouter une infrastructure",
     "edit": "Modifier l'infrastructure",
     "view": "Infrastructure",
@@ -300,9 +286,6 @@
     },
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer « {name} » ? Cela retire la configuration de Studio, pas les données de l'infrastructure.",
-    "probe": "Vérifier la connexion",
-    "probeOk": "Tous les points de terminaison sont joignables",
-    "probeFailed": "Certains points de terminaison sont injoignables",
     "probeOkText": "{name} : le point de terminaison a répondu. | {name} : les {count} points de terminaison ont répondu.",
     "probeFailedText": "{name} : pas de réponse de {endpoints}",
     "save": "Enregistrer",
@@ -341,7 +324,6 @@
       "delegated_user": "Chaque utilisateur autorise l'infrastructure avec son propre compte (authorization code avec PKCE)."
     },
     "revision": "Révision",
-    "noInfrastructures": "Aucune infrastructure configurée.",
     "deployment": "Déploiement",
     "sharingNote": "Le partage nécessite « Votre compte » comme mode d'accès : avec les autres modes, l'infrastructure ne peut pas distinguer les utilisateurs.",
     "template": "Modèle",
@@ -415,7 +397,6 @@
       "changeFeed": "Les services signalent les modifications, ce qui permet à Studio d'afficher ce qui a changé récemment.",
       "rebac": "Les services vérifient l'accès par utilisateur et par AAS (contrôle d'accès basé sur les relations), ce qui permet de partager des AAS."
     },
-    "probedAt": "Vérifié {time}",
     "connections": {
       "title": "Connexions",
       "help": "Services auxquels renvoie le contenu de cette infrastructure mais qui ne sont pas des services AAS, comme une base de séries temporelles, et services HTTP qu’appellent les applications. Studio conserve leurs identifiants et ne les utilise que pour le contenu lu dans cette infrastructure et pour les applications qui y sont liées.",
@@ -712,7 +693,6 @@
       "refresh": "Activer ou désactiver l'actualisation automatique",
       "dashboard": "Aller à la page d'accueil de la cible",
       "concepts": "Aller aux descriptions de concepts",
-      "infrastructures": "Gérer les infrastructures",
       "import": "Importer un fichier AASX, JSON ou XML",
       "submodels": "Aller aux sous-modèles"
     }
@@ -1054,7 +1034,6 @@
     "refreshHint": "Tant qu'une AAS est ouverte et que la fenêtre est visible",
     "interval": "Intervalle",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "Gérer les infrastructures disponibles dans Studio",
     "sync": "Registre et découverte",
     "syncSubtitle": "Après les imports et les suppressions, Studio peut écrire les descripteurs d'AAS et de sous-modèles ainsi que les liens d'actifs sur les infrastructures dont les serveurs ne le font pas eux-mêmes.",
     "syncDefault": "Valeur par défaut de l'infrastructure ({mode})",

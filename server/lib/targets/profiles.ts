@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { EndpointType, InfrastructureTemplate, ServiceProfiles, ServiceType } from '#shared/contract'
-import { templateRules } from '#shared/contract'
+import { servingEndpoint } from '#shared/contract'
 
 // Optional server features, as announced in the `/description` profiles
 // (MVP-4 plan, I6). Studio offers a feature only where a server announces it,
@@ -40,18 +40,9 @@ interface ProfiledInfrastructure {
   serviceProfiles: ServiceProfiles
 }
 
-/** The endpoint that serves a service type: its own, else the AAS environment where the template lets it. */
-function servingEndpoint (infrastructure: ProfiledInfrastructure, type: ServiceType): EndpointType | null {
-  if (infrastructure.endpoints.some(endpoint => endpoint.type === type)) {
-    return type
-  }
-  const environment = infrastructure.endpoints.some(endpoint => endpoint.type === 'aasEnvironment')
-  return environment && templateRules[infrastructure.template].environmentServes.includes(type) ? 'aasEnvironment' : null
-}
-
 function announces (infrastructure: ProfiledInfrastructure, type: ServiceType, ...profiles: RegExp[]): boolean {
   const endpoint = servingEndpoint(infrastructure, type)
-  return endpoint !== null && (infrastructure.serviceProfiles[endpoint] ?? []).some(entry => profiles.some(profile => profile.test(entry)))
+  return endpoint !== undefined && (infrastructure.serviceProfiles[endpoint.type] ?? []).some(entry => profiles.some(profile => profile.test(entry)))
 }
 
 export interface AnnouncedFeatures {

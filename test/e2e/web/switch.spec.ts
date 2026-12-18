@@ -21,12 +21,12 @@ test('switching targets never shows data of the previous target', async ({ page 
 
   // Switch inside the app (no page load), so the slow request is still running.
   await page.goto('/')
-  await page.getByText('E2E switch open').click()
+  await page.getByText('E2E switch open', { exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/targets/${open}$`))
   await page.getByRole('link', { name: 'Open shells' }).click()
   await expect(page).toHaveURL(new RegExp(`/targets/${open}/shells$`))
   await page.getByRole('link', { name: 'Studio home' }).click()
-  await page.getByText('E2E switch secured').click()
+  await page.getByText('E2E switch secured', { exact: true }).click()
   await page.getByRole('link', { name: 'Open shells' }).click()
   await expect(page).toHaveURL(new RegExp(`/targets/${secured}/shells$`))
 

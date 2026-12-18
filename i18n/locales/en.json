@@ -58,26 +58,242 @@
   },
   "home": {
     "title": "AAS targets",
-    "subtitle": "Choose an infrastructure to browse its Asset Administration Shells.",
-    "search": "Search targets",
-    "filters": {
-      "state": "State",
-      "access": "Access",
-      "ready": "Ready",
-      "required": "Needs authorization"
-    },
     "signInTitle": "Sign in to {name}",
     "signInText": "Studio accesses your AAS infrastructures on your behalf. Sign in with your organization's account to continue.",
-    "noTargets": "No infrastructures are configured yet.",
-    "noTargetsAdmin": "Add an infrastructure to get started.",
     "noTargetsUser": "Ask a Studio administrator to add one.",
     "addInfrastructure": "Add infrastructure",
-    "subtitleCount": "Choose one of {n} infrastructures to browse its Asset Administration Shells.",
     "resetFilters": "Reset search and filters",
     "view": {
       "label": "View",
       "grid": "Cards",
       "list": "List"
+    }
+  },
+  "targets": {
+    "title": "Where do you want to work today?",
+    "openPackage": "Open AASX package",
+    "addMore": "More ways to add: import or export YAML",
+    "importHint": "Infrastructures from another Studio",
+    "exportHint": "All infrastructures as YAML",
+    "checked": "Checked {time}",
+    "latencyChecked": "{ms} ms · checked {time}",
+    "status": {
+      "online": "{n} online",
+      "signIn": "{n} waits for your sign-in | {n} wait for your sign-in",
+      "down": "{n} not answering",
+      "checkAll": "Check all"
+    },
+    "state": {
+      "online": "Online",
+      "signIn": "Waiting for you",
+      "partial": "Partly down",
+      "down": "Not answering",
+      "unchecked": "Not checked yet"
+    },
+    "recent": {
+      "title": "Pick up where you left off",
+      "showAll": "Show history",
+      "showFewer": "Show less",
+      "shell": "Shell",
+      "submodel": "Submodel",
+      "opened": "opened {time}"
+    },
+    "infrastructures": {
+      "title": "Infrastructures",
+      "search": "Search by name or address",
+      "filters": "Filter infrastructures",
+      "all": "All · {n}",
+      "online": "Online · {n}",
+      "signIn": "Needs sign-in · {n}",
+      "problem": "Problems · {n}",
+      "access": "Access",
+      "deployment": "Deployment"
+    },
+    "services": {
+      "aasRepository": "Shells",
+      "submodelRepository": "Submodels",
+      "conceptDescriptionRepository": "Concepts",
+      "registries": "Registries",
+      "aasRegistry": "AAS registry",
+      "submodelRegistry": "Submodel registry",
+      "aasDiscovery": "Discovery",
+      "submodelRegistryShort": "SM registry"
+    },
+    "endpoints": {
+      "aasEnvironment": "AAS environment",
+      "aasRegistry": "AAS registry",
+      "submodelRegistry": "Submodel registry",
+      "aasDiscovery": "Discovery",
+      "aasRepository": "AAS repository",
+      "submodelRepository": "Submodel repository",
+      "conceptDescriptionRepository": "Concept description repository"
+    },
+    "card": {
+      "manage": "Manage {name}",
+      "services": "Services",
+      "signInTitle": "Sign in to see its shells",
+      "signInText": "This infrastructure checks access per person. Studio opens its sign-in page and comes back here.",
+      "signIn": "Sign in",
+      "down": "No endpoint answered at the last check. Its shells cannot be opened until it answers again.",
+      "partial": "{endpoints} did not answer at the last check. {effect} | {endpoints} did not answer at the last check. {effect}",
+      "checkAgain": "Check again",
+      "effects": {
+        "aasRepository": "Its shells do not open.",
+        "submodelRepository": "Shells open, their submodels do not.",
+        "conceptDescriptionRepository": "Shells open, concept descriptions do not.",
+        "other": "Some of what it serves does not open."
+      },
+      "since": "since {time}",
+      "servicesAnswer": "services answer · {ms} ms"
+    },
+    "menu": {
+      "check": "Check connection",
+      "settings": "View settings",
+      "managedDelete": "Declared in the deployment file. Change it there."
+    },
+    "local": {
+      "title": "On this computer",
+      "subtitle": "AASX packages open in Studio",
+      "open": "Open .aasx files",
+      "openHint": "Choose them from your disk"
+    },
+    "footnote": {
+      "admin": "Infrastructures are shared with everyone who uses this Studio. Administrators add and change them from the cards' menus; everyone else sees the same cards without those actions.",
+      "user": "Infrastructures are shared with everyone who uses this Studio. Administrators add and change them."
+    },
+    "firstRun": {
+      "title": "Connect Studio to your first shells",
+      "text": "Studio reads and edits Asset Administration Shells wherever they live: on an AAS server, in a package on your disk, or in a BaSyx you start right here.",
+      "connect": "Connect an infrastructure",
+      "connectText": "Paste the address of an AAS server. Studio finds its services and how to sign in.",
+      "connectAction": "Add infrastructure",
+      "open": "Open an AASX package",
+      "openText": "Work on a file from your disk, or start an empty package and save it later.",
+      "openAction": "Choose a file",
+      "docker": "Start a local BaSyx",
+      "dockerText": "Run an AAS environment on this computer with Docker. It shows up here once it starts.",
+      "dockerAction": "Set up with Docker",
+      "moving": "Moving from another Studio?",
+      "importAction": "Import its infrastructures from YAML"
+    },
+    "drawer": {
+      "sections": "Sections",
+      "tabs": {
+        "overview": "Overview",
+        "endpoints": "Endpoints",
+        "access": "Access",
+        "connections": "Connections",
+        "apps": "App settings"
+      },
+      "deployed": "How it is deployed",
+      "change": "Change",
+      "edit": "Edit",
+      "connection": "Connection",
+      "responseTimes": "Response time of the last {n} checks, between {min} and {max} milliseconds",
+      "now": "Now",
+      "nowLatency": "Now · {ms} ms",
+      "access": "Access",
+      "accessTitles": {
+        "unsecured": "Anyone who reaches it gets in",
+        "deployment_client_credentials": "Studio signs in with its own service account",
+        "delegated_user": "Each person signs in with their own account"
+      },
+      "certificate": "Certificate",
+      "none": "None",
+      "features": "What it can do",
+      "featureTexts": {
+        "history": "See shells as they were at any point in time.",
+        "changeFeed": "See what changed recently.",
+        "rebac": "Access per person and shell (ReBAC)."
+      },
+      "noFeatures": "Its services announce no optional features.",
+      "noConnections": "No connections to other services.",
+      "noAppSettings": "No app has values for this infrastructure.",
+      "shellList": "Shell list",
+      "registryEntries": "Registry entries",
+      "serverSyncs": "The server keeps registries and discovery up to date",
+      "newIds": "New identifiers",
+      "remove": "Remove from Studio",
+      "removeText": "Deletes this configuration only. The shells and submodels stay on the infrastructure.",
+      "checkedToday": "Checked today at {time}",
+      "checkedYesterday": "Checked yesterday at {time}",
+      "issuer": "Issuer",
+      "accessTexts": {
+        "unsecured": "No credentials. Everyone who uses this Studio sees the same shells.",
+        "deployment_client_credentials": "Studio uses one account for everyone, so the infrastructure cannot tell people apart.",
+        "delegated_user": "The infrastructure tells people apart, so shells can be shared with others."
+      },
+      "featureTitles": {
+        "history": "History",
+        "changeFeed": "Change feed",
+        "rebac": "Sharing"
+      },
+      "boundApps": "bound to {count} app | bound to {count} apps"
+    },
+    "add": {
+      "title": "Add infrastructure",
+      "steps": {
+        "address": "Address",
+        "access": "Access",
+        "name": "Name, connections and review"
+      },
+      "where": "Where does it run?",
+      "whereHint": "Paste the base URL of an AAS environment, registry or repository. Studio asks it what it serves.",
+      "answers": "Answers",
+      "noAnswer": "No answer",
+      "found": {
+        "mono-all": "Found an AAS environment",
+        "mono-repo": "Found AAS repositories",
+        "identifiable": "Found an AAS repository",
+        "full": "Found AAS services"
+      },
+      "foundText": "{count} answered, in {ms} ms on average. | {count} answered, in {ms} ms on average.",
+      "nothing": "Nothing answered at this address: {error}",
+      "noServices": "The address answers, but not as an AAS service. Check the path, or pick the deployment and enter its URLs below.",
+      "announces": {
+        "history": "Announces history",
+        "changeFeed": "Announces a change feed",
+        "rebac": "Announces sharing"
+      },
+      "signIn": "Asks for sign-in",
+      "privateNetwork": "On this computer or in a private network",
+      "shape": "How is it deployed?",
+      "detected": "Detected",
+      "moreUrls": "The other services of this deployment",
+      "signInDetected": "The address asked for sign-in. Without credentials Studio cannot read it.",
+      "registryOptions": "Registry and identifier settings",
+      "toAccess": "Continue to access",
+      "toName": "Continue",
+      "save": "Add and check",
+      "importYaml": "Import from YAML instead",
+      "added": "{name} was added. All its endpoints answered.",
+      "required": "Required",
+      "httpUrl": "An http(s) URL is required",
+      "stepsLabel": "Steps",
+      "lead": {
+        "mono-all": "One address serves all services.",
+        "mono-repo": "One address serves the repositories.",
+        "identifiable": "The address is an AAS repository.",
+        "full": "Each service answers at its own address."
+      },
+      "shapes": {
+        "mono-all": {
+          "title": "AAS environment",
+          "short": "One URL serves everything"
+        },
+        "mono-repo": {
+          "title": "Environment and registries",
+          "short": "Registries on their own URLs"
+        },
+        "full": {
+          "title": "Separate services",
+          "short": "Every service has its own URL"
+        },
+        "identifiable": {
+          "title": "AAS repository only",
+          "short": "Submodels through their shells"
+        }
+      }
     }
   },
   "security": {
@@ -344,9 +560,6 @@
     "agent_busy": "The conversation is busy"
   },
   "admin": {
-    "title": "Infrastructures",
-    "subtitle": "AAS infrastructures available to Studio users. Endpoints are probed before they are saved.",
-    "search": "Search infrastructures",
     "add": "Add infrastructure",
     "edit": "Edit infrastructure",
     "view": "Infrastructure",
@@ -379,9 +592,6 @@
     },
     "delete": "Delete",
     "deleteConfirm": "Delete \"{name}\"? This removes the configuration from Studio, not any data in the infrastructure.",
-    "probe": "Check connection",
-    "probeOk": "All endpoints reachable",
-    "probeFailed": "Some endpoints are unreachable",
     "probeOkText": "{name}: the endpoint answered. | {name}: all {count} endpoints answered.",
     "probeFailedText": "{name}: no answer from {endpoints}",
     "save": "Save",
@@ -420,7 +630,6 @@
       "delegated_user": "Each user authorizes the infrastructure with their own account (authorization code with PKCE)."
     },
     "revision": "Revision",
-    "noInfrastructures": "No infrastructures configured.",
     "deployment": "Deployment",
     "sharingNote": "Sharing needs your own account as access mode: with other modes, the infrastructure cannot tell users apart.",
     "template": "Template",
@@ -494,7 +703,6 @@
       "changeFeed": "The services report changes, so Studio can show what changed recently.",
       "rebac": "The services check access per user and shell (relationship-based access control), so shells can be shared."
     },
-    "probedAt": "Checked {time}",
     "ids": "Identifiers",
     "idScheme": "Identifier scheme",
     "idSchemeHint": "How Studio generates the identifiers of new shells and submodels; users may replace one per resource.",
@@ -802,7 +1010,6 @@
       "refresh": "Turn auto-refresh on or off",
       "dashboard": "Go to the target's home page",
       "concepts": "Go to concept descriptions",
-      "infrastructures": "Manage infrastructures",
       "import": "Import AASX, JSON or XML file",
       "submodels": "Go to submodels"
     },
@@ -1251,7 +1458,6 @@
     "refreshHint": "While a shell is open and the window is visible",
     "interval": "Interval",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "Manage the infrastructures available in Studio",
     "sync": "Registry and discovery",
     "syncSubtitle": "After uploads and deletes, Studio can write shell and submodel descriptors and asset links on infrastructures whose servers do not do it themselves.",
     "syncDefault": "Infrastructure default ({mode})",

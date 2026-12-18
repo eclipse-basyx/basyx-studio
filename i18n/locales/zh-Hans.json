@@ -57,21 +57,10 @@
   },
   "home": {
     "title": "AAS 目标",
-    "subtitle": "选择一个基础设施，浏览其中的管理壳。",
-    "search": "搜索目标",
-    "filters": {
-      "state": "状态",
-      "access": "访问方式",
-      "ready": "就绪",
-      "required": "需要授权"
-    },
     "signInTitle": "登录 {name}",
     "signInText": "Studio 代表你访问 AAS 基础设施。请使用你所在组织的账户登录以继续。",
-    "noTargets": "尚未配置任何基础设施。",
-    "noTargetsAdmin": "添加一个基础设施即可开始。",
     "noTargetsUser": "请联系 Studio 管理员添加一个。",
     "addInfrastructure": "添加基础设施",
-    "subtitleCount": "从 {n} 个基础设施中选择一个，浏览其中的管理壳。",
     "resetFilters": "重置搜索和筛选条件",
     "view": {
       "label": "视图",
@@ -265,9 +254,6 @@
     "agent_busy": "对话正忙"
   },
   "admin": {
-    "title": "基础设施",
-    "subtitle": "可供 Studio 用户使用的 AAS 基础设施。保存前会先检测端点。",
-    "search": "搜索基础设施",
     "add": "添加基础设施",
     "edit": "编辑基础设施",
     "view": "基础设施",
@@ -300,9 +286,6 @@
     },
     "delete": "删除",
     "deleteConfirm": "删除“{name}”？这只会从 Studio 中移除配置，不会删除基础设施中的任何数据。",
-    "probe": "检查连接",
-    "probeOk": "所有端点均可访问",
-    "probeFailed": "部分端点无法访问",
     "probeOkText": "{name}：全部 {count} 个端点均已响应。",
     "probeFailedText": "{name}：{endpoints} 无响应",
     "save": "保存",
@@ -341,7 +324,6 @@
       "delegated_user": "每个用户使用自己的账户授权基础设施（authorization code 加 PKCE）。"
     },
     "revision": "修订版本",
-    "noInfrastructures": "未配置任何基础设施。",
     "deployment": "部署",
     "sharingNote": "共享需要使用“你的账户”作为访问模式：在其他模式下，基础设施无法区分不同用户。",
     "template": "模板",
@@ -415,7 +397,6 @@
       "changeFeed": "服务会报告变更，因此 Studio 可以显示最近发生的变化。",
       "rebac": "服务按用户和管理壳检查访问权限（基于关系的访问控制），因此可以共享管理壳。"
     },
-    "probedAt": "检查于 {time}",
     "connections": {
       "title": "连接",
       "help": "此基础设施的内容所引用的非 AAS 服务（例如时序数据库），以及应用调用的 HTTP 服务。Studio 保管其凭据，仅将其用于从此基础设施读取的内容和与之绑定的应用。",
@@ -712,7 +693,6 @@
       "refresh": "开启或关闭自动刷新",
       "dashboard": "前往目标的首页",
       "concepts": "前往概念描述",
-      "infrastructures": "管理基础设施",
       "import": "导入 AASX、JSON 或 XML 文件",
       "submodels": "转到子模型"
     }
@@ -1054,7 +1034,6 @@
     "refreshHint": "在管理壳处于打开状态且窗口可见时",
     "interval": "间隔",
     "seconds": "{count} 秒",
-    "infrastructuresSubtitle": "管理 Studio 中可用的基础设施",
     "sync": "注册中心和发现服务",
     "syncSubtitle": "对于服务器不会自行处理的基础设施，Studio 可以在上传和删除后写入管理壳和子模型描述符以及资产链接。",
     "syncDefault": "基础设施默认值（{mode}）",

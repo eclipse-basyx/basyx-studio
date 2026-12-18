@@ -107,7 +107,7 @@ export async function signIn (page: Page, username: string): Promise<void> {
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(username)
   await page.locator('#kc-login').click()
-  await expect(page.getByRole('heading', { name: 'AAS targets' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Connect Studio to your first shells|Where do you want to work today\?)$/ })).toBeVisible()
   // The identity provider sends the browser back to a page that loads anew.
   await waitForHydration(page)
 }

@@ -106,7 +106,7 @@ test('picks app elements and sends the reviewed notes to the current coding agen
     const workspace = join(directory, 'Antrieb.aasx')
     await copyFile(fixture, workspace)
     await chooseFiles(app, workspace)
-    await window.getByRole('button', { name: 'Open AASX file' }).click()
+    await window.getByText('Open an AASX package', { exact: true }).click()
     await expect(window).toHaveURL(/\/targets\/ws-/)
     await window.locator('a[href="/app-builder"]').click()
     await window.locator('[data-test="app-builder-new"]').click()

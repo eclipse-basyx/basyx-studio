@@ -57,21 +57,10 @@
   },
   "home": {
     "title": "AAS-doelen",
-    "subtitle": "Kies een infrastructuur om de Asset Administration Shells ervan te doorzoeken.",
-    "search": "Doelen zoeken",
-    "filters": {
-      "state": "Status",
-      "access": "Toegang",
-      "ready": "Gereed",
-      "required": "Autorisatie nodig"
-    },
     "signInTitle": "Aanmelden bij {name}",
     "signInText": "Studio benadert je AAS-infrastructuren namens jou. Meld je aan met het account van je organisatie om verder te gaan.",
-    "noTargets": "Er zijn nog geen infrastructuren geconfigureerd.",
-    "noTargetsAdmin": "Voeg een infrastructuur toe om te beginnen.",
     "noTargetsUser": "Vraag een Studio-beheerder om er een toe te voegen.",
     "addInfrastructure": "Infrastructuur toevoegen",
-    "subtitleCount": "Kies een van de {n} infrastructuren om de Asset Administration Shells ervan te doorzoeken.",
     "resetFilters": "Zoekopdracht en filters herstellen",
     "view": {
       "label": "Weergave",
@@ -265,9 +254,6 @@
     "agent_busy": "Het gesprek is bezig"
   },
   "admin": {
-    "title": "Infrastructuren",
-    "subtitle": "AAS-infrastructuren die beschikbaar zijn voor Studio-gebruikers. Endpoints worden gecontroleerd voordat ze worden opgeslagen.",
-    "search": "Infrastructuren zoeken",
     "add": "Infrastructuur toevoegen",
     "edit": "Infrastructuur bewerken",
     "view": "Infrastructuur",
@@ -300,9 +286,6 @@
     },
     "delete": "Verwijderen",
     "deleteConfirm": "‘{name}’ verwijderen? Hiermee wordt de configuratie uit Studio verwijderd, niet de gegevens in de infrastructuur.",
-    "probe": "Verbinding controleren",
-    "probeOk": "Alle endpoints bereikbaar",
-    "probeFailed": "Sommige endpoints zijn niet bereikbaar",
     "probeOkText": "{name}: het endpoint heeft geantwoord. | {name}: alle {count} endpoints hebben geantwoord.",
     "probeFailedText": "{name}: geen antwoord van {endpoints}",
     "save": "Opslaan",
@@ -341,7 +324,6 @@
       "delegated_user": "Elke gebruiker autoriseert de infrastructuur met een eigen account (authorization code met PKCE)."
     },
     "revision": "Revisie",
-    "noInfrastructures": "Geen infrastructuren geconfigureerd.",
     "deployment": "Implementatie",
     "sharingNote": "Delen vereist ‘Jouw account’ als toegangsmodus: bij andere modi kan de infrastructuur gebruikers niet van elkaar onderscheiden.",
     "template": "Sjabloon",
@@ -415,7 +397,6 @@
       "changeFeed": "De services melden wijzigingen, zodat Studio kan tonen wat er onlangs is gewijzigd.",
       "rebac": "De services controleren de toegang per gebruiker en AAS (relatiegebaseerde toegangscontrole), zodat AAS'en kunnen worden gedeeld."
     },
-    "probedAt": "Gecontroleerd {time}",
     "connections": {
       "title": "Verbindingen",
       "help": "Diensten waarnaar inhoud van deze infrastructuur verwijst, maar die geen AAS-diensten zijn, zoals een tijdreeksdatabase, en HTTP-diensten die apps aanroepen. Studio bewaart hun inloggegevens en gebruikt ze alleen voor inhoud uit deze infrastructuur en voor de apps die eraan gekoppeld zijn.",
@@ -712,7 +693,6 @@
       "refresh": "Automatisch vernieuwen aan- of uitzetten",
       "dashboard": "Naar de startpagina van het doel",
       "concepts": "Naar conceptbeschrijvingen",
-      "infrastructures": "Infrastructuren beheren",
       "import": "AASX-, JSON- of XML-bestand importeren",
       "submodels": "Naar submodellen"
     }
@@ -1054,7 +1034,6 @@
     "refreshHint": "Zolang een AAS geopend is en het venster zichtbaar is",
     "interval": "Interval",
     "seconds": "{count} s",
-    "infrastructuresSubtitle": "De infrastructuren beheren die in Studio beschikbaar zijn",
     "sync": "Register en discovery",
     "syncSubtitle": "Na uploads en verwijderingen kan Studio AAS- en submodeldescriptors en assetkoppelingen schrijven op infrastructuren waarvan de servers dat niet zelf doen.",
     "syncDefault": "Standaard van de infrastructuur ({mode})",

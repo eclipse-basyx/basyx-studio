@@ -111,7 +111,7 @@ docker run -p 127.0.0.1:3000:3000 \
   eclipsebasyx/basyx-studio:latest
 ```
 
-Open <http://localhost:3000> and add your AAS server under *Infrastructures*.
+Open <http://localhost:3000> and choose *Add infrastructure* to connect your AAS server.
 `latest` is the newest release; `SNAPSHOT` follows `main`.
 This runs Studio without login, so everyone who reaches the port is an
 administrator. Apps are served from their own origins under
@@ -161,7 +161,7 @@ pnpm dev
 ```
 
 Sign in at <http://localhost:3000> as `studio-admin` (password `studio-admin`,
-test realm only) and register the test targets under *Infrastructures*, as
+test realm only) and register the test targets with *Add infrastructure*, as
 [test-setup/README.md](test-setup/README.md#targets-for-studio) describes.
 Run the checks before you open a pull request:
 

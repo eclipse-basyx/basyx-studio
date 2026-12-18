@@ -80,22 +80,40 @@ export function usePreferences () {
     }
   }
 
+  /** The target's recently opened shells, newest first. */
   function recent (targetId: string): RecentShell[] {
-    return preferences.value.recent[targetId] ?? []
+    return (preferences.value.recent[targetId] ?? []).filter(entry => entry.kind === 'shell')
   }
 
-  /** Remembers an opened shell; does nothing if it is already the most recent one under that title. */
-  function rememberShell (targetId: string, shellKey: string, fullTitle: string) {
+  /**
+   * Remembers an opened shell or submodel, newest first, with the time; keeps
+   * `recentLimit` of each kind per target. Does nothing if it is already the
+   * most recent entry under that title and was opened in the last minute.
+   */
+  function remember (targetId: string, entry: Pick<RecentShell, 'key' | 'kind' | 'shellKey'>, fullTitle: string) {
     const title = fullTitle.slice(0, recentTitleLength)
-    const latest = recent(targetId)[0]
-    if (latest?.key === shellKey && latest.title === title) {
+    const entries = preferences.value.recent[targetId] ?? []
+    const latest = entries[0]
+    if (latest?.key === entry.key && latest.kind === entry.kind && latest.title === title && latest.openedAt && Date.now() - Date.parse(latest.openedAt) < 60_000) {
       return
     }
     return update(current => {
-      current.recent[targetId] = [{ key: shellKey, title }, ...(current.recent[targetId] ?? []).filter(entry => entry.key !== shellKey)].slice(0, recentLimit)
+      const others = (current.recent[targetId] ?? []).filter(other => other.key !== entry.key || other.kind !== entry.kind)
+      const next = [{ ...entry, title, openedAt: new Date().toISOString() }, ...others]
+      current.recent[targetId] = next.filter((item, index) => next.slice(0, index).filter(other => other.kind === item.kind).length < recentLimit)
       return current
     })
   }
 
-  return { preferences, query, update, recent, rememberShell }
+  /** Remembers an opened shell. */
+  function rememberShell (targetId: string, shellKey: string, fullTitle: string) {
+    return remember(targetId, { key: shellKey, kind: 'shell', shellKey: null }, fullTitle)
+  }
+
+  /** Remembers an opened submodel, in a shell or from the submodel list (`shellKey` null). */
+  function rememberSubmodel (targetId: string, submodelKey: string, fullTitle: string, shellKey: string | null) {
+    return remember(targetId, { key: submodelKey, kind: 'submodel', shellKey }, fullTitle)
+  }
+
+  return { preferences, query, update, recent, rememberShell, rememberSubmodel }
 }
