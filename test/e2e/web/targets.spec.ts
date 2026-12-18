@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { expect, test } from '@playwright/test'
-import { edgeCasesShell, edgeCasesSubmodel, key, openTargetUrl, registerOpenEnvironment, signIn, studioApi, waitUntilSettled } from './support'
+import { edgeCasesShell, edgeCasesSubmodel, key, openTargetUrl, registerOpenEnvironment, registerSecuredUserTarget, signIn, studioApi, waitUntilSettled } from './support'
 
 test('opens setup from the keyboard and changes deployment with the arrow keys', async ({ page }) => {
   await page.route('**/studio/v1/targets', route => route.fulfill({ json: { items: [] } }))
@@ -453,6 +453,58 @@ test('submits Delete only once when Enter is repeated during the request', async
     release.resolve(undefined)
     if (requests === 0) {
       await (await studioApi(page)).delete(`/infrastructures/${id}`)
+    }
+  }
+})
+
+test('keeps selected filters removable and restores focus as the final targets are deleted', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const ids = new Set<string>()
+  try {
+    ids.add(await registerOpenEnvironment(page, 'Site A'))
+    ids.add(await registerSecuredUserTarget(page, 'Site B'))
+    // Only show this test's targets so that the last match really disappears.
+    await page.route('**/studio/v1/targets', async route => {
+      const result = await route.fetch()
+      const { items } = await result.json()
+      await route.fulfill({ json: { items: items.filter((item: { id: string }) => ids.has(item.id)) } })
+    })
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const filters = [
+      ['Deployment', 'AAS environment', 'Separate services'],
+      ['Access', 'Unsecured', 'Your account'],
+    ] as const
+    const option = (title: string) => page.locator('.v-menu.v-overlay--active').getByText(title, { exact: true })
+    for (const [label, first, second] of filters) {
+      await page.getByText(label, { exact: true }).click()
+      await option(first).click()
+      await option(second).click()
+      await page.keyboard.press('Escape')
+    }
+    async function remove (name: string) {
+      const manage = page.getByRole('button', { name: `Manage ${name}` })
+      await manage.click()
+      await option('Delete').click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+      await expect(dialog).toBeHidden()
+      await expect(manage).toHaveCount(0)
+    }
+    await remove('Site A')
+    await expect(page.getByPlaceholder('Search by name or address')).toBeFocused()
+    for (const [label, first] of filters) {
+      await page.getByText(`${label} · 2`, { exact: true }).click()
+      await option(first).click()
+      await page.keyboard.press('Escape')
+      await expect(page.getByText(`${label} · 1`, { exact: true })).toBeVisible()
+    }
+    await remove('Site B')
+    await expect(page.getByRole('button', { name: /Connect an infrastructure/ })).toBeFocused()
+  } finally {
+    for (const id of ids) {
+      await api.delete(`/infrastructures/${id}`)
     }
   }
 })

@@ -81,6 +81,7 @@ SPDX-License-Identifier: MIT
     <v-row class="w-100 text-start" :gap="16">
       <v-col v-for="tile in tiles" :key="tile.key" cols="12" :md="12 / tiles.length">
         <v-card
+          ref="actions"
           class="d-flex flex-column ga-3 h-100 w-100 pa-6 text-start border-opacity-100"
           :class="tile.key === 'connect' ? 'border-accent-border' : 'border-line'"
           :color="tile.key === 'connect' ? 'surface-accent-subtle' : undefined"
@@ -139,6 +140,9 @@ SPDX-License-Identifier: MIT
     opening?: boolean
   }>()
   const emit = defineEmits<{ add: [], open: [], create: [], import: [] }>()
+
+  const actions = useTemplateRef<{ $el: HTMLElement }[]>('actions')
+  defineExpose({ focus: () => actions.value?.[0]?.$el.focus() })
 
   const { t } = useI18n()
   const session = useSessionStore()

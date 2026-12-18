@@ -49,6 +49,7 @@ SPDX-License-Identifier: MIT
       <!-- Nothing connected yet: the ways to get to shells. -->
       <TargetsFirstRun
         v-else-if="targets.data.value && items.length === 0"
+        ref="firstRun"
         :can-add="session.canEditInfrastructures"
         :can-open="bridge !== null"
         :opening="opening"
@@ -105,6 +106,7 @@ SPDX-License-Identifier: MIT
             <v-btn-group v-if="session.isAdmin">
               <v-btn
                 v-if="session.canEditInfrastructures"
+                ref="addButton"
                 prepend-icon="mdi-plus"
                 :text="t('home.addInfrastructure')"
                 @click="addOpen = true"
@@ -202,6 +204,7 @@ SPDX-License-Identifier: MIT
 
             <div class="d-flex flex-wrap align-center ga-2">
               <v-text-field
+                ref="targetSearch"
                 v-model="search"
                 :aria-label="searchLabel"
                 clearable
@@ -684,8 +687,15 @@ SPDX-License-Identifier: MIT
     ] as const
   })
   const statusLine = computed(() => stateFilters.value.flatMap(({ dot, count }) => dot && count ? [{ state: dot, count }] : []))
-  const accessModes = computed(() => [...new Set(live.value.flatMap(({ target }) => target.securityMode ? [target.securityMode] : []))])
-  const templates = computed(() => [...new Set(live.value.flatMap(({ health }) => health ? [health.template] : []))])
+  // A selected option stays removable even after its last match disappears.
+  const accessModes = computed(() => [...new Set([
+    ...live.value.flatMap(({ target }) => target.securityMode ? [target.securityMode] : []),
+    ...accessFilter.value,
+  ])])
+  const templates = computed(() => [...new Set([
+    ...live.value.flatMap(({ health }) => health ? [health.template] : []),
+    ...templateFilter.value,
+  ])])
 
   const filtered = computed(() => filterRecords(live.value, search.value, [], ({ target }) => ({
     text: [target.name, target.description, ...(infrastructureById.value.get(target.id)?.endpoints.map(endpoint => endpoint.url) ?? [])],
@@ -749,8 +759,21 @@ SPDX-License-Identifier: MIT
     }
   }
 
+  const firstRun = useTemplateRef<{ focus: () => void }>('firstRun')
+  const targetSearch = useTemplateRef<{ focus: () => void }>('targetSearch')
+  const addButton = useTemplateRef<{ $el: HTMLElement }>('addButton')
+
   function restoreDialogFocus () {
-    dialogTrigger.value?.button.focus({ preventScroll: true })
+    const button = dialogTrigger.value?.button
+    if (button?.isConnected) {
+      button.focus({ preventScroll: true })
+    } else if (targetSearch.value) {
+      targetSearch.value.focus()
+    } else if (firstRun.value) {
+      firstRun.value.focus()
+    } else {
+      addButton.value?.$el.focus()
+    }
     dialogTrigger.value = undefined
   }
 
