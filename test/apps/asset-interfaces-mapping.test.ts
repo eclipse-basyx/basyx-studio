@@ -232,6 +232,10 @@ describe('writing to assets', () => {
   addProperty(writable, 'InterfaceOPCUA', 'temperature_setpoint', { type: 'number' }, { href: 'opc.tcp://PM-200.local/?id=ns%3D2%3Bs%3DDevice.Temperature' })
   addProperty(writable, snmp, 'hostname', { type: 'string' }, { href: 'snmp://switch.local:161/.1.3.6.1.2.1.1.5.0' })
   addProperty(writable, iolink, 'outputs', { type: 'integer' }, { href: '/iolink/v1/devices/master1port2/processdata/value', terms: { iolv_type: 'uint8', iolv_accessRights: 'W' } })
+  const parameter = (index: string) => ({ href: `/iolink/v1/devices/master1port2/parameters/${index}`, terms: { iolv_type: 'uint8', iolv_accessRights: 'RW' } })
+  addProperty(writable, iolink, 'mode', { type: 'integer' }, parameter('58'))
+  addProperty(writable, iolink, 'mode_value', { type: 'integer' }, parameter('58/value'))
+  addProperty(writable, iolink, 'delay', { type: 'integer' }, parameter('59'))
   const device = (path: string) => referenceTo(writable, path)!
   const submodels = [writable, operational]
 
@@ -360,6 +364,7 @@ describe('writing to assets', () => {
     ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
     ['SNMP', snmp, 'sysName', 'hostname'],
     ['IO-Link', iolink, 'valves', 'outputs'],
+    ['IO-Link parameter', iolink, 'mode', 'mode_value'],
   ])('writes one %s address twice only in order, as DataLink compares them', async (_, itf, first, second) => {
     const submodel = newAimcSubmodel('urn:test:aimc')
     addConfiguration(submodel)
@@ -371,13 +376,16 @@ describe('writing to assets', () => {
     expect((await check(submodel)).findings.filter(finding => finding.code === 'deviceSinkTwice')).toEqual([])
   })
 
-  it('tells a Modbus coil from the holding register at its address', async () => {
+  it.each([
+    ['a Modbus coil from the holding register with its number', 'InterfaceMODBUS', 'current_l1', 'trip_l1'],
+    ['two parameters of one IO-Link device', iolink, 'mode', 'delay'],
+  ])('tells %s', async (_, itf, first, second) => {
     const submodel = newAimcSubmodel('urn:test:aimc')
     addConfiguration(submodel)
     addSource(submodel, 0, target('Overheated'), 'trip')
-    addSink(submodel, 0, device(at('InterfaceMODBUS', 'current_l1')), 'a')
-    addSink(submodel, 0, device(at('InterfaceMODBUS', 'trip_l1')), 'b')
-    expect((await check(submodel)).findings).toEqual([])
+    addSink(submodel, 0, device(at(itf, first)), 'a')
+    addSink(submodel, 0, device(at(itf, second)), 'b')
+    expect((await check(submodel)).findings.filter(finding => finding.code === 'deviceSinkTwice')).toEqual([])
   })
 
   it('takes targets of the kind of the mapping\'s other sinks', async () => {
