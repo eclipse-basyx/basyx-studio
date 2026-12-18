@@ -530,11 +530,26 @@ SPDX-License-Identifier: MIT
   const searchLabel = computed(() => session.isAdmin ? t('targets.infrastructures.search') : t('targets.infrastructures.searchName'))
   const checkError = ref<unknown>(null)
   const checkingAll = ref(false)
+  // Each response replaces the whole list, even when checking one target.
+  let currentCheck: AbortController | undefined
+  onScopeDispose(() => currentCheck?.abort())
   async function runChecks (scope: 'stale' | 'all', targetIds?: string[]) {
-    const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds } })
-    // The initial read can still be returning the previous checks.
-    queryCache.cancelQueries({ key: healthKey, exact: true })
-    queryCache.setQueryData(healthKey, result)
+    currentCheck?.abort()
+    const controller = new AbortController()
+    currentCheck = controller
+    const { signal } = controller
+    try {
+      const result = await api<{ items: TargetHealth[] }>('/targets/health', { method: 'POST', body: { scope, targetIds }, signal })
+      if (!signal.aborted) {
+        // The initial read can still be returning the previous checks.
+        queryCache.cancelQueries({ key: healthKey, exact: true })
+        queryCache.setQueryData(healthKey, result)
+      }
+    } catch (error) {
+      if (!signal.aborted) {
+        throw error
+      }
+    }
   }
   onMounted(() => {
     if (!session.needsLogin) {
@@ -670,6 +685,7 @@ SPDX-License-Identifier: MIT
   }
 
   async function refresh () {
+    currentCheck?.abort()
     // The closed command palette also observes ['targets'] and can disable automatic refetches.
     await Promise.all([
       targets.refetch(),

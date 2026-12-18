@@ -110,32 +110,41 @@ test('reopens a recent submodel in the view used last', async ({ page }) => {
   }
 })
 
-test('keeps the fresh connection check when the initial health read is slow', async ({ page }) => {
-  await signIn(page, 'studio-admin')
-  const api = await studioApi(page)
-  const name = 'Recovered plant'
-  const id = await registerOpenEnvironment(page, name)
-  const release = Promise.withResolvers<undefined>()
-  try {
-    await page.goto('/about')
-    await page.route('**/studio/v1/targets/health', async route => {
-      if (route.request().method() === 'POST') {
-        return route.continue()
+for (const method of ['GET', 'POST']) {
+  test(`keeps the fresh connection check when the initial health ${method} is slow`, async ({ page }) => {
+    await signIn(page, 'studio-admin')
+    const api = await studioApi(page)
+    const name = 'Recovered plant'
+    const id = await registerOpenEnvironment(page, name)
+    const started = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    try {
+      await page.goto('/about')
+      await page.route('**/studio/v1/targets/health', async route => {
+        const request = route.request()
+        if (request.method() !== method || (method === 'POST' && request.postDataJSON().scope !== 'stale')) {
+          return route.continue()
+        }
+        started.resolve(undefined)
+        await release.promise
+        const old = { targetId: id, services: [], checks: [{ checkedAt: new Date(0).toISOString(), endpoints: [{ type: 'aasEnvironment', reachable: false }] }] }
+        await route.fulfill({ json: { items: [old] } })
+      })
+      const cancelled = page.waitForEvent('requestfailed', request => request.url().endsWith('/targets/health') && request.method() === method)
+      await page.getByRole('link', { name: 'Studio home' }).click()
+      await page.getByRole('button', { name: 'Cards', exact: true }).click()
+      await started.promise
+      if (method === 'POST') {
+        await page.getByRole('button', { name: 'Check all', exact: true }).click()
       }
-      await release.promise
-      const old = { targetId: id, services: [], checks: [{ checkedAt: new Date(0).toISOString(), endpoints: [{ type: 'aasEnvironment', reachable: false }] }] }
-      await route.fulfill({ json: { items: [old] } })
-    })
-    const cancelled = page.waitForEvent('requestfailed', request => request.url().endsWith('/targets/health') && request.method() === 'GET')
-    await page.getByRole('link', { name: 'Studio home' }).click()
-    await page.getByRole('button', { name: 'Cards', exact: true }).click()
-    const card = page.getByRole('article').filter({ hasText: name })
-    await expect(card.getByText('Online', { exact: true })).toBeVisible()
-    release.resolve(undefined)
-    await cancelled
-    await expect(card.getByText('Online', { exact: true })).toBeVisible()
-  } finally {
-    release.resolve(undefined)
-    await api.delete(`/infrastructures/${id}`)
-  }
-})
+      const card = page.getByRole('article').filter({ hasText: name })
+      await expect(card.getByText('Online', { exact: true })).toBeVisible()
+      release.resolve(undefined)
+      await cancelled
+      await expect(card.getByText('Online', { exact: true })).toBeVisible()
+    } finally {
+      release.resolve(undefined)
+      await api.delete(`/infrastructures/${id}`)
+    }
+  })
+}

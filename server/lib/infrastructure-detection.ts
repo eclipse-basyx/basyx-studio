@@ -21,11 +21,11 @@ const servicePaths: Record<ServiceType, string> = {
   aasDiscovery: '/lookup/shells?limit=1',
 }
 
-/** The service specifications of the IDTA profiles in `/description`. */
+/** The service names of the IDTA and BaSyx profiles in `/description`. */
 const serviceProfiles: Record<ServiceType, RegExp> = {
   aasRepository: /\/AssetAdministrationShellRepositoryServiceSpecification\//,
-  submodelRepository: /\/SubmodelRepositoryServiceSpecification\//,
-  conceptDescriptionRepository: /\/ConceptDescriptionRepositoryServiceSpecification\//,
+  submodelRepository: /\/SubmodelRepositoryService(?:Specification)?\//,
+  conceptDescriptionRepository: /\/ConceptDescriptionRepositoryService(?:Specification)?\//,
   aasRegistry: /\/AssetAdministrationShellRegistryServiceSpecification\//,
   submodelRegistry: /\/SubmodelRegistryServiceSpecification\//,
   aasDiscovery: /\/DiscoveryServiceSpecification\//,
