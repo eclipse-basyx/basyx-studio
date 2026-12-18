@@ -4,6 +4,7 @@
 
 import type { EndpointInput, InfrastructureDetection, InfrastructureTemplate, ServiceProfiles, ServiceType } from '#shared/contract'
 import type { StudioDeps } from './deps'
+import { templateRules } from '#shared/contract'
 import { profilesOf } from './infrastructures'
 import { rejectUrl } from './network/address-policy'
 import { createGuardedFetch, NetworkFailure } from './network/guarded-fetch'
@@ -47,22 +48,17 @@ async function served (response: Response): Promise<boolean> {
 /** The deployment the found services suggest, with its endpoints at the address. */
 export function suggestDeployment (url: string, services: readonly ServiceType[]): { template: InfrastructureTemplate | null, endpoints: EndpointInput[] } {
   const has = (type: ServiceType) => services.includes(type)
-  const repositories = has('aasRepository') && has('submodelRepository')
-  const registries = has('aasRegistry') || has('submodelRegistry')
-  if (repositories && registries) {
-    return { template: 'mono-all', endpoints: [{ type: 'aasEnvironment', url }] }
+  for (const template of ['mono-all', 'mono-repo'] as const) {
+    const served = templateRules[template].environmentServes
+    if (services.length === served.length && served.every(type => has(type))) {
+      return { template, endpoints: [{ type: 'aasEnvironment', url }] }
+    }
   }
-  if (repositories) {
-    // Registries and discovery, if any, have URLs of their own.
-    return { template: 'mono-repo', endpoints: [{ type: 'aasEnvironment', url }] }
+  const endpoints = services.map(type => ({ type, url }))
+  if (has('aasRepository') && services.every(type => templateRules.identifiable.allowed.includes(type))) {
+    return { template: 'identifiable', endpoints }
   }
-  if (has('aasRepository')) {
-    return { template: 'identifiable', endpoints: services.filter(type => (['aasRepository', 'conceptDescriptionRepository', 'aasDiscovery'] as ServiceType[]).includes(type)).map(type => ({ type, url })) }
-  }
-  if (services.length > 0) {
-    return { template: 'full', endpoints: services.map(type => ({ type, url })) }
-  }
-  return { template: null, endpoints: [] }
+  return { template: services.length > 0 ? 'full' : null, endpoints }
 }
 
 async function detectWith (url: string, allowPrivateNetwork: boolean) {

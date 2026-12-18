@@ -4,9 +4,9 @@
 
 import type { CheckedEndpoint, ConnectionCheck, ProbeResult } from '#shared/contract'
 import type { StudioDeps } from './deps'
-import { and, desc, eq, lt } from 'drizzle-orm'
+import { desc, inArray, sql } from 'drizzle-orm'
 import { connectionCheckHistory } from '#shared/contract'
-import { infrastructureChecks } from '../database/schema'
+import { infrastructureChecks, infrastructures } from '../database/schema'
 
 // Shared history must never include raw probe errors (e.g. redirect URLs).
 // Apply the same allowlist on read for rows written by older versions.
@@ -17,25 +17,44 @@ function sharedEndpoint ({ type, reachable, status, latencyMs, error }: CheckedE
   }
 }
 
-/** Stores a probe as a connection check and drops the oldest beyond the kept history. */
-export async function recordCheck (deps: StudioDeps, infrastructureId: string, probe: ProbeResult): Promise<void> {
-  await deps.db.insert(infrastructureChecks).values({
-    infrastructureId,
-    checkedAt: new Date(probe.checkedAt),
-    endpoints: probe.endpoints.map(endpoint => sharedEndpoint(endpoint)),
-  }).onConflictDoNothing()
-  const [oldestKept] = await deps.db.select({ checkedAt: infrastructureChecks.checkedAt })
-    .from(infrastructureChecks)
-    .where(eq(infrastructureChecks.infrastructureId, infrastructureId))
-    .orderBy(desc(infrastructureChecks.checkedAt))
-    .offset(connectionCheckHistory - 1)
-    .limit(1)
-  if (oldestKept) {
-    await deps.db.delete(infrastructureChecks).where(and(
-      eq(infrastructureChecks.infrastructureId, infrastructureId),
-      lt(infrastructureChecks.checkedAt, oldestKept.checkedAt),
-    ))
-  }
+interface PendingCheck {
+  id: string
+  revision: number
+  probe: ProbeResult
+}
+
+/** Lock only while saving, so an edit or deletion during a probe invalidates its result. */
+export async function recordChecks (deps: StudioDeps, batch: PendingCheck[]): Promise<void> {
+  const pending = new Map(batch.map(check => [check.id, check]))
+  await deps.db.transaction(async tx => {
+    const records = await tx.select({ id: infrastructures.id, revision: infrastructures.revision })
+      .from(infrastructures)
+      .where(inArray(infrastructures.id, [...pending.keys()]))
+      .orderBy(infrastructures.id)
+      .for('update')
+    const rows = records.flatMap(({ id, revision }) => {
+      const check = pending.get(id)!
+      if (revision !== check.revision) {
+        return []
+      }
+      return [{
+        infrastructureId: id,
+        checkedAt: new Date(check.probe.checkedAt),
+        endpoints: check.probe.endpoints.map(endpoint => sharedEndpoint(endpoint)),
+      }]
+    })
+    if (rows.length === 0) {
+      return
+    }
+    await tx.insert(infrastructureChecks).values(rows).onConflictDoNothing()
+    const { infrastructureId, checkedAt } = infrastructureChecks
+    const ranked = tx.select({
+      infrastructureId, checkedAt,
+      rank: sql<number>`row_number() over (partition by ${infrastructureId} order by ${checkedAt} desc)`.as('rank'),
+    }).from(infrastructureChecks).where(inArray(infrastructureId, rows.map(row => row.infrastructureId))).as('ranked')
+    const expired = tx.select({ id: ranked.infrastructureId, time: ranked.checkedAt }).from(ranked).where(sql`${ranked.rank} > ${connectionCheckHistory}`)
+    await tx.delete(infrastructureChecks).where(sql`(${infrastructureId}, ${checkedAt}) in (${expired})`)
+  })
 }
 
 /** The stored checks of every infrastructure, newest first. */

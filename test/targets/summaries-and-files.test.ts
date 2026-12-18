@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import type { InfrastructureRecord } from '~~/server/lib/infrastructures'
 import { createServer } from 'node:http'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { suggestDeployment } from '~~/server/lib/infrastructure-detection'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'
 import { policy, record } from '../support/live'
 
@@ -34,6 +35,10 @@ describe('LiveAasTarget shell summaries and File contents', () => {
     const json = (status: number, value: unknown) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(value))
     const elements = `/submodels/${encode(submodelId)}/submodel-elements`
     switch (path) {
+      case '/submodel-descriptors':
+      case '/submodels/$metadata': {
+        return json(200, { paging_metadata: {}, result: [] })
+      }
       case '/shells': {
         return json(200, {
           paging_metadata: {},
@@ -87,6 +92,20 @@ describe('LiveAasTarget shell summaries and File contents', () => {
     assetType: 'urn:example:type:pump',
     specificAssetIds: [{ name: 'serialNumber', value: 'P-1' }, { name: 'partOf', value: 'urn:example:asset:line-1' }],
   }
+
+  it.each(['aasRegistry', 'submodelRegistry'] as const)('uses only the detected %s and keeps discovery', async registry => {
+    const services = ['aasRepository', 'submodelRepository', registry, 'aasDiscovery'] as const
+    const { template, endpoints } = suggestDeployment(url, services)
+    expect(template).toBe('full')
+    expect(endpoints).toEqual(services.map(type => ({ type, url })))
+    const live = target({ template: template!, endpoints, listSource: 'registry' })
+    await live.listShells(10, undefined)
+    await live.listSubmodels(10, undefined)
+    expect(requests).toEqual([
+      registry === 'aasRegistry' ? '/shell-descriptors' : '/shells',
+      registry === 'submodelRegistry' ? '/submodel-descriptors' : '/submodels/$metadata',
+    ])
+  })
 
   it('lists the asset type and specific asset IDs of shells from the repository', async () => {
     const page = await target().listShells(10, undefined)

@@ -19,7 +19,7 @@ import { ConfigurationError } from './config'
 import { readSecretReference, storeConnections } from './connections/secrets'
 import { randomToken } from './crypto/cipher'
 import { Pkcs12Error, readPkcs12 } from './crypto/pkcs12'
-import { recordCheck } from './infrastructure-checks'
+import { recordChecks } from './infrastructure-checks'
 import { analyzeInfrastructureFile, exportInfrastructureFile } from './infrastructure-file'
 import { rejectUrl } from './network/address-policy'
 import { checkHost, createGuardedFetch, NetworkFailure, releaseCertificateAgents } from './network/guarded-fetch'
@@ -477,8 +477,8 @@ export async function reprobeInfrastructure (deps: StudioDeps, id: string): Prom
   const probe = await probeEndpoints(deps, record, await resolveClientCertificate(deps, record))
   await deps.db.update(infrastructures)
     .set({ serviceProfiles: storedProfiles(probe), probedAt: new Date(probe.checkedAt) })
-    .where(eq(infrastructures.id, id))
-  await recordCheck(deps, id, probe)
+    .where(and(eq(infrastructures.id, id), eq(infrastructures.revision, record.revision)))
+  await recordChecks(deps, [{ id, revision: record.revision, probe }])
   return probe
 }
 
@@ -529,7 +529,7 @@ export async function createInfrastructure (deps: StudioDeps, actor: Actor, raw:
     allowPrivateNetwork: input.allowPrivateNetwork,
     createdBy: actor.subject,
   }).returning()
-  await recordCheck(deps, record!.id, probe)
+  await recordChecks(deps, [{ id: record!.id, revision: record!.revision, probe }])
   await recordAudit(deps, { action: 'infrastructure.create', outcome: 'success', requestId, actorSubject: actor.subject, targetId: record!.id, details: appSettingsDetails([], input.apps) })
   return record!
 }
@@ -576,7 +576,7 @@ export async function updateInfrastructure (
   }
   forgetOidcClients()
   forgetClientCertificates(id)
-  await recordCheck(deps, id, probe)
+  await recordChecks(deps, [{ id, revision: record.revision, probe }])
   await recordAudit(deps, { action: 'infrastructure.update', outcome: 'success', requestId, actorSubject: actor.subject, targetId: id, details: appSettingsDetails(previous.appSettings, input.apps) })
   return record
 }

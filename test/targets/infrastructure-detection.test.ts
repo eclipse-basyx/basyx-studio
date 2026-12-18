@@ -54,7 +54,8 @@ describe('infrastructure detection', () => {
 
   it('uses announced profiles and collection responses while ignoring generic JSON', async () => {
     expect(await detectInfrastructure(deps, `${url}/mixed`, true)).toMatchObject({
-      services: ['aasRepository', 'submodelRepository'], template: 'mono-repo', signIn: false,
+      services: ['aasRepository', 'submodelRepository'], template: 'full', signIn: false,
+      endpoints: [{ type: 'aasRepository', url: `${url}/mixed` }, { type: 'submodelRepository', url: `${url}/mixed` }],
     })
   })
 })

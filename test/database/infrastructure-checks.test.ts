@@ -4,14 +4,17 @@
 
 import type { DatabaseHandle } from '~~/server/lib/database/client'
 import type { StudioDeps } from '~~/server/lib/deps'
+import { eq } from 'drizzle-orm'
+import { PglitePreparedQuery } from 'drizzle-orm/pglite'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { infrastructureChecks, infrastructures } from '~~/server/database/schema'
 import { openDatabase } from '~~/server/lib/database/client'
 import { applyMigrations, loadMigrationsFromDirectory } from '~~/server/lib/database/migrate'
-import { listChecks, recordCheck } from '~~/server/lib/infrastructure-checks'
+import { listChecks, recordChecks } from '~~/server/lib/infrastructure-checks'
 import { suggestDeployment } from '~~/server/lib/infrastructure-detection'
+import * as infrastructure from '~~/server/lib/infrastructures'
 import { checkTargets, targetHealth } from '~~/server/lib/targets/health'
-import { connectionCheckHistory } from '#shared/contract'
+import { connectionCheckHistory, serviceTypes } from '#shared/contract'
 
 const migrationsDirectory = new URL('../../server/database/migrations', import.meta.url).pathname
 
@@ -31,7 +34,7 @@ describe('infrastructure connection checks', () => {
   it('returns fresh health with one read each of infrastructure and history', async () => {
     const deps = { db: handle.db } as unknown as StudioDeps
     const checkedAt = new Date(0).toISOString()
-    await recordCheck(deps, 'demo', { checkedAt, endpoints: [] })
+    await recordChecks(deps, [{ id: 'demo', revision: 1, probe: { checkedAt, endpoints: [] } }])
     const expected = await targetHealth(deps)
     const reads = vi.spyOn(handle.db, 'select')
     try {
@@ -71,7 +74,7 @@ describe('infrastructure connection checks', () => {
       error: 'redirect to https://private.example.org/auth?request=nonce was not followed',
     }
     await handle.db.insert(infrastructureChecks).values({ infrastructureId: id, checkedAt: new Date(0), endpoints: [failure] })
-    await recordCheck(deps, id, { checkedAt: new Date(1).toISOString(), endpoints: [{ ...failure, profiles: null }] })
+    await recordChecks(deps, [{ id, revision: 1, probe: { checkedAt: new Date(1).toISOString(), endpoints: [{ ...failure, profiles: null }] } }])
     const history = (await targetHealth(deps)).find(target => target.targetId === id)!.checks
     expect(history.map(check => check.endpoints[0]!.error)).toEqual(['target_unreachable', 'target_unreachable'])
     const rows = await handle.db.select().from(infrastructureChecks)
@@ -92,13 +95,66 @@ describe('infrastructure connection checks', () => {
     ])
   })
 
+  it('discards delayed results for edited and deleted configurations', async () => {
+    const deps = { db: handle.db } as unknown as StudioDeps
+    const ids = ['edited', 'deleted']
+    await handle.db.insert(infrastructures).values(ids.map(id => ({
+      id, name: id, endpoints: [], security: { mode: 'unsecured' as const }, createdBy: 'admin',
+    })))
+    const started = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const probes = vi.spyOn(infrastructure, 'probeEndpoints').mockImplementation(async (_, record) => {
+      if (record.endpoints.length === 0) {
+        started.resolve(undefined)
+        await release.promise
+      }
+      return { checkedAt: new Date(record.endpoints.length > 0 ? 1 : 2).toISOString(), endpoints: [] }
+    })
+    try {
+      const delayed = checkTargets(deps, 'stale', ids)
+      await started.promise
+      await handle.db.update(infrastructures).set({
+        revision: 2, template: 'identifiable', endpoints: [{ type: 'aasRepository', url: 'https://edited.example.org' }],
+      }).where(eq(infrastructures.id, 'edited'))
+      await handle.db.delete(infrastructures).where(eq(infrastructures.id, 'deleted'))
+      await checkTargets(deps, 'all', ['edited'])
+      release.resolve(undefined)
+      const current = await delayed
+      expect(current.find(item => item.targetId === 'edited')).toMatchObject({
+        template: 'identifiable', checks: [{ checkedAt: new Date(1).toISOString(), endpoints: [] }],
+      })
+      expect(current.some(item => item.targetId === 'deleted')).toBe(false)
+    } finally {
+      release.resolve(undefined)
+      probes.mockRestore()
+    }
+  })
+
+  it.each([1, 100])('uses seven statements for a stale refresh of %i targets', async count => {
+    const deps = { db: handle.db } as unknown as StudioDeps
+    const ids = Array.from({ length: count }, (_, index) => `batch-${count}-${index}`)
+    await handle.db.insert(infrastructures).values(ids.map(id => ({
+      id, name: id, endpoints: [{ type: 'aasRepository' as const, url: 'http://127.0.0.1' }],
+      security: { mode: 'unsecured' as const }, createdBy: 'admin',
+    })))
+    const statements = vi.spyOn(PglitePreparedQuery.prototype, 'execute')
+    try {
+      const health = await checkTargets(deps, 'stale', ids)
+      expect(health.filter(item => ids.includes(item.targetId) && item.checks.length === 1)).toHaveLength(count)
+      // Two initial reads, lock current revisions, insert, prune and two final reads.
+      expect(statements).toHaveBeenCalledTimes(7)
+    } finally {
+      statements.mockRestore()
+    }
+  })
+
   it('keeps the newest checks, newest first, without profiles', async () => {
     const deps = { db: handle.db } as unknown as StudioDeps
     for (let index = 0; index < connectionCheckHistory + 3; index++) {
-      await recordCheck(deps, 'demo', {
+      await recordChecks(deps, [{ id: 'demo', revision: 1, probe: {
         checkedAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
         endpoints: [{ type: 'aasRepository', reachable: true, status: 200, latencyMs: index, error: null, profiles: ['p'] }],
-      })
+      } }])
     }
     const checks = (await listChecks(deps)).get('demo')!
     expect(checks).toHaveLength(connectionCheckHistory)
@@ -111,11 +167,11 @@ describe('deployment suggestion', () => {
   const url = 'https://aas.example.org/api'
 
   it('takes an address with repositories and registries for an AAS environment', () => {
-    expect(suggestDeployment(url, ['aasRepository', 'submodelRepository', 'aasRegistry'])).toEqual({ template: 'mono-all', endpoints: [{ type: 'aasEnvironment', url }] })
+    expect(suggestDeployment(url, serviceTypes)).toEqual({ template: 'mono-all', endpoints: [{ type: 'aasEnvironment', url }] })
   })
 
   it('leaves registries to URLs of their own when the address has only repositories', () => {
-    expect(suggestDeployment(url, ['aasRepository', 'submodelRepository']).template).toBe('mono-repo')
+    expect(suggestDeployment(url, ['aasRepository', 'submodelRepository', 'conceptDescriptionRepository']).template).toBe('mono-repo')
   })
 
   it('takes a lone AAS repository for one that reaches submodels through shells', () => {
