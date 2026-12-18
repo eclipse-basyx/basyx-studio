@@ -312,10 +312,11 @@ infrastructures:
 - An invalid entry stops the start with a message naming the entry and
   field, and nothing is changed.
 
-Administrators export infrastructures in this format on the targets page:
-*Export all* in the menu next to *Add infrastructure*, or *Copy as YAML* in an
-infrastructure's card menu. *Import* in the same menu takes pasted YAML or a
-dropped file. Secrets stored in a Studio are left out of exports.
+On the Targets page, administrators can open the menu next to *Add infrastructure*
+and choose *Import* to paste YAML or drop a file, or *Export all* to download all
+infrastructures. When editing is disabled, the page shows *Export all* in place
+of *Add infrastructure*. To copy a single infrastructure, choose *Copy as YAML*
+from its own menu. Exports omit secrets stored in Studio.
 
 ## Connections and time series
 

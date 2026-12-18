@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 # Infrastructures declared by this deployment (ADR 0037). Studio applies the
-# file at every start; they are read-only in Studio. Export more from the
-# admin panel (Infrastructures → Export all) and paste them here.
+# file at every start. These entries are read-only in Studio. To add more,
+# open the menu next to Add infrastructure on the Targets page, choose
+# Export all and paste the additional entries here.
 version: 1
 infrastructures:
   - key: local-basyx

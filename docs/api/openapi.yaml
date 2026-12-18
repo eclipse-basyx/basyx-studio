@@ -376,6 +376,46 @@ paths:
               schema: { $ref: '#/components/schemas/TargetList' }
         default: { $ref: '#/components/responses/Problem' }
 
+  /targets/health:
+    get:
+      tags: [Targets]
+      operationId: getTargetHealth
+      summary: Read the stored connection checks of all live targets
+      responses:
+        '200':
+          description: Services and recent checks for each live target
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TargetHealthList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Targets]
+      operationId: checkTargets
+      summary: Check live targets and return the health of all live targets
+      description: The minimum interval between checks is five minutes for `stale` and ten seconds for `all`.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scope: { type: string, enum: [stale, all], default: stale }
+                targetIds:
+                  description: Limit the check to these targets.
+                  type: array
+                  maxItems: 200
+                  items: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: Services and recent checks for each live target
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TargetHealthList' }
+        default: { $ref: '#/components/responses/Problem' }
+
   /targets/{targetId}:
     get:
       tags: [Targets]
@@ -493,6 +533,31 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Infrastructure' }
         '422': { $ref: '#/components/responses/Unprocessable' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /infrastructures/detect:
+    post:
+      tags: [Infrastructures]
+      operationId: detectInfrastructure
+      summary: Detect services and suggest a deployment for an address supplied by an administrator
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri, pattern: '^https?://', maxLength: 2000 }
+                allowPrivateNetwork: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Detection result without saving an infrastructure
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InfrastructureDetection' }
         default: { $ref: '#/components/responses/Problem' }
 
   /infrastructures/export:
@@ -4292,10 +4357,13 @@ components:
       type: object
       additionalProperties: false
       description: What a target supports. Feature code branches on capabilities, never on the target kind. Optional server features are `true` only where the server announces them in its service profiles (ADR 0021).
-      required: [write, writeStructure, persistence, deleteShells, files, operations, conceptDescriptions, search, queryTarget, elementSearch, discovery, export, upload, history, changeFeed, sharing, listSource, submodelListSource, submodelSearch]
+      required: [write, writeStructure, createResources, orderedChildren, undo, persistence, deleteShells, files, operations, conceptDescriptions, conceptDescriptionSearch, search, queryTarget, elementSearch, discovery, export, upload, history, changeFeed, sharing, listSource, submodelListSource, submodelSearch]
       properties:
         write: { type: boolean, description: Change values of elements. }
         writeStructure: { type: boolean, description: 'Add, delete, move and rename elements and edit submodel metadata (MVP-5).' }
+        createResources: { type: boolean }
+        orderedChildren: { type: boolean }
+        undo: { type: boolean }
         persistence:
           type: string
           enum: [immediate, explicit_save]
@@ -4306,6 +4374,9 @@ components:
           description: Read File elements and thumbnails, and replace File contents.
         operations: { type: boolean }
         conceptDescriptions: { type: boolean }
+        conceptDescriptionSearch:
+          type: string
+          enum: [query, expression, filter]
         search:
           type: string
           enum: [query, expression, filter]
@@ -4373,6 +4444,10 @@ components:
             - { $ref: '#/components/schemas/InfrastructureSecurityMode' }
             - { type: 'null' }
         authenticationState: { $ref: '#/components/schemas/TargetAuthenticationState' }
+        probedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When Studio read the live target's service profiles. Absent for local workspaces.
         capabilities: { $ref: '#/components/schemas/TargetCapabilities' }
         workspace:
           description: State of a desktop AASX workspace; `null` for live targets.
@@ -4389,6 +4464,48 @@ components:
                 studioDefault: { $ref: '#/components/schemas/SyncMode' }
                 userOverride: { type: boolean }
             - { type: 'null' }
+    TargetHealthList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [targetId, probedAt, template, services, checks]
+            properties:
+              targetId: { $ref: '#/components/schemas/TargetId' }
+              probedAt: { $ref: '#/components/schemas/Target/properties/probedAt' }
+              template: { $ref: '#/components/schemas/InfrastructureTemplate' }
+              services:
+                type: array
+                items:
+                  type: object
+                  required: [type, endpoint]
+                  properties:
+                    type: { $ref: '#/components/schemas/InfrastructureServiceType' }
+                    endpoint: { $ref: '#/components/schemas/InfrastructureEndpointType' }
+              checks:
+                description: Stored checks, newest first.
+                type: array
+                maxItems: 24
+                items:
+                  type: object
+                  required: [checkedAt, endpoints]
+                  properties:
+                    checkedAt: { $ref: '#/components/schemas/Timestamp' }
+                    endpoints:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: [type, reachable, status, latencyMs, error]
+                        properties:
+                          type: { $ref: '#/components/schemas/InfrastructureEndpointType' }
+                          reachable: { type: boolean }
+                          status: { type: [integer, 'null'] }
+                          latencyMs: { type: [number, 'null'] }
+                          error: { type: [string, 'null'] }
     TargetList:
       type: object
       additionalProperties: false
@@ -4888,6 +5005,30 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/Infrastructure' }
+    InfrastructureServiceType:
+      $ref: '#/components/schemas/InfrastructureEndpointType'
+      not: { const: aasEnvironment }
+    InfrastructureDetection:
+      type: object
+      required: [url, reachable, error, privateNetwork, latencyMs, services, announced, signIn, template, endpoints]
+      properties:
+        url: { type: string }
+        reachable: { type: boolean }
+        error: { type: [string, 'null'] }
+        privateNetwork: { type: boolean }
+        latencyMs: { type: [number, 'null'] }
+        services:
+          type: array
+          items: { $ref: '#/components/schemas/InfrastructureServiceType' }
+        announced: { $ref: '#/components/schemas/Infrastructure/properties/announced' }
+        signIn: { type: boolean }
+        template:
+          oneOf:
+            - { $ref: '#/components/schemas/InfrastructureTemplate' }
+            - { type: 'null' }
+        endpoints:
+          type: array
+          items: { $ref: '#/components/schemas/InfrastructureEndpoint' }
     InfrastructureProbeResult:
       type: object
       additionalProperties: false
