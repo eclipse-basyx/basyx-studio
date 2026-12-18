@@ -5700,10 +5700,22 @@ components:
             title:
               type: [string, 'null']
               maxLength: 500
-              description: The title the shell had when it was opened.
+              description: The title of the shell or submodel when it was opened.
+            kind: { type: string, enum: [shell, submodel], default: shell }
+            shellKey:
+              description: The enclosing shell for a submodel opened from a shell, otherwise `null`.
+              oneOf:
+                - { $ref: '#/components/schemas/ResourceKey' }
+                - { type: 'null' }
+              default: null
+            openedAt:
+              description: When the item was opened, or `null` if unknown.
+              type: [string, 'null']
+              format: date-time
+              default: null
         - allOf:
             - { $ref: '#/components/schemas/ResourceKey' }
-          description: Older entries are a bare key; Studio stores them with a `null` title and returns objects only.
+          description: Studio accepts older bare shell keys and returns objects with a `null` title and opening time.
     Preferences:
       type: object
       additionalProperties: false
@@ -5711,7 +5723,7 @@ components:
       properties:
         recent:
           type: object
-          description: Recently opened shells per target ID, newest first.
+          description: Recently opened shells and submodels per target ID, newest first.
           propertyNames: { maxLength: 100 }
           additionalProperties:
             type: array
