@@ -220,6 +220,11 @@ describe('writing to assets', () => {
   addProperty(writable, snmp, 'ifAdminStatus', { type: 'integer' }, { href: '1.3.6.1.2.1.2.2.1.7.1', terms: { snmpv_pduType: 'snmpv:SetRequestPDU' } })
   addProperty(writable, snmp, 'sysUpTime', { type: 'integer' }, { href: '1.3.6.1.2.1.1.3.0', terms: { snmpv_pduType: 'GetRequestPDU' } })
   addProperty(writable, snmp, 'enabled', { type: 'boolean' }, { href: '1.3.6.1.4.1.1.0', terms: { snmpv_version: 'SNMPv3' } })
+  // An IO-Link master: a POST with write access rights, of the whole payload.
+  const iolink = addInterface(writable, 'iolink', 'Valve block', 'iolink.http://master')
+  addProperty(writable, iolink, 'valves', { type: 'integer' }, { href: '/iolink/v1/devices/master1port2', terms: { iolv_type: 'uint8', iolv_accessRights: 'RW' } })
+  addProperty(writable, iolink, 'valve1', { type: 'boolean' }, { href: '/iolink/v1/devices/master1port2', terms: { iolv_type: 'BooleanT', iolv_accessRights: 'W', iolv_bitOffset: '0' } })
+  addProperty(writable, iolink, 'pressure', { type: 'number' }, { href: '/iolink/v1/devices/master1port3', terms: { iolv_type: 'float32' } })
   const device = (path: string) => referenceTo(writable, path)!
   const submodels = [writable, operational]
 
@@ -252,6 +257,10 @@ describe('writing to assets', () => {
     expect(problems(snmp, 'sysUpTime')).toEqual(['deviceSinkForm'])
     // SNMP has no boolean, and DataLink speaks no SNMPv3.
     expect(problems(snmp, 'enabled')).toEqual(['deviceSinkSnmpType', 'deviceSinkSnmpVersion'])
+    expect(problems(iolink, 'valves')).toEqual([])
+    // A bit of the payload, and a property without write access rights.
+    expect(problems(iolink, 'valve1')).toEqual(['deviceSinkIolinkPart'])
+    expect(problems(iolink, 'pressure')).toEqual(['deviceSinkForm'])
     const agent = items.find(entry => entry.idShort === snmp)!
     expect(deviceSinkProblems({ ...agent, protocolVersion: 'SNMPv3' }, agent.properties[0]!)).toEqual(['deviceSinkSnmpVersion'])
     expect(deviceSinkProblems({ ...agent, protocolVersion: 'SNMPv1' }, agent.properties[0]!)).toEqual([])
@@ -322,6 +331,20 @@ describe('writing to assets', () => {
       ['warning', 'deviceSinkInsecureSnmp', 'name'],
       ['error', 'deviceSinkSnmpType', 'enabled'],
       ['error', 'deviceSinkSnmpVersion', 'enabled'],
+    ])
+  })
+
+  it('refuses IO-Link targets inside a larger payload, naming the property, and warns about booleans', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'valves')
+    addSink(submodel, 0, device(at(iolink, 'valves')), 'valves')
+    addSink(submodel, 0, device(at(iolink, 'valve1')), 'valve1')
+    const { findings } = await check(submodel)
+    // A boolean also sets every bit of its bytes.
+    expect(findings.map(finding => [finding.severity, finding.code, finding.params?.id ?? '', finding.params?.name ?? ''])).toEqual([
+      ['error', 'deviceSinkIolinkPart', 'valve1', 'valve1'],
+      ['warning', 'deviceSinkIolinkBoolean', 'valve1', ''],
     ])
   })
 

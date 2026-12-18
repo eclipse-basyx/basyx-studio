@@ -144,9 +144,9 @@ export const bindings: Binding[] = [
     semanticIds: [`${aid}/1/1/IO-Link`],
     prefix: 'iolv_',
     formTerms: terms(`${aid}/1/1/IO-Link/`, 'iolv_', [
-      ['method', 'hasMethod', 'xs:string'],
-      ['accessRights', 'hasAccessRights', 'xs:string'],
-      ['type', 'hasPayloadDataType', 'xs:string'],
+      ['method', 'hasMethod', 'xs:string', ['GET', 'POST']],
+      ['accessRights', 'hasAccessRights', 'xs:string', ['R', 'W', 'RW']],
+      ['type', 'hasPayloadDataType', 'xs:string', ['BooleanT', 'UIntegerT', 'IntegerT', 'Float32T', 'StringT', 'complex']],
       ['byteOffset', 'byteOffset', 'xs:nonNegativeInteger'],
       ['byteLength', 'byteLength', 'xs:nonNegativeInteger'],
       ['bitOffset', 'bitOffset', 'xs:nonNegativeInteger'],

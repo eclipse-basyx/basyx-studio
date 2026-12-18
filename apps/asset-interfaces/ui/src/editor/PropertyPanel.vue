@@ -218,7 +218,10 @@ SPDX-License-Identifier: MIT
       href: source?.form?.href ?? '',
       contentType: source?.form?.contentType ?? null as string | null,
       subprotocol: source?.form?.subprotocol ?? '',
+      // Only terms with a value: Apply removes a term set to none, and
+      // collections and references such as iolv_payloadMapping have none.
       terms: Object.fromEntries((source?.form?.terms ?? Object.entries(source ? {} : defaults[props.item.binding ?? ''] ?? {}).map(([idShort, value]) => ({ idShort, value })))
+        .filter(term => term.value !== undefined)
         .map(term => [term.idShort, term.value])) as Record<string, string | undefined>,
     }
   }
