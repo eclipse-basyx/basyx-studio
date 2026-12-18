@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { EndpointInput, EndpointType, Infrastructure, InfrastructureInput, SecuritySummary } from '#shared/contract'
-import { defaultSyncSettings, endpointTypes } from '#shared/contract'
+import { defaultSyncSettings, endpointTypes, serviceUrl } from '#shared/contract'
 import { copySettingValues, settingValuesOf } from './app-settings'
 import { connectionFormOf, connectionInputOf } from './connections'
 
@@ -93,7 +93,7 @@ export async function infrastructureInputOf (form: ReturnType<typeof infrastruct
     description: form.description.trim() || undefined,
     template: form.template,
     endpoints,
-    listSource: form.listSource,
+    listSource: serviceUrl({ template: form.template, endpoints }, 'aasRepository') === undefined ? 'registry' : form.listSource,
     sync: form.sync,
     security: securityInputOf(form.access, desktop),
     clientCertificate: await certificateInput(form.certificate, desktop),

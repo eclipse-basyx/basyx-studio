@@ -18,11 +18,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function setup (read: Promise<Preferences>, writes: Preferences[]) {
+function setup (read: Promise<Preferences>, writes: Preferences[], firstWrite?: Promise<Preferences>) {
   vi.stubGlobal('useStudioApi', () => (_path: string, request: { body?: Preferences }) => {
     if (request.body) {
       writes.push(request.body)
-      return request.body
+      return writes.length === 1 && firstWrite ? firstWrite : request.body
     }
     return read
   })
@@ -65,4 +65,23 @@ it('moves a reopened shell ahead of recent items from other targets within a min
   await preferences.rememberShell('north', 'pump', 'Pump')
   expect(writes).toHaveLength(3)
   expect(writes.at(-1)?.recent.north?.[0]?.openedAt).toBe(new Date().toISOString())
+})
+
+it('waits for the shell save before saving the selected submodel', async () => {
+  const writes: Preferences[] = []
+  const first = Promise.withResolvers<Preferences>()
+  const preferences = setup(Promise.resolve(preferencesSchema.parse({ theme: 'dark' })), writes, first.promise)
+  const shell = preferences.rememberShell('plant', 'pump', 'Pump')
+  await vi.waitFor(() => expect(writes).toHaveLength(1))
+  const submodel = preferences.rememberSubmodel('plant', 'motor', 'Motor', 'pump')
+  await Promise.resolve()
+  expect(writes).toHaveLength(1)
+  first.resolve(writes[0]!)
+  await Promise.all([shell, submodel])
+  expect(writes).toHaveLength(2)
+  expect(writes[1]).toMatchObject({
+    theme: 'dark',
+    recent: { plant: [{ key: 'motor', shellKey: 'pump' }, { key: 'pump' }] },
+  })
+  expect(preferences.preferences.value).toEqual(writes[1])
 })

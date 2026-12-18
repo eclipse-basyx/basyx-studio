@@ -107,6 +107,14 @@ describe('LiveAasTarget shell summaries and File contents', () => {
     ])
   })
 
+  it('uses the registry for an existing registry-only configuration with a repository preference', async () => {
+    const { endpoints } = suggestDeployment(url, ['aasRegistry', 'submodelRegistry'])
+    const live = target({ template: 'full', endpoints, listSource: 'repository' })
+    expect(live.capabilities.listSource).toBe('registry')
+    await live.listShells(10, undefined)
+    expect(requests).toEqual(['/shell-descriptors'])
+  })
+
   it('lists the asset type and specific asset IDs of shells from the repository', async () => {
     const page = await target().listShells(10, undefined)
     expect(page.items).toEqual([expect.objectContaining({ id: 'urn:example:aas:pump-1', ...expected })])
