@@ -274,6 +274,41 @@ for (const first of ['North', 'South']) {
   })
 }
 
+test('Check all removes targets deleted by another administrator', async ({ page }) => {
+  await signIn(page, 'studio-admin')
+  const api = await studioApi(page)
+  const north = await registerOpenEnvironment(page, 'North')
+  const south = await registerOpenEnvironment(page, 'South')
+  try {
+    // Other tests may have registered targets. Keep the three lists in sync
+    // so the last deletion really leaves this page empty.
+    await page.goto('/about')
+    await page.route(/\/studio\/v1\/(?:targets(?:\/health)?|infrastructures)$/, async route => {
+      const response = await route.fetch()
+      const { items } = await response.json()
+      await route.fulfill({ json: {
+        items: items.filter((item: { id: string, targetId?: string }) => [north, south].includes(item.targetId ?? item.id)),
+      } })
+    })
+    await page.getByRole('link', { name: 'Studio home' }).click()
+    await page.getByRole('button', { name: 'Cards', exact: true }).click()
+    const card = (name: string) => page.getByRole('article').filter({ hasText: name })
+    const check = page.getByRole('button', { name: 'Check all', exact: true })
+    await expect(card('North')).toBeVisible()
+    await expect(card('South')).toBeVisible()
+    expect((await api.delete(`/infrastructures/${north}`)).status()).toBe(204)
+    await check.click()
+    await expect(card('North')).toHaveCount(0)
+    await expect(card('South')).toBeVisible()
+    expect((await api.delete(`/infrastructures/${south}`)).status()).toBe(204)
+    await check.click()
+    await expect(page.getByRole('button', { name: /Connect an infrastructure/ })).toBeVisible()
+  } finally {
+    await api.delete(`/infrastructures/${north}`)
+    await api.delete(`/infrastructures/${south}`)
+  }
+})
+
 test('shows other action errors after a refresh removes the open drawer’s target', async ({ page }) => {
   await signIn(page, 'studio-admin')
   const api = await studioApi(page)

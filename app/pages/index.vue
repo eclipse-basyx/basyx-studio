@@ -603,9 +603,12 @@ SPDX-License-Identifier: MIT
     }
     // The health GET can already see this discovery. Compare with the
     // profiles actually shown on the card and in the administrator drawer.
-    const profilesChanged = result.items.some(({ targetId, probedAt }) =>
-      probedAt !== targetById.value.get(targetId)?.probedAt
-      || (session.isAdmin && probedAt !== infrastructureById.value.get(targetId)?.probedAt))
+    // Removed targets have no row to compare. Workspaces have no health record.
+    const listsChanged = live.value.length !== result.items.length
+      || (session.isAdmin && infrastructureById.value.size !== result.items.length)
+      || result.items.some(({ targetId, probedAt }) =>
+        probedAt !== targetById.value.get(targetId)?.probedAt
+        || (session.isAdmin && probedAt !== infrastructureById.value.get(targetId)?.probedAt))
     queryCache.cancelQueries({ key: healthKey, exact: true })
     queryCache.setQueryData(healthKey, result)
     // Reopening a target can reuse its detail query even after the list
@@ -618,10 +621,10 @@ SPDX-License-Identifier: MIT
         }
         const health = healthById.value.get(String(entry.key[1]))
         const target = entry.state.value.data as Target | undefined
-        return health !== undefined && health.probedAt !== target?.probedAt
+        return health ? health.probedAt !== target?.probedAt : target?.kind === 'live'
       },
     })
-    await Promise.all([details, profilesChanged && targets.refetch(), profilesChanged && session.isAdmin && infrastructures.refetch()])
+    await Promise.all([details, listsChanged && targets.refetch(), listsChanged && session.isAdmin && infrastructures.refetch()])
   }
 
   onMounted(() => {
