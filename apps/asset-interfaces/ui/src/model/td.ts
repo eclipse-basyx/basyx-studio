@@ -21,6 +21,7 @@ import { elementAt } from './references'
 const namespaces: Partial<Record<BindingId, string>> = {
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
+  s7: `${bindingOf('s7').semanticIds[0]}#`,
   modbus: 'https://www.w3.org/2019/wot/modbus#',
   opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
   bacnet: 'http://www.w3.org/2022/bacnet#',
@@ -30,7 +31,7 @@ const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
 
 /** `htv_methodName` → `htv:methodName`. */
 function tdTerm (idShort: string): string {
-  return idShort.replace(/^([a-z]+v)_/, '$1:')
+  return idShort.replace(/^([a-z]+v|s7)_/, '$1:')
 }
 
 /** A term's value as JSON: booleans and numbers by the binding's value type. */

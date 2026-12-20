@@ -665,11 +665,11 @@
         "properties": {
           "binding": {
             "type": "string",
-            "description": "http, mqtt, modbus, opcua, bacnet, snmp or iolink."
+            "description": "http, mqtt, modbus, s7, opcua, bacnet, snmp or iolink."
           },
           "target": {
             "type": "string",
-            "description": "The URL, the Modbus target (modbus+tcp://host:port/unit/address), the OPC UA endpoint, the MQTT broker, the BACnet property URL, or the SNMP agent and OID (snmp://host:port/OID), without credentials."
+            "description": "The URL, the Modbus target (modbus+tcp://host:port/unit/address), the S7 address (s7://host:port/rack/slot/area/offset[.bit]), the OPC UA endpoint, the MQTT broker, the BACnet property URL, or the SNMP agent and OID (snmp://host:port/OID), without credentials."
           },
           "node": {
             "type": "string",
@@ -754,7 +754,7 @@
           },
           "dataType": {
             "type": "string",
-            "description": "The OPC UA, BACnet or Sparkplug B data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
+            "description": "The OPC UA, S7, BACnet or Sparkplug B data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
           },
           "topic": {
             "type": "string"
@@ -767,7 +767,7 @@
           },
           "payload": {
             "type": "string",
-            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or BACnet WriteProperty or SNMP SET. For Sparkplug B this is a preview such as T = 5.25. DataLink builds the binary payload with its timestamp when sending the command."
+            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or S7 write, BACnet WriteProperty or SNMP SET. For Sparkplug B this is a preview such as T = 5.25. DataLink builds the binary payload with its timestamp when sending the command."
           }
         }
       },

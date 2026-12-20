@@ -1,0 +1,58 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import { describe, expect, it } from 'vitest'
+import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
+import { addressOf, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { addInterface, addProperty, setEndpointTerm, setFormFields, setInterfaceField } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
+import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
+import { deviceSinkProblems, s7Address, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+
+function device () {
+  const aid = newAidSubmodel('urn:test:aid')
+  const item = addInterface(aid, 's7', 'Heating', 's7://PLC')
+  setEndpointTerm(aid, item, 's7_rack', '0')
+  setEndpointTerm(aid, item, 's7_slot', '1')
+  const path = addProperty(aid, item, 'Relay', { type: 'boolean' }, {
+    terms: { s7_area: 'DB', s7_db: '1', s7_bit: '0', s7_offset: '04', s7_type: 'BOOL' },
+  })
+  return { aid, item, path, read: () => readAid(aid).interfaces[0]! }
+}
+
+describe('Siemens S7 extension', () => {
+  it('round-trips an absolute bit address without an href', () => {
+    const { aid, path, read } = device()
+    const property = read().properties[0]!
+    expect(validateAid(readAid(aid))).toEqual([])
+    expect(readable(read(), path)).toBe(true)
+    expect(deviceSinkProblems(read(), property)).toEqual([])
+    expect(addressOf('s7', undefined, property.form)).toBe('DB1 04.0 BOOL')
+    const imported = newAidSubmodel('urn:test:import')
+    importThingDescription(imported, toThingDescription(read()))
+    const copy = readAid(imported).interfaces[0]!
+    expect(copy.binding).toBe('s7')
+    expect(s7Address(copy, copy.properties[0]!)).toBe('s7://plc:102/0/1/DB1/4.0')
+  })
+
+  it('rejects invalid endpoints and incompatible terms for reads and writes', () => {
+    const { aid, item, path, read } = device()
+    const rejected = () => {
+      expect(readable(read(), path)).toBe(false)
+      expect(deviceSinkProblems(read(), read().properties[0]!)).toContain('s7Address')
+      expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('s7Address')
+    }
+    setInterfaceField(aid, item, 'base', 's7://user@plc')
+    rejected()
+    setInterfaceField(aid, item, 'base', 's7://[::1]:1102')
+    setEndpointTerm(aid, item, 's7_slot', '32')
+    rejected()
+    setEndpointTerm(aid, item, 's7_slot', '0')
+    expect(readable(read(), path)).toBe(true)
+    setFormFields(aid, path, { terms: { s7_bit: '8' } })
+    rejected()
+    setFormFields(aid, path, { terms: { s7_bit: undefined, s7_type: 'REAL' } })
+    rejected()
+  })
+})

@@ -103,6 +103,18 @@ to leave them; closing the window asks too.
      identifier, which the form writes as `?id=ns=2;s=Device.Temperature`,
      and the browse path. An address that is no node ID stays text, with a
      warning;
+   - **Siemens S7** (BaSyx extension). Use AID 1.2 with a DataLink build
+     that includes [S7 support](https://github.com/eclipse-basyx/basyx-datalink/issues/46).
+     Choose `nosec`, enter `s7://plc.example.org` (TCP port 102) and set
+     the rack (0–7) and slot (0–31) from the PLC configuration. S7-1200
+     and S7-1500 require PUT/GET access. Use a standard, non-optimized
+     data block on a trusted network. For a temperature at DB1.DBD40,
+     choose property type `number`, area `DB`, data block 1, byte offset
+     40 and S7 type `REAL`. For `I`, `Q` or `M`, omit the block number.
+     Use `boolean` with `BOOL` and bit 0–7, or `string` with `STRING` and
+     the declared ASCII capacity (1–254). Integer types use `integer`
+     or `number`. The form needs no href. Use the same address for a
+     polled source or a target permitted by `devices.writes.allow`.
    - **BACnet/IP**. Use AID 1.2 and declare the BACnet binding.
      Choose `nosec`. Set the base to `bacnet://1234` if
      the operator maps device 1234 in DataLink's `devices.bacnet`, or to
@@ -180,7 +192,7 @@ value), shown as a graph or as a table.
 - *Create targets* adds a property to a submodel of the shell (or a new
   one) for every source without a target, with a fitting value type, and
   pairs them.
-- **Polling**: protocols that do not push changes (HTTP, Modbus, OPC UA
+- **Polling**: protocols that do not push changes (HTTP, Modbus, S7, OPC UA
   reads) are read at an interval: the mapping's default, or a source's own.
   MQTT delivers changes itself.
 - AIMC 1.0 content opens read-only; *Convert to 2.0* converts it in the
@@ -209,7 +221,7 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   that can be written: top-level properties of type `boolean`, `integer`,
   `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
   `POST` or `PATCH`, MQTT `publish`, a Modbus write function or a `Coil` or
-  `HoldingRegister` entity, any OPC UA property, BACnet with
+  `HoldingRegister` entity, a valid S7 address, any OPC UA property, BACnet with
   `WriteProperty` and a compatible scalar type, SNMP without
   `snmpv_pduType` or with `SetRequestPDU`, IO-Link with `iolv_accessRights`
   `W`, `WO` or `RW` and `POST` or no `iolv_method`). SNMP writes no
@@ -226,7 +238,7 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   devices or to the AAS, not both.
 - The mapping's findings name targets that cannot be written, and two
   targets of one property without *Write in order*. As in DataLink, two
-  Modbus, OPC UA, BACnet, SNMP or IO-Link properties that write the same coil or
+  Modbus, S7, OPC UA, BACnet, SNMP or IO-Link properties that write the same coil or
   register, node, OID or datapoint of a device count as one. A property
   written over OPC UA without channel security gets a warning: anyone on
   the network path can change the value. So does every property written
@@ -367,6 +379,7 @@ described above.
   nested ones, where the interface can be browsed, and SNMP properties of
   the interface itself that are not `boolean`, `object` or `array`, with
   SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`,
+  S7 properties with a valid address,
   BACnet properties with a read service (one-off reads use `ReadProperty`),
   and IO-Link properties, also nested ones, with `iolv_accessRights` `R`,
   `RO` or `RW` (or none) and `GET` or no `iolv_method`, whose datapoint

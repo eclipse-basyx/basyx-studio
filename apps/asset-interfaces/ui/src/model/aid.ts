@@ -387,6 +387,12 @@ export function addressOf (binding: BindingId | undefined, base: string | undefi
   }
   const href = form.href?.trim()
   switch (binding) {
+    case 's7': {
+      const term = (name: string) => termValue(form.terms, `s7_${name}`)
+      const area = term('area') === 'DB' ? `DB${term('db') ?? '?'}` : term('area')
+      const bit = term('type') === 'BOOL' ? `.${term('bit') ?? '?'}` : ''
+      return `${area ?? '?'} ${term('offset') ?? '?'}${bit} ${term('type') ?? ''}`
+    }
     case 'http': {
       const method = termValue(form.terms, 'htv_methodName')
       const url = resolveHref(base, href)
