@@ -91,7 +91,7 @@ export const bindings: Binding[] = [
     ]),
     endpointTerms: [],
     delivery: 'push',
-    schemes: ['mqtt', 'mqtts', 'ws', 'wss'],
+    schemes: ['mqtt', 'tcp', 'mqtts', 'ws', 'wss'],
   },
   {
     id: 'modbus',

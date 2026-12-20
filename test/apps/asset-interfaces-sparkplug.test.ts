@@ -37,12 +37,19 @@ describe('Sparkplug B MQTT forms', () => {
   it('recognizes a tcp broker without explicit MQTT terms', () => {
     const { aid, item, path, read } = device()
     setInterfaceField(aid, item, 'base', 'tcp://broker')
+    addProperty(aid, item, 'Ambient', { type: 'number' }, { href: 'ambient', contentType: 'application/json' })
     setFormFields(aid, path, { terms: { mqv_controlPacket: undefined } })
     const imported = newAidSubmodel('urn:test:import')
     importThingDescription(imported, toThingDescription(read()))
-    const copy = readAid(imported).interfaces[0]!
+    const { interfaces } = readAid(imported)
+    expect(interfaces).toHaveLength(1)
+    const copy = interfaces[0]!
     expect(copy.binding).toBe('mqtt')
-    expect(termValue(copy.properties[0]!.form!.terms, 'sparkplug_metric')).toBe('Room/Temp')
+    expect(copy.base).toBe('tcp://broker')
+    expect(copy.properties).toHaveLength(2)
+    const metric = copy.properties.find(property => property.idShort === 'RoomTemperature')!
+    expect(termValue(metric.form!.terms, 'sparkplug_metric')).toBe('Room/Temp')
+    expect(readable(copy, metric.path)).toBe(true)
   })
 
   it.each(['form', 'endpoint'])('preserves the metric and %s content type through a Thing Description', at => {

@@ -143,9 +143,6 @@ function bindingOfForm (form: JsonObject, base: string | undefined): BindingId |
   }
   const href = typeof form.href === 'string' ? form.href : ''
   const scheme = /^([a-z][a-z\d+.-]*):/i.exec(href)?.[1] ?? /^([a-z][a-z\d+.-]*):/i.exec(base ?? '')?.[1]
-  if (scheme?.toLowerCase() === 'tcp' && isSparkplug(text(form.contentType))) {
-    return 'mqtt'
-  }
   return scheme ? bindings.find(binding => binding.schemes.includes(scheme.toLowerCase()))?.id : undefined
 }
 
