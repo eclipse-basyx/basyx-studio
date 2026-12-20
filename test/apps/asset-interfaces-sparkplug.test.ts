@@ -67,7 +67,12 @@ describe('Sparkplug B MQTT forms', () => {
     expect(readable(copy, property.path)).toBe(true)
   })
 
-  it.each(['spBv1.0/plant/DCMD/edge/boiler', 'spBv1.0/plant/DDATA/edge', 'spBv1.0/+/DDATA/edge/boiler', 'mqtt://other/spBv1.0/g/DDATA/n/d'])('rejects source %s', topic => {
+  it('keeps literal dot levels in absolute MQTT topics', () => {
+    const { read, path } = device('subscribe', 'mqtt://broker/spBv1.0/plant/DDATA/./boiler')
+    expect(readable(read(), path)).toBe(true)
+  })
+
+  it.each(['mqtt://broker/spBv1.0/plant/DDATA/edge/./boiler', 'mqtt://broker/spBv1.0/plant/DDATA/edge/boiler%00', 'spBv1.0/plant/DCMD/edge/boiler', 'spBv1.0/plant/DDATA/edge', 'spBv1.0/+/DDATA/edge/boiler', 'mqtt://other/spBv1.0/g/DDATA/n/d'])('rejects source %s', topic => {
     const { read, path } = device('subscribe', topic)
     expect(readable(read(), path)).toBe(false)
   })

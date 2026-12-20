@@ -279,14 +279,16 @@ function sparkplugAddress (base: string, href: string, property: AidProperty): s
     return undefined
   }
   const broker = new URL(base)
-  const target = /^(?:mqtt|tcp):\/\//i.test(href) ? new URL(href) : undefined
+  // URL.pathname normalizes dot segments, which are literal MQTT topic levels.
+  const absolute = /^(?:mqtt|tcp):\/\/[^/?#]+([^?#]*)/i.exec(href)
+  const target = absolute ? new URL(href) : undefined
   const host = (url: URL) => `${url.hostname.toLowerCase()}:${url.port || '1883'}`
   if (!['mqtt:', 'tcp:'].includes(broker.protocol) || !broker.hostname || (target && host(target) !== host(broker))) {
     return undefined
   }
-  const topic = (target ? decodeURIComponent(target.pathname) : href).replace(/^\//, '')
+  const topic = (absolute ? decodeURIComponent(absolute[1]!) : href).replace(/^\//, '')
   const verb = termValue(property.form?.terms ?? [], 'mqv_controlPacket') === 'publish' ? 'DCMD' : 'DDATA'
-  if (!/^spBv1\.0\/[^/+#]+\/(?:DDATA|DCMD)\/[^/+#]+\/[^/+#]+$/.test(topic) || topic.split('/', 3)[2] !== verb) {
+  if (topic.includes('\0') || !/^spBv1\.0\/[^/+#]+\/(?:DDATA|DCMD)\/[^/+#]+\/[^/+#]+$/.test(topic) || topic.split('/', 3)[2] !== verb) {
     return undefined
   }
   return `mqtt://${host(broker)}#${topic}#${metric}`
