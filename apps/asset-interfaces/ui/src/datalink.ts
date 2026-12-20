@@ -12,7 +12,7 @@ import { StudioError } from '@basyx/studio-sdk'
 import { shallowRef } from 'vue'
 import { useAutoRefresh } from './context'
 import { flatProperties } from './model/aid'
-import { bacnetProblem, iolinkReads, snmpReads } from './model/validate'
+import { bacnetProblem, iolinkReads, snmpReads, sparkplugProblem } from './model/validate'
 
 // Device access through Eclipse BaSyx DataLink (ADR 0062): the app calls
 // the operations browse, read and dryRun of DataLink's admin API through
@@ -190,6 +190,10 @@ export function readable (item: AidInterface, path: string): boolean {
   if (item.binding === 'opcua') {
     return browsable(item) && item.properties.some(property => property.path === path)
   }
+  if (item.binding === 'mqtt') {
+    const property = flatProperties(item.properties).find(entry => entry.path === path)
+    return property !== undefined && !sparkplugProblem(item, property, false)
+  }
   if (item.binding === 'bacnet') {
     const property = item.properties.find(entry => entry.path === path)
     return property !== undefined && !bacnetProblem(item, property, false)
@@ -202,7 +206,7 @@ export function readable (item: AidInterface, path: string): boolean {
     const property = flatProperties(item.properties).find(entry => entry.path === path)
     return property !== undefined && iolinkReads(item, property)
   }
-  return item.binding !== undefined && ['http', 'mqtt', 'modbus'].includes(item.binding)
+  return item.binding !== undefined && ['http', 'modbus'].includes(item.binding)
 }
 
 /** The text of an error answer, cut where a proxy sends a whole page. */

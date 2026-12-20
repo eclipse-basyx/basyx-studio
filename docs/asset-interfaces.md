@@ -85,7 +85,16 @@ to leave them; closing the window asks too.
    a unit (UN/CEFACT codes such as `V`, `Cel`, `kWh`) and *Where the value
    is*:
    - **HTTP**: the path below the endpoint and the method;
-   - **MQTT**: the topic, QoS and retain flag;
+   - **MQTT**. Enter the topic, QoS and retain flag. For Sparkplug B,
+     select `application/vnd.sparkplug.b` and enter the exact metric name,
+     for example `Room/Temp`. Studio adds the string property
+     `sparkplug_metric` to the form. Use a scalar property and subscribe to
+     `spBv1.0/plant/DDATA/edge/boiler`. DataLink learns aliases from DBIRTH.
+     A new subscription, including *Read once*, needs a birth before it
+     can read alias-only data. For a target, publish to
+     `spBv1.0/plant/DCMD/edge/boiler` with QoS 0 and retain off. Use a device
+     that accepts commands by name. DataLink sends `number` as Double,
+     `integer` as Int64, `boolean` as Boolean and `string` as String.
    - **Modbus**: the register address (`40001?quantity=2` for two registers),
      the function, the entity and the payload type with its byte and word
      order;
