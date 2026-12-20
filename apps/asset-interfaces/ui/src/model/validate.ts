@@ -66,7 +66,11 @@ export function validateAid (model: AidModel): Finding[] {
         findings.push({ severity: 'error', code: 'formMissing', path: property.path, params: { name: property.idShort } })
         continue
       }
-      if (item.binding === 's7') {
+      if (item.binding === 'mtconnect') {
+        if (!mtconnectReads(item, property)) {
+          findings.push({ severity: 'error', code: 'mtconnectAddress', path: property.form.path })
+        }
+      } else if (item.binding === 's7') {
         if (!s7Address(item, property)) {
           findings.push({ severity: 'error', code: 's7Address', path: property.form.path })
         }
@@ -317,6 +321,32 @@ export function sparkplugProblem (item: AidInterface, property: AidProperty, wri
     return sparkplugAddress(baseOf(item, href), href, property) ? undefined : 'sparkplugTopic'
   } catch {
     return 'sparkplugTopic'
+  }
+}
+
+export function mtconnectReads (item: AidInterface, property: AidProperty): boolean {
+  const form = property.form
+  const base = item.base ?? ''
+  if (item.aidVersion !== '1.2' || item.semanticId !== interfaceSemanticId || item.bindingSemanticId !== bindingOf('mtconnect').semanticIds[0]
+    || !item.properties.some(entry => entry.path === property.path)
+    || property.semanticId !== propertyDefinitionId || !writableTypes.has(property.type ?? '') || !form || form.href
+    || form.terms.some(term => term.idShort === 'htv_headers' && term.entries?.length)
+    || !/^https?:\/\/[^/?#]+(?:\/[^?#]*)?$/i.test(base) || /[\s\\]|%(?![\da-f]{2})/i.test(base)) {
+    return false
+  }
+  const id = termValue(form.terms, 'mtconnect_dataItemId')
+  const method = termValue(form.terms, 'htv_methodName')
+  const own = form.security.filter(Boolean)
+  const names = own.length > 0 ? own : item.security.filter(Boolean)
+  if (!id || id !== id.trim() || (method && method !== 'GET') || names.length === 0
+    || names.some(name => !['nosec', 'basic'].includes(item.securitySchemes.find(scheme => scheme.name === name)?.scheme ?? ''))) {
+    return false
+  }
+  try {
+    const url = new URL(base)
+    return !url.username && !url.password && url.port !== '0' && !/^https?:\/\/[^/]*(?:@|:(?:\/|$))/i.test(base)
+  } catch {
+    return false
   }
 }
 
@@ -797,6 +827,9 @@ function modbusCount (property: AidProperty): number {
 
 /** Why an AID property cannot be a device sink, as finding codes; none if it can. */
 export function deviceSinkProblems (item: AidInterface, property: AidProperty): string[] {
+  if (item.binding === 'mtconnect') {
+    return ['mtconnectReadOnly']
+  }
   if (!item.properties.some(entry => entry.path === property.path)) {
     return ['deviceSinkNested']
   }
@@ -1004,6 +1037,9 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
   for (const configuration of model.configurations) {
     for (const source of configuration.sources) {
       const resolved = resolve(source.reference)
+      if (resolved.aid?.item.binding === 'mtconnect' && !mtconnectReads(resolved.aid.item, resolved.aid.property)) {
+        findings.push({ severity: 'error', code: 'mtconnectAddress', path: source.path ?? configuration.path })
+      }
       if (resolved.aid?.item.binding === 's7' && !s7Address(resolved.aid.item, resolved.aid.property)) {
         findings.push({ severity: 'error', code: 's7Address', path: source.path ?? configuration.path })
       }

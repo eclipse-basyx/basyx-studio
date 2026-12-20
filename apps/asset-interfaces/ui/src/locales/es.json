@@ -106,6 +106,8 @@
     "iolinkAccess": "{name}: DataLink no lo lee ni lo escribe: leer necesita iolv_accessRights R, RO o RW (o ninguno) y GET o ningún iolv_method; escribir, W, WO o RW y POST o ningún iolv_method. Una propiedad anidada solo se lee, mediante el formulario de su propiedad de nivel superior.",
     "sparkplugMetric": "Elija application/vnd.sparkplug.b, indique el nombre de la métrica y seleccione una propiedad escalar de primer nivel.",
     "sparkplugTopic": "Use spBv1.0/group/DDATA/node/device para suscribirse o spBv1.0/group/DCMD/node/device para publicar con QoS 0 y sin retención.",
+    "mtconnectAddress": "Compruebe el enlace MTConnect, la base HTTP(S), el esquema de seguridad, el tipo escalar y el ID del dato.",
+    "mtconnectReadOnly": "MTConnect solo permite lectura. Elija otro destino.",
     "s7Address": "Compruebe el enlace S7, nosec, la base, el bastidor, la ranura, la dirección y el tipo de propiedad.",
     "bacnetInterface": "DataLink requiere AID 1.2. Compruebe los identificadores semánticos de la interfaz, la vinculación BACnet y la definición de la propiedad.",
     "bacnetAddress": "BACnet requiere una base bacnet:// y un objeto con su propiedad, como /2,1/85.",
@@ -181,6 +183,7 @@
       "mqtt": "El topic en el que el activo publica el valor.",
       "modbus": "La dirección del registro con el número de registros, p. ej. 3000?quantity=2, y la función que lo lee.",
       "opcua": "El nodo que contiene el valor, y su ruta de navegación.",
+      "mtconnect": "Introduzca el ID exacto del dato de la respuesta /probe del agente. DataLink consulta /current.",
       "s7": "Indique el desplazamiento en bytes. BOOL requiere un bit y STRING la capacidad declarada.",
       "bacnet": "Objeto y propiedad, p. ej. /2,1/85. Para escribir, elija WriteProperty y un tipo de datos.",
       "iolink": "La dirección de los datos de proceso y cómo se leen sus bytes.",
@@ -193,6 +196,7 @@
       "mqtt": "Topic",
       "modbus": "Registro",
       "opcua": "Nodo",
+      "mtconnect": "ID del dato",
       "s7": "Dirección",
       "bacnet": "Objeto y propiedad",
       "iolink": "Dirección",
@@ -268,6 +272,9 @@
     },
     "note": {
       "actionsSkipped": "Acciones y eventos omitidos: {count}.",
+      "mtconnectOperation": "Se omitió {name}. MTConnect requiere una propiedad que se pueda leer.",
+      "mtconnectHeaders": "Se omitió {name}. MTConnect no admite cabeceras HTTP personalizadas.",
+      "mtconnectSecurity": "Se omitió {name}. Compruebe los nombres y las definiciones de los esquemas de seguridad de MTConnect.",
       "schemeSkipped": "El esquema de seguridad {name} no existe en AID y se ha omitido."
     }
   },
@@ -275,6 +282,7 @@
     "methodName": "Método HTTP",
     "headers": "Encabezados",
     "retain": "Retain",
+    "mtconnect_dataItemId": "ID del dato",
     "s7_rack": "Bastidor",
     "s7_slot": "Ranura",
     "s7_area": "Área",

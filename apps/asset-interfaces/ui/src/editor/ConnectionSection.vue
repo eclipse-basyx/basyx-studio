@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
     <form-section :hint="t('editor.endpointHint')" :title="t('editor.section.endpoint')">
       <v-text-field
         data-test="field-base"
-        :hint="item.binding === 's7' ? 's7://plc.example.org:102' : t('editor.baseHint')"
+        :hint="item.binding === 'mtconnect' ? 'https://agent.example.org/OKUMA' : item.binding === 's7' ? 's7://plc.example.org:102' : t('editor.baseHint')"
         :label="t('aid.base')"
         :model-value="item.base ?? ''"
         persistent-hint
@@ -19,7 +19,7 @@ SPDX-License-Identifier: MIT
       />
 
       <v-row>
-        <v-col cols="12" md="6">
+        <v-col v-if="item.binding !== 'mtconnect'" cols="12" md="6">
           <v-combobox
             :items="contentTypes"
             :label="t('aid.contentType')"

@@ -247,6 +247,7 @@ export interface PropertyFields {
 
 /** What the editor sets on a property's form; binding terms by idShort (`mqv_qos`). */
 export interface FormFields {
+  security?: string[]
   href?: string
   contentType?: string
   subprotocol?: string
@@ -322,6 +323,14 @@ export function setFormFields (submodel: JsonObject, propertyPath: string, field
     if (field in fields) {
       setTerm(form, formTemplate, field, fields[field])
     }
+  }
+  if (fields.security) {
+    let list = childNamed(form, 'security')
+    if (!list) {
+      list = instantiate({ ...childNamed(formTemplate, 'security')!, value: [] })
+      insertInTemplateOrder(form, formTemplate, list)
+    }
+    setSecurityList(list, String(submodel.id), String(item.idShort), fields.security)
   }
   if (binding === 'bacnet' && fields.bacnetType !== undefined) {
     const name = 'bacv_hasDataType'

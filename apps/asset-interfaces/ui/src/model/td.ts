@@ -21,6 +21,7 @@ import { elementAt } from './references'
 const namespaces: Partial<Record<BindingId, string>> = {
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
+  mtconnect: `${bindingOf('mtconnect').semanticIds[0]}#`,
   s7: `${bindingOf('s7').semanticIds[0]}#`,
   modbus: 'https://www.w3.org/2019/wot/modbus#',
   opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
@@ -31,7 +32,7 @@ const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
 
 /** `htv_methodName` → `htv:methodName`. */
 function tdTerm (idShort: string): string {
-  return idShort.replace(/^([a-z]+v|s7)_/, '$1:')
+  return idShort.replace(/^([a-z]+v|s7|mtconnect)_/, '$1:')
 }
 
 /** A term's value as JSON: booleans and numbers by the binding's value type. */
@@ -48,6 +49,15 @@ function termJson (binding: BindingId | undefined, idShort: string, value: strin
 
 function numeric (value: string | undefined): number | string | undefined {
   return value !== undefined && value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : value
+}
+
+function currentTarget (base: string): string | undefined {
+  const url = URL.parse(base)
+  if (!url) {
+    return undefined
+  }
+  url.pathname = `${url.pathname}/current`.replace(/\/+/g, '/')
+  return url.href
 }
 
 function affordance (item: AidInterface, property: AidProperty): JsonObject {
@@ -72,11 +82,21 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
     const form: JsonObject = {}
     if (property.form.href) {
       form.href = property.form.href
+    } else if (item.binding === 'mtconnect' && item.base) {
+      form.href = currentTarget(item.base)
     } else if (item.binding === 's7' && item.base) {
       // TD requires a form target. The AID instead carries the address in terms.
       form.href = item.base
     }
-    if (property.form.contentType) {
+    if (item.binding === 'mtconnect') {
+      result.readOnly = true
+      // Retain the binding even while the ID is still missing.
+      form['mtconnect:dataItemId'] = ''
+      if (property.form.security.length > 0) {
+        form.security = property.form.security
+      }
+      form.contentType = 'application/xml'
+    } else if (property.form.contentType) {
       form.contentType = property.form.contentType
     } else if (item.binding === 'mqtt' && isSparkplug(item.contentType)) {
       form.contentType = item.contentType
@@ -133,6 +153,9 @@ export interface ImportNote {
 
 function bindingOfForm (form: JsonObject, base: string | undefined): BindingId | undefined {
   const keys = Object.keys(form)
+  if (keys.includes('mtconnect:dataItemId')) {
+    return 'mtconnect'
+  }
   for (const binding of bindings) {
     const prefix = bindingOf(binding.id).prefix.replace(/_$/, ':')
     if (keys.some(key => key.startsWith(prefix))) {
@@ -191,14 +214,44 @@ function schemeNames (binding: BindingId): Map<string, string> {
 }
 
 /** Adds the TD's security schemes that AID has to an interface and uses them as the TD does. */
-function importSecurity (submodel: JsonObject, path: string, td: JsonObject, binding: BindingId): string[] {
+function importSecurity (submodel: JsonObject, path: string, td: JsonObject, binding: BindingId, properties: Array<[string, JsonObject]>) {
   const names = schemeNames(binding)
   const skipped: string[] = []
   const mapped = new Map<string, string>()
-  for (const [name, definition] of objects(td.securityDefinitions)) {
+  const endpoint = Array.isArray(td.security) ? td.security : [td.security]
+  const definitions = objects(td.securityDefinitions)
+  if (binding === 'mtconnect') {
+    // AID has one entry per scheme. Reserve it for the endpoint first,
+    // then for the first supported read that needs it, before unused logins.
+    const available = new Map(definitions.map(([name, def]) => [name, names.get(String(def.scheme)) ?? '']))
+    const priority = new Map<string, number>()
+    for (const name of endpoint) {
+      priority.set(String(name), 0)
+    }
+    for (const [, property] of properties) {
+      const selected = mtconnectImport(property, td, available, text(td.base))
+      const login = selected.form?.security
+      const scalar = ['string', 'number', 'integer', 'boolean'].includes(String(property.type))
+      const rank = selected.fallback || !scalar ? 2 : 1
+      for (const name of Array.isArray(login) ? login : [login]) {
+        if (typeof name === 'string') {
+          priority.set(name, Math.min(priority.get(name) ?? 3, rank))
+        }
+      }
+    }
+    definitions.sort(([a], [b]) => (priority.get(a) ?? 3) - (priority.get(b) ?? 3))
+  }
+  for (const [name, definition] of definitions) {
     const target = names.get(String(definition.scheme))
     if (!target) {
       skipped.push(name)
+      continue
+    }
+    if (binding === 'mtconnect' && [...mapped.values()].includes(target)) {
+      // Public access has no credential. Basic logins must remain distinct.
+      if (target === 'nosec_sc') {
+        mapped.set(name, target)
+      }
       continue
     }
     addSecurityScheme(submodel, path, target)
@@ -209,22 +262,93 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
     }
     mapped.set(name, target)
   }
-  const security = (Array.isArray(td.security) ? td.security : [td.security]).flatMap(name => mapped.get(String(name)) ?? [])
+  const security = endpoint.flatMap(name => mapped.get(String(name)) ?? [])
   if (security.length > 0) {
     setEndpointSecurity(submodel, path, security)
     if (![...mapped.values()].includes('nosec_sc')) {
       removeSecurityScheme(submodel, path, 'nosec_sc')
     }
   }
-  return skipped
+  return { skipped, mapped }
+}
+
+function firstForm (property: JsonObject): JsonObject | undefined {
+  return Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
+}
+
+interface ImportedForm {
+  fallback?: boolean
+  form?: JsonObject
+  security?: string[]
+  problem?: string
+}
+
+function mtconnectSettings (form: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
+  const op = form.op
+  if (op !== undefined && !(Array.isArray(op) ? op : [op]).includes('readproperty')) {
+    return { problem: 'mtconnectOperation' }
+  }
+  const headers = form['htv:headers']
+  if (headers !== undefined && (!Array.isArray(headers) || headers.length > 0)) {
+    return { problem: 'mtconnectHeaders' }
+  }
+  // Never silently fall back to the endpoint login if the form overrides it.
+  const login = form.security ?? td.security
+  if (login === undefined) {
+    return {}
+  }
+  const names = Array.isArray(login) ? login : [login]
+  const schemes = names.flatMap(key => mapped.get(String(key)) ?? [])
+  if (schemes.length !== names.length || schemes.length === 0 || schemes.some(name => name !== 'basic_sc' && name !== 'nosec_sc')) {
+    return { problem: 'mtconnectSecurity' }
+  }
+  return form.security === undefined ? {} : { security: schemes }
+}
+
+/** Pick a readable form, retaining an invalid address for correction if it is the only choice. */
+function mtconnectImport (property: JsonObject, td: JsonObject, mapped: Map<string, string>, base?: string): ImportedForm {
+  if (property.writeOnly === true || !Array.isArray(property.forms)) {
+    return { problem: 'mtconnectOperation' }
+  }
+  const target = base && currentTarget(base)
+  let fallback: ImportedForm | undefined
+  let problem: string | undefined
+  for (const form of property.forms) {
+    if (!form || typeof form !== 'object' || !('mtconnect:dataItemId' in form)) {
+      continue
+    }
+    const settings = mtconnectSettings(form, td, mapped)
+    if (settings.problem) {
+      problem ??= settings.problem
+      continue
+    }
+    const candidate = { form, security: settings.security }
+    const id = text(form['mtconnect:dataItemId'])
+    const method = form['htv:methodName']
+    if (id && id === id.trim() && (!method || method === 'GET')
+      && (!form.href || (target && URL.parse(form.href, base)?.href === target))) {
+      return candidate
+    }
+    fallback ??= { ...candidate, fallback: true }
+  }
+  return fallback ?? { problem: problem ?? 'mtconnectOperation' }
 }
 
 /** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
-function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string): void {
-  const form = Array.isArray(value.forms) ? value.forms[0] as JsonObject | undefined : undefined
+function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string, selected?: ImportedForm): void {
+  const form = selected?.form ?? firstForm(value)
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
+  if (binding === 'mtconnect' && formFields?.terms) {
+    const target = base && currentTarget(base)
+    if (target && formFields.href && URL.parse(formFields.href, base)?.href === target) {
+      delete formFields.href
+    }
+    formFields.security = selected?.security
+    formFields.contentType = 'application/xml'
+    formFields.terms.htv_methodName = text(form?.['htv:methodName'])
+  }
   if (binding === 's7' && formFields && formFields.href === base) {
     delete formFields.href
   }
@@ -245,12 +369,14 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
 function propertiesByBinding (td: JsonObject, base: string | undefined): Map<BindingId, Array<[string, JsonObject]>> {
   const groups = new Map<BindingId, Array<[string, JsonObject]>>()
   for (const [name, property] of objects(td.properties)) {
-    const form = Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
+    const form = firstForm(property)
     const binding = (form && bindingOfForm(form, base)) ?? bindingOfForm({}, base) ?? 'http'
     groups.set(binding, [...(groups.get(binding) ?? []), [name, property]])
   }
   if (groups.size === 0) {
-    groups.set(bindingOfForm({}, base) ?? 'http', [])
+    const context = td['@context']
+    const mtconnect = Array.isArray(context) && context.some(entry => entry?.mtconnect === namespaces.mtconnect)
+    groups.set(mtconnect ? 'mtconnect' : bindingOfForm({}, base) ?? 'http', [])
   }
   return groups
 }
@@ -284,10 +410,15 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     for (const [idShort, value] of Object.entries(bindingTerms(binding, td))) {
       setEndpointTerm(submodel, path, idShort, value)
     }
-    const skippedHere = importSecurity(submodel, path, td, binding)
+    const { skipped: skippedHere, mapped } = importSecurity(submodel, path, td, binding, properties)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
-      importProperty(submodel, binding, path, name, property, ownBase)
+      const selected = binding === 'mtconnect' ? mtconnectImport(property, td, mapped, ownBase) : undefined
+      if (selected?.problem) {
+        notes.push({ code: selected.problem, params: { name } })
+        continue
+      }
+      importProperty(submodel, binding, path, name, property, ownBase, selected)
     }
   }
   notes.push(...(skipped ?? []).map(name => ({ code: 'schemeSkipped', params: { name } })))
