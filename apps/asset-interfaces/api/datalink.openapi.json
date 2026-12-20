@@ -697,7 +697,7 @@
               "unknown",
               "loop"
             ],
-            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type, SNMP type or content type it does not support; failed, which is retried; unknown after an unclear failure of an HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS."
+            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type, SNMP type or content type it does not support; failed, which is retried; unknown after an unclear failure of an HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS and that the mapping's device sinks, or the datapoints of their AID, lead back to."
           },
           "resultAt": {
             "type": "string",
@@ -754,7 +754,7 @@
           },
           "dataType": {
             "type": "string",
-            "description": "The OPC UA or BACnet data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
+            "description": "The OPC UA, BACnet or Sparkplug B data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
           },
           "topic": {
             "type": "string"
@@ -767,7 +767,7 @@
           },
           "payload": {
             "type": "string",
-            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or BACnet WriteProperty or SNMP SET."
+            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or BACnet WriteProperty or SNMP SET. For Sparkplug B this is a preview such as T = 5.25. DataLink builds the binary payload with its timestamp when sending the command."
           }
         }
       },
