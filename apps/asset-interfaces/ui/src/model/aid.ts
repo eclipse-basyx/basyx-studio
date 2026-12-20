@@ -290,7 +290,8 @@ export function detectBinding (element: JsonObject): { binding: BindingId | unde
   const ids = supplementalSemanticIds(element)
   const declared = bindings.find(binding => binding.semanticIds.some(id => ids.includes(id)))
   const base = childText(childNamed(element, 'EndpointMetadata'), 'base')
-  const binding = bindingByTerms(element) ?? declared ?? bindingByName(String(element.idShort ?? '')) ?? bindingByScheme(base)
+  // The legacy template mix-ups do not apply to the S7 extension.
+  const binding = declared?.id === 's7' ? declared : bindingByTerms(element) ?? declared ?? bindingByName(String(element.idShort ?? '')) ?? bindingByScheme(base)
   return { binding: binding?.id, declared: declared?.id }
 }
 

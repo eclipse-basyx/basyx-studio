@@ -72,6 +72,9 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
     const form: JsonObject = {}
     if (property.form.href) {
       form.href = property.form.href
+    } else if (item.binding === 's7' && item.base) {
+      // TD requires a form target. The AID instead carries the address in terms.
+      form.href = item.base
     }
     if (property.form.contentType) {
       form.contentType = property.form.contentType
@@ -217,11 +220,14 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
 }
 
 /** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
-function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject): void {
+function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string): void {
   const form = Array.isArray(value.forms) ? value.forms[0] as JsonObject | undefined : undefined
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
+  if (binding === 's7' && formFields && formFields.href === base) {
+    delete formFields.href
+  }
   if (binding === 'mqtt' && formFields?.terms && form?.sparkplug_metric !== undefined) {
     formFields.terms.sparkplug_metric = text(form.sparkplug_metric)
   }
@@ -281,7 +287,7 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     const skippedHere = importSecurity(submodel, path, td, binding)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
-      importProperty(submodel, binding, path, name, property)
+      importProperty(submodel, binding, path, name, property, ownBase)
     }
   }
   notes.push(...(skipped ?? []).map(name => ({ code: 'schemeSkipped', params: { name } })))

@@ -29,6 +29,15 @@ describe('Siemens S7 extension', () => {
     expect(readAid(aid).interfaces[0]!.binding).toBe('opcua')
   })
 
+  it('keeps S7 when the property name looks like an OPC UA term', () => {
+    const { aid, item, read } = device()
+    addProperty(aid, item, 'uav_temperature', { type: 'number' }, {
+      terms: { s7_area: 'M', s7_offset: '0', s7_type: 'REAL' },
+    })
+    expect(read().binding).toBe('s7')
+    expect(validateAid(readAid(aid))).toEqual([])
+  })
+
   it('round-trips an absolute bit address without an href', () => {
     const { aid, path, read } = device()
     const property = read().properties[0]!
@@ -37,10 +46,23 @@ describe('Siemens S7 extension', () => {
     expect(deviceSinkProblems(read(), property)).toEqual([])
     expect(addressOf('s7', undefined, property.form)).toBe('DB1 04.0 BOOL')
     const imported = newAidSubmodel('urn:test:import')
-    importThingDescription(imported, toThingDescription(read()))
+    const td = toThingDescription(read())
+    expect(td.properties).toMatchObject({ Relay: { forms: [{ href: 's7://PLC' }] } })
+    importThingDescription(imported, td)
     const copy = readAid(imported).interfaces[0]!
     expect(copy.binding).toBe('s7')
     expect(s7Address(copy, copy.properties[0]!)).toBe('s7://plc:102/0/1/DB1/4.0')
+  })
+
+  it('retains a conflicting TD form target for validation', () => {
+    const { read } = device()
+    const td = toThingDescription(read())
+    td.base = 's7://other'
+    const imported = newAidSubmodel('urn:test:import')
+    importThingDescription(imported, td)
+    const model = readAid(imported)
+    expect(model.interfaces[0]!.properties[0]!.form!.href).toBe('s7://PLC')
+    expect(validateAid(model).map(entry => entry.code)).toContain('s7Address')
   })
 
   it('rejects invalid endpoints and incompatible terms for reads and writes', () => {
