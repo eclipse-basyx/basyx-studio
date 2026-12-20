@@ -105,7 +105,7 @@ SPDX-License-Identifier: MIT
   import { locate, referenceTo } from '../model/references'
   import { displayValue } from '../model/resolve'
   import { valueElements } from '../model/targets'
-  import { bacnetProblem, deviceSinkProblems } from '../model/validate'
+  import { bacnetProblem, deviceSinkProblems, sparkplugProblem } from '../model/validate'
   import { shellName } from './catalog'
 
   /** An element the user picked, with a name for its ID in the mapping. */
@@ -188,7 +188,7 @@ SPDX-License-Identifier: MIT
     const result: Group[] = []
     // Interfaces first: what an asset offers is what a mapping reads most.
     if (props.mode === 'source') {
-      result.push(...interfaceGroups((item, property) => property.form !== undefined && (item.binding !== 'bacnet' || !bacnetProblem(item, property, false))))
+      result.push(...interfaceGroups((item, property) => property.form !== undefined && (item.binding !== 'bacnet' || !bacnetProblem(item, property, false)) && (item.binding !== 'mqtt' || !sparkplugProblem(item, property, false))))
     }
     if (props.mode === 'source' || props.targets !== 'device') {
       for (const submodel of submodels.value.filter(item => !aidVersionOf(semanticId(item)) && !aimcVersionOf(semanticId(item)))) {

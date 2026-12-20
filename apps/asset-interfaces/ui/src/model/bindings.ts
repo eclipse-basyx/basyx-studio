@@ -57,6 +57,12 @@ function terms (namespace: string, prefix: string, list: Array<[string, string, 
   }))
 }
 
+export const sparkplugContentType = 'application/vnd.sparkplug.b'
+
+export function isSparkplug (contentType?: string | null): boolean {
+  return contentType?.split(';', 1)[0]?.trim().toLowerCase() === sparkplugContentType
+}
+
 export const bindings: Binding[] = [
   {
     id: 'http',

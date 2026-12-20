@@ -120,8 +120,19 @@ SPDX-License-Identifier: MIT
         <v-combobox
           v-model="state.contentType"
           clearable
-          :items="['application/json', 'application/octet-stream', 'text/plain']"
+          data-test="property-content-type"
+          :items="['application/json', 'application/octet-stream', 'text/plain', ...(item.binding === 'mqtt' ? [sparkplugContentType] : [])]"
           :label="t('aid.contentType')"
+          :readonly="!canEdit"
+        />
+
+        <v-text-field
+          v-if="sparkplug"
+          v-model="state.terms.sparkplug_metric"
+          data-test="term-sparkplug_metric"
+          :hint="state.terms.mqv_controlPacket === 'publish' ? 'spBv1.0/group/DCMD/node/device' : 'spBv1.0/group/DDATA/node/device'"
+          :label="t('term.sparkplug_metric')"
+          persistent-hint
           :readonly="!canEdit"
         />
 
@@ -168,7 +179,7 @@ SPDX-License-Identifier: MIT
   import { useI18n } from '../i18n'
   import { bacnetType, flatProperties, resolveHref } from '../model/aid'
   import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
-  import { bindingOf } from '../model/bindings'
+  import { bindingOf, isSparkplug, sparkplugContentType } from '../model/bindings'
   import FormSection from './FormSection.vue'
   import OpcUaNodeField from './OpcUaNodeField.vue'
   import { typeIcon } from './presentation'
@@ -239,6 +250,7 @@ SPDX-License-Identifier: MIT
   }
 
   const state = reactive(initial())
+  const sparkplug = computed(() => props.item.binding === 'mqtt' && isSparkplug(state.contentType || props.item.contentType))
   const start = JSON.stringify(state)
   const dirty = computed(() => JSON.stringify(state) !== start)
   // The editor asks before closing or switching while the panel has changes.
@@ -271,6 +283,9 @@ SPDX-License-Identifier: MIT
       subprotocol: state.subprotocol.trim() || undefined,
       ...(state.bacnetType === (bacnetType(existing.value) ?? null) ? {} : { bacnetType: state.bacnetType }),
       terms: { ...state.terms },
+    }
+    if (props.item.binding === 'mqtt' && !sparkplug.value) {
+      form.terms.sparkplug_metric = undefined
     }
     const name = state.name.trim()
     const target = props.target

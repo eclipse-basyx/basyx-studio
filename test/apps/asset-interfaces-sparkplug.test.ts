@@ -1,0 +1,51 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import { describe, expect, it } from 'vitest'
+import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
+import { readAid, termValue } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { addInterface, addProperty, setFormFields, setInterfaceField } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { sparkplugContentType } from '../../apps/asset-interfaces/ui/src/model/bindings'
+import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
+import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+
+function device (operation = 'subscribe', topic = 'spBv1.0/plant/DDATA/edge/boiler') {
+  const aid = newAidSubmodel('urn:test:aid')
+  const item = addInterface(aid, 'mqtt', 'Heating', 'mqtt://broker')
+  const path = addProperty(aid, item, 'RoomTemperature', { type: 'number' }, {
+    contentType: sparkplugContentType, href: topic, terms: { mqv_controlPacket: operation, sparkplug_metric: 'Room/Temp' },
+  })
+  return { aid, item, path, read: () => readAid(aid).interfaces[0]! }
+}
+
+describe('Sparkplug B MQTT forms', () => {
+  it('round-trips an extension on the form and accepts the endpoint content type', () => {
+    const { aid, item, path, read } = device()
+    expect(termValue(read().properties[0]!.form!.terms, 'sparkplug_metric')).toBe('Room/Temp')
+    expect(readable(read(), path)).toBe(true)
+    setInterfaceField(aid, item, 'contentType', sparkplugContentType)
+    setFormFields(aid, path, { contentType: undefined })
+    expect(readable(read(), path)).toBe(true)
+    expect(validateAid(readAid(aid))).toEqual([])
+    setFormFields(aid, path, { terms: { sparkplug_metric: undefined } })
+    expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('sparkplugMetric')
+    expect(readable(read(), path)).toBe(false)
+  })
+
+  it.each(['spBv1.0/plant/DCMD/edge/boiler', 'spBv1.0/plant/DDATA/edge', 'spBv1.0/+/DDATA/edge/boiler', 'mqtt://other/spBv1.0/g/DDATA/n/d'])('rejects source %s', topic => {
+    const { read, path } = device('subscribe', topic)
+    expect(readable(read(), path)).toBe(false)
+  })
+
+  it('accepts a DCMD publish only as a target with QoS 0 and retain off', () => {
+    const { aid, path, read } = device('publish', 'tcp://broker:1883/spBv1.0/plant/DCMD/edge/boiler')
+    const problems = () => deviceSinkProblems(read(), read().properties[0]!)
+    expect(problems()).toEqual([])
+    expect(readable(read(), path)).toBe(false)
+    setFormFields(aid, path, { terms: { mqv_qos: '1' } })
+    expect(problems()).toContain('sparkplugTopic')
+    setFormFields(aid, path, { terms: { mqv_qos: '0', mqv_retain: 'true' } })
+    expect(problems()).toContain('sparkplugTopic')
+  })
+})

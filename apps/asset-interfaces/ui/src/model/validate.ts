@@ -8,7 +8,7 @@ import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
-import { bindingOf, interfaceSemanticId, propertyDefinitionId } from './bindings'
+import { bindingOf, interfaceSemanticId, isSparkplug, propertyDefinitionId } from './bindings'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -71,8 +71,9 @@ export function validateAid (model: AidModel): Finding[] {
       } else if (item.binding === 'opcua' && !nodeIdOfHref(property.form.href)) {
         findings.push({ severity: 'warning', code: 'opcuaNodeId', path: property.form.path, params: { name: property.idShort } })
       }
-      if (item.binding === 'bacnet') {
-        const code = bacnetProblem(item, property, formWrites(item, property))
+      if (item.binding === 'bacnet' || item.binding === 'mqtt') {
+        const problem = item.binding === 'mqtt' ? sparkplugProblem : bacnetProblem
+        const code = problem(item, property, formWrites(item, property))
         if (code) {
           findings.push({ severity: 'warning', code, path: property.form.path, params: { name: property.idShort } })
         }
@@ -107,7 +108,7 @@ function iolinkFindings (item: AidInterface): Finding[] {
     const params = { name: property.idShort, id: property.idShort, type: property.type ?? '—' }
     // A nested property is only read, with its top-level property's form;
     // a top-level one that cannot be read is checked as a target.
-    const top = iolinkTop(item, property)
+    const top = topProperty(item, property)
     // Without a form, formMissing says it all.
     if (!top?.form) {
       continue
@@ -270,6 +271,49 @@ export function validateAimc (model: AimcModel, context: MappingContext = {}): F
 // repeated here and come back as DataLink's findings.
 
 const writableTypes = new Set(['boolean', 'integer', 'number', 'string'])
+
+// As in DataLink, an MQTT href is a topic, independent of the broker's base path.
+function sparkplugAddress (base: string, href: string, property: AidProperty): string | undefined {
+  const metric = termValue(property.form?.terms ?? [], 'sparkplug_metric')
+  if (!metric) {
+    return undefined
+  }
+  const broker = new URL(base)
+  const target = /^(?:mqtt|tcp):\/\//i.test(href) ? new URL(href) : undefined
+  const host = (url: URL) => `${url.hostname.toLowerCase()}:${url.port || '1883'}`
+  if (!['mqtt:', 'tcp:'].includes(broker.protocol) || !broker.hostname || (target && host(target) !== host(broker))) {
+    return undefined
+  }
+  const topic = (target ? decodeURIComponent(target.pathname) : href).replace(/^\//, '')
+  const verb = termValue(property.form?.terms ?? [], 'mqv_controlPacket') === 'publish' ? 'DCMD' : 'DDATA'
+  if (!/^spBv1\.0\/[^/+#]+\/(?:DDATA|DCMD)\/[^/+#]+\/[^/+#]+$/.test(topic) || topic.split('/', 3)[2] !== verb) {
+    return undefined
+  }
+  return `mqtt://${host(broker)}#${topic}#${metric}`
+}
+
+export function sparkplugProblem (item: AidInterface, property: AidProperty, write: boolean): string | undefined {
+  const top = property.form ? property : topProperty(item, property)
+  const form = top?.form
+  const term = (name: string) => termValue(form?.terms ?? [], name)
+  if (!isSparkplug(form?.contentType || item.contentType)) {
+    return term('sparkplug_metric') ? 'sparkplugMetric' : undefined
+  }
+  if (!term('sparkplug_metric')?.trim() || top !== property || !writableTypes.has(property.type ?? '')) {
+    return 'sparkplugMetric'
+  }
+  const operation = term('mqv_controlPacket') || 'subscribe'
+  if (write ? operation !== 'publish' || Number(term('mqv_qos') || 0) !== 0 || ['true', '1'].includes(term('mqv_retain') ?? '') : operation !== 'subscribe') {
+    return 'sparkplugTopic'
+  }
+  const href = form?.href ?? ''
+  try {
+    return sparkplugAddress(baseOf(item, href), href, property) ? undefined : 'sparkplugTopic'
+  } catch {
+    return 'sparkplugTopic'
+  }
+}
+
 const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])
 
 // Canonicalize common equipment and point names alongside the numeric
@@ -431,7 +475,7 @@ const iolinkTypes: Record<string, [kind: 'boolean' | 'uint' | 'int' | 'float32' 
 const iolinkResource = /^(.*\/devices\/[^/]+)(?:\/processdata(?:\/getdata)?(?:\/value)?|(\/parameters\/[^/]+(?:\/subindices\/[^/]+)?)(?:\/value)?)?$/
 
 /** The top-level property that is or holds the property, whose form reads and writes it. */
-function iolinkTop (item: AidInterface, property: AidProperty): AidProperty | undefined {
+function topProperty (item: AidInterface, property: AidProperty): AidProperty | undefined {
   return item.properties.find(entry => flatProperties([entry]).some(nested => nested.path === property.path))
 }
 
@@ -580,7 +624,7 @@ function iolinkField (terms: TermValue[]): IolinkField | string {
  * payload.
  */
 export function iolinkProblem (item: AidInterface, property: AidProperty, write = false): string | undefined {
-  const top = iolinkTop(item, property)
+  const top = topProperty(item, property)
   if (!top?.form) {
     return undefined
   }
@@ -622,7 +666,7 @@ export function iolinkProblem (item: AidInterface, property: AidProperty, write 
 
 /** Whether DataLink reads an IO-Link property, its own or a nested one: with GET and read access rights, and a datapoint it decodes. */
 export function iolinkReads (item: AidInterface, property: AidProperty): boolean {
-  const top = iolinkTop(item, property)
+  const top = topProperty(item, property)
   return top?.form !== undefined && iolinkAccess(top.form, false) && !iolinkProblem(item, property)
 }
 
@@ -681,6 +725,7 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
     return ['deviceSinkNested']
   }
   const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) ?? '' : '')
+  const sparkplug = item.binding === 'mqtt' && sparkplugProblem(item, property, true)
   const bacnet = item.binding === 'bacnet' && bacnetProblem(item, property, true)
   const several = item.binding === 'modbus' && modbusCount(property) > 1
   const single = several && term('modv_function').startsWith('writeSingle')
@@ -688,6 +733,7 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
     ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
     ...(property.constant ? ['deviceSinkConst'] : []),
     ...(bacnet ? [bacnet] : []),
+    ...(sparkplug ? [sparkplug] : []),
     ...(item.binding === 'bacnet' || formWrites(item, property) ? [] : ['deviceSinkForm']),
     // writeSingleCoil and writeSingleHoldingRegister write one coil or register.
     ...(single ? ['deviceSinkSingle'] : []),
@@ -761,6 +807,7 @@ const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, pr
   modbus: modbusAddress,
   opcua: opcuaAddress,
   bacnet: bacnetAddress,
+  mqtt: sparkplugAddress,
   snmp: snmpAddress,
   iolink: iolinkAddress,
 }
@@ -769,7 +816,7 @@ const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, pr
  * Where a device sink writes, as DataLink names it to find two sinks of one
  * mapping that write the same place: a Modbus coil or register, an OPC UA
  * node, an SNMP object or an IO-Link datapoint by its address on the device.
- * `undefined` for HTTP and MQTT, which it compares by AID property, and for
+ * `undefined` for HTTP and ordinary MQTT, which it compares by AID property, and for
  * a sink it does not take.
  */
 function deviceAddress (item: AidInterface, property: AidProperty): string | undefined {
@@ -877,9 +924,9 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
   for (const configuration of model.configurations) {
     for (const source of configuration.sources) {
       const resolved = resolve(source.reference)
-      if (resolved.aid?.item.binding === 'bacnet') {
+      if (resolved.aid?.item.binding === 'bacnet' || resolved.aid?.item.binding === 'mqtt') {
         const { item, property } = resolved.aid
-        const code = bacnetProblem(item, property, false)
+        const code = item.binding === 'mqtt' ? sparkplugProblem(item, property, false) : bacnetProblem(item, property, false)
         if (code) {
           findings.push({ severity: 'error', code, path: source.path ?? configuration.path, params: { name: property.idShort } })
         }
