@@ -104,6 +104,7 @@
     "deviceSinkIolinkPart": "El destino {id} es un dato dentro de una carga útil IO-Link mayor (iolv_byteOffset o una longitud en bits); un destino debe cubrir toda la carga útil, ya que los demás bits pueden pertenecer a otro escritor.",
     "deviceSinkIolinkBoolean": "El destino {id} es un boolean de IO-Link, que pone todos los bits de sus bytes: true es 0xff, así que en un byte de ocho salidas conmuta las ocho. Para poner una salida, escriba el byte entero desde una propiedad entera con iolv_type uint8.",
     "iolinkAccess": "{name}: DataLink no lo lee ni lo escribe: leer necesita iolv_accessRights R, RO o RW (o ninguno) y GET o ningún iolv_method; escribir, W, WO o RW y POST o ningún iolv_method. Una propiedad anidada solo se lee, mediante el formulario de su propiedad de nivel superior.",
+    "bacnetInterface": "DataLink requiere AID 1.2 con una vinculación BACnet declarada.",
     "bacnetAddress": "BACnet requiere una base bacnet:// y un objeto con su propiedad, como /2,1/85.",
     "bacnetSecurity": "BACnet/IP requiere nosec.",
     "bacnetService": "Use ReadProperty para leer, SubscribeCOV para el valor actual o WriteProperty para los destinos.",

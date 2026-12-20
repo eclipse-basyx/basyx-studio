@@ -337,6 +337,9 @@ function bacnetMapFits (entries: TermValue[][], type: string): boolean {
 }
 
 export function bacnetProblem (item: AidInterface, property: AidProperty, write: boolean): string | undefined {
+  if (item.aidVersion !== '1.2' || item.declaredBinding !== 'bacnet') {
+    return 'bacnetInterface'
+  }
   const form = property.form
   const href = form?.href ?? ''
   const address = bacnetAddress(baseOf(item, href), href)

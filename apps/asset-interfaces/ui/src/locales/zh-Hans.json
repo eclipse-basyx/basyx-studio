@@ -104,6 +104,7 @@
     "deviceSinkIolinkPart": "目标 {id} 是较大 IO-Link 有效载荷中的一个数据点（iolv_byteOffset 或位长度）；目标必须覆盖整个有效载荷，因为其他位可能属于另一个写入方。",
     "deviceSinkIolinkBoolean": "目标 {id} 是 IO-Link boolean，会设置其字节的每一位：true 为 0xff，因此在一个含八个输出的字节上会切换全部八个。要只设置一个输出，请通过 iolv_type 为 uint8 的整数属性写入整个字节。",
     "iolinkAccess": "{name}：DataLink 既不读取也不写入它：读取需要 iolv_accessRights 为 R、RO 或 RW（或不设），并使用 GET 或不设 iolv_method；写入需要 W、WO 或 RW，并使用 POST 或不设 iolv_method。嵌套属性只会通过其顶层属性的表单读取。",
+    "bacnetInterface": "DataLink 需要声明了 BACnet 绑定的 AID 1.2。",
     "bacnetAddress": "BACnet 需要以 bacnet:// 开头的基地址以及对象和属性，例如 /2,1/85。",
     "bacnetSecurity": "BACnet/IP 需要 nosec。",
     "bacnetService": "读取时使用 ReadProperty，订阅当前值时使用 SubscribeCOV，写入目标时使用 WriteProperty。",

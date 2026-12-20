@@ -79,6 +79,7 @@ export interface AidProperty {
 }
 
 export interface AidInterface {
+  aidVersion: AidVersion | undefined
   idShort: string
   path: string
   title: string | undefined
@@ -286,7 +287,7 @@ export function detectBinding (element: JsonObject): { binding: BindingId | unde
   return { binding: binding?.id, declared: declared?.id }
 }
 
-function readInterface (element: JsonObject): AidInterface {
+function readInterface (element: JsonObject, aidVersion: AidVersion | undefined): AidInterface {
   const path = String(element.idShort)
   const endpoint = childNamed(element, 'EndpointMetadata')
   const endpointPath = joinPath(path, 'EndpointMetadata')
@@ -296,6 +297,7 @@ function readInterface (element: JsonObject): AidInterface {
   const properties = childNamed(interaction, 'properties')
   const { binding, declared } = detectBinding(element)
   return {
+    aidVersion,
     idShort: path,
     path,
     title: childText(element, 'title'),
@@ -337,9 +339,10 @@ function isInterface (element: JsonObject): boolean {
 
 /** The model of an AID submodel. */
 export function readAid (submodel: JsonObject): AidModel {
+  const version = aidVersionOf(semanticId(submodel))
   return {
-    version: aidVersionOf(semanticId(submodel)),
-    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element)),
+    version,
+    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element, version)),
   }
 }
 

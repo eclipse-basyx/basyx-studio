@@ -5,7 +5,7 @@
 import type { JsonObject } from '@basyx/studio-sdk'
 import { describe, expect, it } from 'vitest'
 import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
-import { bacnetType, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { aidSubmodelSemanticIds, bacnetType, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addInterface, addProperty, setEndpointSecurity, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt } from '../../apps/asset-interfaces/ui/src/model/references'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
@@ -19,6 +19,25 @@ function point (service: string, href = '/2,1/85', wire?: string, type = 'number
 }
 
 describe('BACnet/IP through DataLink', () => {
+  it.each(['ReadProperty', 'WriteProperty'])('requires AID 1.2 for %s', service => {
+    const { aid, path } = point(service, '/2,1/85', 'Real')
+    const check = () => {
+      const item = readAid(aid).interfaces[0]!
+      return service === 'ReadProperty' ? readable(item, path) : deviceSinkProblems(item, item.properties[0]!).length === 0
+    }
+    expect(check()).toBe(true)
+    aid.semanticId = { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: aidSubmodelSemanticIds['1.1'] }] }
+    expect(check()).toBe(false)
+    expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetInterface')
+  })
+
+  it('requires a declared binding even if the form has BACnet terms', () => {
+    const { aid, path } = point('ReadProperty')
+    const item = readAid(aid).interfaces[0]!
+    delete elementAt(aid, item.path)!.supplementalSemanticIds
+    expect(readable(readAid(aid).interfaces[0]!, path)).toBe(false)
+  })
+
   it.each(['ReadProperty', 'SubscribeCOV', ''])('reads %s but does not write', service => {
     const { aid, path } = point(service, '/analog-value,1/present-value')
     const item = readAid(aid).interfaces[0]!

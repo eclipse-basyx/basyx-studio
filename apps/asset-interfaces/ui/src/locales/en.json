@@ -104,6 +104,7 @@
     "deviceSinkIolinkPart": "The target {id} is a datapoint inside a larger IO-Link payload (iolv_byteOffset or a bit length); a target must cover the whole payload, since the other bits may belong to another writer.",
     "deviceSinkIolinkBoolean": "The target {id} is an IO-Link boolean, which sets every bit of its bytes: true is 0xff, so on a byte of eight outputs it switches all eight. To set one output, write the whole byte from an integer property with iolv_type uint8.",
     "iolinkAccess": "{name}: DataLink neither reads nor writes it: a read needs iolv_accessRights R, RO or RW (or none) and GET or no iolv_method, a write W, WO or RW and POST or no iolv_method. A nested property is only read, through the form of its top-level property.",
+    "bacnetInterface": "DataLink requires AID 1.2 with a declared BACnet binding.",
     "bacnetAddress": "BACnet needs a bacnet:// base and an object and property such as /2,1/85.",
     "bacnetSecurity": "BACnet/IP requires nosec.",
     "bacnetService": "Use ReadProperty for reads, SubscribeCOV for present values or WriteProperty for targets.",

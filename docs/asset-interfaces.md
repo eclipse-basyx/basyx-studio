@@ -94,7 +94,8 @@ to leave them; closing the window asks too.
      identifier, which the form writes as `?id=ns=2;s=Device.Temperature`,
      and the browse path. An address that is no node ID stays text, with a
      warning;
-   - **BACnet/IP**. Choose `nosec`. Set the base to `bacnet://1234` if
+   - **BACnet/IP**. Use AID 1.2 and declare the BACnet binding.
+     Choose `nosec`. Set the base to `bacnet://1234` if
      the operator maps device 1234 in DataLink's `devices.bacnet`, or to
      a host such as `bacnet://heater.local`. For analog value 1, use
      `/2,1/85` and type `number`. Choose `ReadProperty` for polling,
