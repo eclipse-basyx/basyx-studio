@@ -331,7 +331,7 @@ export function mtconnectReads (item: AidInterface, property: AidProperty): bool
     || !item.properties.some(entry => entry.path === property.path)
     || property.semanticId !== propertyDefinitionId || !writableTypes.has(property.type ?? '') || !form || form.href
     || form.terms.some(term => term.idShort === 'htv_headers' && term.entries?.length)
-    || !/^https?:\/\/[^/?#]+(?:\/[^?#]*)?$/i.test(base) || /[\s\\]/.test(base)) {
+    || !/^https?:\/\/[^/?#]+(?:\/[^?#]*)?$/i.test(base) || /[\s\\]|%(?![\da-f]{2})/i.test(base)) {
     return false
   }
   const id = termValue(form.terms, 'mtconnect_dataItemId')

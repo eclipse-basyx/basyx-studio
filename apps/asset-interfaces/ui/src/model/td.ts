@@ -79,15 +79,15 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
       form.href = property.form.href
     } else if (item.binding === 'mtconnect' && item.base) {
       form.href = currentTarget(item.base)
-      result.readOnly = true
     } else if (item.binding === 's7' && item.base) {
       // TD requires a form target. The AID instead carries the address in terms.
       form.href = item.base
     }
-    if (property.form.contentType) {
-      form.contentType = property.form.contentType
-    } else if (item.binding === 'mtconnect') {
+    if (item.binding === 'mtconnect') {
+      result.readOnly = true
       form.contentType = 'application/xml'
+    } else if (property.form.contentType) {
+      form.contentType = property.form.contentType
     } else if (item.binding === 'mqtt' && isSparkplug(item.contentType)) {
       form.contentType = item.contentType
     }
@@ -142,10 +142,10 @@ export interface ImportNote {
 }
 
 function bindingOfForm (form: JsonObject, base: string | undefined): BindingId | undefined {
-  if ('mtconnect:dataItemId' in form) {
+  const keys = Object.keys(form)
+  if (keys.includes('mtconnect:dataItemId')) {
     return 'mtconnect'
   }
-  const keys = Object.keys(form)
   for (const binding of bindings) {
     const prefix = bindingOf(binding.id).prefix.replace(/_$/, ':')
     if (keys.some(key => key.startsWith(prefix))) {
@@ -238,8 +238,12 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
-  if (binding === 'mtconnect' && formFields && base && formFields.href === currentTarget(base)) {
-    delete formFields.href
+  if (binding === 'mtconnect' && formFields?.terms) {
+    if (base && formFields.href === currentTarget(base)) {
+      delete formFields.href
+    }
+    formFields.contentType = 'application/xml'
+    formFields.terms.htv_methodName = text(form?.['htv:methodName'])
   }
   if (binding === 's7' && formFields && formFields.href === base) {
     delete formFields.href

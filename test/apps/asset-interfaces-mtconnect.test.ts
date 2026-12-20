@@ -59,16 +59,39 @@ describe('MTConnect extension', () => {
     expect(validateAid(model).map(entry => entry.code)).toContain('mtconnectAddress')
   })
 
+  it('previews malformed forms without throwing', () => {
+    const imported = newAidSubmodel('urn:test:copy')
+    importThingDescription(imported, { properties: { Speed: { forms: ['/sensor'] } } })
+    expect(validateAid(readAid(imported)).map(entry => entry.code)).toContain('hrefMissing')
+  })
+
+  it.each(['GET', 'POST'])('checks the imported HTTP method %s and exports the XML media type', method => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = {
+      'href': 'https://agent/current',
+      'mtconnect:dataItemId': 'speed',
+      'htv:methodName': method,
+      'contentType': 'application/json',
+    }
+    importThingDescription(imported, { base: 'https://agent', properties: { Speed: { type: 'number', forms: [form] } } })
+    const item = readAid(imported).interfaces[0]!
+    expect(item.binding).toBe('mtconnect')
+    expect(readable(item, item.properties[0]!.path)).toBe(method === 'GET')
+    expect(toThingDescription(item).properties).toMatchObject({
+      Speed: { readOnly: true, forms: [{ 'contentType': 'application/xml', 'htv:methodName': method }] },
+    })
+  })
+
   it('checks the base, binding, type, login and ID before reading', () => {
     const { aid, item, path, read } = machine()
     expect(readable({ ...read(), aidVersion: '1.1' }, path)).toBe(false)
     expect(readable({ ...read(), securitySchemes: [] }, path)).toBe(false)
     expect(readable({ ...read(), properties: [{ ...read().properties[0]!, type: 'object' }] }, path)).toBe(false)
-    for (const base of ['mqtt://agent', 'http://user@agent', 'http://agent:0', 'http://agent/#x', 'https://agent/?path=x']) {
+    for (const base of ['mqtt://agent', 'http://user@agent', 'http://agent:0', 'http://agent/#x', 'https://agent/?path=x', 'https://agent/OKUMA%1']) {
       setInterfaceField(aid, item, 'base', base)
       expect(readable(read(), path)).toBe(false)
     }
-    setInterfaceField(aid, item, 'base', 'http://[::1]:5000')
+    setInterfaceField(aid, item, 'base', 'http://[::1]:5000/Lathe%201')
     expect(readable(read(), path)).toBe(true)
     setFormFields(aid, path, { terms: { mtconnect_dataItemId: undefined } })
     expect(readable(read(), path)).toBe(false)
