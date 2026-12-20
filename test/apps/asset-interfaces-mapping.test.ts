@@ -220,6 +220,12 @@ describe('writing to assets', () => {
   addProperty(writable, snmp, 'ifAdminStatus', { type: 'integer' }, { href: '1.3.6.1.2.1.2.2.1.7.1', terms: { snmpv_pduType: 'snmpv:SetRequestPDU' } })
   addProperty(writable, snmp, 'sysUpTime', { type: 'integer' }, { href: '1.3.6.1.2.1.1.3.0', terms: { snmpv_pduType: 'GetRequestPDU' } })
   addProperty(writable, snmp, 'enabled', { type: 'boolean' }, { href: '1.3.6.1.4.1.1.0', terms: { snmpv_version: 'SNMPv3' } })
+  const sparkplug = addInterface(writable, 'mqtt', 'Boiler', 'mqtt://broker')
+  for (const [name, metric] of [['heat', 'Setpoint'], ['sameHeat', 'Setpoint'], ['fan', 'Speed']] as const) {
+    addProperty(writable, sparkplug, name, { type: 'number' }, {
+      href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: metric },
+    })
+  }
   const bacnet = addInterface(writable, 'bacnet', 'Heating', 'bacnet://heater')
   const write = { bacnetType: 'Real', terms: { bacv_useService: 'WriteProperty' } }
   addProperty(writable, bacnet, 'heat', { type: 'number' }, { ...write, href: '/2,1/85' })
@@ -388,6 +394,7 @@ describe('writing to assets', () => {
   it.each([
     ['Modbus', 'InterfaceMODBUS', 'current_l1', 'setpoint_l1'],
     ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
+    ['Sparkplug B', sparkplug, 'heat', 'sameHeat'],
     ['BACnet', bacnet, 'heat', 'sameHeat'],
     ['SNMP', snmp, 'sysName', 'hostname'],
     ['IO-Link', iolink, 'valves', 'outputs'],
@@ -408,6 +415,7 @@ describe('writing to assets', () => {
 
   it.each([
     ['a Modbus coil from the holding register with its number', 'InterfaceMODBUS', 'current_l1', 'trip_l1'],
+    ['two metrics on one Sparkplug B topic', sparkplug, 'heat', 'fan'],
     ['two parameters of one IO-Link device', iolink, 'mode', 'delay'],
   ])('tells %s', async (_, itf, first, second) => {
     const submodel = newAimcSubmodel('urn:test:aimc')
