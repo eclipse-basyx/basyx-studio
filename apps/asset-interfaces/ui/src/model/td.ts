@@ -218,10 +218,20 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
   const names = schemeNames(binding)
   const skipped: string[] = []
   const mapped = new Map<string, string>()
-  for (const [name, definition] of objects(td.securityDefinitions)) {
+  const endpoint = Array.isArray(td.security) ? td.security : [td.security]
+  const definitions = objects(td.securityDefinitions)
+  if (binding === 'mtconnect') {
+    // One AID template entry per scheme. Give the endpoint priority.
+    definitions.sort(([a], [b]) => Number(endpoint.includes(b)) - Number(endpoint.includes(a)))
+  }
+  for (const [name, definition] of definitions) {
     const target = names.get(String(definition.scheme))
     if (!target) {
       skipped.push(name)
+      continue
+    }
+    if (binding === 'mtconnect' && [...mapped.values()].includes(target)) {
+      // A form using the second login gets an import note, never the first login.
       continue
     }
     addSecurityScheme(submodel, path, target)
@@ -232,7 +242,7 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
     }
     mapped.set(name, target)
   }
-  const security = (Array.isArray(td.security) ? td.security : [td.security]).flatMap(name => mapped.get(String(name)) ?? [])
+  const security = endpoint.flatMap(name => mapped.get(String(name)) ?? [])
   if (security.length > 0) {
     setEndpointSecurity(submodel, path, security)
     if (![...mapped.values()].includes('nosec_sc')) {
@@ -246,33 +256,66 @@ function firstForm (property: JsonObject): JsonObject | undefined {
   return Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
 }
 
-/** Report unsupported forms before dropping any of the TD's request settings. */
-function mtconnectImport (property: JsonObject, td: JsonObject, mapped: Map<string, string>): { problem?: string, security?: string[] } {
-  const form = firstForm(property)
-  const op = form?.op
-  if (property.writeOnly === true || (op !== undefined && !(Array.isArray(op) ? op : [op]).includes('readproperty'))) {
+interface ImportedForm {
+  form?: JsonObject
+  security?: string[]
+  problem?: string
+}
+
+function mtconnectSettings (form: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
+  const op = form.op
+  if (op !== undefined && !(Array.isArray(op) ? op : [op]).includes('readproperty')) {
     return { problem: 'mtconnectOperation' }
   }
-  const headers = form?.['htv:headers']
+  const headers = form['htv:headers']
   if (headers !== undefined && (!Array.isArray(headers) || headers.length > 0)) {
     return { problem: 'mtconnectHeaders' }
   }
   // Never silently fall back to the endpoint login if the form overrides it.
-  const login = form?.security ?? td.security
+  const login = form.security ?? td.security
   if (login === undefined) {
     return {}
   }
   const names = Array.isArray(login) ? login : [login]
   const schemes = names.flatMap(key => mapped.get(String(key)) ?? [])
-  if (schemes.length !== names.length || schemes.length === 0) {
+  if (schemes.length !== names.length || schemes.length === 0 || schemes.some(name => name !== 'basic_sc' && name !== 'nosec_sc')) {
     return { problem: 'mtconnectSecurity' }
   }
-  return form?.security === undefined ? {} : { security: schemes }
+  return form.security === undefined ? {} : { security: schemes }
+}
+
+/** Pick a readable form, retaining an invalid address for correction if it is the only choice. */
+function mtconnectImport (property: JsonObject, td: JsonObject, mapped: Map<string, string>, base?: string): ImportedForm {
+  if (property.writeOnly === true || !Array.isArray(property.forms)) {
+    return { problem: 'mtconnectOperation' }
+  }
+  const target = base && currentTarget(base)
+  let fallback: ImportedForm | undefined
+  let problem: string | undefined
+  for (const form of property.forms) {
+    if (!form || typeof form !== 'object' || !('mtconnect:dataItemId' in form)) {
+      continue
+    }
+    const settings = mtconnectSettings(form, td, mapped)
+    if (settings.problem) {
+      problem ??= settings.problem
+      continue
+    }
+    const candidate = { form, security: settings.security }
+    const id = text(form['mtconnect:dataItemId'])
+    const method = form['htv:methodName']
+    if (id && id === id.trim() && (!method || method === 'GET')
+      && (!form.href || (target && URL.parse(form.href, base)?.href === target))) {
+      return candidate
+    }
+    fallback ??= candidate
+  }
+  return fallback ?? { problem: problem ?? 'mtconnectOperation' }
 }
 
 /** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
-function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string, security?: string[]): void {
-  const form = firstForm(value)
+function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string, selected?: ImportedForm): void {
+  const form = selected?.form ?? firstForm(value)
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
@@ -281,7 +324,7 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
     if (target && formFields.href && URL.parse(formFields.href, base)?.href === target) {
       delete formFields.href
     }
-    formFields.security = security
+    formFields.security = selected?.security
     formFields.contentType = 'application/xml'
     formFields.terms.htv_methodName = text(form?.['htv:methodName'])
   }
@@ -349,12 +392,12 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     const { skipped: skippedHere, mapped } = importSecurity(submodel, path, td, binding)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
-      const { problem, security } = binding === 'mtconnect' ? mtconnectImport(property, td, mapped) : {}
-      if (problem) {
-        notes.push({ code: problem, params: { name } })
+      const selected = binding === 'mtconnect' ? mtconnectImport(property, td, mapped, ownBase) : undefined
+      if (selected?.problem) {
+        notes.push({ code: selected.problem, params: { name } })
         continue
       }
-      importProperty(submodel, binding, path, name, property, ownBase, security)
+      importProperty(submodel, binding, path, name, property, ownBase, selected)
     }
   }
   notes.push(...(skipped ?? []).map(name => ({ code: 'schemeSkipped', params: { name } })))

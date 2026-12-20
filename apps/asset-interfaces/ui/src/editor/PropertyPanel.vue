@@ -93,7 +93,7 @@ SPDX-License-Identifier: MIT
           v-model="state.href"
           data-test="property-href"
           :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
-          :label="t(`editor.href.${item.binding ?? 'other'}`)"
+          :label="t(`editor.href.${item.binding === 'mtconnect' ? 'other' : item.binding ?? 'other'}`)"
           persistent-hint
           :readonly="!canEdit"
         />

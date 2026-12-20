@@ -147,6 +147,44 @@ describe('MTConnect extension', () => {
     expect(readAid(imported).interfaces[0]!.properties.map(entry => entry.idShort)).toEqual(['Speed'])
   })
 
+  it('keeps the endpoint login when a second Basic scheme cannot be represented', () => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = { 'href': '/current', 'mtconnect:dataItemId': 'speed' }
+    const result = importThingDescription(imported, {
+      base: 'https://agent',
+      securityDefinitions: { supervisor: { scheme: 'basic' }, operator: { scheme: 'basic' } },
+      security: 'operator',
+      properties: {
+        Speed: { type: 'number', forms: [form] },
+        Tool: { type: 'string', forms: [{ ...form, security: 'supervisor' }] },
+      },
+    })
+    expect(result.notes).toContainEqual({ code: 'mtconnectSecurity', params: { name: 'Tool' } })
+    const item = readAid(imported).interfaces[0]!
+    expect(item.security).toEqual(['basic_sc'])
+    expect(item.properties.map(entry => entry.idShort)).toEqual(['Speed'])
+  })
+
+  it('chooses a supported read form in either order', () => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const read = { 'href': '/current', 'mtconnect:dataItemId': 'S1', 'op': 'readproperty' }
+    const headers = { ...read, 'htv:headers': [{ name: 'X-Plant' }] }
+    const write = { ...read, op: 'writeproperty' }
+    const result = importThingDescription(imported, {
+      base: 'https://agent',
+      properties: {
+        First: { type: 'number', forms: [read, headers] },
+        Last: { type: 'number', forms: [headers, read] },
+        AfterWrite: { type: 'number', forms: [write, read] },
+        AfterPost: { type: 'number', forms: [{ ...read, 'htv:methodName': 'POST' }, read] },
+      },
+    })
+    expect(result.notes).toEqual([])
+    const item = readAid(imported).interfaces[0]!
+    expect(item.properties).toHaveLength(4)
+    expect(item.properties.every(property => readable(item, property.path))).toBe(true)
+  })
+
   it('checks the base, binding, type, login and ID before reading', () => {
     const { aid, item, path, read } = machine()
     expect(readable({ ...read(), aidVersion: '1.1' }, path)).toBe(false)

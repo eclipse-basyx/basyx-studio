@@ -165,7 +165,12 @@ to leave them; closing the window asks too.
 
 - a W3C WoT **Thing Description** (JSON or JSON-LD): *Import a Thing
   Description* at the end of the *Add interface* menu adds one interface per
-  protocol its forms use;
+  protocol its forms use. The first form determines the protocol. For
+  MTConnect, Studio takes the first supported read form with a
+  `mtconnect:dataItemId`. Use a single Basic login per interface.
+  Studio reports skipped properties that require another login, custom
+  headers or write-only access. Check any conflicting addresses before
+  using **Read once**.
 - a **Modbus register list**: *Import* in the *Properties* of a Modbus
   interface reads a CSV with a header row naming at least `name` and
   `address` (also `register`, `offset`), and optionally `quantity`, `type`,
