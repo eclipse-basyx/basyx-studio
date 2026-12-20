@@ -65,6 +65,23 @@ describe('Siemens S7 extension', () => {
     expect(validateAid(model).map(entry => entry.code)).toContain('s7Address')
   })
 
+  it.each([
+    ['STRING', 'string', 256],
+    ['LREAL', 'number', 8],
+    ['DINT', 'integer', 4],
+    ['WORD', 'integer', 2],
+    ['BYTE', 'integer', 1],
+  ] as const)('checks the last byte of %s including any length header', (type, propertyType, size) => {
+    const { aid, item, read } = device()
+    const offset = 2 ** 21 - size
+    const path = addProperty(aid, item, 'Last', { type: propertyType }, {
+      terms: { s7_area: 'M', s7_type: type, s7_offset: String(offset), s7_length: type === 'STRING' ? '254' : undefined },
+    })
+    expect(s7Address(read(), read().properties[1]!)).toBe(`s7://plc:102/0/1/M/${offset}`)
+    setFormFields(aid, path, { terms: { s7_offset: String(offset + 1) } })
+    expect(s7Address(read(), read().properties[1]!)).toBeUndefined()
+  })
+
   it('rejects invalid endpoints and incompatible terms for reads and writes', () => {
     const { aid, item, path, read } = device()
     const rejected = () => {
