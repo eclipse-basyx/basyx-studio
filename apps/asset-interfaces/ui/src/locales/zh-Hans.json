@@ -272,6 +272,8 @@
     },
     "note": {
       "actionsSkipped": "已跳过的操作和事件：{count}。",
+      "mtconnectHeaders": "已跳过 {name}。MTConnect 不支持自定义 HTTP 请求头。",
+      "mtconnectSecurity": "已跳过 {name}。请检查 MTConnect 安全方案的名称和定义。",
       "schemeSkipped": "AID 中没有安全方案 {name}，已跳过。"
     }
   },

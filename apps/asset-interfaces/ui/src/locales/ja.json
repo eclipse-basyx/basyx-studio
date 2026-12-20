@@ -272,6 +272,8 @@
     },
     "note": {
       "actionsSkipped": "除外されたアクションとイベント: {count}。",
+      "mtconnectHeaders": "{name} をスキップしました。MTConnect はカスタム HTTP ヘッダーに対応していません。",
+      "mtconnectSecurity": "{name} をスキップしました。MTConnect のセキュリティスキームの名前と定義を確認してください。",
       "schemeSkipped": "セキュリティスキーム {name} は AID にないため除外しました。"
     }
   },

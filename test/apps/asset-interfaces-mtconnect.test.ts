@@ -82,6 +82,42 @@ describe('MTConnect extension', () => {
     })
   })
 
+  it('uses the same current path as DataLink and keeps incomplete items on MTConnect', () => {
+    const { aid, item, read } = machine()
+    setInterfaceField(aid, item, 'base', 'https://agent/Line//Machine%201/')
+    addProperty(aid, item, 'Tool', { type: 'string' })
+    const td = toThingDescription(read())
+    expect(td.properties).toMatchObject({ Tool: { forms: [{ href: 'https://agent/Line/Machine%201/current' }] } })
+    const imported = newAidSubmodel('urn:test:copy')
+    importThingDescription(imported, td)
+    const model = readAid(imported)
+    expect(model.interfaces.map(entry => entry.binding)).toEqual(['mtconnect'])
+    expect(model.interfaces[0]!.properties).toHaveLength(2)
+    expect(validateAid(model).map(entry => entry.code)).toEqual(['mtconnectAddress'])
+  })
+
+  it('maps security overrides and skips unsupported headers and unknown logins', () => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = { 'href': 'https://agent/current', 'mtconnect:dataItemId': 'speed' }
+    const result = importThingDescription(imported, {
+      base: 'https://agent',
+      securityDefinitions: { public: { scheme: 'nosec' }, operator: { scheme: 'basic' } },
+      security: ['public'],
+      properties: {
+        Speed: { type: 'number', forms: [{ ...form, security: 'operator' }] },
+        Tool: { type: 'string', forms: [{ ...form, security: ['missing'] }] },
+        Status: { type: 'string', forms: [{ ...form, 'htv:headers': [{ name: 'X-Plant' }] }] },
+      },
+    })
+    expect(result.notes.map(note => note.code)).toEqual(['mtconnectSecurity', 'mtconnectHeaders'])
+    const item = readAid(imported).interfaces[0]!
+    expect(item.security).toEqual(['nosec_sc'])
+    expect(item.properties).toHaveLength(1)
+    expect(item.properties[0]!.form!.security).toEqual(['basic_sc'])
+    expect(readable(item, item.properties[0]!.path)).toBe(true)
+    expect(toThingDescription(item).properties).toMatchObject({ Speed: { forms: [{ security: ['basic_sc'] }] } })
+  })
+
   it('checks the base, binding, type, login and ID before reading', () => {
     const { aid, item, path, read } = machine()
     expect(readable({ ...read(), aidVersion: '1.1' }, path)).toBe(false)
