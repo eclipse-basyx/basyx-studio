@@ -22,6 +22,7 @@ const namespaces: Partial<Record<BindingId, string>> = {
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
   mtconnect: `${bindingOf('mtconnect').semanticIds[0]}#`,
+  ethernetip: `${bindingOf('ethernetip').semanticIds[0]}#`,
   s7: `${bindingOf('s7').semanticIds[0]}#`,
   modbus: 'https://www.w3.org/2019/wot/modbus#',
   opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
@@ -32,7 +33,7 @@ const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
 
 /** `htv_methodName` → `htv:methodName`. */
 function tdTerm (idShort: string): string {
-  return idShort.replace(/^([a-z]+v|s7|mtconnect)_/, '$1:')
+  return idShort.replace(/^([a-z]+v|s7|mtconnect|enip)_/, '$1:')
 }
 
 /** A term's value as JSON: booleans and numbers by the binding's value type. */
@@ -84,7 +85,7 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
       form.href = property.form.href
     } else if (item.binding === 'mtconnect' && item.base) {
       form.href = currentTarget(item.base)
-    } else if (item.binding === 's7' && item.base) {
+    } else if ((item.binding === 's7' || item.binding === 'ethernetip') && item.base) {
       // TD requires a form target. The AID instead carries the address in terms.
       form.href = item.base
     }
@@ -349,7 +350,7 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
     formFields.contentType = 'application/xml'
     formFields.terms.htv_methodName = text(form?.['htv:methodName'])
   }
-  if (binding === 's7' && formFields && formFields.href === base) {
+  if ((binding === 's7' || binding === 'ethernetip') && formFields && formFields.href === base) {
     delete formFields.href
   }
   if (binding === 'mqtt' && formFields?.terms && form?.sparkplug_metric !== undefined) {

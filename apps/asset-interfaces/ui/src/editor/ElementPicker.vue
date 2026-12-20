@@ -105,7 +105,7 @@ SPDX-License-Identifier: MIT
   import { locate, referenceTo } from '../model/references'
   import { displayValue } from '../model/resolve'
   import { valueElements } from '../model/targets'
-  import { bacnetProblem, deviceSinkProblems, mtconnectReads, s7Address, sparkplugProblem } from '../model/validate'
+  import { bacnetProblem, deviceSinkProblems, enipAddress, mtconnectReads, s7Address, sparkplugProblem } from '../model/validate'
   import { shellName } from './catalog'
 
   /** An element the user picked, with a name for its ID in the mapping. */
@@ -189,6 +189,7 @@ SPDX-License-Identifier: MIT
     // Interfaces first: what an asset offers is what a mapping reads most.
     if (props.mode === 'source') {
       result.push(...interfaceGroups((item, property) => property.form !== undefined
+        && (item.binding !== 'ethernetip' || !!enipAddress(item, property))
         && (item.binding !== 'mtconnect' || mtconnectReads(item, property))
         && (item.binding !== 's7' || !!s7Address(item, property)) && (item.binding !== 'bacnet' || !bacnetProblem(item, property, false)) && (item.binding !== 'mqtt' || !sparkplugProblem(item, property, false))))
     }

@@ -226,6 +226,10 @@ describe('writing to assets', () => {
       href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: metric },
     })
   }
+  const enip = addInterface(writable, 'ethernetip', 'Line', 'enip://plc')
+  for (const [name, tag] of [['heat', 'Setpoint'], ['sameHeat', 'SETPOINT'], ['fan', 'Speed']] as const) {
+    addProperty(writable, enip, name, { type: 'number' }, { terms: { enip_tag: tag, enip_type: 'REAL' } })
+  }
   const s7 = addInterface(writable, 's7', 'PLC', 's7://192.0.2.1')
   const mapped = addInterface(writable, 's7', 'PLC mapped', 's7://[::ffff:192.0.2.1]:102')
   setEndpointTerm(writable, mapped, 's7_rack', '0')
@@ -410,9 +414,19 @@ describe('writing to assets', () => {
     expect((await check(submodel)).findings.map(finding => finding.code)).toContain('deviceSinkTwice')
   })
 
+  it('detects a loop between two spellings of a Logix tag', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, device(at(enip, 'heat')), 'a')
+    addSink(submodel, 0, device(at(enip, 'sameHeat')), 'b')
+    const { model, resolve } = await check(submodel)
+    expect(validateAimcResolved(model, resolve).map(finding => finding.code)).toContain('enipLoop')
+  })
+
   it.each([
     ['Modbus', 'InterfaceMODBUS', 'current_l1', 'setpoint_l1'],
     ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
+    ['EtherNet/IP', enip, 'heat', 'sameHeat'],
     ['S7', s7, 'heat', 'sameHeat'],
     ['Sparkplug B', sparkplug, 'heat', 'sameHeat'],
     ['BACnet', bacnet, 'heat', 'sameHeat'],
@@ -435,6 +449,7 @@ describe('writing to assets', () => {
 
   it.each([
     ['a Modbus coil from the holding register with its number', 'InterfaceMODBUS', 'current_l1', 'trip_l1'],
+    ['two Logix tags', enip, 'heat', 'fan'],
     ['two offsets in an S7 data block', s7, 'heat', 'fan'],
     ['two metrics on one Sparkplug B topic', sparkplug, 'heat', 'fan'],
     ['two parameters of one IO-Link device', iolink, 'mode', 'delay'],

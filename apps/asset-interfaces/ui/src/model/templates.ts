@@ -132,6 +132,9 @@ export function newInterface (submodelId: string, options: NewInterface): JsonOb
   }
   const endpoint = childNamed(element, 'EndpointMetadata')
   const contentType = childNamed(endpoint, 'contentType')
+  if (options.binding === 'ethernetip' && contentType) {
+    contentType.value = 'application/octet-stream'
+  }
   if (options.binding === 'mtconnect' && contentType) {
     contentType.value = 'application/xml'
   }

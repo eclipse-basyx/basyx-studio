@@ -93,7 +93,7 @@ SPDX-License-Identifier: MIT
           v-model="state.href"
           data-test="property-href"
           :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
-          :label="t(`editor.href.${item.binding === 'mtconnect' ? 'other' : item.binding ?? 'other'}`)"
+          :label="t(`editor.href.${item.binding === 'mtconnect' || item.binding === 'ethernetip' ? 'other' : item.binding ?? 'other'}`)"
           persistent-hint
           :readonly="!canEdit"
         />
@@ -216,6 +216,9 @@ SPDX-License-Identifier: MIT
     ? props.target.parentPath === props.item.path
     : props.item.properties.some(property => property.path === existing.value?.path))
   function applies (name: string): boolean {
+    if (['enip_class', 'enip_instance', 'enip_attribute'].includes(name)) {
+      return !state.terms.enip_tag || !!state.terms[name]
+    }
     if (name === 's7_db') {
       return state.terms.s7_area === 'DB'
     }
