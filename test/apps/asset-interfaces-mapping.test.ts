@@ -227,7 +227,7 @@ describe('writing to assets', () => {
     })
   }
   const enip = addInterface(writable, 'ethernetip', 'Line', 'enip://plc')
-  for (const [name, tag] of [['heat', 'Setpoint'], ['sameHeat', 'SETPOINT'], ['fan', 'Speed']] as const) {
+  for (const [name, tag] of [['heat', 'Setpoint'], ['sameHeat', 'SETPOINT[0]'], ['fan', 'Setpoint[1]']] as const) {
     addProperty(writable, enip, name, { type: 'number' }, { terms: { enip_tag: tag, enip_type: 'REAL' } })
   }
   const s7 = addInterface(writable, 's7', 'PLC', 's7://192.0.2.1')
@@ -419,6 +419,7 @@ describe('writing to assets', () => {
     addConfiguration(submodel)
     addSource(submodel, 0, device(at(enip, 'heat')), 'a')
     addSink(submodel, 0, device(at(enip, 'sameHeat')), 'b')
+    setOrdered(submodel, 0, true)
     const { model, resolve } = await check(submodel)
     expect(validateAimcResolved(model, resolve).map(finding => finding.code)).toContain('enipLoop')
   })

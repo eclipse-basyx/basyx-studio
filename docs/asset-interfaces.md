@@ -120,7 +120,9 @@ to leave them; closing the window asks too.
      enter either a Logix tag such as `Line[2].Speed` (`REAL`, number)
      or the decimal class, instance and attribute from the device manual.
      Leave the href empty. DataLink polls one scalar at a time using explicit
-     messaging. Device writes require a matching DataLink allow rule.
+     messaging. The array name and its first element count as the same
+     target. Individual bits of packed Logix BOOL arrays are unsupported.
+     Device writes require a matching DataLink allow rule.
    - **Siemens S7** (BaSyx extension). Use AID 1.2 with a DataLink build
      that includes [S7 support](https://github.com/eclipse-basyx/basyx-datalink/issues/46).
      Choose `nosec`, enter `s7://plc.example.org` (TCP port 102) and set

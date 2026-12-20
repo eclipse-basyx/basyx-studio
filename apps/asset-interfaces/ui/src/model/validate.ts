@@ -30,13 +30,17 @@ export interface Finding {
   params?: Record<string, string | number>
 }
 
-function addressProblem (item: AidInterface, property: AidProperty): string | undefined {
+function addressProblem (item: AidInterface, property: AidProperty, targets?: Set<string>): string | undefined {
   switch (item.binding) {
     case 'mtconnect': {
       return mtconnectReads(item, property) ? undefined : 'mtconnectAddress'
     }
     case 'ethernetip': {
-      return enipAddress(item, property) ? undefined : 'enipAddress'
+      const address = enipAddress(item, property)
+      if (!address) {
+        return 'enipAddress'
+      }
+      return targets?.has(address) ? 'enipLoop' : undefined
     }
     case 's7': {
       return s7Address(item, property) ? undefined : 's7Address'
@@ -434,7 +438,9 @@ export function enipAddress (item: AidInterface, property: AidProperty): string 
   const instance = term('instance')
   const attribute = term('attribute')
   if (tag) {
-    return !cls && !instance && !attribute && validTag(tag) ? `${base}/tag/${tag.toLowerCase()}` : undefined
+    // A one-element operation on the array name starts at element zero.
+    const normalized = tag.toLowerCase().replace(/\[0(?:,0){0,2}\]$/, '')
+    return !cls && !instance && !attribute && validTag(tag) ? `${base}/tag/${normalized}` : undefined
   }
   return valid(cls, 65_535, 1) && valid(instance, 0xFF_FF_FF_FF) && valid(attribute, 65_535, 1)
     ? `${base}/attribute/${Number(cls)}/${Number(instance)}/${Number(attribute)}`
@@ -1099,18 +1105,29 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
     bindingOfSource: (index, configuration) => resolve(configuration.sources[index]!.reference).aid?.item.binding,
   })
   for (const configuration of model.configurations) {
+    const enipTargets = new Set<string>()
+    for (const sink of configuration.sinks) {
+      const target = resolve(sink.reference)
+      if (target.aid?.item.binding === 'ethernetip') {
+        const address = enipAddress(target.aid.item, target.aid.property)
+        if (address) {
+          enipTargets.add(address)
+        }
+      }
+      if (locate(sink.reference) && !target.found) {
+        findings.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
+      } else if (target.found && !target.aid && !target.action && !canHoldValue(target.element)) {
+        findings.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
+      }
+    }
     for (const source of configuration.sources) {
       const resolved = resolve(source.reference)
       if (resolved.aid) {
         const { item, property } = resolved.aid
-        const code = addressProblem(item, property)
+        const code = addressProblem(item, property, enipTargets)
         if (code) {
-          findings.push({ severity: 'error', code, path: source.path ?? configuration.path })
-        } else if (item.binding === 'ethernetip' && configuration.sinks.some(sink => {
-          const target = resolve(sink.reference).aid
-          return target?.item.binding === 'ethernetip' && enipAddress(target.item, target.property) === enipAddress(item, property)
-        })) {
-          findings.push({ severity: 'error', code: 'enipLoop', path: configuration.path })
+          const path = code === 'enipLoop' ? configuration.path : source.path ?? configuration.path
+          findings.push({ severity: 'error', code, path })
         }
       }
       if (resolved.aid?.item.binding === 'bacnet' || resolved.aid?.item.binding === 'mqtt') {
@@ -1122,14 +1139,6 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
       }
       if (locate(source.reference) && !resolved.found) {
         findings.push({ severity: 'warning', code: 'sourceNotFound', path: source.path ?? configuration.path, params: { id: source.sourceId } })
-      }
-    }
-    for (const sink of configuration.sinks) {
-      const target = resolve(sink.reference)
-      if (locate(sink.reference) && !target.found) {
-        findings.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
-      } else if (target.found && !target.aid && !target.action && !canHoldValue(target.element)) {
-        findings.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
       }
     }
     findings.push(...deviceSinkFindings(configuration, resolve))
