@@ -165,6 +165,25 @@ describe('MTConnect extension', () => {
     expect(item.properties.map(entry => entry.idShort)).toEqual(['Speed'])
   })
 
+  it.each([true, false])('prefers the form login over an unused Basic scheme (unused first %s)', unusedFirst => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const basic = { scheme: 'basic' }
+    const logins = unusedFirst ? { unused: basic, operator: basic } : { operator: basic, unused: basic }
+    const form = { 'href': '/current', 'mtconnect:dataItemId': 'speed', 'security': 'operator' }
+    const result = importThingDescription(imported, {
+      base: 'https://agent',
+      securityDefinitions: { public: { scheme: 'nosec' }, ...logins },
+      security: 'public',
+      properties: {
+        Speed: { type: 'number', forms: [{ ...form, security: 'unused', op: 'writeproperty' }, form] },
+      },
+    })
+    expect(result.notes).toEqual([])
+    const item = readAid(imported).interfaces[0]!
+    expect(item.properties[0]!.form!.security).toEqual(['basic_sc'])
+    expect(readable(item, item.properties[0]!.path)).toBe(true)
+  })
+
   it('chooses a supported read form in either order', () => {
     const imported = newAidSubmodel('urn:test:copy')
     const read = { 'href': '/current', 'mtconnect:dataItemId': 'S1', 'op': 'readproperty' }

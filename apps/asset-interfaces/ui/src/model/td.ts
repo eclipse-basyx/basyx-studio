@@ -214,15 +214,29 @@ function schemeNames (binding: BindingId): Map<string, string> {
 }
 
 /** Adds the TD's security schemes that AID has to an interface and uses them as the TD does. */
-function importSecurity (submodel: JsonObject, path: string, td: JsonObject, binding: BindingId) {
+function importSecurity (submodel: JsonObject, path: string, td: JsonObject, binding: BindingId, properties: Array<[string, JsonObject]>) {
   const names = schemeNames(binding)
   const skipped: string[] = []
   const mapped = new Map<string, string>()
   const endpoint = Array.isArray(td.security) ? td.security : [td.security]
   const definitions = objects(td.securityDefinitions)
   if (binding === 'mtconnect') {
-    // One AID template entry per scheme. Give the endpoint priority.
-    definitions.sort(([a], [b]) => Number(endpoint.includes(b)) - Number(endpoint.includes(a)))
+    // AID has one entry per scheme. Reserve it for the endpoint first,
+    // then for the first supported read that needs it, before unused logins.
+    const available = new Map(definitions.map(([name, def]) => [name, names.get(String(def.scheme)) ?? '']))
+    const priority = new Map<string, number>()
+    for (const name of endpoint) {
+      priority.set(String(name), 0)
+    }
+    for (const [, property] of properties) {
+      const login = mtconnectImport(property, td, available, text(td.base)).form?.security
+      for (const name of Array.isArray(login) ? login : [login]) {
+        if (typeof name === 'string' && !priority.has(name)) {
+          priority.set(name, priority.size + 1)
+        }
+      }
+    }
+    definitions.sort(([a], [b]) => (priority.get(a) ?? Infinity) - (priority.get(b) ?? Infinity))
   }
   for (const [name, definition] of definitions) {
     const target = names.get(String(definition.scheme))
@@ -389,7 +403,7 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     for (const [idShort, value] of Object.entries(bindingTerms(binding, td))) {
       setEndpointTerm(submodel, path, idShort, value)
     }
-    const { skipped: skippedHere, mapped } = importSecurity(submodel, path, td, binding)
+    const { skipped: skippedHere, mapped } = importSecurity(submodel, path, td, binding, properties)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
       const selected = binding === 'mtconnect' ? mtconnectImport(property, td, mapped, ownBase) : undefined
