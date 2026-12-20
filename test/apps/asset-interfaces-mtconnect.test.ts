@@ -184,6 +184,22 @@ describe('MTConnect extension', () => {
     expect(readable(item, item.properties[0]!.path)).toBe(true)
   })
 
+  it.each([true, false])('prioritizes readable properties over invalid forms (POST first %s)', postFirst => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = { 'href': '/current', 'mtconnect:dataItemId': 'speed' }
+    const Speed = { type: 'number', forms: [{ ...form, security: 'operator' }] }
+    const Command = { type: 'number', forms: [{ ...form, 'security': 'maintenance', 'htv:methodName': 'POST' }] }
+    importThingDescription(imported, {
+      base: 'https://agent',
+      securityDefinitions: { public: { scheme: 'nosec' }, maintenance: { scheme: 'basic' }, operator: { scheme: 'basic' } },
+      security: 'public',
+      properties: postFirst ? { Command, Speed } : { Speed, Command },
+    })
+    const item = readAid(imported).interfaces[0]!
+    expect(item.properties.map(entry => entry.idShort)).toEqual(['Speed'])
+    expect(readable(item, item.properties[0]!.path)).toBe(true)
+  })
+
   it('chooses a supported read form in either order', () => {
     const imported = newAidSubmodel('urn:test:copy')
     const read = { 'href': '/current', 'mtconnect:dataItemId': 'S1', 'op': 'readproperty' }

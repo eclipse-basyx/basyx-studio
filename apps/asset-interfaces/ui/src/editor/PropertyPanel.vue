@@ -224,7 +224,16 @@ SPDX-License-Identifier: MIT
     }
     return name !== 's7_length' || state.terms.s7_type === 'STRING'
   }
-  const formTerms = computed(() => props.item.binding ? bindingOf(props.item.binding).formTerms.filter(term => applies(term.idShort) && term.valueType !== 'collection' && term.valueType !== 'reference') : [])
+  const formTerms = computed(() => {
+    const binding = props.item.binding
+    const terms = binding ? bindingOf(binding).formTerms.filter(term => applies(term.idShort) && term.valueType !== 'collection' && term.valueType !== 'reference') : []
+    // Let the operator correct a conflicting imported method. New forms always use GET.
+    if (binding === 'mtconnect' && state.terms.htv_methodName && state.terms.htv_methodName !== 'GET') {
+      const method = bindingOf('http').formTerms.find(term => term.idShort === 'htv_methodName')!
+      terms.push({ ...method, values: ['GET'] })
+    }
+    return terms
+  })
   const heading = computed(() => props.target.mode === 'add' ? t('editor.newProperty') : (existing.value?.title || existing.value?.idShort || ''))
 
   /** New properties start with the terms most devices need. */

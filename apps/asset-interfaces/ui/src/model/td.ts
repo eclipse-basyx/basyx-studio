@@ -229,14 +229,17 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
       priority.set(String(name), 0)
     }
     for (const [, property] of properties) {
-      const login = mtconnectImport(property, td, available, text(td.base)).form?.security
+      const selected = mtconnectImport(property, td, available, text(td.base))
+      const login = selected.form?.security
+      const scalar = ['string', 'number', 'integer', 'boolean'].includes(String(property.type))
+      const rank = selected.fallback || !scalar ? 2 : 1
       for (const name of Array.isArray(login) ? login : [login]) {
-        if (typeof name === 'string' && !priority.has(name)) {
-          priority.set(name, priority.size + 1)
+        if (typeof name === 'string') {
+          priority.set(name, Math.min(priority.get(name) ?? 3, rank))
         }
       }
     }
-    definitions.sort(([a], [b]) => (priority.get(a) ?? Infinity) - (priority.get(b) ?? Infinity))
+    definitions.sort(([a], [b]) => (priority.get(a) ?? 3) - (priority.get(b) ?? 3))
   }
   for (const [name, definition] of definitions) {
     const target = names.get(String(definition.scheme))
@@ -271,6 +274,7 @@ function firstForm (property: JsonObject): JsonObject | undefined {
 }
 
 interface ImportedForm {
+  fallback?: boolean
   form?: JsonObject
   security?: string[]
   problem?: string
@@ -322,7 +326,7 @@ function mtconnectImport (property: JsonObject, td: JsonObject, mapped: Map<stri
       && (!form.href || (target && URL.parse(form.href, base)?.href === target))) {
       return candidate
     }
-    fallback ??= candidate
+    fallback ??= { ...candidate, fallback: true }
   }
   return fallback ?? { problem: problem ?? 'mtconnectOperation' }
 }
