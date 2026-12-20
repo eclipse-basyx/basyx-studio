@@ -112,6 +112,33 @@ export function aidVersionOf (id: string): AidVersion | undefined {
 
 export const bacnetNamespace = `${bindingOf('bacnet').semanticIds[0]}#`
 
+// DataLink looks up these terms by semantic ID first, then by the template idShort.
+const bacnetTerms = new Map([
+  ['bacv_useService', 'usesService'],
+  ['bacv_hasDataType', 'hasDataType'],
+  ['bacv_hasValueMap', 'hasValueMap'],
+  ['bacv_hasLogicalVal', 'hasLogicalVal'],
+  ['bacv_hasProtocolVal', 'hasProtocolVal'],
+])
+
+export function bacnetChild (parent: JsonObject | undefined, name: string): JsonObject | undefined {
+  const term = bacnetTerms.get(name)
+  const named = term && children(parent).find(child => semanticId(child) === bacnetNamespace + term)
+  return named || childNamed(parent, name)
+}
+
+function bacnetName (child: JsonObject): string {
+  const id = semanticId(child)
+  if (id.startsWith(bacnetNamespace)) {
+    for (const [name, term] of bacnetTerms) {
+      if (id === bacnetNamespace + term) {
+        return name
+      }
+    }
+  }
+  return String(child.idShort)
+}
+
 export function bacnetTypeId (value: unknown): string | undefined {
   const ref = referenceOf(value)
   const id = ref?.keys.length === 1 ? ref.keys[0]?.value : undefined
@@ -127,18 +154,24 @@ const endpointCommon = new Set(['base', 'contentType', 'protocolVersion', 'secur
 function termValues (element: JsonObject | undefined, path: string, skip: Set<string>): TermValue[] {
   return children(element)
     .filter(child => typeof child.idShort === 'string' && !skip.has(child.idShort))
+    .filter(child => {
+      const name = bacnetName(child)
+      return !bacnetTerms.has(name) || bacnetChild(element, name) === child
+    })
     .map(child => {
       const own = joinPath(path, String(child.idShort))
+      const idShort = bacnetName(child)
+      const map = idShort === 'bacv_hasDataType' ? bacnetChild(child, 'bacv_hasValueMap') : undefined
       const reference = child.modelType === 'ReferenceElement' ? referenceOf(child.value) : null
       const collection = child.modelType === 'SubmodelElementCollection' || child.modelType === 'SubmodelElementList'
       return {
-        idShort: String(child.idShort),
+        idShort,
         value: text(child),
         path: own,
-        ...(child.idShort === 'bacv_hasDataType' && child.modelType === 'SubmodelElementCollection'
+        ...(idShort === 'bacv_hasDataType' && child.modelType === 'SubmodelElementCollection'
           ? {
               bacnetTypes: Array.isArray(child.supplementalSemanticIds) ? child.supplementalSemanticIds.map(ref => bacnetTypeId(ref)).filter((id): id is string => id !== undefined) : [],
-              valueMap: childNamed(child, 'bacv_hasValueMap') && children(childNamed(child, 'bacv_hasValueMap')).map((entry, index) => termValues(entry, itemPath(joinPath(own, 'bacv_hasValueMap'), index), new Set())),
+              valueMap: map && children(map).map((entry, index) => termValues(entry, itemPath(joinPath(own, String(map.idShort)), index), new Set())),
             }
           : {}),
         ...(reference ? { keys: reference.keys.map(key => key.value) } : {}),

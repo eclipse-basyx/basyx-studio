@@ -56,6 +56,22 @@ describe('BACnet/IP through DataLink', () => {
     expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetType')
   })
 
+  it('reads and edits BACnet terms in place by their semantic IDs', () => {
+    const { aid, path } = point('WriteProperty', '/2,1/85', 'Real')
+    const type = elementAt(aid, `${path}.forms.bacv_hasDataType`)!
+    const service = elementAt(aid, `${path}.forms.bacv_useService`)!
+    type.idShort = 'wireType'
+    service.idShort = 'operation'
+    const item = readAid(aid).interfaces[0]!
+    expect(readable(item, path)).toBe(false)
+    expect(deviceSinkProblems(item, item.properties[0]!)).toEqual([])
+    setFormFields(aid, path, { bacnetType: 'Double', terms: { bacv_useService: 'ReadProperty' } })
+    expect(service.value).toBe('ReadProperty')
+    expect(bacnetType(readAid(aid).interfaces[0]!.properties[0])).toBe('Double')
+    expect(elementAt(aid, `${path}.forms.bacv_hasDataType`)).toBeFalsy()
+    expect(elementAt(aid, `${path}.forms.bacv_useService`)).toBeFalsy()
+  })
+
   it('creates a typed write and preserves it when editing another term', () => {
     const { aid, path } = point('WriteProperty', '/2,1/85', 'Real')
     setFormFields(aid, path, { href: '/2,3/85' })

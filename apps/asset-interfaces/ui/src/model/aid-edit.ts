@@ -4,7 +4,7 @@
 
 import type { BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bacnetNamespace, bacnetTypeId, detectBinding } from './aid'
+import { bacnetChild, bacnetNamespace, bacnetTypeId, detectBinding } from './aid'
 import { bindingOf } from './bindings'
 import { childNamed, children, clone, joinPath } from './elements'
 import { elementAt, parsePath } from './references'
@@ -325,7 +325,7 @@ export function setFormFields (submodel: JsonObject, propertyPath: string, field
   }
   if (binding === 'bacnet' && fields.bacnetType !== undefined) {
     const name = 'bacv_hasDataType'
-    const existing = childNamed(form, name)
+    const existing = bacnetChild(form, name)
     if (fields.bacnetType) {
       const type = existing ?? instantiate(childNamed(formTemplate, name)!)
       const other = Array.isArray(type.supplementalSemanticIds) ? type.supplementalSemanticIds.filter(ref => bacnetTypeId(ref) === undefined) : []
@@ -339,7 +339,8 @@ export function setFormFields (submodel: JsonObject, propertyPath: string, field
   }
   for (const [idShort, value] of Object.entries(fields.terms ?? {})) {
     const term = binding ? bindingOf(binding).formTerms.find(entry => entry.idShort === idShort) : undefined
-    setTerm(form, formTemplate, idShort, value, term)
+    const existing = binding === 'bacnet' ? bacnetChild(form, idShort) : undefined
+    setTerm(form, formTemplate, String(existing?.idShort ?? idShort), value, term)
   }
 }
 

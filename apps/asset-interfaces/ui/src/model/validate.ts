@@ -868,7 +868,15 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
   })
   for (const configuration of model.configurations) {
     for (const source of configuration.sources) {
-      if (locate(source.reference) && !resolve(source.reference).found) {
+      const resolved = resolve(source.reference)
+      if (resolved.aid?.item.binding === 'bacnet') {
+        const { item, property } = resolved.aid
+        const code = bacnetProblem(item, property, false)
+        if (code) {
+          findings.push({ severity: 'error', code, path: source.path ?? configuration.path, params: { name: property.idShort } })
+        }
+      }
+      if (locate(source.reference) && !resolved.found) {
         findings.push({ severity: 'warning', code: 'sourceNotFound', path: source.path ?? configuration.path, params: { id: source.sourceId } })
       }
     }

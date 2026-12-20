@@ -262,6 +262,17 @@ describe('writing to assets', () => {
     return { model, resolve, findings: validateAimcResolved(model, resolve).filter(finding => finding.code.startsWith('deviceSink')) }
   }
 
+  it('flags a write-only BACnet source in an existing mapping', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, device(at(bacnet, 'heat')), 'value')
+    addSink(submodel, 0, target('Power.Total'), 'value')
+    const { model, resolve } = await check(submodel)
+    expect(validateAimcResolved(model, resolve)).toContainEqual(expect.objectContaining({
+      code: 'bacnetService', severity: 'error', path: model.configurations[0]!.sources[0]!.path,
+    }))
+  })
+
   it('offers as targets only top-level properties of a scalar type whose form writes', () => {
     const items = readAid(writable).interfaces
     const problems = (itf: string, name: string) => {
