@@ -104,7 +104,7 @@
     "deviceSinkIolinkPart": "ターゲット {id} は、より大きな IO-Link ペイロード内のデータポイントです（iolv_byteOffset またはビット長）。ほかのビットは別の書き込み元のものかもしれないため、ターゲットはペイロード全体を覆う必要があります。",
     "deviceSinkIolinkBoolean": "ターゲット {id} は IO-Link の boolean で、そのバイトのすべてのビットを設定します。true は 0xff なので、8 つの出力を持つバイトでは 8 つすべてを切り替えます。1 つの出力だけを設定するには、iolv_type uint8 の整数プロパティからバイト全体を書き込みます。",
     "iolinkAccess": "{name}: DataLink は読み取りも書き込みもしません。読み取りには iolv_accessRights の R、RO、RW（または未設定）と、GET か iolv_method なし、書き込みには W、WO、RW と、POST か iolv_method なしが必要です。ネストされたプロパティは、最上位プロパティのフォームを通じて読み取られるだけです。",
-    "bacnetInterface": "DataLink には BACnet バインディングを宣言した AID 1.2 が必要です。",
+    "bacnetInterface": "DataLink には AID 1.2 が必要です。インターフェース、BACnet バインディング、プロパティ定義のセマンティック ID を確認してください。",
     "bacnetAddress": "BACnet には bacnet:// で始まるベースと /2,1/85 などのオブジェクトとプロパティが必要です。",
     "bacnetSecurity": "BACnet/IP には nosec が必要です。",
     "bacnetService": "読み取りには ReadProperty、現在値の購読には SubscribeCOV、書き込み先には WriteProperty を使用します。",

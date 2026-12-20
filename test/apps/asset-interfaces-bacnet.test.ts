@@ -31,6 +31,21 @@ describe('BACnet/IP through DataLink', () => {
     expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetInterface')
   })
 
+  it.each(['interface', 'property', 'binding'])('checks the %s semantic ID on imported points', field => {
+    const { aid, path } = point('WriteProperty', '/2,1/85', 'Real')
+    const element = elementAt(aid, readAid(aid).interfaces[0]!.path)!
+    if (field === 'binding') {
+      const ids = element.supplementalSemanticIds as JsonObject[]
+      ids.unshift({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'urn:vendor:xyz' }] })
+    } else {
+      delete (field === 'interface' ? element : elementAt(aid, path)!).semanticId
+    }
+    const item = readAid(aid).interfaces[0]!
+    expect(deviceSinkProblems(item, item.properties[0]!)).toContain('bacnetInterface')
+    setFormFields(aid, path, { terms: { bacv_useService: 'ReadProperty' } })
+    expect(readable(readAid(aid).interfaces[0]!, path)).toBe(false)
+  })
+
   it('requires a declared binding even if the form has BACnet terms', () => {
     const { aid, path } = point('ReadProperty')
     const item = readAid(aid).interfaces[0]!

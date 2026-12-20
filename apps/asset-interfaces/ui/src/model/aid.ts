@@ -4,7 +4,7 @@
 
 import type { Binding, BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bindingOf, bindings, genericFormTerms } from './bindings'
+import { bindingOf, bindings, genericFormTerms, thingDescriptionId } from './bindings'
 import { booleanOf, childNamed, children, childText, itemPath, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
 import { formatNodeId, nodeIdOfHref } from './opcua'
 import { lastIdShort, referenceOf } from './references'
@@ -58,6 +58,7 @@ export interface AidForm {
 }
 
 export interface AidProperty {
+  semanticId: string
   idShort: string
   path: string
   /** The name in the asset's payload, if it differs from the idShort. */
@@ -80,6 +81,9 @@ export interface AidProperty {
 
 export interface AidInterface {
   aidVersion: AidVersion | undefined
+  semanticId: string
+  /** DataLink takes the first supplemental ID other than the Thing Description. */
+  bindingSemanticId: string | undefined
   idShort: string
   path: string
   title: string | undefined
@@ -226,6 +230,7 @@ function readProperty (element: JsonObject, path: string): AidProperty {
   const items = childNamed(element, 'items')
   const forms = childNamed(element, 'forms')
   return {
+    semanticId: semanticId(element),
     idShort: String(element.idShort ?? ''),
     path,
     key: childText(element, 'key'),
@@ -298,6 +303,8 @@ function readInterface (element: JsonObject, aidVersion: AidVersion | undefined)
   const { binding, declared } = detectBinding(element)
   return {
     aidVersion,
+    semanticId: semanticId(element),
+    bindingSemanticId: supplementalSemanticIds(element).find(id => id !== thingDescriptionId),
     idShort: path,
     path,
     title: childText(element, 'title'),

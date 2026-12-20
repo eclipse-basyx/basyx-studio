@@ -8,7 +8,7 @@ import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
-import { bindingOf } from './bindings'
+import { bindingOf, interfaceSemanticId, propertyDefinitionId } from './bindings'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -337,7 +337,8 @@ function bacnetMapFits (entries: TermValue[][], type: string): boolean {
 }
 
 export function bacnetProblem (item: AidInterface, property: AidProperty, write: boolean): string | undefined {
-  if (item.aidVersion !== '1.2' || item.declaredBinding !== 'bacnet') {
+  if (item.aidVersion !== '1.2' || item.semanticId !== interfaceSemanticId || property.semanticId !== propertyDefinitionId
+    || item.bindingSemanticId !== bindingOf('bacnet').semanticIds[0]) {
     return 'bacnetInterface'
   }
   const form = property.form

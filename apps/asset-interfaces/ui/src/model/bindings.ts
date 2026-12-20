@@ -199,6 +199,7 @@ export const genericFormTerms = ['href', 'contentType', 'subprotocol', 'security
 
 /** The interface's own semantic ID in every AID version. */
 export const interfaceSemanticId = `${aid}/1/0/Interface`
+export const propertyDefinitionId = `${aid}/1/0/PropertyDefinition`
 
 /** The WoT Thing Description's ID, every interface's second supplemental semantic ID. */
 export const thingDescriptionId = `${wot}/td`
