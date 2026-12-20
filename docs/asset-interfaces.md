@@ -94,6 +94,16 @@ to leave them; closing the window asks too.
      identifier, which the form writes as `?id=ns=2;s=Device.Temperature`,
      and the browse path. An address that is no node ID stays text, with a
      warning;
+   - **BACnet/IP**. Use AID 1.2 and declare the BACnet binding.
+     Choose `nosec`. Set the base to `bacnet://1234` if
+     the operator maps device 1234 in DataLink's `devices.bacnet`, or to
+     a host such as `bacnet://heater.local`. For analog value 1, use
+     `/2,1/85` and type `number`. Choose `ReadProperty` for polling,
+     `SubscribeCOV` for changes to a present value or `WriteProperty`
+     for a separate target. Set `bacv_hasDataType` to `Real` for this
+     target. The field writes the collection's supplemental semantic ID.
+     The editor checks existing enumeration maps and keeps them when
+     editing other fields. DataLink resolves the peer and checks access.
    - **IO-Link**: the device or parameter in the REST API of the IO-Link
      master (`/iolink/v1/devices/master1port2`, or
      `…/parameters/{index or name}[/subindices/{subindex}]`, below an
@@ -190,7 +200,8 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   that can be written: top-level properties of type `boolean`, `integer`,
   `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
   `POST` or `PATCH`, MQTT `publish`, a Modbus write function or a `Coil` or
-  `HoldingRegister` entity, any OPC UA property, SNMP without
+  `HoldingRegister` entity, any OPC UA property, BACnet with
+  `WriteProperty` and a compatible scalar type, SNMP without
   `snmpv_pduType` or with `SetRequestPDU`, IO-Link with `iolv_accessRights`
   `W`, `WO` or `RW` and `POST` or no `iolv_method`). SNMP writes no
   `boolean` and only with SNMPv1 or SNMPv2c (`snmpv_version`, else
@@ -206,7 +217,7 @@ BaSyx DataLink does, once its operator allows writes to the interface.
   devices or to the AAS, not both.
 - The mapping's findings name targets that cannot be written, and two
   targets of one property without *Write in order*. As in DataLink, two
-  Modbus, OPC UA, SNMP or IO-Link properties that write the same coil or
+  Modbus, OPC UA, BACnet, SNMP or IO-Link properties that write the same coil or
   register, node, OID or datapoint of a device count as one. A property
   written over OPC UA without channel security gets a warning: anyone on
   the network path can change the value. So does every property written
@@ -347,6 +358,7 @@ described above.
   nested ones, where the interface can be browsed, and SNMP properties of
   the interface itself that are not `boolean`, `object` or `array`, with
   SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`,
+  BACnet properties with a read service (one-off reads use `ReadProperty`),
   and IO-Link properties, also nested ones, with `iolv_accessRights` `R`,
   `RO` or `RW` (or none) and `GET` or no `iolv_method`, whose datapoint
   DataLink decodes, without the warnings above.

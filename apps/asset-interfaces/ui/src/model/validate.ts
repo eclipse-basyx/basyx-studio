@@ -8,7 +8,7 @@ import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
-import { bindingOf } from './bindings'
+import { bindingOf, interfaceSemanticId, propertyDefinitionId } from './bindings'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -70,6 +70,12 @@ export function validateAid (model: AidModel): Finding[] {
         findings.push({ severity: 'error', code: 'hrefMissing', path: property.form.path, params: { name: property.idShort } })
       } else if (item.binding === 'opcua' && !nodeIdOfHref(property.form.href)) {
         findings.push({ severity: 'warning', code: 'opcuaNodeId', path: property.form.path, params: { name: property.idShort } })
+      }
+      if (item.binding === 'bacnet') {
+        const code = bacnetProblem(item, property, formWrites(item, property))
+        if (code) {
+          findings.push({ severity: 'warning', code, path: property.form.path, params: { name: property.idShort } })
+        }
       }
       checkSecurity(property.form.security, joinPath(property.form.path, 'security'))
     }
@@ -266,6 +272,129 @@ export function validateAimc (model: AimcModel, context: MappingContext = {}): F
 const writableTypes = new Set(['boolean', 'integer', 'number', 'string'])
 const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])
 
+// Canonicalize common equipment and point names alongside the numeric
+// identifiers. DataLink has the full BACnet identifier registry.
+const objectNames = new Map([
+  ['analog-input', 0], ['analog-output', 1], ['analog-value', 2],
+  ['binary-input', 3], ['binary-output', 4], ['binary-value', 5],
+  ['device', 8], ['multi-state-input', 13], ['multi-state-output', 14], ['multi-state-value', 19],
+])
+const propertyNames = new Map([['present-value', 85], ['object-name', 77], ['description', 28], ['units', 117], ['status-flags', 111]])
+
+function bacnetAddress (base: string, href: string): string | undefined {
+  const match = /^bacnet:\/\/([\w.-]+)(?::(\d+))?\/?$/i.exec(base)
+  const target = /^(?:bacnet:\/\/([\w.-]+)(?::(\d+))?\/|\/?)([a-z][\w-]*|\d+),(\d+)\/([a-z][\w-]*|\d+)(?:\/(\d+))?$/.exec(href.replace(/^bacnet:/i, 'bacnet:'))
+  if (!match || !target) {
+    return undefined
+  }
+  const host = match[1]!.toLowerCase()
+  const port = Number(match[2] ?? 47_808)
+  if (!port || port > 65_535 || (/^\d+$/.test(host) && Number(host) > 4_194_302)
+    || ((host === '.this' || /^\d+$/.test(host)) && match[2])
+    || (target[1] && (target[1].toLowerCase() !== host || Number(target[2] ?? 47_808) !== port))) {
+    return undefined
+  }
+  const id = (text: string, names: Map<string, number>) => /^\d+$/.test(text) ? Number(text) : (names.get(text) ?? text)
+  const object = id(target[3]!, objectNames)
+  const instance = Number(target[4])
+  const property = id(target[5]!, propertyNames)
+  const index = target[6] === undefined ? undefined : Number(target[6])
+  if (Number(object) > 1023 || instance > 4_194_302 || Number(property) > 4_194_303 || (index !== undefined && index > 4_294_967_294)) {
+    return undefined
+  }
+  return `bacnet://${host.replace(/\.$/, '')}:${port}/${object},${instance}/${property}${index === undefined ? '' : `/${index}`}`
+}
+
+function bacnetService (property: AidProperty): string {
+  return (termValue(property.form?.terms ?? [], 'bacv_useService') ?? '').replace(/^bacv:/, '')
+}
+
+export function pushesChanges (binding: BindingId, property: AidProperty): boolean {
+  return bindingOf(binding).delivery === 'push' || (binding === 'bacnet' && bacnetService(property) === 'SubscribeCOV')
+}
+
+function bacnetMapFits (entries: TermValue[][], type: string): boolean {
+  const codes = new Set<number>()
+  const meanings = new Set<string | number | boolean>()
+  for (const entry of entries) {
+    const code = termValue(entry, 'bacv_hasProtocolVal') ?? ''
+    const text = termValue(entry, 'bacv_hasLogicalVal')
+    if (!/^\d+$/.test(code) || Number(code) > 4_294_967_295 || text === undefined) {
+      return false
+    }
+    codes.add(Number(code))
+    if (type === 'string') {
+      meanings.add(text)
+    } else if (type === 'boolean' && ['0', '1', 'true', 'false'].includes(text)) {
+      meanings.add(text === 'true' || text === '1')
+    } else if (type !== 'boolean' && /^[+-]?\d+$/.test(text) && Number.isSafeInteger(Number(text))) {
+      meanings.add(Number(text))
+    } else {
+      return false
+    }
+  }
+  return entries.length > 0 && codes.size === entries.length && meanings.size === entries.length
+}
+
+export function bacnetProblem (item: AidInterface, property: AidProperty, write: boolean): string | undefined {
+  if (item.aidVersion !== '1.2' || item.semanticId !== interfaceSemanticId || property.semanticId !== propertyDefinitionId
+    || item.bindingSemanticId !== bindingOf('bacnet').semanticIds[0]) {
+    return 'bacnetInterface'
+  }
+  const form = property.form
+  const href = form?.href ?? ''
+  const address = bacnetAddress(baseOf(item, href), href)
+  if (!form || !address) {
+    return 'bacnetAddress'
+  }
+  const own = form.security.filter(Boolean)
+  const names = own.length > 0 ? own : item.security.filter(Boolean)
+  if (names.length === 0 || names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
+    return 'bacnetSecurity'
+  }
+  const service = bacnetService(property)
+  if (write ? service !== 'WriteProperty' : !['', 'ReadProperty', 'SubscribeCOV'].includes(service)) {
+    return 'bacnetService'
+  }
+  if (service === 'SubscribeCOV' && !/\/[a-z0-9-]+,\d+\/85$/.test(address)) {
+    return 'bacnetService'
+  }
+  return bacnetTypeProblem(property, form, write)
+}
+
+function bacnetTypeProblem (property: AidProperty, form: AidForm, write: boolean): string | undefined {
+  const type = property.type ?? ''
+  const dt = form.terms.find(term => term.idShort === 'bacv_hasDataType')
+  if (!writableTypes.has(type) || (write && property.constant)) {
+    return 'bacnetType'
+  }
+  if (!dt && !write) {
+    return undefined
+  }
+  if (dt?.bacnetTypes?.length !== 1) {
+    return 'bacnetType'
+  }
+  const wire = dt.bacnetTypes[0]
+  if (dt.valueMap) {
+    return wire === 'Enumerated' && bacnetMapFits(dt.valueMap, type) ? undefined : 'bacnetMap'
+  }
+  switch (wire) {
+    case 'Boolean': { return type === 'boolean' ? undefined : 'bacnetType'
+    }
+    case 'String': { return type === 'string' ? undefined : 'bacnetType'
+    }
+    case 'Double':
+    case 'Real': { return type === 'number' ? undefined : 'bacnetType'
+    }
+    case 'Enumerated':
+    case 'Unsigned':
+    case 'Signed': { return ['integer', 'number'].includes(type) ? undefined : 'bacnetType'
+    }
+    default: { return 'bacnetType'
+    }
+  }
+}
+
 /** The form's `snmpv_pduType` without its `snmpv:` prefix, as DataLink matches it; `''` without one. */
 function snmpPduType (property: AidProperty): string {
   return (property.form ? termValue(property.form.terms, 'snmpv_pduType') ?? '' : '').replace(/^snmpv:/, '')
@@ -316,7 +445,7 @@ function iolinkAccess (form: AidForm, write: boolean): boolean {
 }
 
 /** The interface's base, else the scheme and host of an absolute href without its user, since `base` is optional in AID 1.2. */
-function iolinkBaseOf (item: AidInterface, href: string): string {
+function baseOf (item: AidInterface, href: string): string {
   const absolute = /^([a-z][a-z\d+.-]*):\/\/(?:[^/?#]*@)?([^/?#]+)/i.exec(href)
   return item.base || (absolute ? `${absolute[1]}://${absolute[2]}/` : '')
 }
@@ -484,7 +613,7 @@ export function iolinkProblem (item: AidInterface, property: AidProperty, write 
     return 'iolinkCondition'
   }
   const href = top.form.href ?? ''
-  const base = iolinkBaseOf(item, href)
+  const base = baseOf(item, href)
   if (!iolinkBase(base)) {
     return 'iolinkBase'
   }
@@ -514,6 +643,9 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
     }
     case 'opcua': {
       return property.form !== undefined
+    }
+    case 'bacnet': {
+      return bacnetService(property) === 'WriteProperty'
     }
     case 'snmp': {
       const pdu = snmpPduType(property)
@@ -549,12 +681,14 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
     return ['deviceSinkNested']
   }
   const term = (idShort: string) => (property.form ? termValue(property.form.terms, idShort) ?? '' : '')
+  const bacnet = item.binding === 'bacnet' && bacnetProblem(item, property, true)
   const several = item.binding === 'modbus' && modbusCount(property) > 1
   const single = several && term('modv_function').startsWith('writeSingle')
   return [
     ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
     ...(property.constant ? ['deviceSinkConst'] : []),
-    ...(formWrites(item, property) ? [] : ['deviceSinkForm']),
+    ...(bacnet ? [bacnet] : []),
+    ...(item.binding === 'bacnet' || formWrites(item, property) ? [] : ['deviceSinkForm']),
     // writeSingleCoil and writeSingleHoldingRegister write one coil or register.
     ...(single ? ['deviceSinkSingle'] : []),
     // A value is one coil, or one register without modv_type, as in DataLink.
@@ -626,6 +760,7 @@ function iolinkAddress (base: string, href: string): string | undefined {
 const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, property: AidProperty) => string | undefined>> = {
   modbus: modbusAddress,
   opcua: opcuaAddress,
+  bacnet: bacnetAddress,
   snmp: snmpAddress,
   iolink: iolinkAddress,
 }
@@ -645,7 +780,7 @@ function deviceAddress (item: AidInterface, property: AidProperty): string | und
     return undefined
   }
   try {
-    return address(iolinkBaseOf(item, href), href, property)
+    return address(baseOf(item, href), href, property)
   } catch {
     return undefined
   }
@@ -741,7 +876,15 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
   })
   for (const configuration of model.configurations) {
     for (const source of configuration.sources) {
-      if (locate(source.reference) && !resolve(source.reference).found) {
+      const resolved = resolve(source.reference)
+      if (resolved.aid?.item.binding === 'bacnet') {
+        const { item, property } = resolved.aid
+        const code = bacnetProblem(item, property, false)
+        if (code) {
+          findings.push({ severity: 'error', code, path: source.path ?? configuration.path, params: { name: property.idShort } })
+        }
+      }
+      if (locate(source.reference) && !resolved.found) {
         findings.push({ severity: 'warning', code: 'sourceNotFound', path: source.path ?? configuration.path, params: { id: source.sourceId } })
       }
     }

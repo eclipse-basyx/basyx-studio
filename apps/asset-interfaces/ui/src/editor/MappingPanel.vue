@@ -186,6 +186,7 @@ SPDX-License-Identifier: MIT
   import { useI18n } from '../i18n'
   import { bindingOf } from '../model/bindings'
   import { locate } from '../model/references'
+  import { pushesChanges } from '../model/validate'
   import AddBlockMenu from './AddBlockMenu.vue'
   import FormSection from './FormSection.vue'
   import PollingSelector from './PollingSelector.vue'
@@ -272,8 +273,9 @@ SPDX-License-Identifier: MIT
   })
 
   const pollingHint = computed(() => {
-    const binding = resolved.value?.aid?.item.binding
-    if (binding && bindingOf(binding).delivery === 'push') {
+    const aid = resolved.value?.aid
+    const binding = aid?.item.binding
+    if (binding && pushesChanges(binding, aid.property)) {
       return t('mapping.pollingPush', { protocol: bindingOf(binding).label })
     }
     return props.configuration.defaultPollingInterval === undefined

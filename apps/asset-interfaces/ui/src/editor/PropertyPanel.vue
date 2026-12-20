@@ -107,6 +107,16 @@ SPDX-License-Identifier: MIT
           @update="value => (state.terms[term.idShort] = value)"
         />
 
+        <v-select
+          v-if="item.binding === 'bacnet'"
+          v-model="state.bacnetType"
+          :clearable="!existing?.form?.terms.some(term => term.keepBacnetType)"
+          data-test="bacnet-data-type"
+          :items="['Real', 'Double', 'Unsigned', 'Signed', 'Enumerated', 'Boolean', 'String']"
+          :label="t('term.type')"
+          :readonly="!canEdit"
+        />
+
         <v-combobox
           v-model="state.contentType"
           clearable
@@ -156,7 +166,7 @@ SPDX-License-Identifier: MIT
   import type { JsonObject } from '@basyx/studio-sdk'
   import { computed, reactive, watch } from 'vue'
   import { useI18n } from '../i18n'
-  import { flatProperties, resolveHref } from '../model/aid'
+  import { bacnetType, flatProperties, resolveHref } from '../model/aid'
   import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
   import { bindingOf } from '../model/bindings'
   import FormSection from './FormSection.vue'
@@ -198,6 +208,7 @@ SPDX-License-Identifier: MIT
 
   /** New properties start with the terms most devices need. */
   const defaults: Record<string, Record<string, string>> = {
+    bacnet: { bacv_useService: 'ReadProperty' },
     http: { htv_methodName: 'GET' },
     mqtt: { mqv_controlPacket: 'subscribe' },
     modbus: { modv_function: 'readHoldingRegisters' },
@@ -215,6 +226,7 @@ SPDX-License-Identifier: MIT
       min: source?.min ?? '',
       max: source?.max ?? '',
       defaultValue: source?.defaultValue ?? '',
+      bacnetType: bacnetType(source) ?? null as string | null,
       href: source?.form?.href ?? '',
       contentType: source?.form?.contentType ?? null as string | null,
       subprotocol: source?.form?.subprotocol ?? '',
@@ -257,6 +269,7 @@ SPDX-License-Identifier: MIT
       href: state.href.trim() || undefined,
       contentType: state.contentType ?? undefined,
       subprotocol: state.subprotocol.trim() || undefined,
+      ...(state.bacnetType === (bacnetType(existing.value) ?? null) ? {} : { bacnetType: state.bacnetType }),
       terms: { ...state.terms },
     }
     const name = state.name.trim()

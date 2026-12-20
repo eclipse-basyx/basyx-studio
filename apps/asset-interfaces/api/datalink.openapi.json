@@ -665,11 +665,11 @@
         "properties": {
           "binding": {
             "type": "string",
-            "description": "http, mqtt, modbus, opcua, snmp or iolink."
+            "description": "http, mqtt, modbus, opcua, bacnet, snmp or iolink."
           },
           "target": {
             "type": "string",
-            "description": "The URL, the Modbus target (modbus+tcp://host:port/unit/address), the OPC UA endpoint, the MQTT broker, or the SNMP agent and OID (snmp://host:port/OID), without credentials."
+            "description": "The URL, the Modbus target (modbus+tcp://host:port/unit/address), the OPC UA endpoint, the MQTT broker, the BACnet property URL, or the SNMP agent and OID (snmp://host:port/OID), without credentials."
           },
           "node": {
             "type": "string",
@@ -728,7 +728,7 @@
           },
           "method": {
             "type": "string",
-            "description": "HTTP and IO-Link only. PUT, POST or PATCH; POST for IO-Link."
+            "description": "PUT, POST or PATCH for HTTP, POST for IO-Link, WriteProperty for BACnet."
           },
           "contentType": {
             "type": "string"
@@ -754,7 +754,7 @@
           },
           "dataType": {
             "type": "string",
-            "description": "OPC UA and SNMP only. The node's data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
+            "description": "The OPC UA or BACnet data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
           },
           "topic": {
             "type": "string"
@@ -767,7 +767,7 @@
           },
           "payload": {
             "type": "string",
-            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or SNMP SET."
+            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or BACnet WriteProperty or SNMP SET."
           }
         }
       },

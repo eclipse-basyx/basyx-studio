@@ -12,7 +12,7 @@ import { StudioError } from '@basyx/studio-sdk'
 import { shallowRef } from 'vue'
 import { useAutoRefresh } from './context'
 import { flatProperties } from './model/aid'
-import { iolinkReads, snmpReads } from './model/validate'
+import { bacnetProblem, iolinkReads, snmpReads } from './model/validate'
 
 // Device access through Eclipse BaSyx DataLink (ADR 0062): the app calls
 // the operations browse, read and dryRun of DataLink's admin API through
@@ -181,7 +181,7 @@ export function secured (item: AidInterface): boolean {
 
 /**
  * Whether DataLink can read the property at `path` once: it reads HTTP,
- * MQTT, Modbus, OPC UA, SNMP and IO-Link, OPC UA with the security it
+ * MQTT, Modbus, OPC UA, BACnet, SNMP and IO-Link, OPC UA with the security it
  * browses with, of OPC UA and SNMP only properties of the interface itself,
  * not nested ones, and of IO-Link those whose datapoint it decodes. It
  * answers 422 for the others.
@@ -189,6 +189,10 @@ export function secured (item: AidInterface): boolean {
 export function readable (item: AidInterface, path: string): boolean {
   if (item.binding === 'opcua') {
     return browsable(item) && item.properties.some(property => property.path === path)
+  }
+  if (item.binding === 'bacnet') {
+    const property = item.properties.find(entry => entry.path === path)
+    return property !== undefined && !bacnetProblem(item, property, false)
   }
   if (item.binding === 'snmp') {
     const property = item.properties.find(entry => entry.path === path)

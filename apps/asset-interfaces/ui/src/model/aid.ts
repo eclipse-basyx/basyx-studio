@@ -4,7 +4,7 @@
 
 import type { Binding, BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bindingOf, bindings, genericFormTerms } from './bindings'
+import { bindingOf, bindings, genericFormTerms, thingDescriptionId } from './bindings'
 import { booleanOf, childNamed, children, childText, itemPath, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
 import { formatNodeId, nodeIdOfHref } from './opcua'
 import { lastIdShort, referenceOf } from './references'
@@ -31,6 +31,10 @@ export interface TermValue {
   keys?: string[]
   /** The children of a collection or list, each as its terms, such as the entries of `iolv_enumeratedValues`. */
   entries?: TermValue[][]
+  /** BACnet carries its scalar type as a supplemental semantic ID on the collection. */
+  bacnetTypes?: string[]
+  keepBacnetType?: boolean
+  valueMap?: TermValue[][]
 }
 
 export interface SecurityScheme {
@@ -54,6 +58,7 @@ export interface AidForm {
 }
 
 export interface AidProperty {
+  semanticId: string
   idShort: string
   path: string
   /** The name in the asset's payload, if it differs from the idShort. */
@@ -75,6 +80,10 @@ export interface AidProperty {
 }
 
 export interface AidInterface {
+  aidVersion: AidVersion | undefined
+  semanticId: string
+  /** DataLink takes the first supplemental ID other than the Thing Description. */
+  bindingSemanticId: string | undefined
   idShort: string
   path: string
   title: string | undefined
@@ -107,19 +116,77 @@ export function aidVersionOf (id: string): AidVersion | undefined {
   return (Object.keys(aidSubmodelSemanticIds) as AidVersion[]).find(version => aidSubmodelSemanticIds[version] === id)
 }
 
+export const bacnetNamespace = `${bindingOf('bacnet').semanticIds[0]}#`
+
+// DataLink looks up these terms by semantic ID first, then by the template idShort.
+const bacnetTerms = new Map([
+  ['bacv_useService', 'usesService'],
+  ['bacv_hasDataType', 'hasDataType'],
+  ['bacv_hasValueMap', 'hasValueMap'],
+  ['bacv_hasLogicalVal', 'hasLogicalVal'],
+  ['bacv_hasProtocolVal', 'hasProtocolVal'],
+])
+
+export function bacnetChild (parent: JsonObject | undefined, name: string): JsonObject | undefined {
+  const term = bacnetTerms.get(name)
+  const named = term && children(parent).find(child => semanticId(child) === bacnetNamespace + term)
+  return named || childNamed(parent, name)
+}
+
+function bacnetName (child: JsonObject): string {
+  const id = semanticId(child)
+  if (id.startsWith(bacnetNamespace)) {
+    for (const [name, term] of bacnetTerms) {
+      if (id === bacnetNamespace + term) {
+        return name
+      }
+    }
+  }
+  return String(child.idShort)
+}
+
+export function bacnetTypeId (value: unknown): string | undefined {
+  const ref = referenceOf(value)
+  const id = ref?.keys.length === 1 ? ref.keys[0]?.value : undefined
+  return id?.startsWith(bacnetNamespace) ? id.slice(bacnetNamespace.length) : undefined
+}
+
+// The type selector cannot restore imported children or vendor references.
+export function keepBacnetType (element: JsonObject): boolean {
+  return children(element).length > 0
+    || (Array.isArray(element.supplementalSemanticIds) && element.supplementalSemanticIds.some(ref => bacnetTypeId(ref) === undefined))
+}
+
+export function bacnetType (property: AidProperty | undefined): string | undefined {
+  return property?.form?.terms.find(term => term.idShort === 'bacv_hasDataType')?.bacnetTypes?.[0]
+}
+
 const endpointCommon = new Set(['base', 'contentType', 'protocolVersion', 'security', 'securityDefinitions'])
 
 function termValues (element: JsonObject | undefined, path: string, skip: Set<string>): TermValue[] {
   return children(element)
     .filter(child => typeof child.idShort === 'string' && !skip.has(child.idShort))
+    .filter(child => {
+      const name = bacnetName(child)
+      return !bacnetTerms.has(name) || bacnetChild(element, name) === child
+    })
     .map(child => {
       const own = joinPath(path, String(child.idShort))
+      const idShort = bacnetName(child)
+      const map = idShort === 'bacv_hasDataType' ? bacnetChild(child, 'bacv_hasValueMap') : undefined
       const reference = child.modelType === 'ReferenceElement' ? referenceOf(child.value) : null
       const collection = child.modelType === 'SubmodelElementCollection' || child.modelType === 'SubmodelElementList'
       return {
-        idShort: String(child.idShort),
+        idShort,
         value: text(child),
         path: own,
+        ...(idShort === 'bacv_hasDataType' && child.modelType === 'SubmodelElementCollection'
+          ? {
+              keepBacnetType: keepBacnetType(child),
+              bacnetTypes: Array.isArray(child.supplementalSemanticIds) ? child.supplementalSemanticIds.map(ref => bacnetTypeId(ref)).filter((id): id is string => id !== undefined) : [],
+              valueMap: map && children(map).map((entry, index) => termValues(entry, itemPath(joinPath(own, String(map.idShort)), index), new Set())),
+            }
+          : {}),
         ...(reference ? { keys: reference.keys.map(key => key.value) } : {}),
         ...(collection ? { entries: children(child).map((entry, index) => termValues(entry, typeof entry.idShort === 'string' ? joinPath(own, entry.idShort) : itemPath(own, index), new Set())) } : {}),
       }
@@ -163,6 +230,7 @@ function readProperty (element: JsonObject, path: string): AidProperty {
   const items = childNamed(element, 'items')
   const forms = childNamed(element, 'forms')
   return {
+    semanticId: semanticId(element),
     idShort: String(element.idShort ?? ''),
     path,
     key: childText(element, 'key'),
@@ -224,7 +292,7 @@ export function detectBinding (element: JsonObject): { binding: BindingId | unde
   return { binding: binding?.id, declared: declared?.id }
 }
 
-function readInterface (element: JsonObject): AidInterface {
+function readInterface (element: JsonObject, aidVersion: AidVersion | undefined): AidInterface {
   const path = String(element.idShort)
   const endpoint = childNamed(element, 'EndpointMetadata')
   const endpointPath = joinPath(path, 'EndpointMetadata')
@@ -234,6 +302,9 @@ function readInterface (element: JsonObject): AidInterface {
   const properties = childNamed(interaction, 'properties')
   const { binding, declared } = detectBinding(element)
   return {
+    aidVersion,
+    semanticId: semanticId(element),
+    bindingSemanticId: supplementalSemanticIds(element).find(id => id !== thingDescriptionId),
     idShort: path,
     path,
     title: childText(element, 'title'),
@@ -275,9 +346,10 @@ function isInterface (element: JsonObject): boolean {
 
 /** The model of an AID submodel. */
 export function readAid (submodel: JsonObject): AidModel {
+  const version = aidVersionOf(semanticId(submodel))
   return {
-    version: aidVersionOf(semanticId(submodel)),
-    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element)),
+    version,
+    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element, version)),
   }
 }
 
