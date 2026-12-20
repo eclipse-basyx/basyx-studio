@@ -272,6 +272,7 @@
     },
     "note": {
       "actionsSkipped": "Actions et événements ignorés : {count}.",
+      "mtconnectOperation": "{name} ignoré. MTConnect nécessite une propriété lisible.",
       "mtconnectHeaders": "{name} ignoré. MTConnect ne prend pas en charge les en-têtes HTTP personnalisés.",
       "mtconnectSecurity": "{name} ignoré. Vérifiez les noms et les définitions des mécanismes de sécurité MTConnect.",
       "schemeSkipped": "Le schéma de sécurité {name} n'existe pas dans AID et a été ignoré."

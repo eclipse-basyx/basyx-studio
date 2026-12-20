@@ -272,6 +272,7 @@
     },
     "note": {
       "actionsSkipped": "Actions and events left out: {count}.",
+      "mtconnectOperation": "Skipped {name}. MTConnect requires a readable property.",
       "mtconnectHeaders": "Skipped {name}. MTConnect does not support custom HTTP headers.",
       "mtconnectSecurity": "Skipped {name}. Check the MTConnect security scheme names and definitions.",
       "schemeSkipped": "The security scheme {name} is not one of AID's and was left out."

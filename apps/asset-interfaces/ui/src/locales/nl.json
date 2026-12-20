@@ -272,6 +272,7 @@
     },
     "note": {
       "actionsSkipped": "Overgeslagen acties en gebeurtenissen: {count}.",
+      "mtconnectOperation": "{name} overgeslagen. MTConnect vereist een leesbare eigenschap.",
       "mtconnectHeaders": "{name} overgeslagen. MTConnect ondersteunt geen aangepaste HTTP-headers.",
       "mtconnectSecurity": "{name} overgeslagen. Controleer de namen en definities van de MTConnect-beveiligingsschema’s.",
       "schemeSkipped": "Het beveiligingsschema {name} bestaat niet in AID en is overgeslagen."

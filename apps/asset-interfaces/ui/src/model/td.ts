@@ -52,13 +52,12 @@ function numeric (value: string | undefined): number | string | undefined {
 }
 
 function currentTarget (base: string): string | undefined {
-  try {
-    const url = new URL(base)
-    url.pathname = `${url.pathname}/current`.replace(/\/+/g, '/')
-    return url.href
-  } catch {
+  const url = URL.parse(base)
+  if (!url) {
     return undefined
   }
+  url.pathname = `${url.pathname}/current`.replace(/\/+/g, '/')
+  return url.href
 }
 
 function affordance (item: AidInterface, property: AidProperty): JsonObject {
@@ -243,14 +242,43 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
   return { skipped, mapped }
 }
 
+function firstForm (property: JsonObject): JsonObject | undefined {
+  return Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
+}
+
+/** Report unsupported forms before dropping any of the TD's request settings. */
+function mtconnectImport (property: JsonObject, td: JsonObject, mapped: Map<string, string>): { problem?: string, security?: string[] } {
+  const form = firstForm(property)
+  const op = form?.op
+  if (property.writeOnly === true || (op !== undefined && !(Array.isArray(op) ? op : [op]).includes('readproperty'))) {
+    return { problem: 'mtconnectOperation' }
+  }
+  const headers = form?.['htv:headers']
+  if (headers !== undefined && (!Array.isArray(headers) || headers.length > 0)) {
+    return { problem: 'mtconnectHeaders' }
+  }
+  // Never silently fall back to the endpoint login if the form overrides it.
+  const login = form?.security ?? td.security
+  if (login === undefined) {
+    return {}
+  }
+  const names = Array.isArray(login) ? login : [login]
+  const schemes = names.flatMap(key => mapped.get(String(key)) ?? [])
+  if (schemes.length !== names.length || schemes.length === 0) {
+    return { problem: 'mtconnectSecurity' }
+  }
+  return form?.security === undefined ? {} : { security: schemes }
+}
+
 /** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
 function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string, security?: string[]): void {
-  const form = Array.isArray(value.forms) ? value.forms[0] as JsonObject | undefined : undefined
+  const form = firstForm(value)
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
   if (binding === 'mtconnect' && formFields?.terms) {
-    if (base && formFields.href === currentTarget(base)) {
+    const target = base && currentTarget(base)
+    if (target && formFields.href && URL.parse(formFields.href, base)?.href === target) {
       delete formFields.href
     }
     formFields.security = security
@@ -277,7 +305,7 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
 function propertiesByBinding (td: JsonObject, base: string | undefined): Map<BindingId, Array<[string, JsonObject]>> {
   const groups = new Map<BindingId, Array<[string, JsonObject]>>()
   for (const [name, property] of objects(td.properties)) {
-    const form = Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
+    const form = firstForm(property)
     const binding = (form && bindingOfForm(form, base)) ?? bindingOfForm({}, base) ?? 'http'
     groups.set(binding, [...(groups.get(binding) ?? []), [name, property]])
   }
@@ -321,27 +349,10 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     const { skipped: skippedHere, mapped } = importSecurity(submodel, path, td, binding)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
-      let security: string[] | undefined
-      if (binding === 'mtconnect') {
-        const form = Array.isArray(property.forms) ? property.forms[0] as JsonObject | undefined : undefined
-        const headers = form?.['htv:headers']
-        if (headers !== undefined && (!Array.isArray(headers) || headers.length > 0)) {
-          notes.push({ code: 'mtconnectHeaders', params: { name } })
-          continue
-        }
-        // Never silently fall back to the endpoint login if the form overrides it.
-        const login = form?.security ?? td.security
-        if (login !== undefined) {
-          const names = Array.isArray(login) ? login : [login]
-          const schemes = names.flatMap(key => mapped.get(String(key)) ?? [])
-          if (schemes.length !== names.length || schemes.length === 0) {
-            notes.push({ code: 'mtconnectSecurity', params: { name } })
-            continue
-          }
-          if (form?.security !== undefined) {
-            security = schemes
-          }
-        }
+      const { problem, security } = binding === 'mtconnect' ? mtconnectImport(property, td, mapped) : {}
+      if (problem) {
+        notes.push({ code: problem, params: { name } })
+        continue
       }
       importProperty(submodel, binding, path, name, property, ownBase, security)
     }

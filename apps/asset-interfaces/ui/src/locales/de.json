@@ -272,6 +272,7 @@
     },
     "note": {
       "actionsSkipped": "Ausgelassene Aktionen und Ereignisse: {count}.",
+      "mtconnectOperation": "{name} übersprungen. MTConnect benötigt eine lesbare Eigenschaft.",
       "mtconnectHeaders": "{name} übersprungen. MTConnect unterstützt keine eigenen HTTP-Header.",
       "mtconnectSecurity": "{name} übersprungen. Prüfen Sie Namen und Definitionen der MTConnect-Sicherheitsschemata.",
       "schemeSkipped": "Das Sicherheitsschema {name} gibt es in AID nicht; es wurde ausgelassen."

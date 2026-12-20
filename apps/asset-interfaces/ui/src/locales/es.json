@@ -272,6 +272,7 @@
     },
     "note": {
       "actionsSkipped": "Acciones y eventos omitidos: {count}.",
+      "mtconnectOperation": "Se omitió {name}. MTConnect requiere una propiedad que se pueda leer.",
       "mtconnectHeaders": "Se omitió {name}. MTConnect no admite cabeceras HTTP personalizadas.",
       "mtconnectSecurity": "Se omitió {name}. Compruebe los nombres y las definiciones de los esquemas de seguridad de MTConnect.",
       "schemeSkipped": "El esquema de seguridad {name} no existe en AID y se ha omitido."

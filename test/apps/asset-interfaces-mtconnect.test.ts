@@ -118,6 +118,35 @@ describe('MTConnect extension', () => {
     expect(toThingDescription(item).properties).toMatchObject({ Speed: { forms: [{ security: ['basic_sc'] }] } })
   })
 
+  it.each([
+    ['https://agent', '/current', true],
+    ['https://MILL:443/Lathe', 'https://MILL:443/Lathe/current', true],
+    ['https://agent', 'http://[', false],
+    ['https://agent', '/other/current', false],
+  ] as const)('compares the resolved form target %s and %s', (base, href, valid) => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = { href, 'mtconnect:dataItemId': 'speed', 'op': 'readproperty' }
+    importThingDescription(imported, { base, properties: { Speed: { type: 'number', forms: [form] } } })
+    const item = readAid(imported).interfaces[0]!
+    expect(readable(item, item.properties[0]!.path)).toBe(valid)
+  })
+
+  it('skips write-only properties and forms without a read operation', () => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = { 'href': '/current', 'mtconnect:dataItemId': 'speed' }
+    const result = importThingDescription(imported, {
+      base: 'https://agent',
+      properties: {
+        Speed: { type: 'number', forms: [{ ...form, op: ['readproperty'] }] },
+        Command: { type: 'number', writeOnly: true, forms: [form] },
+        Setpoint: { type: 'number', forms: [{ ...form, op: 'writeproperty' }] },
+        Output: { type: 'number', forms: [{ ...form, op: ['writeproperty'] }] },
+      },
+    })
+    expect(result.notes.map(note => note.code)).toEqual(Array.from({ length: 3 }, () => 'mtconnectOperation'))
+    expect(readAid(imported).interfaces[0]!.properties.map(entry => entry.idShort)).toEqual(['Speed'])
+  })
+
   it('checks the base, binding, type, login and ID before reading', () => {
     const { aid, item, path, read } = machine()
     expect(readable({ ...read(), aidVersion: '1.1' }, path)).toBe(false)
