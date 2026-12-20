@@ -6,7 +6,7 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import { describe, expect, it } from 'vitest'
 import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
 import { bacnetType, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
-import { addInterface, addProperty, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { addInterface, addProperty, setEndpointSecurity, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt } from '../../apps/asset-interfaces/ui/src/model/references'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
 import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -24,6 +24,36 @@ describe('BACnet/IP through DataLink', () => {
     const item = readAid(aid).interfaces[0]!
     expect(readable(item, path)).toBe(true)
     expect(deviceSinkProblems(item, item.properties[0]!)).toContain('bacnetService')
+  })
+
+  it('keeps vendor references when changing the type', () => {
+    const { aid, path } = point('WriteProperty', '/2,1/85', 'Real')
+    const type = elementAt(aid, `${path}.forms.bacv_hasDataType`)!
+    const vendor = { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'urn:vendor:xyz' }] }
+    ;(type.supplementalSemanticIds as JsonObject[]).push(vendor)
+    setFormFields(aid, path, { bacnetType: 'Double' })
+    expect(type.supplementalSemanticIds).toContainEqual(vendor)
+    expect(bacnetType(readAid(aid).interfaces[0]!.properties[0])).toBe('Double')
+  })
+
+  it('inherits nosec on an uppercase absolute href and rejects missing security', () => {
+    const { aid, path } = point('ReadProperty', 'BACNET://1234/analog-input,1/85')
+    const item = readAid(aid).interfaces[0]!
+    expect(readable(item, path)).toBe(true)
+    setEndpointSecurity(aid, item.path, [])
+    expect(readable(readAid(aid).interfaces[0]!, path)).toBe(false)
+    expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetSecurity')
+  })
+
+  it('requires a collection with a single-key BACnet type reference', () => {
+    const { aid, path } = point('WriteProperty', '/2,1/85', 'Double')
+    const type = elementAt(aid, `${path}.forms.bacv_hasDataType`)!
+    type.modelType = 'Property'
+    expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetType')
+    type.modelType = 'SubmodelElementCollection'
+    const ref = (type.supplementalSemanticIds as JsonObject[])[0]!
+    ;(ref.keys as JsonObject[]).push({ type: 'GlobalReference', value: 'urn:test' })
+    expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetType')
   })
 
   it('creates a typed write and preserves it when editing another term', () => {

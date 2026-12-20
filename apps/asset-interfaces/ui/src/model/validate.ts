@@ -283,7 +283,7 @@ const propertyNames = new Map([['present-value', 85], ['object-name', 77], ['des
 
 function bacnetAddress (base: string, href: string): string | undefined {
   const match = /^bacnet:\/\/([\w.-]+)(?::(\d+))?\/?$/i.exec(base)
-  const target = /^(?:bacnet:\/\/([\w.-]+)(?::(\d+))?\/|\/?)([a-z][\w-]*|\d+),(\d+)\/([a-z][\w-]*|\d+)(?:\/(\d+))?$/.exec(href)
+  const target = /^(?:bacnet:\/\/([\w.-]+)(?::(\d+))?\/|\/?)([a-z][\w-]*|\d+),(\d+)\/([a-z][\w-]*|\d+)(?:\/(\d+))?$/.exec(href.replace(/^bacnet:/i, 'bacnet:'))
   if (!match || !target) {
     return undefined
   }
@@ -341,7 +341,7 @@ export function bacnetProblem (item: AidInterface, property: AidProperty, write:
   }
   const own = form.security.filter(Boolean)
   const names = own.length > 0 ? own : item.security.filter(Boolean)
-  if (names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
+  if (names.length === 0 || names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
     return 'bacnetSecurity'
   }
   const service = bacnetService(property)

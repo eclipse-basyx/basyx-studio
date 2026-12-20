@@ -4,7 +4,7 @@
 
 import type { BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bacnetNamespace, detectBinding } from './aid'
+import { bacnetNamespace, bacnetTypeId, detectBinding } from './aid'
 import { bindingOf } from './bindings'
 import { childNamed, children, clone, joinPath } from './elements'
 import { elementAt, parsePath } from './references'
@@ -328,7 +328,8 @@ export function setFormFields (submodel: JsonObject, propertyPath: string, field
     const existing = childNamed(form, name)
     if (fields.bacnetType) {
       const type = existing ?? instantiate(childNamed(formTemplate, name)!)
-      type.supplementalSemanticIds = [{ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: bacnetNamespace + fields.bacnetType }] }]
+      const other = Array.isArray(type.supplementalSemanticIds) ? type.supplementalSemanticIds.filter(ref => bacnetTypeId(ref) === undefined) : []
+      type.supplementalSemanticIds = [...other, { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: bacnetNamespace + fields.bacnetType }] }]
       if (!existing) {
         insertInTemplateOrder(form, formTemplate, type)
       }

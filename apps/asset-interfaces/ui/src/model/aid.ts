@@ -112,6 +112,12 @@ export function aidVersionOf (id: string): AidVersion | undefined {
 
 export const bacnetNamespace = `${bindingOf('bacnet').semanticIds[0]}#`
 
+export function bacnetTypeId (value: unknown): string | undefined {
+  const ref = referenceOf(value)
+  const id = ref?.keys.length === 1 ? ref.keys[0]?.value : undefined
+  return id?.startsWith(bacnetNamespace) ? id.slice(bacnetNamespace.length) : undefined
+}
+
 export function bacnetType (property: AidProperty | undefined): string | undefined {
   return property?.form?.terms.find(term => term.idShort === 'bacv_hasDataType')?.bacnetTypes?.[0]
 }
@@ -129,9 +135,9 @@ function termValues (element: JsonObject | undefined, path: string, skip: Set<st
         idShort: String(child.idShort),
         value: text(child),
         path: own,
-        ...(child.idShort === 'bacv_hasDataType'
+        ...(child.idShort === 'bacv_hasDataType' && child.modelType === 'SubmodelElementCollection'
           ? {
-              bacnetTypes: supplementalSemanticIds(child).filter(id => id.startsWith(bacnetNamespace)).map(id => id.slice(bacnetNamespace.length)),
+              bacnetTypes: Array.isArray(child.supplementalSemanticIds) ? child.supplementalSemanticIds.map(ref => bacnetTypeId(ref)).filter((id): id is string => id !== undefined) : [],
               valueMap: childNamed(child, 'bacv_hasValueMap') && children(childNamed(child, 'bacv_hasValueMap')).map((entry, index) => termValues(entry, itemPath(joinPath(own, 'bacv_hasValueMap'), index), new Set())),
             }
           : {}),
