@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import { describe, expect, it } from 'vitest'
+import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
+import { addressOf, readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { addInterface, addProperty, setFormFields, setInterfaceField } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
+import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
+import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+
+function machine () {
+  const aid = newAidSubmodel('urn:test:aid')
+  const item = addInterface(aid, 'mtconnect', 'Lathe', 'https://agent.example/OKUMA/')
+  const path = addProperty(aid, item, 'SpindleSpeed', { type: 'number' }, {
+    terms: { mtconnect_dataItemId: 'LS1speed' },
+  })
+  return { aid, item, path, read: () => readAid(aid).interfaces[0]! }
+}
+
+describe('MTConnect extension', () => {
+  it('round-trips an XML source with its data item ID and no AID href', () => {
+    const { aid, read, path } = machine()
+    const property = read().properties[0]!
+    expect(validateAid(readAid(aid))).toEqual([])
+    expect(readable(read(), path)).toBe(true)
+    expect(deviceSinkProblems(read(), property)).toEqual(['mtconnectReadOnly'])
+    expect(addressOf('mtconnect', undefined, property.form)).toBe('LS1speed')
+    const td = toThingDescription(read())
+    expect(td.properties).toMatchObject({
+      SpindleSpeed: { readOnly: true, forms: [{ 'href': 'https://agent.example/OKUMA/current', 'mtconnect:dataItemId': 'LS1speed', 'contentType': 'application/xml' }] },
+    })
+    const imported = newAidSubmodel('urn:test:copy')
+    importThingDescription(imported, td)
+    const copy = readAid(imported).interfaces[0]!
+    expect(copy.binding).toBe('mtconnect')
+    expect(copy.properties[0]!.form!.href).toBeUndefined()
+    expect(addressOf(copy.binding, copy.base, copy.properties[0]!.form)).toBe('LS1speed')
+    expect(validateAid(readAid(imported))).toEqual([])
+  })
+
+  it('retains the declared binding when the interface has no data items yet', () => {
+    const { read } = machine()
+    const imported = newAidSubmodel('urn:test:copy')
+    importThingDescription(imported, toThingDescription({ ...read(), properties: [] }))
+    expect(readAid(imported).interfaces[0]!.binding).toBe('mtconnect')
+  })
+
+  it('keeps ordinary HTTP properties separate and flags a conflicting form target', () => {
+    const { read } = machine()
+    const td = toThingDescription(read())
+    const imported = newAidSubmodel('urn:test:copy')
+    td.base = 'https://other.example'
+    td.properties = { ...td.properties as object, mtconnect_other: { type: 'string', forms: [{ href: '/value' }] } }
+    importThingDescription(imported, td)
+    const model = readAid(imported)
+    expect(model.interfaces.map(item => item.binding)).toEqual(['mtconnect', 'http'])
+    expect(validateAid(model).map(entry => entry.code)).toContain('mtconnectAddress')
+  })
+
+  it('checks the base, binding, type, login and ID before reading', () => {
+    const { aid, item, path, read } = machine()
+    expect(readable({ ...read(), aidVersion: '1.1' }, path)).toBe(false)
+    expect(readable({ ...read(), securitySchemes: [] }, path)).toBe(false)
+    expect(readable({ ...read(), properties: [{ ...read().properties[0]!, type: 'object' }] }, path)).toBe(false)
+    for (const base of ['mqtt://agent', 'http://user@agent', 'http://agent:0', 'http://agent/#x', 'https://agent/?path=x']) {
+      setInterfaceField(aid, item, 'base', base)
+      expect(readable(read(), path)).toBe(false)
+    }
+    setInterfaceField(aid, item, 'base', 'http://[::1]:5000')
+    expect(readable(read(), path)).toBe(true)
+    setFormFields(aid, path, { terms: { mtconnect_dataItemId: undefined } })
+    expect(readable(read(), path)).toBe(false)
+    expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('mtconnectAddress')
+  })
+})

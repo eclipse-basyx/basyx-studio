@@ -103,6 +103,15 @@ to leave them; closing the window asks too.
      identifier, which the form writes as `?id=ns=2;s=Device.Temperature`,
      and the browse path. An address that is no node ID stays text, with a
      warning;
+   - **MTConnect** (BaSyx extension). Use AID 1.2 with a DataLink build
+     that includes [MTConnect support](https://github.com/eclipse-basyx/basyx-datalink/issues/49).
+     Enter the agent base, such as `https://agent.example.org/OKUMA`.
+     Choose `nosec` or HTTP Basic with credentials configured in DataLink.
+     From the agent's `/probe` response, copy the exact data item ID into
+     **Data item ID** (`mtconnect_dataItemId`). For example, use `LS1speed`
+     for a spindle speed of type `number`. DataLink polls the XML at
+     `/OKUMA/current` and skips `UNAVAILABLE` observations. Use top-level
+     scalar properties as sources only. Changes between polls can be lost.
    - **Siemens S7** (BaSyx extension). Use AID 1.2 with a DataLink build
      that includes [S7 support](https://github.com/eclipse-basyx/basyx-datalink/issues/46).
      Choose `nosec`, enter `s7://plc.example.org` (TCP port 102) and set
@@ -192,7 +201,7 @@ value), shown as a graph or as a table.
 - *Create targets* adds a property to a submodel of the shell (or a new
   one) for every source without a target, with a fitting value type, and
   pairs them.
-- **Polling**: protocols that do not push changes (HTTP, Modbus, S7, OPC UA
+- **Polling**: protocols that do not push changes (HTTP, MTConnect, Modbus, S7, OPC UA
   reads) are read at an interval: the mapping's default, or a source's own.
   MQTT delivers changes itself.
 - AIMC 1.0 content opens read-only; *Convert to 2.0* converts it in the
@@ -379,7 +388,7 @@ described above.
   nested ones, where the interface can be browsed, and SNMP properties of
   the interface itself that are not `boolean`, `object` or `array`, with
   SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`,
-  S7 properties with a valid address,
+  S7 properties with a valid address, scalar MTConnect data items,
   BACnet properties with a read service (one-off reads use `ReadProperty`),
   and IO-Link properties, also nested ones, with `iolv_accessRights` `R`,
   `RO` or `RW` (or none) and `GET` or no `iolv_method`, whose datapoint

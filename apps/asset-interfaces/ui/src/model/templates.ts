@@ -5,7 +5,7 @@
 import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bindingOf, thingDescriptionId } from './bindings'
+import { bindingOf, isExtension, thingDescriptionId } from './bindings'
 import { cardinality, childNamed, children, clone, joinPath, supplementalSemanticIds } from './elements'
 import aidTemplate from './templates/aid-1.2.1.json'
 import aimcTemplate from './templates/aimc-2.0.1.json'
@@ -78,7 +78,7 @@ function submodelFrom (template: JsonObject, id: string, idShort: string, elemen
 /** The template's interface collection for a binding. */
 export function interfaceTemplate (binding: BindingId): JsonObject {
   // The extension shares the generic WoT fields. No HTTP terms are instantiated.
-  if (binding === 's7') {
+  if (isExtension(binding)) {
     return interfaceTemplate('http')
   }
   const ids = bindingOf(binding).semanticIds
@@ -120,8 +120,8 @@ export function newInterface (submodelId: string, options: NewInterface): JsonOb
     'EndpointMetadata.contentType',
     'EndpointMetadata.securityDefinitions.nosec_sc',
   ]))
-  if (options.binding === 's7') {
-    element.supplementalSemanticIds = [bindingOf('s7').semanticIds[0], thingDescriptionId].map(value => ({
+  if (isExtension(options.binding)) {
+    element.supplementalSemanticIds = [bindingOf(options.binding).semanticIds[0], thingDescriptionId].map(value => ({
       type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }],
     }))
   }
@@ -131,6 +131,10 @@ export function newInterface (submodelId: string, options: NewInterface): JsonOb
     title.value = options.title
   }
   const endpoint = childNamed(element, 'EndpointMetadata')
+  const contentType = childNamed(endpoint, 'contentType')
+  if (options.binding === 'mtconnect' && contentType) {
+    contentType.value = 'application/xml'
+  }
   const base = childNamed(endpoint, 'base')
   if (base) {
     if (options.base) {

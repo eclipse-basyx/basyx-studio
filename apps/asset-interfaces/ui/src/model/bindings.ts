@@ -9,7 +9,7 @@
 // semantic IDs are those of the 1.2.1 template; a unit test checks them
 // against it.
 
-export type BindingId = 'http' | 'mqtt' | 'modbus' | 'opcua' | 'bacnet' | 'iolink' | 'snmp' | 'can' | 's7'
+export type BindingId = 'http' | 'mqtt' | 'modbus' | 'opcua' | 'bacnet' | 'iolink' | 'snmp' | 'can' | 's7' | 'mtconnect'
 
 export interface Term {
   idShort: string
@@ -195,7 +195,8 @@ export const templateBindings: Binding[] = [
   },
 ]
 
-// BaSyx extension. IDTA 02017 has no S7 protocol vocabulary.
+// BaSyx extensions outside the IDTA 02017 template.
+const mtconnect = 'https://eclipse.dev/basyx/datalink/mtconnect'
 const s7 = 'https://eclipse.dev/basyx/datalink/s7'
 export const s7Sizes: Record<string, number> = {
   BOOL: 1, BYTE: 1, USINT: 1, SINT: 1, WORD: 2, UINT: 2, INT: 2, DWORD: 4, UDINT: 4, DINT: 4, REAL: 4, LREAL: 8,
@@ -220,7 +221,24 @@ export const bindings: Binding[] = [...templateBindings, {
   ]),
   delivery: 'poll',
   schemes: ['s7'],
+}, {
+  id: 'mtconnect',
+  label: 'MTConnect',
+  icon: 'mdi-factory',
+  semanticIds: [mtconnect],
+  prefix: 'mtconnect_',
+  endpointTerms: [],
+  formTerms: terms(`${mtconnect}#`, 'mtconnect_', [
+    ['dataItemId', 'dataItemId', 'xs:string'],
+  ]),
+  delivery: 'poll',
+  schemes: ['http', 'https'],
 }]
+
+/** These bindings share the generic WoT template but define their own address terms. */
+export function isExtension (id: BindingId | undefined): boolean {
+  return id === 's7' || id === 'mtconnect'
+}
 
 /** The binding with this ID. */
 export function bindingOf (id: BindingId): Binding {

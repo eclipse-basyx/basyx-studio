@@ -89,7 +89,7 @@ SPDX-License-Identifier: MIT
         <opc-ua-node-field v-if="item.binding === 'opcua'" v-model="state.href" :readonly="!canEdit" />
 
         <v-text-field
-          v-else-if="item.binding !== 's7' || state.href"
+          v-else-if="!isExtension(item.binding) || state.href"
           v-model="state.href"
           data-test="property-href"
           :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
@@ -118,7 +118,7 @@ SPDX-License-Identifier: MIT
         />
 
         <v-combobox
-          v-if="item.binding !== 's7'"
+          v-if="!isExtension(item.binding)"
           v-model="state.contentType"
           clearable
           data-test="property-content-type"
@@ -137,7 +137,7 @@ SPDX-License-Identifier: MIT
           :readonly="!canEdit"
         />
 
-        <v-text-field v-if="item.binding !== 's7'" v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
+        <v-text-field v-if="!isExtension(item.binding)" v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
 
         <!-- The stored property's value, read once through DataLink (ADR 0062). -->
         <div v-if="read && target.mode === 'edit'" class="d-flex flex-column ga-2">
@@ -180,7 +180,7 @@ SPDX-License-Identifier: MIT
   import { useI18n } from '../i18n'
   import { bacnetType, flatProperties, resolveHref } from '../model/aid'
   import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
-  import { bindingOf, isSparkplug, sparkplugContentType } from '../model/bindings'
+  import { bindingOf, isExtension, isSparkplug, sparkplugContentType } from '../model/bindings'
   import FormSection from './FormSection.vue'
   import OpcUaNodeField from './OpcUaNodeField.vue'
   import { typeIcon } from './presentation'

@@ -21,6 +21,7 @@ import { elementAt } from './references'
 const namespaces: Partial<Record<BindingId, string>> = {
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
+  mtconnect: `${bindingOf('mtconnect').semanticIds[0]}#`,
   s7: `${bindingOf('s7').semanticIds[0]}#`,
   modbus: 'https://www.w3.org/2019/wot/modbus#',
   opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
@@ -31,7 +32,7 @@ const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
 
 /** `htv_methodName` → `htv:methodName`. */
 function tdTerm (idShort: string): string {
-  return idShort.replace(/^([a-z]+v|s7)_/, '$1:')
+  return idShort.replace(/^([a-z]+v|s7|mtconnect)_/, '$1:')
 }
 
 /** A term's value as JSON: booleans and numbers by the binding's value type. */
@@ -48,6 +49,10 @@ function termJson (binding: BindingId | undefined, idShort: string, value: strin
 
 function numeric (value: string | undefined): number | string | undefined {
   return value !== undefined && value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : value
+}
+
+function currentTarget (base: string): string {
+  return `${base.replace(/\/+$/, '')}/current`
 }
 
 function affordance (item: AidInterface, property: AidProperty): JsonObject {
@@ -72,12 +77,17 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
     const form: JsonObject = {}
     if (property.form.href) {
       form.href = property.form.href
+    } else if (item.binding === 'mtconnect' && item.base) {
+      form.href = currentTarget(item.base)
+      result.readOnly = true
     } else if (item.binding === 's7' && item.base) {
       // TD requires a form target. The AID instead carries the address in terms.
       form.href = item.base
     }
     if (property.form.contentType) {
       form.contentType = property.form.contentType
+    } else if (item.binding === 'mtconnect') {
+      form.contentType = 'application/xml'
     } else if (item.binding === 'mqtt' && isSparkplug(item.contentType)) {
       form.contentType = item.contentType
     }
@@ -132,6 +142,9 @@ export interface ImportNote {
 }
 
 function bindingOfForm (form: JsonObject, base: string | undefined): BindingId | undefined {
+  if ('mtconnect:dataItemId' in form) {
+    return 'mtconnect'
+  }
   const keys = Object.keys(form)
   for (const binding of bindings) {
     const prefix = bindingOf(binding.id).prefix.replace(/_$/, ':')
@@ -225,6 +238,9 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
+  if (binding === 'mtconnect' && formFields && base && formFields.href === currentTarget(base)) {
+    delete formFields.href
+  }
   if (binding === 's7' && formFields && formFields.href === base) {
     delete formFields.href
   }
@@ -250,7 +266,9 @@ function propertiesByBinding (td: JsonObject, base: string | undefined): Map<Bin
     groups.set(binding, [...(groups.get(binding) ?? []), [name, property]])
   }
   if (groups.size === 0) {
-    groups.set(bindingOfForm({}, base) ?? 'http', [])
+    const context = td['@context']
+    const mtconnect = Array.isArray(context) && context.some(entry => entry?.mtconnect === namespaces.mtconnect)
+    groups.set(mtconnect ? 'mtconnect' : bindingOfForm({}, base) ?? 'http', [])
   }
   return groups
 }
