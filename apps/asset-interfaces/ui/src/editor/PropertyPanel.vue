@@ -89,7 +89,7 @@ SPDX-License-Identifier: MIT
         <opc-ua-node-field v-if="item.binding === 'opcua'" v-model="state.href" :readonly="!canEdit" />
 
         <v-text-field
-          v-else
+          v-else-if="item.binding !== 's7' || state.href"
           v-model="state.href"
           data-test="property-href"
           :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
@@ -118,6 +118,7 @@ SPDX-License-Identifier: MIT
         />
 
         <v-combobox
+          v-if="item.binding !== 's7'"
           v-model="state.contentType"
           clearable
           data-test="property-content-type"
@@ -136,7 +137,7 @@ SPDX-License-Identifier: MIT
           :readonly="!canEdit"
         />
 
-        <v-text-field v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
+        <v-text-field v-if="item.binding !== 's7'" v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
 
         <!-- The stored property's value, read once through DataLink (ADR 0062). -->
         <div v-if="read && target.mode === 'edit'" class="d-flex flex-column ga-2">
@@ -214,11 +215,21 @@ SPDX-License-Identifier: MIT
   const topLevel = computed(() => props.target.mode === 'add'
     ? props.target.parentPath === props.item.path
     : props.item.properties.some(property => property.path === existing.value?.path))
-  const formTerms = computed(() => props.item.binding ? bindingOf(props.item.binding).formTerms.filter(term => term.valueType !== 'collection' && term.valueType !== 'reference') : [])
+  function applies (name: string): boolean {
+    if (name === 's7_db') {
+      return state.terms.s7_area === 'DB'
+    }
+    if (name === 's7_bit') {
+      return state.terms.s7_type === 'BOOL'
+    }
+    return name !== 's7_length' || state.terms.s7_type === 'STRING'
+  }
+  const formTerms = computed(() => props.item.binding ? bindingOf(props.item.binding).formTerms.filter(term => applies(term.idShort) && term.valueType !== 'collection' && term.valueType !== 'reference') : [])
   const heading = computed(() => props.target.mode === 'add' ? t('editor.newProperty') : (existing.value?.title || existing.value?.idShort || ''))
 
   /** New properties start with the terms most devices need. */
   const defaults: Record<string, Record<string, string>> = {
+    s7: { s7_area: 'DB' },
     bacnet: { bacv_useService: 'ReadProperty' },
     http: { htv_methodName: 'GET' },
     mqtt: { mqv_controlPacket: 'subscribe' },
@@ -283,6 +294,13 @@ SPDX-License-Identifier: MIT
       subprotocol: state.subprotocol.trim() || undefined,
       ...(state.bacnetType === (bacnetType(existing.value) ?? null) ? {} : { bacnetType: state.bacnetType }),
       terms: { ...state.terms },
+    }
+    if (props.item.binding === 's7') {
+      for (const name of Object.keys(form.terms)) {
+        if (!applies(name)) {
+          form.terms[name] = undefined
+        }
+      }
     }
     if (props.item.binding === 'mqtt' && !sparkplug.value) {
       form.terms.sparkplug_metric = undefined

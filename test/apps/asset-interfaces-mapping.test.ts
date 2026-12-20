@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
-import { addInterface, addProperty, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { addInterface, addProperty, setEndpointTerm, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { blobText, fillBlobValues, readAimc } from '../../apps/asset-interfaces/ui/src/model/aimc'
 import { addConfiguration, addSink, addSource, connect, convertInPlace, disconnect, duplicateConfiguration, isAimcV1, moveSink, removeConfiguration, removeSink, removeSource, renameId, setDefaultPolling, setOrdered, setReference, setSourcePolling, setTransformation } from '../../apps/asset-interfaces/ui/src/model/aimc-edit'
 import { childNamed, children } from '../../apps/asset-interfaces/ui/src/model/elements'
@@ -226,6 +226,16 @@ describe('writing to assets', () => {
       href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: metric },
     })
   }
+  const s7 = addInterface(writable, 's7', 'PLC', 's7://192.0.2.1')
+  const mapped = addInterface(writable, 's7', 'PLC mapped', 's7://[::ffff:192.0.2.1]:102')
+  setEndpointTerm(writable, mapped, 's7_rack', '0')
+  setEndpointTerm(writable, mapped, 's7_slot', '1')
+  addProperty(writable, mapped, 'heat', { type: 'number' }, { terms: { s7_area: 'DB', s7_db: '1', s7_offset: '0', s7_type: 'REAL' } })
+  setEndpointTerm(writable, s7, 's7_rack', '0')
+  setEndpointTerm(writable, s7, 's7_slot', '1')
+  for (const [name, offset] of [['heat', '0'], ['sameHeat', '00'], ['fan', '4']] as const) {
+    addProperty(writable, s7, name, { type: 'number' }, { terms: { s7_area: 'DB', s7_db: '1', s7_offset: offset, s7_type: 'REAL' } })
+  }
   const bacnet = addInterface(writable, 'bacnet', 'Heating', 'bacnet://heater')
   const write = { bacnetType: 'Real', terms: { bacv_useService: 'WriteProperty' } }
   addProperty(writable, bacnet, 'heat', { type: 'number' }, { ...write, href: '/2,1/85' })
@@ -391,9 +401,19 @@ describe('writing to assets', () => {
     ])
   })
 
+  it('compares IPv4 and its mapped IPv6 spelling as one S7 station', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'value')
+    addSink(submodel, 0, device(at(s7, 'heat')), 'a')
+    addSink(submodel, 0, device(at(mapped, 'heat')), 'b')
+    expect((await check(submodel)).findings.map(finding => finding.code)).toContain('deviceSinkTwice')
+  })
+
   it.each([
     ['Modbus', 'InterfaceMODBUS', 'current_l1', 'setpoint_l1'],
     ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
+    ['S7', s7, 'heat', 'sameHeat'],
     ['Sparkplug B', sparkplug, 'heat', 'sameHeat'],
     ['BACnet', bacnet, 'heat', 'sameHeat'],
     ['SNMP', snmp, 'sysName', 'hostname'],
@@ -415,6 +435,7 @@ describe('writing to assets', () => {
 
   it.each([
     ['a Modbus coil from the holding register with its number', 'InterfaceMODBUS', 'current_l1', 'trip_l1'],
+    ['two offsets in an S7 data block', s7, 'heat', 'fan'],
     ['two metrics on one Sparkplug B topic', sparkplug, 'heat', 'fan'],
     ['two parameters of one IO-Link device', iolink, 'mode', 'delay'],
   ])('tells %s', async (_, itf, first, second) => {

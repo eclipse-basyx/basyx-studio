@@ -223,7 +223,7 @@ SPDX-License-Identifier: MIT
   const rows = computed(() => {
     const query = search.value.trim().toLowerCase()
     const matches = (property: AidProperty): boolean => !query
-      || [property.idShort, property.title, property.key, property.form?.href, property.unit].some(value => value?.toLowerCase().includes(query))
+      || [property.idShort, property.title, property.key, property.form?.href, address(property), property.unit].some(value => value?.toLowerCase().includes(query))
       || property.properties.some(child => matches(child))
     const flat: Array<{ property: AidProperty, depth: number, first: boolean, last: boolean, problem: string | undefined }> = []
     const walk = (list: AidProperty[], depth: number) => {

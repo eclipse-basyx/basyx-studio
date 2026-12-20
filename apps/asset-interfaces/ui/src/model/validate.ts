@@ -8,7 +8,7 @@ import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
-import { bindingOf, interfaceSemanticId, isSparkplug, propertyDefinitionId } from './bindings'
+import { bindingOf, interfaceSemanticId, isSparkplug, propertyDefinitionId, s7Sizes } from './bindings'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -66,7 +66,11 @@ export function validateAid (model: AidModel): Finding[] {
         findings.push({ severity: 'error', code: 'formMissing', path: property.path, params: { name: property.idShort } })
         continue
       }
-      if (!property.form.href) {
+      if (item.binding === 's7') {
+        if (!s7Address(item, property)) {
+          findings.push({ severity: 'error', code: 's7Address', path: property.form.path })
+        }
+      } else if (!property.form.href) {
         findings.push({ severity: 'error', code: 'hrefMissing', path: property.form.path, params: { name: property.idShort } })
       } else if (item.binding === 'opcua' && !nodeIdOfHref(property.form.href)) {
         findings.push({ severity: 'warning', code: 'opcuaNodeId', path: property.form.path, params: { name: property.idShort } })
@@ -314,6 +318,75 @@ export function sparkplugProblem (item: AidInterface, property: AidProperty, wri
   } catch {
     return 'sparkplugTopic'
   }
+}
+
+function s7Base (base: string): URL | undefined {
+  if (!/^s7:\/\/(?:[\w.-]+|\[[a-f\d:.]+\])(?::\d+)?\/?$/i.test(base)) {
+    return undefined
+  }
+  try {
+    const url = new URL(base)
+    return url.port === '0' ? undefined : url
+  } catch {
+    return undefined
+  }
+}
+
+// URL serializes mapped addresses in hexadecimal. Match DataLink's netip.Unmap.
+function s7Host (url: URL): string {
+  const mapped = /^\[::ffff:([a-f\d]+):([a-f\d]+)\]$/.exec(url.hostname)
+  if (!mapped) {
+    return hostPort(url, '102').toLowerCase()
+  }
+  const bytes = mapped.slice(1).flatMap(word => {
+    const n = Number.parseInt(word, 16)
+    return [n >> 8, n & 255]
+  })
+  return `${bytes.join('.')}:${url.port || '102'}`
+}
+
+function s7PropertyType (type: string): string {
+  if (type === 'BOOL' || type === 'STRING') {
+    return type === 'BOOL' ? 'boolean' : 'string'
+  }
+  return ['REAL', 'LREAL'].includes(type) ? 'number' : 'integer'
+}
+
+// Canonical start address, shared by read eligibility and duplicate-sink checks.
+export function s7Address (item: AidInterface, property: AidProperty): string | undefined {
+  const form = property.form
+  if (!form || form.href || item.aidVersion !== '1.2' || item.semanticId !== interfaceSemanticId
+    || property.semanticId !== propertyDefinitionId || item.bindingSemanticId !== bindingOf('s7').semanticIds[0]) {
+    return undefined
+  }
+  const own = form.security.filter(Boolean)
+  const names = own.length > 0 ? own : item.security.filter(Boolean)
+  if (names.length === 0 || names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
+    return undefined
+  }
+  const url = s7Base(item.base ?? '')
+  if (!url) {
+    return undefined
+  }
+  const term = (name: string) => termValue(form.terms, `s7_${name}`) ?? ''
+  const valid = (value: string, max: number, min = 0) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max
+  const rack = termValue(item.endpointTerms, 's7_rack') ?? ''
+  const slot = termValue(item.endpointTerms, 's7_slot') ?? ''
+  const area = term('area')
+  const type = term('type')
+  const size = type === 'STRING' ? Number(term('length')) + 2 : s7Sizes[type]
+  const expected = s7PropertyType(type)
+  if (!valid(rack, 7) || !valid(slot, 31) || !['DB', 'I', 'Q', 'M'].includes(area)
+    || (area === 'DB' ? !valid(term('db'), 65_535, 1) : term('db') !== '')
+    || (type === 'BOOL' ? !valid(term('bit'), 7) : term('bit') !== '')
+    || (type === 'STRING' ? !valid(term('length'), 254, 1) : term('length') !== '')
+    || !size || !valid(term('offset'), 2 ** 21 - size)
+    || (property.type !== expected && !(expected === 'integer' && property.type === 'number'))) {
+    return undefined
+  }
+  const block = area === 'DB' ? `DB${Number(term('db'))}` : area
+  const bit = type === 'BOOL' ? `.${Number(term('bit'))}` : ''
+  return `s7://${s7Host(url)}/${Number(rack)}/${Number(slot)}/${block}/${Number(term('offset'))}${bit}`
 }
 
 const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])
@@ -687,6 +760,7 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
       const modbusFunction = term('modv_function')
       return modbusFunction ? modbusWriteFunctions.has(modbusFunction) : ['Coil', 'HoldingRegister'].includes(term('modv_entity') ?? '')
     }
+    case 's7':
     case 'opcua': {
       return property.form !== undefined
     }
@@ -734,6 +808,7 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
   return [
     ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
     ...(property.constant ? ['deviceSinkConst'] : []),
+    ...(item.binding === 's7' && !s7Address(item, property) ? ['s7Address'] : []),
     ...(bacnet ? [bacnet] : []),
     ...(sparkplug ? [sparkplug] : []),
     ...(item.binding === 'bacnet' || formWrites(item, property) ? [] : ['deviceSinkForm']),
@@ -823,6 +898,9 @@ const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, pr
  */
 function deviceAddress (item: AidInterface, property: AidProperty): string | undefined {
   const href = property.form?.href ?? ''
+  if (item.binding === 's7') {
+    return s7Address(item, property)
+  }
   const address = item.binding && deviceAddresses[item.binding]
   // IO-Link alone takes a form without href, which names the base's device.
   if (!address || (!href && item.binding !== 'iolink') || deviceSinkProblems(item, property).length > 0) {
@@ -926,6 +1004,9 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
   for (const configuration of model.configurations) {
     for (const source of configuration.sources) {
       const resolved = resolve(source.reference)
+      if (resolved.aid?.item.binding === 's7' && !s7Address(resolved.aid.item, resolved.aid.property)) {
+        findings.push({ severity: 'error', code: 's7Address', path: source.path ?? configuration.path })
+      }
       if (resolved.aid?.item.binding === 'bacnet' || resolved.aid?.item.binding === 'mqtt') {
         const { item, property } = resolved.aid
         const code = item.binding === 'mqtt' ? sparkplugProblem(item, property, false) : bacnetProblem(item, property, false)

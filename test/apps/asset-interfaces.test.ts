@@ -8,7 +8,7 @@ import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescrip
 import { describe, expect, it } from 'vitest'
 import { addressOf, detectBinding, flatProperties, readAid, resolveHref, termValue } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { aimcSubmodelSemanticIds, convertAimcToV2, readAimc, uniqueId } from '../../apps/asset-interfaces/ui/src/model/aimc'
-import { bindings, genericFormTerms } from '../../apps/asset-interfaces/ui/src/model/bindings'
+import { genericFormTerms, templateBindings } from '../../apps/asset-interfaces/ui/src/model/bindings'
 import { childNamed, children, decodeBase64, encodeBase64, semanticId, supplementalSemanticIds } from '../../apps/asset-interfaces/ui/src/model/elements'
 import { elementAt, lastIdShort, locate, parsePath, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
 import { canHoldValue, displayValue, resolvedFor, resolveReferences } from '../../apps/asset-interfaces/ui/src/model/resolve'
@@ -126,7 +126,7 @@ describe('AID model', () => {
 
   it('has the terms and semantic IDs of the 1.2.1 template for every binding', () => {
     const template = submodel('aid-1.2.1-template.json', 'AssetInterfacesDescription')
-    for (const binding of bindings) {
+    for (const binding of templateBindings) {
       const item = children(template).find(element => supplementalSemanticIds(element).some(id => binding.semanticIds.includes(id)))
       expect(item, binding.id).toBeDefined()
       const property = children(childNamed(childNamed(item, 'InteractionMetadata'), 'properties'))[0]

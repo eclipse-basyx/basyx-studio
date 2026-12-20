@@ -9,7 +9,7 @@
 // semantic IDs are those of the 1.2.1 template; a unit test checks them
 // against it.
 
-export type BindingId = 'http' | 'mqtt' | 'modbus' | 'opcua' | 'bacnet' | 'iolink' | 'snmp' | 'can'
+export type BindingId = 'http' | 'mqtt' | 'modbus' | 'opcua' | 'bacnet' | 'iolink' | 'snmp' | 'can' | 's7'
 
 export interface Term {
   idShort: string
@@ -63,7 +63,7 @@ export function isSparkplug (contentType?: string | null): boolean {
   return contentType?.split(';', 1)[0]?.trim().toLowerCase() === sparkplugContentType
 }
 
-export const bindings: Binding[] = [
+export const templateBindings: Binding[] = [
   {
     id: 'http',
     label: 'HTTP',
@@ -194,6 +194,33 @@ export const bindings: Binding[] = [
     schemes: ['can'],
   },
 ]
+
+// BaSyx extension. IDTA 02017 has no S7 protocol vocabulary.
+const s7 = 'https://eclipse.dev/basyx/datalink/s7'
+export const s7Sizes: Record<string, number> = {
+  BOOL: 1, BYTE: 1, USINT: 1, SINT: 1, WORD: 2, UINT: 2, INT: 2, DWORD: 4, UDINT: 4, DINT: 4, REAL: 4, LREAL: 8,
+}
+export const bindings: Binding[] = [...templateBindings, {
+  id: 's7',
+  label: 'Siemens S7',
+  icon: 'mdi-chip',
+  semanticIds: [s7],
+  prefix: 's7_',
+  endpointTerms: terms(`${s7}#`, 's7_', [
+    ['rack', 'rack', 'xs:integer'],
+    ['slot', 'slot', 'xs:integer'],
+  ]),
+  formTerms: terms(`${s7}#`, 's7_', [
+    ['area', 'area', 'xs:string', ['DB', 'I', 'Q', 'M']],
+    ['db', 'db', 'xs:integer'],
+    ['offset', 'offset', 'xs:integer'],
+    ['type', 'type', 'xs:string', [...Object.keys(s7Sizes), 'STRING']],
+    ['bit', 'bit', 'xs:integer'],
+    ['length', 'length', 'xs:integer'],
+  ]),
+  delivery: 'poll',
+  schemes: ['s7'],
+}]
 
 /** The binding with this ID. */
 export function bindingOf (id: BindingId): Binding {

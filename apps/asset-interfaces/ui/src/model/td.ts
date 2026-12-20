@@ -21,6 +21,7 @@ import { elementAt } from './references'
 const namespaces: Partial<Record<BindingId, string>> = {
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
+  s7: `${bindingOf('s7').semanticIds[0]}#`,
   modbus: 'https://www.w3.org/2019/wot/modbus#',
   opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
   bacnet: 'http://www.w3.org/2022/bacnet#',
@@ -30,7 +31,7 @@ const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
 
 /** `htv_methodName` → `htv:methodName`. */
 function tdTerm (idShort: string): string {
-  return idShort.replace(/^([a-z]+v)_/, '$1:')
+  return idShort.replace(/^([a-z]+v|s7)_/, '$1:')
 }
 
 /** A term's value as JSON: booleans and numbers by the binding's value type. */
@@ -71,6 +72,9 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
     const form: JsonObject = {}
     if (property.form.href) {
       form.href = property.form.href
+    } else if (item.binding === 's7' && item.base) {
+      // TD requires a form target. The AID instead carries the address in terms.
+      form.href = item.base
     }
     if (property.form.contentType) {
       form.contentType = property.form.contentType
@@ -216,11 +220,14 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
 }
 
 /** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
-function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject): void {
+function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string): void {
   const form = Array.isArray(value.forms) ? value.forms[0] as JsonObject | undefined : undefined
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
+  if (binding === 's7' && formFields && formFields.href === base) {
+    delete formFields.href
+  }
   if (binding === 'mqtt' && formFields?.terms && form?.sparkplug_metric !== undefined) {
     formFields.terms.sparkplug_metric = text(form.sparkplug_metric)
   }
@@ -280,7 +287,7 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     const skippedHere = importSecurity(submodel, path, td, binding)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
-      importProperty(submodel, binding, path, name, property)
+      importProperty(submodel, binding, path, name, property, ownBase)
     }
   }
   notes.push(...(skipped ?? []).map(name => ({ code: 'schemeSkipped', params: { name } })))

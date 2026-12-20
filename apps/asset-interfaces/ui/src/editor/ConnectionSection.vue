@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
     <form-section :hint="t('editor.endpointHint')" :title="t('editor.section.endpoint')">
       <v-text-field
         data-test="field-base"
-        :hint="t('editor.baseHint')"
+        :hint="item.binding === 's7' ? 's7://plc.example.org:102' : t('editor.baseHint')"
         :label="t('aid.base')"
         :model-value="item.base ?? ''"
         persistent-hint
