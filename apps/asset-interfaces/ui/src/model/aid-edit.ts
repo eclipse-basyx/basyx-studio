@@ -4,7 +4,7 @@
 
 import type { BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { detectBinding } from './aid'
+import { bacnetNamespace, detectBinding } from './aid'
 import { bindingOf } from './bindings'
 import { childNamed, children, clone, joinPath } from './elements'
 import { elementAt, parsePath } from './references'
@@ -250,6 +250,7 @@ export interface FormFields {
   href?: string
   contentType?: string
   subprotocol?: string
+  bacnetType?: string | null
   terms?: Record<string, string | undefined>
 }
 
@@ -320,6 +321,19 @@ export function setFormFields (submodel: JsonObject, propertyPath: string, field
   for (const field of ['href', 'contentType', 'subprotocol'] as const) {
     if (field in fields) {
       setTerm(form, formTemplate, field, fields[field])
+    }
+  }
+  if (binding === 'bacnet' && fields.bacnetType !== undefined) {
+    const name = 'bacv_hasDataType'
+    const existing = childNamed(form, name)
+    if (fields.bacnetType) {
+      const type = existing ?? instantiate(childNamed(formTemplate, name)!)
+      type.supplementalSemanticIds = [{ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: bacnetNamespace + fields.bacnetType }] }]
+      if (!existing) {
+        insertInTemplateOrder(form, formTemplate, type)
+      }
+    } else {
+      setChildren(form, children(form).filter(child => child !== existing))
     }
   }
   for (const [idShort, value] of Object.entries(fields.terms ?? {})) {

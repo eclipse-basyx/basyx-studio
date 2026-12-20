@@ -130,11 +130,11 @@ export const bindings: Binding[] = [
     semanticIds: ['http://www.w3.org/2022/bacnet'],
     prefix: 'bacv_',
     formTerms: terms('http://www.w3.org/2022/bacnet#', 'bacv_', [
-      ['useService', 'usesService', 'xs:string', ['ReadProperty', 'WriteProperty', 'SubscribeCOV', 'SubscribeCOVProperty']],
+      ['useService', 'usesService', 'xs:string', ['ReadProperty', 'WriteProperty', 'SubscribeCOV']],
       ['hasDataType', 'hasDataType', 'collection'],
     ]),
     endpointTerms: [],
-    delivery: 'poll',
+    delivery: 'either',
     schemes: ['bacnet'],
   },
   {

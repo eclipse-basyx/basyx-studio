@@ -220,6 +220,10 @@ describe('writing to assets', () => {
   addProperty(writable, snmp, 'ifAdminStatus', { type: 'integer' }, { href: '1.3.6.1.2.1.2.2.1.7.1', terms: { snmpv_pduType: 'snmpv:SetRequestPDU' } })
   addProperty(writable, snmp, 'sysUpTime', { type: 'integer' }, { href: '1.3.6.1.2.1.1.3.0', terms: { snmpv_pduType: 'GetRequestPDU' } })
   addProperty(writable, snmp, 'enabled', { type: 'boolean' }, { href: '1.3.6.1.4.1.1.0', terms: { snmpv_version: 'SNMPv3' } })
+  const bacnet = addInterface(writable, 'bacnet', 'Heating', 'bacnet://heater')
+  const write = { bacnetType: 'Real', terms: { bacv_useService: 'WriteProperty' } }
+  addProperty(writable, bacnet, 'heat', { type: 'number' }, { ...write, href: '/2,1/85' })
+  addProperty(writable, bacnet, 'sameHeat', { type: 'number' }, { ...write, href: 'bacnet://HEATER:47808/analog-value,1/present-value' })
   // An IO-Link master: a POST with write access rights, of the whole payload.
   const iolink = addInterface(writable, 'iolink', 'Valve block', 'iolink.http://master')
   addProperty(writable, iolink, 'valves', { type: 'integer' }, { href: '/iolink/v1/devices/master1port2', terms: { iolv_type: 'uint8', iolv_accessRights: 'RW' } })
@@ -373,6 +377,7 @@ describe('writing to assets', () => {
   it.each([
     ['Modbus', 'InterfaceMODBUS', 'current_l1', 'setpoint_l1'],
     ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
+    ['BACnet', bacnet, 'heat', 'sameHeat'],
     ['SNMP', snmp, 'sysName', 'hostname'],
     ['IO-Link', iolink, 'valves', 'outputs'],
     ['IO-Link parameter', iolink, 'mode', 'mode_value'],

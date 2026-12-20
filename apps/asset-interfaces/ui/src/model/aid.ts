@@ -31,6 +31,9 @@ export interface TermValue {
   keys?: string[]
   /** The children of a collection or list, each as its terms, such as the entries of `iolv_enumeratedValues`. */
   entries?: TermValue[][]
+  /** BACnet carries its scalar type as a supplemental semantic ID on the collection. */
+  bacnetTypes?: string[]
+  valueMap?: TermValue[][]
 }
 
 export interface SecurityScheme {
@@ -107,6 +110,12 @@ export function aidVersionOf (id: string): AidVersion | undefined {
   return (Object.keys(aidSubmodelSemanticIds) as AidVersion[]).find(version => aidSubmodelSemanticIds[version] === id)
 }
 
+export const bacnetNamespace = `${bindingOf('bacnet').semanticIds[0]}#`
+
+export function bacnetType (property: AidProperty | undefined): string | undefined {
+  return property?.form?.terms.find(term => term.idShort === 'bacv_hasDataType')?.bacnetTypes?.[0]
+}
+
 const endpointCommon = new Set(['base', 'contentType', 'protocolVersion', 'security', 'securityDefinitions'])
 
 function termValues (element: JsonObject | undefined, path: string, skip: Set<string>): TermValue[] {
@@ -120,6 +129,12 @@ function termValues (element: JsonObject | undefined, path: string, skip: Set<st
         idShort: String(child.idShort),
         value: text(child),
         path: own,
+        ...(child.idShort === 'bacv_hasDataType'
+          ? {
+              bacnetTypes: supplementalSemanticIds(child).filter(id => id.startsWith(bacnetNamespace)).map(id => id.slice(bacnetNamespace.length)),
+              valueMap: childNamed(child, 'bacv_hasValueMap') && children(childNamed(child, 'bacv_hasValueMap')).map((entry, index) => termValues(entry, itemPath(joinPath(own, 'bacv_hasValueMap'), index), new Set())),
+            }
+          : {}),
         ...(reference ? { keys: reference.keys.map(key => key.value) } : {}),
         ...(collection ? { entries: children(child).map((entry, index) => termValues(entry, typeof entry.idShort === 'string' ? joinPath(own, entry.idShort) : itemPath(own, index), new Set())) } : {}),
       }
