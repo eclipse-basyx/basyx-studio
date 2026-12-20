@@ -9,7 +9,7 @@ import type { BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readAid } from './aid'
 import { addInterface, addProperty, addSecurityScheme, removeSecurityScheme, schemeTemplates, setEndpointSecurity, setEndpointTerm, setInterfaceField, setPropertyFields, setSchemeField } from './aid-edit'
-import { bindingOf, bindings } from './bindings'
+import { bindingOf, bindings, isSparkplug } from './bindings'
 import { elementAt } from './references'
 
 // AID interfaces as W3C WoT Thing Descriptions and back. AID maps the TD
@@ -49,7 +49,7 @@ function numeric (value: string | undefined): number | string | undefined {
   return value !== undefined && value.trim() !== '' && Number.isFinite(Number(value)) ? Number(value) : value
 }
 
-function affordance (binding: BindingId | undefined, property: AidProperty): JsonObject {
+function affordance (item: AidInterface, property: AidProperty): JsonObject {
   const result: JsonObject = {}
   const set = (key: string, value: unknown) => {
     if (value !== undefined && value !== '') {
@@ -65,7 +65,7 @@ function affordance (binding: BindingId | undefined, property: AidProperty): Jso
   set('minimum', numeric(property.min))
   set('maximum', numeric(property.max))
   if (property.properties.length > 0) {
-    result.properties = Object.fromEntries(property.properties.map(child => [child.key ?? child.idShort, affordance(binding, child)]))
+    result.properties = Object.fromEntries(property.properties.map(child => [child.key ?? child.idShort, affordance(item, child)]))
   }
   if (property.form) {
     const form: JsonObject = {}
@@ -74,13 +74,15 @@ function affordance (binding: BindingId | undefined, property: AidProperty): Jso
     }
     if (property.form.contentType) {
       form.contentType = property.form.contentType
+    } else if (item.binding === 'mqtt' && isSparkplug(item.contentType)) {
+      form.contentType = item.contentType
     }
     if (property.form.subprotocol) {
       form.subprotocol = property.form.subprotocol
     }
     for (const term of property.form.terms) {
       if (term.value !== undefined && term.value !== '') {
-        form[tdTerm(term.idShort)] = termJson(binding, term.idShort, term.value)
+        form[tdTerm(term.idShort)] = termJson(item.binding, term.idShort, term.value)
       }
     }
     result.forms = [form]
@@ -115,7 +117,7 @@ export function toThingDescription (item: AidInterface): JsonObject {
       td[tdTerm(term.idShort)] = termJson(item.binding, term.idShort, term.value)
     }
   }
-  td.properties = Object.fromEntries(item.properties.map(property => [property.key ?? property.idShort, affordance(item.binding, property)]))
+  td.properties = Object.fromEntries(item.properties.map(property => [property.key ?? property.idShort, affordance(item, property)]))
   return td
 }
 
@@ -219,6 +221,9 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
+  if (binding === 'mqtt' && formFields?.terms && form?.sparkplug_metric !== undefined) {
+    formFields.terms.sparkplug_metric = text(form.sparkplug_metric)
+  }
   const path = addProperty(submodel, parentPath, name, fieldsOf(name, value), formFields)
   if (elementAt(submodel, path)?.idShort !== name) {
     // The TD's name is not a valid idShort: AID keeps it as `key`.

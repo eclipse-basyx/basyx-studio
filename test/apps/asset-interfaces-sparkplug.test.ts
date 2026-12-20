@@ -7,6 +7,7 @@ import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
 import { readAid, termValue } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addInterface, addProperty, setFormFields, setInterfaceField } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { sparkplugContentType } from '../../apps/asset-interfaces/ui/src/model/bindings'
+import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
 import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
 
@@ -31,6 +32,21 @@ describe('Sparkplug B MQTT forms', () => {
     setFormFields(aid, path, { terms: { sparkplug_metric: undefined } })
     expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('sparkplugMetric')
     expect(readable(read(), path)).toBe(false)
+  })
+
+  it.each(['form', 'endpoint'])('preserves the metric and %s content type through a Thing Description', at => {
+    const { aid, item, path, read } = device()
+    if (at === 'endpoint') {
+      setInterfaceField(aid, item, 'contentType', sparkplugContentType)
+      setFormFields(aid, path, { contentType: undefined })
+    }
+    const imported = newAidSubmodel('urn:test:import')
+    importThingDescription(imported, toThingDescription(read()))
+    const copy = readAid(imported).interfaces[0]!
+    const property = copy.properties[0]!
+    expect(property.form!.contentType).toBe(sparkplugContentType)
+    expect(termValue(property.form!.terms, 'sparkplug_metric')).toBe('Room/Temp')
+    expect(readable(copy, property.path)).toBe(true)
   })
 
   it.each(['spBv1.0/plant/DCMD/edge/boiler', 'spBv1.0/plant/DDATA/edge', 'spBv1.0/+/DDATA/edge/boiler', 'mqtt://other/spBv1.0/g/DDATA/n/d'])('rejects source %s', topic => {

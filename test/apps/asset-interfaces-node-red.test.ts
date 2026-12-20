@@ -167,6 +167,15 @@ describe('Node-RED export', () => {
     const configuration = (sourceReference: string) => ({ path: 'MappingConfigurations[0]', index: 0, defaultPollingInterval: 5, transformation: undefined, interfaceReference: null, sources: [{ path: undefined, sourceId: 'counter', reference: reference(sourceReference), pollingInterval: undefined }], sinks: [{ path: undefined, sinkId: 'counter', reference: reference('sink') }], ordered: false })
     const lookup = (resolved: ReturnType<typeof resolve>) => (value: Parameters<typeof resolve>[0]) => value?.keys[0]?.value === 'sink' ? sinkResolved : resolved
 
+    for (const inherited of [true, false]) {
+      const sparkplug = source('mqtt', 'spBv1.0/group/DDATA/node/device', [['sparkplug_metric', 'Running']])
+      const target = inherited ? sparkplug.aid!.item : sparkplug.aid!.property.form!
+      target.contentType = 'application/vnd.sparkplug.b'
+      const result = exportNodeRed({ version: '2.0', configurations: [configuration('mqtt')] }, lookup(sparkplug), 'M')
+      expect(result.notes).toContainEqual(expect.objectContaining({ code: 'bindingUnsupported' }))
+      expect(result.flow).not.toContainEqual(expect.objectContaining({ type: 'mqtt in' }))
+    }
+
     const modbus = exportNodeRed({ version: '2.0', configurations: [configuration('modbus')] }, lookup(source('modbus', '40001?quantity=4', [['modv_type', 'xsd:long']])), 'M').flow as Node[]
     const decode = modbus.find(node => node.type === 'function' && String(node.func).includes('registers'))!
     // 2^40 + 5 in four big-endian registers.

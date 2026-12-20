@@ -8,7 +8,7 @@ import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { resolveHref, termValue } from './aid'
-import { bindingOf } from './bindings'
+import { bindingOf, isSparkplug } from './bindings'
 import { flowToJs } from './flow-js'
 import { readFlow } from './flow-lua'
 import { payloadTypeOf } from './imports'
@@ -530,7 +530,9 @@ function readSource (context: SourceContext, resolved: Resolved): Placed {
   if (!aid) {
     return readElement(read, resolved)
   }
-  switch (aid.item.binding) {
+  // The generic MQTT nodes cannot decode a Sparkplug B metric.
+  const sparkplug = aid.item.binding === 'mqtt' && isSparkplug(aid.property.form?.contentType || aid.item.contentType)
+  switch (sparkplug ? undefined : aid.item.binding) {
     case 'http': {
       return readHttp(read, aid)
     }
@@ -546,7 +548,7 @@ function readSource (context: SourceContext, resolved: Resolved): Placed {
     default: {
       const { item, property } = aid
       const address = resolveHref(item.base, property.form?.href)
-      const label = item.binding ? bindingOf(item.binding).label : item.idShort
+      const label = sparkplug ? 'Sparkplug B' : (item.binding ? bindingOf(item.binding).label : item.idShort)
       context.builder.notes.push({ code: 'bindingUnsupported', mapping: context.mapping, params: { id: context.sourceId, binding: label } })
       const placeholder = functionNode(context, `${context.key}:unsupported`, `${context.sourceId}: ${label}`, [`// Read ${commentText(address ?? '')} with a ${commentText(label)} node, then pass the value on.`, `msg.topic = ${JSON.stringify(context.sourceId)};`, 'return msg;'], 660, context.y)
       return { last: placeholder }
