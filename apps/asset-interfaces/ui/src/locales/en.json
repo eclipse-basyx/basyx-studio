@@ -276,6 +276,8 @@
     },
     "note": {
       "actionsSkipped": "Actions and events left out: {count}.",
+      "enipOperation": "Skipped {name}. EtherNet/IP requires a form that permits both reading and writing.",
+      "enipSecurity": "Skipped {name}. EtherNet/IP requires a valid nosec security definition.",
       "mtconnectOperation": "Skipped {name}. MTConnect requires a readable property.",
       "mtconnectHeaders": "Skipped {name}. MTConnect does not support custom HTTP headers.",
       "mtconnectSecurity": "Skipped {name}. Check the MTConnect security scheme names and definitions.",

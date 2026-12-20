@@ -276,6 +276,8 @@
     },
     "note": {
       "actionsSkipped": "Acciones y eventos omitidos: {count}.",
+      "enipOperation": "Se omitió {name}. El formulario EtherNet/IP debe permitir la lectura y la escritura.",
+      "enipSecurity": "Se omitió {name}. EtherNet/IP requiere una definición de seguridad nosec válida.",
       "mtconnectOperation": "Se omitió {name}. MTConnect requiere una propiedad que se pueda leer.",
       "mtconnectHeaders": "Se omitió {name}. MTConnect no admite cabeceras HTTP personalizadas.",
       "mtconnectSecurity": "Se omitió {name}. Compruebe los nombres y las definiciones de los esquemas de seguridad de MTConnect.",

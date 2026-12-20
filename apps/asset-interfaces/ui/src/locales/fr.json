@@ -276,6 +276,8 @@
     },
     "note": {
       "actionsSkipped": "Actions et événements ignorés : {count}.",
+      "enipOperation": "{name} ignoré. Le formulaire EtherNet/IP doit autoriser la lecture et l’écriture.",
+      "enipSecurity": "{name} ignoré. EtherNet/IP nécessite une définition de sécurité nosec valide.",
       "mtconnectOperation": "{name} ignoré. MTConnect nécessite une propriété lisible.",
       "mtconnectHeaders": "{name} ignoré. MTConnect ne prend pas en charge les en-têtes HTTP personnalisés.",
       "mtconnectSecurity": "{name} ignoré. Vérifiez les noms et les définitions des mécanismes de sécurité MTConnect.",

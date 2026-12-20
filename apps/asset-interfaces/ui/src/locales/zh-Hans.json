@@ -276,6 +276,8 @@
     },
     "note": {
       "actionsSkipped": "已跳过的操作和事件：{count}。",
+      "enipOperation": "已跳过 {name}。EtherNet/IP 表单必须同时允许读取和写入。",
+      "enipSecurity": "已跳过 {name}。EtherNet/IP 需要有效的 nosec 安全定义。",
       "mtconnectOperation": "已跳过 {name}。MTConnect 需要可读取的属性。",
       "mtconnectHeaders": "已跳过 {name}。MTConnect 不支持自定义 HTTP 请求头。",
       "mtconnectSecurity": "已跳过 {name}。请检查 MTConnect 安全方案的名称和定义。",

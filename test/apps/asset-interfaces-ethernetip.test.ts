@@ -40,6 +40,35 @@ describe('EtherNet/IP extension', () => {
     expect(enipAddress(copy, copy.properties[1]!)).toBe('enip://plc:44818/1/0/attribute/100/1/5')
   })
 
+  it('keeps form security overrides and skips unsupported security and one-way operations', () => {
+    const aid = newAidSubmodel('urn:test:import')
+    const form = { 'href': 'enip://plc', 'enip:tag': 'A', 'enip:type': 'REAL', 'security': 'public' }
+    const { notes } = importThingDescription(aid, {
+      base: 'enip://plc',
+      securityDefinitions: { public: { scheme: 'nosec' }, operator: { scheme: 'basic' } },
+      security: ['operator'],
+      properties: {
+        Speed: { type: 'number', forms: [{ ...form, op: ['readproperty', 'writeproperty'] }] },
+        Missing: { type: 'number', forms: [{ ...form, security: 'missing' }] },
+        Protected: { type: 'number', forms: [{ ...form, security: ['operator'] }] },
+        Read: { type: 'number', readOnly: true, forms: [form] },
+        Write: { type: 'number', writeOnly: true, forms: [form] },
+        ReadOp: { type: 'number', forms: [{ ...form, op: 'readproperty' }] },
+        WriteOp: { type: 'number', forms: [{ ...form, op: ['writeproperty'] }] },
+      },
+    })
+    expect(notes.map(note => note.code)).toEqual(['enipSecurity', 'enipSecurity', 'enipOperation', 'enipOperation', 'enipOperation', 'enipOperation'])
+    const item = readAid(aid).interfaces[0]!
+    expect(item.properties).toHaveLength(1)
+    expect(item.security).toEqual(['basic_sc'])
+    expect(item.properties[0]!.form!.security).toEqual(['nosec_sc'])
+    const copy = newAidSubmodel('urn:test:copy')
+    expect(importThingDescription(copy, toThingDescription(item)).notes).toEqual([])
+    const restored = readAid(copy).interfaces[0]!
+    expect(restored.security).toEqual(['basic_sc'])
+    expect(enipAddress(restored, restored.properties[0]!)).toBe('enip://plc:44818/direct/tag/a')
+  })
+
   it('rejects invalid addresses for sources and sinks', () => {
     const { aid, item, path, read } = device()
     const rejected = () => {

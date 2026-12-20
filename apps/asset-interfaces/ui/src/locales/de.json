@@ -276,6 +276,8 @@
     },
     "note": {
       "actionsSkipped": "Ausgelassene Aktionen und Ereignisse: {count}.",
+      "enipOperation": "{name} übersprungen. Das EtherNet/IP-Formular muss Lesen und Schreiben erlauben.",
+      "enipSecurity": "{name} übersprungen. EtherNet/IP benötigt eine gültige nosec-Sicherheitsdefinition.",
       "mtconnectOperation": "{name} übersprungen. MTConnect benötigt eine lesbare Eigenschaft.",
       "mtconnectHeaders": "{name} übersprungen. MTConnect unterstützt keine eigenen HTTP-Header.",
       "mtconnectSecurity": "{name} übersprungen. Prüfen Sie Namen und Definitionen der MTConnect-Sicherheitsschemata.",

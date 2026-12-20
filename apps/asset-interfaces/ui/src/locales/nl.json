@@ -276,6 +276,8 @@
     },
     "note": {
       "actionsSkipped": "Overgeslagen acties en gebeurtenissen: {count}.",
+      "enipOperation": "{name} overgeslagen. Het EtherNet/IP-formulier moet lezen en schrijven toestaan.",
+      "enipSecurity": "{name} overgeslagen. EtherNet/IP vereist een geldige nosec-beveiligingsdefinitie.",
       "mtconnectOperation": "{name} overgeslagen. MTConnect vereist een leesbare eigenschap.",
       "mtconnectHeaders": "{name} overgeslagen. MTConnect ondersteunt geen aangepaste HTTP-headers.",
       "mtconnectSecurity": "{name} overgeslagen. Controleer de namen en definities van de MTConnect-beveiligingsschema’s.",
