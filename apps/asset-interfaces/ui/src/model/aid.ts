@@ -4,7 +4,7 @@
 
 import type { Binding, BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bindingOf, bindings, genericFormTerms, thingDescriptionId } from './bindings'
+import { bindingOf, bindings, genericFormTerms, templateBindings, thingDescriptionId } from './bindings'
 import { booleanOf, childNamed, children, childText, itemPath, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
 import { formatNodeId, nodeIdOfHref } from './opcua'
 import { lastIdShort, referenceOf } from './references'
@@ -263,7 +263,9 @@ function bindingByTerms (element: JsonObject): Binding | undefined {
     }
   }
   collect(element, 0)
-  return bindings.find(binding => idShorts.some(idShort => idShort.startsWith(binding.prefix)))
+  // An S7 extension must declare its semantic ID. A user property such
+  // as s7_temperature in an OPC UA interface is not a binding term.
+  return templateBindings.find(binding => idShorts.some(idShort => idShort.startsWith(binding.prefix)))
 }
 
 function bindingByScheme (base: string | undefined): Binding | undefined {

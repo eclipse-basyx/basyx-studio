@@ -193,6 +193,7 @@
       "mqtt": "Topic",
       "modbus": "Registro",
       "opcua": "Nodo",
+      "s7": "Dirección",
       "bacnet": "Objeto y propiedad",
       "iolink": "Dirección",
       "snmp": "OID",

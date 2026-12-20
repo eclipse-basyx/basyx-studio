@@ -697,7 +697,7 @@
               "unknown",
               "loop"
             ],
-            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type, SNMP type or content type it does not support; failed, which is retried; unknown after an unclear failure of an HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS and that the mapping's device sinks, or the datapoints of their AID, lead back to."
+            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type, SNMP type or content type it does not support; failed, which is retried; unknown after an unclear failure of an S7 write, BACnet write, IO-Link command or HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS and that the mapping's device sinks, or the datapoints of their AID, lead back to."
           },
           "resultAt": {
             "type": "string",
@@ -705,7 +705,7 @@
           },
           "answer": {
             "type": "string",
-            "description": "The device's answer to a refused write, up to 1 KiB: the HTTP status and body, the Modbus exception, the OPC UA status code, the MQTT reason code, or the SNMP error status."
+            "description": "The device's answer to a refused write, up to 1 KiB: the HTTP status and body, the Modbus exception, the OPC UA status code, the MQTT reason code, the S7 error or the SNMP error status."
           },
           "error": {
             "type": "string"

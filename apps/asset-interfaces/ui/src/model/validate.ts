@@ -332,6 +332,19 @@ function s7Base (base: string): URL | undefined {
   }
 }
 
+// URL serializes mapped addresses in hexadecimal. Match DataLink's netip.Unmap.
+function s7Host (url: URL): string {
+  const mapped = /^\[::ffff:([a-f\d]+):([a-f\d]+)\]$/.exec(url.hostname)
+  if (!mapped) {
+    return hostPort(url, '102').toLowerCase()
+  }
+  const bytes = mapped.slice(1).flatMap(word => {
+    const n = Number.parseInt(word, 16)
+    return [n >> 8, n & 255]
+  })
+  return `${bytes.join('.')}:${url.port || '102'}`
+}
+
 function s7PropertyType (type: string): string {
   if (type === 'BOOL' || type === 'STRING') {
     return type === 'BOOL' ? 'boolean' : 'string'
@@ -346,7 +359,8 @@ export function s7Address (item: AidInterface, property: AidProperty): string | 
     || property.semanticId !== propertyDefinitionId || item.bindingSemanticId !== bindingOf('s7').semanticIds[0]) {
     return undefined
   }
-  const names = form.security.length > 0 ? form.security : item.security
+  const own = form.security.filter(Boolean)
+  const names = own.length > 0 ? own : item.security.filter(Boolean)
   if (names.length === 0 || names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
     return undefined
   }
@@ -372,7 +386,7 @@ export function s7Address (item: AidInterface, property: AidProperty): string | 
   }
   const block = area === 'DB' ? `DB${Number(term('db'))}` : area
   const bit = type === 'BOOL' ? `.${Number(term('bit'))}` : ''
-  return `s7://${hostPort(url, '102').toLowerCase()}/${Number(rack)}/${Number(slot)}/${block}/${Number(term('offset'))}${bit}`
+  return `s7://${s7Host(url)}/${Number(rack)}/${Number(slot)}/${block}/${Number(term('offset'))}${bit}`
 }
 
 const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])

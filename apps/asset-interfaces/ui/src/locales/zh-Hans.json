@@ -193,6 +193,7 @@
       "mqtt": "主题",
       "modbus": "寄存器",
       "opcua": "节点",
+      "s7": "地址",
       "bacnet": "对象和属性",
       "iolink": "地址",
       "snmp": "OID",

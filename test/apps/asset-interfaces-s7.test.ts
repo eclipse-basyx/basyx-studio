@@ -22,6 +22,13 @@ function device () {
 }
 
 describe('Siemens S7 extension', () => {
+  it('keeps an OPC UA property named s7_temperature on its declared binding', () => {
+    const aid = newAidSubmodel('urn:test:opc')
+    const item = addInterface(aid, 'opcua', 'PLC', 'opc.tcp://plc')
+    addProperty(aid, item, 's7_temperature', { type: 'number' }, { href: '?id=ns=2;s=Temperature' })
+    expect(readAid(aid).interfaces[0]!.binding).toBe('opcua')
+  })
+
   it('round-trips an absolute bit address without an href', () => {
     const { aid, path, read } = device()
     const property = read().properties[0]!

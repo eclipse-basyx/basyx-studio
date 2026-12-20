@@ -226,7 +226,11 @@ describe('writing to assets', () => {
       href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: metric },
     })
   }
-  const s7 = addInterface(writable, 's7', 'PLC', 's7://plc')
+  const s7 = addInterface(writable, 's7', 'PLC', 's7://192.0.2.1')
+  const mapped = addInterface(writable, 's7', 'PLC mapped', 's7://[::ffff:192.0.2.1]:102')
+  setEndpointTerm(writable, mapped, 's7_rack', '0')
+  setEndpointTerm(writable, mapped, 's7_slot', '1')
+  addProperty(writable, mapped, 'heat', { type: 'number' }, { terms: { s7_area: 'DB', s7_db: '1', s7_offset: '0', s7_type: 'REAL' } })
   setEndpointTerm(writable, s7, 's7_rack', '0')
   setEndpointTerm(writable, s7, 's7_slot', '1')
   for (const [name, offset] of [['heat', '0'], ['sameHeat', '00'], ['fan', '4']] as const) {
@@ -395,6 +399,15 @@ describe('writing to assets', () => {
       ['error', 'deviceSinkIolinkPart', 'valve1', 'valve1'],
       ['warning', 'deviceSinkIolinkBoolean', 'valve1', ''],
     ])
+  })
+
+  it('compares IPv4 and its mapped IPv6 spelling as one S7 station', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'value')
+    addSink(submodel, 0, device(at(s7, 'heat')), 'a')
+    addSink(submodel, 0, device(at(mapped, 'heat')), 'b')
+    expect((await check(submodel)).findings.map(finding => finding.code)).toContain('deviceSinkTwice')
   })
 
   it.each([
