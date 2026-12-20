@@ -4,7 +4,7 @@
 
 import type { BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
-import { bacnetChild, bacnetNamespace, bacnetTypeId, detectBinding } from './aid'
+import { bacnetChild, bacnetNamespace, bacnetTypeId, detectBinding, keepBacnetType } from './aid'
 import { bindingOf } from './bindings'
 import { childNamed, children, clone, joinPath } from './elements'
 import { elementAt, parsePath } from './references'
@@ -333,7 +333,7 @@ export function setFormFields (submodel: JsonObject, propertyPath: string, field
       if (!existing) {
         insertInTemplateOrder(form, formTemplate, type)
       }
-    } else {
+    } else if (existing && !keepBacnetType(existing)) {
       setChildren(form, children(form).filter(child => child !== existing))
     }
   }

@@ -110,7 +110,7 @@ SPDX-License-Identifier: MIT
         <v-select
           v-if="item.binding === 'bacnet'"
           v-model="state.bacnetType"
-          clearable
+          :clearable="!existing?.form?.terms.some(term => term.keepBacnetType)"
           data-test="bacnet-data-type"
           :items="['Real', 'Double', 'Unsigned', 'Signed', 'Enumerated', 'Boolean', 'String']"
           :label="t('term.type')"

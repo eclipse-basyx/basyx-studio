@@ -33,6 +33,7 @@ export interface TermValue {
   entries?: TermValue[][]
   /** BACnet carries its scalar type as a supplemental semantic ID on the collection. */
   bacnetTypes?: string[]
+  keepBacnetType?: boolean
   valueMap?: TermValue[][]
 }
 
@@ -145,6 +146,12 @@ export function bacnetTypeId (value: unknown): string | undefined {
   return id?.startsWith(bacnetNamespace) ? id.slice(bacnetNamespace.length) : undefined
 }
 
+// The type selector cannot restore imported children or vendor references.
+export function keepBacnetType (element: JsonObject): boolean {
+  return children(element).length > 0
+    || (Array.isArray(element.supplementalSemanticIds) && element.supplementalSemanticIds.some(ref => bacnetTypeId(ref) === undefined))
+}
+
 export function bacnetType (property: AidProperty | undefined): string | undefined {
   return property?.form?.terms.find(term => term.idShort === 'bacv_hasDataType')?.bacnetTypes?.[0]
 }
@@ -170,6 +177,7 @@ function termValues (element: JsonObject | undefined, path: string, skip: Set<st
         path: own,
         ...(idShort === 'bacv_hasDataType' && child.modelType === 'SubmodelElementCollection'
           ? {
+              keepBacnetType: keepBacnetType(child),
               bacnetTypes: Array.isArray(child.supplementalSemanticIds) ? child.supplementalSemanticIds.map(ref => bacnetTypeId(ref)).filter((id): id is string => id !== undefined) : [],
               valueMap: map && children(map).map((entry, index) => termValues(entry, itemPath(joinPath(own, String(map.idShort)), index), new Set())),
             }

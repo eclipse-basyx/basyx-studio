@@ -9,7 +9,7 @@ import { bacnetType, readAid } from '../../apps/asset-interfaces/ui/src/model/ai
 import { addInterface, addProperty, setEndpointSecurity, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { elementAt } from '../../apps/asset-interfaces/ui/src/model/references'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
-import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+import { deviceSinkProblems, pushesChanges, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
 
 function point (service: string, href = '/2,1/85', wire?: string, type = 'number') {
   const aid = newAidSubmodel('urn:test:aid')
@@ -26,12 +26,19 @@ describe('BACnet/IP through DataLink', () => {
     expect(deviceSinkProblems(item, item.properties[0]!)).toContain('bacnetService')
   })
 
+  it.each(['ReadProperty', 'SubscribeCOV', 'bacv:SubscribeCOV'])('reports the delivery mode of %s', service => {
+    const { aid } = point(service)
+    const property = readAid(aid).interfaces[0]!.properties[0]!
+    expect(pushesChanges('bacnet', property)).toBe(service !== 'ReadProperty')
+  })
+
   it('keeps vendor references when changing the type', () => {
     const { aid, path } = point('WriteProperty', '/2,1/85', 'Real')
     const type = elementAt(aid, `${path}.forms.bacv_hasDataType`)!
     const vendor = { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'urn:vendor:xyz' }] }
     ;(type.supplementalSemanticIds as JsonObject[]).push(vendor)
     setFormFields(aid, path, { bacnetType: 'Double' })
+    setFormFields(aid, path, { bacnetType: null })
     expect(type.supplementalSemanticIds).toContainEqual(vendor)
     expect(bacnetType(readAid(aid).interfaces[0]!.properties[0])).toBe('Double')
   })
@@ -83,6 +90,7 @@ describe('BACnet/IP through DataLink', () => {
     expect(readable(item, path)).toBe(false)
     expect(deviceSinkProblems(item, item.properties[0]!)).toEqual([])
     setFormFields(aid, path, { bacnetType: null })
+    expect(elementAt(aid, `${path}.forms.bacv_hasDataType`)).toBeFalsy()
     expect(validateAid(readAid(aid)).map(entry => entry.code)).toContain('bacnetType')
   })
 
@@ -111,7 +119,8 @@ describe('BACnet/IP through DataLink', () => {
     })
     const values: JsonObject[] = [entry('0', 'false'), entry('1', 'true')]
     type.value = [{ modelType: 'SubmodelElementList', idShort: 'bacv_hasValueMap', value: values }]
-    setFormFields(aid, path, { href: '/5,2/85' })
+    setFormFields(aid, path, { href: '/5,2/85', bacnetType: null })
+    expect(readAid(aid).interfaces[0]!.properties[0]!.form!.terms.some(term => term.keepBacnetType)).toBe(true)
     const item = readAid(aid).interfaces[0]!
     expect(deviceSinkProblems(item, item.properties[0]!)).toEqual([])
     values.push(entry('2', '1'))

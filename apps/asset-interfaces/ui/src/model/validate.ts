@@ -309,6 +309,10 @@ function bacnetService (property: AidProperty): string {
   return (termValue(property.form?.terms ?? [], 'bacv_useService') ?? '').replace(/^bacv:/, '')
 }
 
+export function pushesChanges (binding: BindingId, property: AidProperty): boolean {
+  return bindingOf(binding).delivery === 'push' || (binding === 'bacnet' && bacnetService(property) === 'SubscribeCOV')
+}
+
 function bacnetMapFits (entries: TermValue[][], type: string): boolean {
   const codes = new Set<number>()
   const meanings = new Set<string | number | boolean>()
