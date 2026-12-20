@@ -248,7 +248,10 @@ function importSecurity (submodel: JsonObject, path: string, td: JsonObject, bin
       continue
     }
     if (binding === 'mtconnect' && [...mapped.values()].includes(target)) {
-      // A form using the second login gets an import note, never the first login.
+      // Public access has no credential. Basic logins must remain distinct.
+      if (target === 'nosec_sc') {
+        mapped.set(name, target)
+      }
       continue
     }
     addSecurityScheme(submodel, path, target)

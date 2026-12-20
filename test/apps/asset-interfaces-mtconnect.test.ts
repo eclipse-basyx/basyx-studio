@@ -147,6 +147,21 @@ describe('MTConnect extension', () => {
     expect(readAid(imported).interfaces[0]!.properties.map(entry => entry.idShort)).toEqual(['Speed'])
   })
 
+  it('allows different names for public access on the endpoint and form', () => {
+    const imported = newAidSubmodel('urn:test:copy')
+    const form = { 'href': '/current', 'mtconnect:dataItemId': 'S1', 'security': 'guest' }
+    const result = importThingDescription(imported, {
+      base: 'https://agent',
+      securityDefinitions: { public: { scheme: 'nosec' }, guest: { scheme: 'nosec' } },
+      security: 'public',
+      properties: { Speed: { type: 'number', forms: [form] } },
+    })
+    expect(result.notes).toEqual([])
+    const item = readAid(imported).interfaces[0]!
+    expect(item.properties[0]!.form!.security).toEqual(['nosec_sc'])
+    expect(readable(item, item.properties[0]!.path)).toBe(true)
+  })
+
   it('keeps the endpoint login when a second Basic scheme cannot be represented', () => {
     const imported = newAidSubmodel('urn:test:copy')
     const form = { 'href': '/current', 'mtconnect:dataItemId': 'speed' }
