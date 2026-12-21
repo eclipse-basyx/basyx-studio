@@ -1,0 +1,68 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import { describe, expect, it } from 'vitest'
+import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
+import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
+import { addInterface, addProperty, duplicateProperty, removeElement, renameProperty, setCanSignal, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { canAddress, canLabels, canTerms } from '../../apps/asset-interfaces/ui/src/model/can'
+import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
+import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
+import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
+
+function device () {
+  const aid = newAidSubmodel('urn:test:aid')
+  const item = addInterface(aid, 'can', 'Line')
+  const path = addProperty(aid, item, 'Frame', { type: 'object' }, { href: 'can://0x123' })
+  const speed = addProperty(aid, path, 'Speed', { type: 'integer' })
+  setCanSignal(aid, speed, { canv_offset: '1', canv_length: '2', canv_valueOffset: '-50' })
+  return { aid, item, path, speed, read: () => readAid(aid).interfaces[0]! }
+}
+
+describe('CAN', () => {
+  it('resolves two signal references and maintains them through edits', () => {
+    const { aid, path, read, speed } = device()
+    const mode = addProperty(aid, path, 'Mode', { type: 'string' })
+    const labels = [{ code: '0', label: 'Off' }, { code: '1', label: 'On' }]
+    setCanSignal(aid, mode, { canv_offset: '0', canv_length: '1' }, labels)
+    expect(validateAid(readAid(aid))).toEqual([])
+    expect(readable(read(), speed)).toBe(true)
+    expect(readable(read(), path)).toBe(false)
+    const [a, b] = read().properties[0]!.properties
+    expect(canLabels(canTerms(read(), b!))).toEqual(labels)
+    expect(canAddress(read(), a!)).toEqual(canAddress(read(), b!))
+    expect(deviceSinkProblems(read(), b!)).toEqual([])
+    const imported = newAidSubmodel('urn:test:copy')
+    importThingDescription(imported, toThingDescription(read()))
+    const item = readAid(imported).interfaces[0]!
+    expect(canLabels(canTerms(item, item.properties[0]!.properties[1]!))).toEqual(labels)
+    expect(validateAid(readAid(imported))).toEqual([])
+    const copy = duplicateProperty(aid, speed)
+    const renamed = renameProperty(aid, copy, 'Copy')
+    expect(readable(read(), renamed)).toBe(true)
+    removeElement(aid, speed)
+    duplicateProperty(aid, path)
+    renameProperty(aid, path, 'NewFrame')
+    expect(validateAid(readAid(aid))).toEqual([])
+  })
+
+  it('validates frame limits, shifts and enumeration codes', () => {
+    const { aid, item, read, speed, path } = device()
+    const point = addProperty(aid, item, 'State', { type: 'string' }, { href: 'can://0x1fffffff' })
+    const terms = { canv_offset: '63', canv_length: '1' }
+    setCanSignal(aid, point, terms, [{ code: '255', label: 'Run' }])
+    expect(readable(read(), point)).toBe(true)
+    for (const code of ['-1', '256', '01']) {
+      setCanSignal(aid, point, terms, [{ code, label: 'Run' }, { code: '1', label: 'Stop' }])
+      expect(readable(read(), point)).toBe(false)
+    }
+    for (const invalid of [{ canv_length: '2' }, { canv_valueOffset: '0.5' }, { canv_offset: '-1' }]) {
+      setCanSignal(aid, speed, { ...terms, ...invalid })
+      expect(readable(read(), speed)).toBe(false)
+    }
+    setCanSignal(aid, speed, terms)
+    setFormFields(aid, path, { href: 'can://0x20000000' })
+    expect(readable(read(), speed)).toBe(false)
+  })
+})

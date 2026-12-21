@@ -7,15 +7,16 @@ SPDX-License-Identifier: MIT
 <template>
   <!-- In the side sheet, beside the interface's page. -->
   <div class="px-4" data-test="connection">
-    <form-section :hint="t('editor.endpointHint')" :title="t('editor.section.endpoint')">
+    <form-section :hint="item.binding === 'can' ? t('editor.canBusHint') : t('editor.endpointHint')" :title="t('editor.section.endpoint')">
       <v-text-field
+        v-if="item.binding !== 'can' || item.base"
         data-test="field-base"
         :hint="item.binding === 'ethernetip' ? 'enip://plc.example.org:44818' : item.binding === 'mtconnect' ? 'https://agent.example.org/OKUMA' : item.binding === 's7' ? 's7://plc.example.org:102' : t('editor.baseHint')"
         :label="t('aid.base')"
         :model-value="item.base ?? ''"
         persistent-hint
         :readonly="!canEdit"
-        @update:model-value="value => emit('change', submodel => setInterfaceField(submodel, item.path, 'base', value))"
+        @update:model-value="(value: string) => emit('change', submodel => setInterfaceField(submodel, item.path, 'base', value))"
       />
 
       <v-row>

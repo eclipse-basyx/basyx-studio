@@ -112,6 +112,18 @@ to leave them; closing the window asks too.
      for a spindle speed of type `number`. DataLink polls the XML at
      `/OKUMA/current` and skips `UNAVAILABLE` observations. Use top-level
      scalar properties as sources only. Changes between polls can be lost.
+   - **CAN** (AID 1.2). Use a build with
+     [CAN support](https://github.com/eclipse-basyx/basyx-datalink/issues/45).
+     Choose `nosec`. DataLink ignores the base URL. Its operator routes
+     each ID in `devices.can` to a Linux SocketCAN bus or a socketcand
+     gateway over TCP. Enter a frame ID such as `can://0x123`.
+     Give each signal a byte offset from zero and a length of 1–8 bytes.
+     For several signals, create an object and use **Add a nested property**
+     for each signal. Studio maps them on the object's form.
+     A number or integer adds the value offset to the unsigned wire value.
+     For a string, map each code to a unique label. Booleans use 0 and 1.
+     DataLink checks whether a signal fits the configured Classical CAN or
+     CAN FD frame. Read once waits for the next matching frame.
    - **EtherNet/IP** (BaSyx extension). Use AID 1.2 with a DataLink build
      that includes [EtherNet/IP support](https://github.com/eclipse-basyx/basyx-datalink/issues/47).
      Set the base to `enip://plc` (TCP 44818) and use `nosec` on a trusted
@@ -242,6 +254,11 @@ writes to the device
 Studio itself never writes to a device; a Data Mapping Processor such as
 BaSyx DataLink does, once its operator allows writes to the interface.
 
+- For CAN, *Add targets* also offers nested signals. The operator must
+  allow the bus and property and supply a complete frame template. Each
+  write replaces the selected bytes in that template. Check the full
+  hexadecimal payload in a dry run. Studio checks frame conflicts on the
+  same interface. DataLink also knows the operator's physical routes.
 - *Add targets* lists, after the AAS elements, the interface properties
   that can be written: top-level properties of type `boolean`, `integer`,
   `number` or `string`, without `const`, whose form writes (HTTP `PUT`,
@@ -404,7 +421,7 @@ described above.
   nested ones, where the interface can be browsed, and SNMP properties of
   the interface itself that are not `boolean`, `object` or `array`, with
   SNMPv1 or SNMPv2c and without `snmpv_pduType` or with `GetRequestPDU`,
-  EtherNet/IP and S7 properties with a valid address, scalar MTConnect data items,
+  CAN signals including nested ones, EtherNet/IP and S7 properties with a valid address, scalar MTConnect data items,
   BACnet properties with a read service (one-off reads use `ReadProperty`),
   and IO-Link properties, also nested ones, with `iolv_accessRights` `R`,
   `RO` or `RW` (or none) and `GET` or no `iolv_method`, whose datapoint

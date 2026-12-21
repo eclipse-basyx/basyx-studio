@@ -43,7 +43,7 @@ SPDX-License-Identifier: MIT
         />
       </form-section>
 
-      <form-section :last="!topLevel" :title="t('editor.section.value')">
+      <form-section :last="!topLevel && item.binding !== 'can'" :title="t('editor.section.value')">
         <v-select
           v-model="state.type"
           clearable
@@ -85,16 +85,17 @@ SPDX-License-Identifier: MIT
         />
       </form-section>
 
-      <form-section v-if="topLevel" :hint="t(`editor.formHint.${item.binding ?? 'other'}`)" last :title="t('editor.form')">
+      <form-section v-if="topLevel || item.binding === 'can'" :hint="t(`editor.formHint.${item.binding ?? 'other'}`)" last :title="t('editor.form')">
         <opc-ua-node-field v-if="item.binding === 'opcua'" v-model="state.href" :readonly="!canEdit" />
 
         <v-text-field
-          v-else-if="!isExtension(item.binding) || state.href"
+          v-else-if="topLevel && (!isExtension(item.binding) || state.href)"
           v-model="state.href"
           data-test="property-href"
           :hint="resolved ? t('editor.resolvesTo', { address: resolved }) : undefined"
           :label="t(`editor.href.${item.binding === 'mtconnect' || item.binding === 'ethernetip' ? 'other' : item.binding ?? 'other'}`)"
           persistent-hint
+          :placeholder="item.binding === 'can' ? 'can://0x123' : undefined"
           :readonly="!canEdit"
         />
 
@@ -107,6 +108,22 @@ SPDX-License-Identifier: MIT
           @update="value => (state.terms[term.idShort] = value)"
         />
 
+        <template v-if="item.binding === 'can' && state.type === 'string'">
+          <div v-for="(pair, index) in state.labels" :key="index" class="d-flex ga-2 align-center">
+            <v-text-field v-model="pair.code" :label="t('editor.canCode')" :readonly="!canEdit" />
+            <v-text-field v-model="pair.label" :label="t('editor.canLabel')" :readonly="!canEdit" />
+
+            <v-btn
+              v-if="canEdit"
+              :aria-label="t('editor.canRemove')"
+              icon="mdi-delete-outline"
+              @click="state.labels.splice(index, 1)"
+            />
+          </div>
+
+          <v-btn v-if="canEdit" prepend-icon="mdi-plus" variant="tonal" @click="state.labels.push({ code: '', label: '' })">{{ t('editor.canAdd') }}</v-btn>
+        </template>
+
         <v-select
           v-if="item.binding === 'bacnet'"
           v-model="state.bacnetType"
@@ -118,7 +135,7 @@ SPDX-License-Identifier: MIT
         />
 
         <v-combobox
-          v-if="!isExtension(item.binding)"
+          v-if="!isExtension(item.binding) && item.binding !== 'can'"
           v-model="state.contentType"
           clearable
           data-test="property-content-type"
@@ -137,7 +154,7 @@ SPDX-License-Identifier: MIT
           :readonly="!canEdit"
         />
 
-        <v-text-field v-if="!isExtension(item.binding)" v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
+        <v-text-field v-if="!isExtension(item.binding) && item.binding !== 'can'" v-model="state.subprotocol" :label="t('editor.subprotocol')" :readonly="!canEdit" />
 
         <!-- The stored property's value, read once through DataLink (ADR 0062). -->
         <div v-if="read && target.mode === 'edit'" class="d-flex flex-column ga-2">
@@ -179,8 +196,9 @@ SPDX-License-Identifier: MIT
   import { computed, reactive, watch } from 'vue'
   import { useI18n } from '../i18n'
   import { bacnetType, flatProperties, resolveHref } from '../model/aid'
-  import { addProperty, renameProperty, setFormFields, setPropertyFields } from '../model/aid-edit'
+  import { addProperty, renameProperty, setCanSignal, setFormFields, setPropertyFields } from '../model/aid-edit'
   import { bindingOf, isExtension, isSparkplug, sparkplugContentType } from '../model/bindings'
+  import { canLabels, canTerms } from '../model/can'
   import FormSection from './FormSection.vue'
   import OpcUaNodeField from './OpcUaNodeField.vue'
   import { typeIcon } from './presentation'
@@ -216,6 +234,9 @@ SPDX-License-Identifier: MIT
     ? props.target.parentPath === props.item.path
     : props.item.properties.some(property => property.path === existing.value?.path))
   function applies (name: string): boolean {
+    if (props.item.binding === 'can') {
+      return state.type !== 'object' && (name !== 'canv_valueOffset' || state.type === 'number' || state.type === 'integer')
+    }
     if (['enip_class', 'enip_instance', 'enip_attribute'].includes(name)) {
       return !state.terms.enip_tag || !!state.terms[name]
     }
@@ -250,7 +271,9 @@ SPDX-License-Identifier: MIT
 
   function initial () {
     const source = existing.value
+    const terms = props.item.binding === 'can' && source ? canTerms(props.item, source) : source?.form?.terms
     return {
+      labels: canLabels(terms),
       name: source?.idShort ?? '',
       title: source?.title ?? '',
       key: source?.key ?? '',
@@ -266,7 +289,7 @@ SPDX-License-Identifier: MIT
       subprotocol: source?.form?.subprotocol ?? '',
       // Only terms with a value: Apply removes a term set to none, and
       // collections and references such as iolv_payloadMapping have none.
-      terms: Object.fromEntries((source?.form?.terms ?? Object.entries(source ? {} : defaults[props.item.binding ?? ''] ?? {}).map(([idShort, value]) => ({ idShort, value })))
+      terms: Object.fromEntries((terms ?? Object.entries(source ? {} : defaults[props.item.binding ?? ''] ?? {}).map(([idShort, value]) => ({ idShort, value })))
         .filter(term => term.value !== undefined)
         .map(term => [term.idShort, term.value])) as Record<string, string | undefined>,
     }
@@ -321,13 +344,18 @@ SPDX-License-Identifier: MIT
     const target = props.target
     const isTopLevel = topLevel.value
     emit('apply', submodel => {
-      if (target.mode === 'add') {
-        return addProperty(submodel, target.parentPath, name, fields, isTopLevel ? form : undefined)
+      const path = target.mode === 'add'
+        ? addProperty(submodel, target.parentPath, name, fields, isTopLevel ? form : undefined)
+        : renameProperty(submodel, target.path, name)
+      if (target.mode === 'edit') {
+        setPropertyFields(submodel, path, fields)
+        if (isTopLevel) {
+          setFormFields(submodel, path, form)
+        }
       }
-      const path = renameProperty(submodel, target.path, name)
-      setPropertyFields(submodel, path, fields)
-      if (isTopLevel) {
-        setFormFields(submodel, path, form)
+      if (props.item.binding === 'can') {
+        const terms = fields.type === 'object' ? {} : { ...form.terms, canv_valueOffset: applies('canv_valueOffset') ? form.terms.canv_valueOffset : undefined }
+        setCanSignal(submodel, path, terms, fields.type === 'string' ? state.labels : [])
       }
       return path
     })

@@ -80,6 +80,7 @@ export interface AidProperty {
 }
 
 export interface AidInterface {
+  submodelId?: string
   aidVersion: AidVersion | undefined
   semanticId: string
   /** DataLink takes the first supplemental ID other than the Thing Description. */
@@ -291,11 +292,11 @@ export function detectBinding (element: JsonObject): { binding: BindingId | unde
   const declared = bindings.find(binding => binding.semanticIds.some(id => ids.includes(id)))
   const base = childText(childNamed(element, 'EndpointMetadata'), 'base')
   // The legacy template mix-ups do not apply to BaSyx extensions.
-  const binding = isExtension(declared?.id) ? declared : bindingByTerms(element) ?? declared ?? bindingByName(String(element.idShort ?? '')) ?? bindingByScheme(base)
+  const binding = isExtension(declared?.id) || declared?.id === 'can' ? declared : bindingByTerms(element) ?? declared ?? bindingByName(String(element.idShort ?? '')) ?? bindingByScheme(base)
   return { binding: binding?.id, declared: declared?.id }
 }
 
-function readInterface (element: JsonObject, aidVersion: AidVersion | undefined): AidInterface {
+function readInterface (element: JsonObject, aidVersion: AidVersion | undefined, submodelId: string): AidInterface {
   const path = String(element.idShort)
   const endpoint = childNamed(element, 'EndpointMetadata')
   const endpointPath = joinPath(path, 'EndpointMetadata')
@@ -306,6 +307,7 @@ function readInterface (element: JsonObject, aidVersion: AidVersion | undefined)
   const { binding, declared } = detectBinding(element)
   return {
     aidVersion,
+    submodelId,
     semanticId: semanticId(element),
     bindingSemanticId: supplementalSemanticIds(element).find(id => id !== thingDescriptionId),
     idShort: path,
@@ -352,7 +354,7 @@ export function readAid (submodel: JsonObject): AidModel {
   const version = aidVersionOf(semanticId(submodel))
   return {
     version,
-    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element, version)),
+    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element, version, String(submodel.id))),
   }
 }
 
@@ -390,6 +392,11 @@ export function addressOf (binding: BindingId | undefined, base: string | undefi
   }
   const href = form.href?.trim()
   switch (binding) {
+    case 'can': {
+      const offset = termValue(form.terms, 'canv_offset')
+      const length = termValue(form.terms, 'canv_length')
+      return offset && length ? `${href ?? ''} [${offset}+${length}]` : href
+    }
     case 'ethernetip': {
       const term = (name: string) => termValue(form.terms, `enip_${name}`)
       const path = term('tag') || ['class', 'instance', 'attribute'].map(name => term(name) || '?').join('/')

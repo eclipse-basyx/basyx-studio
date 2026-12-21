@@ -147,6 +147,8 @@ describe('AID model', () => {
       { severity: 'error', code: 'securityUndefined', path: 'InterfaceMODBUS.EndpointMetadata.security', params: { name: 'nosed_sc' } },
       { severity: 'error', code: 'interfaceTitleMissing', path: 'InterfaceBACNET' },
       { severity: 'error', code: 'securityReferenceInvalid', path: 'InterfaceBACNET.EndpointMetadata.security' },
+      // The CAN example points at InterfaceTemplateForCAN instead of InterfaceCAN.
+      ...[1, 2, 3].map(n => ({ severity: 'error', code: 'canAddress', path: `InterfaceCAN.InteractionMetadata.properties.MotorVoltage.properties.Voltage_L${n}_N` })),
       { severity: 'error', code: 'interfaceTitleMissing', path: 'InterfaceSNMP' },
     ])
   })
