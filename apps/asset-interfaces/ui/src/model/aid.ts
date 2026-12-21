@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: MIT
 
 import type { Binding, BindingId } from './bindings'
+import type { Location } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bindingOf, bindings, genericFormTerms, isExtension, templateBindings, thingDescriptionId } from './bindings'
 import { booleanOf, childNamed, children, childText, itemPath, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
 import { formatNodeId, nodeIdOfHref } from './opcua'
-import { lastIdShort, referenceOf } from './references'
+import { lastIdShort, locate, referenceOf } from './references'
 
 // An Asset Interfaces Description (IDTA 02017) read into a model for the
 // views and the editor. The model points into the submodel with paths and
@@ -29,6 +30,7 @@ export interface TermValue {
   path: string
   /** The key values of a ReferenceElement, such as IO-Link's `iolv_referenceToProperty`. */
   keys?: string[]
+  location?: Location
   /** The children of a collection or list, each as its terms, such as the entries of `iolv_enumeratedValues`. */
   entries?: TermValue[][]
   /** BACnet carries its scalar type as a supplemental semantic ID on the collection. */
@@ -80,6 +82,7 @@ export interface AidProperty {
 }
 
 export interface AidInterface {
+  submodelId?: string
   aidVersion: AidVersion | undefined
   semanticId: string
   /** DataLink takes the first supplemental ID other than the Thing Description. */
@@ -187,7 +190,7 @@ function termValues (element: JsonObject | undefined, path: string, skip: Set<st
               valueMap: map && children(map).map((entry, index) => termValues(entry, itemPath(joinPath(own, String(map.idShort)), index), new Set())),
             }
           : {}),
-        ...(reference ? { keys: reference.keys.map(key => key.value) } : {}),
+        ...(reference ? { keys: reference.keys.map(key => key.value), location: locate(reference) ?? undefined } : {}),
         ...(collection ? { entries: children(child).map((entry, index) => termValues(entry, typeof entry.idShort === 'string' ? joinPath(own, entry.idShort) : itemPath(own, index), new Set())) } : {}),
       }
     })
@@ -291,11 +294,11 @@ export function detectBinding (element: JsonObject): { binding: BindingId | unde
   const declared = bindings.find(binding => binding.semanticIds.some(id => ids.includes(id)))
   const base = childText(childNamed(element, 'EndpointMetadata'), 'base')
   // The legacy template mix-ups do not apply to BaSyx extensions.
-  const binding = isExtension(declared?.id) ? declared : bindingByTerms(element) ?? declared ?? bindingByName(String(element.idShort ?? '')) ?? bindingByScheme(base)
+  const binding = isExtension(declared?.id) || declared?.id === 'can' ? declared : bindingByTerms(element) ?? declared ?? bindingByName(String(element.idShort ?? '')) ?? bindingByScheme(base)
   return { binding: binding?.id, declared: declared?.id }
 }
 
-function readInterface (element: JsonObject, aidVersion: AidVersion | undefined): AidInterface {
+function readInterface (element: JsonObject, aidVersion: AidVersion | undefined, submodelId: string): AidInterface {
   const path = String(element.idShort)
   const endpoint = childNamed(element, 'EndpointMetadata')
   const endpointPath = joinPath(path, 'EndpointMetadata')
@@ -306,6 +309,7 @@ function readInterface (element: JsonObject, aidVersion: AidVersion | undefined)
   const { binding, declared } = detectBinding(element)
   return {
     aidVersion,
+    submodelId,
     semanticId: semanticId(element),
     bindingSemanticId: supplementalSemanticIds(element).find(id => id !== thingDescriptionId),
     idShort: path,
@@ -352,7 +356,7 @@ export function readAid (submodel: JsonObject): AidModel {
   const version = aidVersionOf(semanticId(submodel))
   return {
     version,
-    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element, version)),
+    interfaces: children(submodel).filter(element => isInterface(element)).map(element => readInterface(element, version, String(submodel.id))),
   }
 }
 
@@ -390,6 +394,11 @@ export function addressOf (binding: BindingId | undefined, base: string | undefi
   }
   const href = form.href?.trim()
   switch (binding) {
+    case 'can': {
+      const offset = termValue(form.terms, 'canv_offset')
+      const length = termValue(form.terms, 'canv_length')
+      return offset && length ? `${href ?? ''} [${offset}+${length}]` : href
+    }
     case 'ethernetip': {
       const term = (name: string) => termValue(form.terms, `enip_${name}`)
       const path = term('tag') || ['class', 'instance', 'attribute'].map(name => term(name) || '?').join('/')

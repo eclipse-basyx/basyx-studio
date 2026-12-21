@@ -9,6 +9,7 @@ import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
 import { bindingOf, enipTypes, interfaceSemanticId, isExtension, isSparkplug, propertyDefinitionId, s7Sizes } from './bindings'
+import { canAddress, canSignals } from './can'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -35,12 +36,14 @@ function addressProblem (item: AidInterface, property: AidProperty, targets?: Se
     case 'mtconnect': {
       return mtconnectReads(item, property) ? undefined : 'mtconnectAddress'
     }
+    case 'can':
     case 'ethernetip': {
-      const address = enipAddress(item, property)
+      const can = item.binding === 'can'
+      const address = can ? canAddress(item, property) : enipAddress(item, property)
       if (!address) {
-        return 'enipAddress'
+        return can ? 'canAddress' : 'enipAddress'
       }
-      return targets?.has(address) ? 'enipLoop' : undefined
+      return targets?.has(address) ? (can ? 'canLoop' : 'enipLoop') : undefined
     }
     case 's7': {
       return s7Address(item, property) ? undefined : 's7Address'
@@ -84,7 +87,13 @@ export function validateAid (model: AidModel): Finding[] {
         findings.push({ severity: 'error', code: 'formMissing', path: property.path, params: { name: property.idShort } })
         continue
       }
-      if (isExtension(item.binding)) {
+      if (item.binding === 'can') {
+        for (const signal of canSignals(property)) {
+          if (!canAddress(item, signal)) {
+            findings.push({ severity: 'error', code: 'canAddress', path: signal.path })
+          }
+        }
+      } else if (isExtension(item.binding)) {
         const code = addressProblem(item, property)
         if (code) {
           findings.push({ severity: 'error', code, path: property.form.path })
@@ -855,6 +864,9 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
       const modbusFunction = term('modv_function')
       return modbusFunction ? modbusWriteFunctions.has(modbusFunction) : ['Coil', 'HoldingRegister'].includes(term('modv_entity') ?? '')
     }
+    case 'can': {
+      return !!canAddress(item, property)
+    }
     case 'ethernetip':
     case 's7':
     case 'opcua': {
@@ -895,6 +907,9 @@ function modbusCount (property: AidProperty): number {
 export function deviceSinkProblems (item: AidInterface, property: AidProperty): string[] {
   if (item.binding === 'mtconnect') {
     return ['mtconnectReadOnly']
+  }
+  if (item.binding === 'can') {
+    return canSinkProblems(item, property)
   }
   if (!item.properties.some(entry => entry.path === property.path)) {
     return ['deviceSinkNested']
@@ -998,6 +1013,9 @@ const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, pr
  */
 function deviceAddress (item: AidInterface, property: AidProperty): string | undefined {
   const href = property.form?.href ?? ''
+  if (item.binding === 'can') {
+    return canAddress(item, property)
+  }
   if (item.binding === 'ethernetip') {
     return enipAddress(item, property)
   }
@@ -1105,13 +1123,13 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
     bindingOfSource: (index, configuration) => resolve(configuration.sources[index]!.reference).aid?.item.binding,
   })
   for (const configuration of model.configurations) {
-    const enipTargets = new Set<string>()
+    const frameTargets = new Set<string>()
     for (const sink of configuration.sinks) {
       const target = resolve(sink.reference)
-      if (target.aid?.item.binding === 'ethernetip') {
-        const address = enipAddress(target.aid.item, target.aid.property)
+      if (target.aid?.item.binding === 'ethernetip' || target.aid?.item.binding === 'can') {
+        const address = deviceAddress(target.aid.item, target.aid.property)
         if (address) {
-          enipTargets.add(address)
+          frameTargets.add(address)
         }
       }
       if (locate(sink.reference) && !target.found) {
@@ -1124,9 +1142,9 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
       const resolved = resolve(source.reference)
       if (resolved.aid) {
         const { item, property } = resolved.aid
-        const code = addressProblem(item, property, enipTargets)
+        const code = addressProblem(item, property, frameTargets)
         if (code) {
-          const path = code === 'enipLoop' ? configuration.path : source.path ?? configuration.path
+          const path = code === 'enipLoop' || code === 'canLoop' ? configuration.path : source.path ?? configuration.path
           findings.push({ severity: 'error', code, path })
         }
       }
@@ -1144,4 +1162,11 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
     findings.push(...deviceSinkFindings(configuration, resolve))
   }
   return findings
+}
+
+function canSinkProblems (item: AidInterface, property: AidProperty) {
+  if (!canAddress(item, property)) {
+    return ['canAddress']
+  }
+  return property.constant ? ['deviceSinkConst'] : []
 }

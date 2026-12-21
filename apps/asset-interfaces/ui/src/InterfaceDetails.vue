@@ -68,7 +68,7 @@ SPDX-License-Identifier: MIT
 
               <template v-if="!smAndUp">
                 <div class="text-body-small">{{ [row.property.type, row.property.unit].filter(Boolean).join(' · ') }}</div>
-                <div class="text-body-small text-medium-emphasis text-break">{{ addressOf(item.binding, item.base, row.property.form) ?? '' }}</div>
+                <div class="text-body-small text-medium-emphasis text-break">{{ address(row.property) }}</div>
 
                 <div v-if="termChips(row.property).length > 0" class="d-flex flex-wrap ga-1 pt-1">
                   <v-chip v-for="term in termChips(row.property)" :key="term" :text="term" />
@@ -79,7 +79,7 @@ SPDX-License-Identifier: MIT
             <template v-if="smAndUp">
               <td>{{ row.property.type ?? '' }}</td>
               <td>{{ row.property.unit ?? '' }}</td>
-              <td class="text-break">{{ addressOf(item.binding, item.base, row.property.form) ?? '' }}</td>
+              <td class="text-break">{{ address(row.property) }}</td>
 
               <td>
                 <div class="d-flex flex-wrap ga-1 py-1">
@@ -105,6 +105,7 @@ SPDX-License-Identifier: MIT
   import { useI18n } from './i18n'
   import { addressOf } from './model/aid'
   import { bindingOf } from './model/bindings'
+  import { canDisplayAddress, canTerms } from './model/can'
 
   // An interface's endpoint, security and binding terms, and its properties
   // with type, unit, address in the asset and the terms of their forms.
@@ -114,6 +115,11 @@ SPDX-License-Identifier: MIT
   const { t } = useI18n()
   const { smAndUp } = useDisplay()
 
+  function address (property: AidProperty) {
+    const item = props.item
+    return item.binding === 'can' ? canDisplayAddress(item, property) : addressOf(item.binding, item.base, property.form) ?? ''
+  }
+
   /** `mqv_qos` → `qos`: the binding's prefix is shown once, as the protocol. */
   function termLabel (term: TermValue): string {
     const prefix = props.item.binding ? bindingOf(props.item.binding).prefix : ''
@@ -122,7 +128,8 @@ SPDX-License-Identifier: MIT
 
   /** Terms with a value, as `name: value`; the HTTP method is part of the address. */
   function termChips (property: AidProperty): string[] {
-    return (property.form?.terms ?? [])
+    const terms = props.item.binding === 'can' ? canTerms(props.item, property) : property.form?.terms
+    return (terms ?? [])
       .filter(term => term.value !== undefined && term.value !== '' && term.idShort !== 'htv_methodName')
       .map(term => `${termLabel(term)}: ${term.value}`)
   }

@@ -5,6 +5,7 @@
 import type { Resolved } from '../model/resolve'
 import type { Translate } from '@basyx/studio-app-kit/i18n'
 import { bindingOf } from '../model/bindings'
+import { canDisplayAddress, canParent } from '../model/can'
 import { displayValue } from '../model/resolve'
 
 // How the editor shows AID values: icons for the JSON schema types of
@@ -43,10 +44,15 @@ export function describeEndpoint (t: Translate, resolved: Resolved): EndpointTex
     return { title: location.idShortPath || '—', subtitle: t('aimc.notFound', { submodel: submodelIdShort ?? location.submodelId }), icon: 'mdi-alert-circle-outline', found: false }
   }
   if (aid) {
+    const { item, property } = aid
+    const label = t('aimc.interfaceLabel', { interface: item.title || item.idShort, protocol: item.binding ? bindingOf(item.binding).label : '—' })
+    const title = property.title || property.idShort
+    const frame = item.binding === 'can' ? canParent(item, property) : undefined
+    const address = frame && canDisplayAddress(item, property)
     return {
-      title: aid.property.title || aid.property.idShort,
-      subtitle: t('aimc.interfaceLabel', { interface: aid.item.title || aid.item.idShort, protocol: aid.item.binding ? bindingOf(aid.item.binding).label : '—' }),
-      icon: aid.item.binding ? bindingOf(aid.item.binding).icon : 'mdi-help-network-outline',
+      title: frame && frame.path !== property.path ? `${frame.idShort}.${title}` : title,
+      subtitle: address ? `${address} · ${label}` : label,
+      icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
       found: true,
     }
   }

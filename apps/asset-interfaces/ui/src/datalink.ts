@@ -12,6 +12,7 @@ import { StudioError } from '@basyx/studio-sdk'
 import { shallowRef } from 'vue'
 import { useAutoRefresh } from './context'
 import { flatProperties } from './model/aid'
+import { canAddress } from './model/can'
 import { bacnetProblem, enipAddress, iolinkReads, mtconnectReads, s7Address, snmpReads, sparkplugProblem } from './model/validate'
 
 // Device access through Eclipse BaSyx DataLink (ADR 0062): the app calls
@@ -196,6 +197,9 @@ export function readable (item: AidInterface, path: string): boolean {
   }
   if (item.binding === 'mtconnect') {
     return item.properties.some(property => property.path === path && mtconnectReads(item, property))
+  }
+  if (item.binding === 'can') {
+    return flatProperties(item.properties).some(property => property.path === path && canAddress(item, property))
   }
   if (item.binding === 'ethernetip') {
     return item.properties.some(property => property.path === path && enipAddress(item, property))

@@ -98,9 +98,10 @@ SPDX-License-Identifier: MIT
   import type { JsonObject, ShellSummary } from '@basyx/studio-sdk'
   import { computed, onMounted, ref, watch } from 'vue'
   import { useI18n } from '../i18n'
-  import { addressOf, aidVersionOf, readAid } from '../model/aid'
+  import { addressOf, aidVersionOf, flatProperties, readAid } from '../model/aid'
   import { aimcVersionOf } from '../model/aimc'
   import { bindingOf } from '../model/bindings'
+  import { canAddress, canDisplayAddress, canParent } from '../model/can'
   import { semanticId } from '../model/elements'
   import { locate, referenceTo } from '../model/references'
   import { displayValue } from '../model/resolve'
@@ -172,12 +173,16 @@ SPDX-License-Identifier: MIT
     const matches = (entry: Entry) => !query || `${entry.title} ${entry.subtitle}`.toLowerCase().includes(query)
     /** The interfaces' properties that `offered` takes, by interface. */
     const interfaceGroups = (offered: (item: AidInterface, property: AidProperty) => boolean): Group[] => submodels.value.filter(item => aidVersionOf(semanticId(item))).flatMap(submodel => readAid(submodel).interfaces.map(item => {
-      const entries = item.properties.filter(property => offered(item, property)).map(property => {
+      const candidates = item.binding === 'can' ? flatProperties(item.properties) : item.properties
+      const entries = candidates.filter(property => offered(item, property)).map(property => {
         const reference = referenceTo(submodel, property.path)!
+        const parent = item.binding === 'can' ? canParent(item, property) : undefined
+        const name = parent && parent.path !== property.path ? `${parent.idShort}.${property.idShort}` : property.idShort
+        const address = item.binding === 'can' ? canDisplayAddress(item, property) : addressOf(item.binding, item.base, property.form)
         return {
           key: keyOf(reference),
           title: property.title || property.idShort,
-          subtitle: [property.idShort, addressOf(item.binding, item.base, property.form), property.unit].filter(Boolean).join(' · '),
+          subtitle: [name, address, property.unit].filter(Boolean).join(' · '),
           icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
           picked: { reference, name: property.key ?? property.idShort },
           kind: props.mode === 'target' ? 'device' as const : undefined,
@@ -188,10 +193,12 @@ SPDX-License-Identifier: MIT
     const result: Group[] = []
     // Interfaces first: what an asset offers is what a mapping reads most.
     if (props.mode === 'source') {
-      result.push(...interfaceGroups((item, property) => property.form !== undefined
-        && (item.binding !== 'ethernetip' || !!enipAddress(item, property))
-        && (item.binding !== 'mtconnect' || mtconnectReads(item, property))
-        && (item.binding !== 's7' || !!s7Address(item, property)) && (item.binding !== 'bacnet' || !bacnetProblem(item, property, false)) && (item.binding !== 'mqtt' || !sparkplugProblem(item, property, false))))
+      result.push(...interfaceGroups((item, property) => item.binding === 'can'
+        ? !!canAddress(item, property)
+        : property.form !== undefined
+          && (item.binding !== 'ethernetip' || !!enipAddress(item, property))
+          && (item.binding !== 'mtconnect' || mtconnectReads(item, property))
+          && (item.binding !== 's7' || !!s7Address(item, property)) && (item.binding !== 'bacnet' || !bacnetProblem(item, property, false)) && (item.binding !== 'mqtt' || !sparkplugProblem(item, property, false))))
     }
     if (props.mode === 'source' || props.targets !== 'device') {
       for (const submodel of submodels.value.filter(item => !aidVersionOf(semanticId(item)) && !aimcVersionOf(semanticId(item)))) {

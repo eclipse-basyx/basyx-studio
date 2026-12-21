@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: MIT
 
 import type { BindingId } from './bindings'
+import type { CanLabel } from './can'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bacnetChild, bacnetNamespace, bacnetTypeId, detectBinding, keepBacnetType } from './aid'
 import { bindingOf } from './bindings'
-import { childNamed, children, clone, joinPath } from './elements'
-import { elementAt, parsePath } from './references'
+import { childNamed, children, childText, clone, joinPath } from './elements'
+import { elementAt, locate, parsePath, referenceOf, referenceTo } from './references'
 import { instantiate, interfaceTemplate, newInterface, securityReference, setChildren } from './templates'
 
 // Changes to an Asset Interfaces Description draft, for the editor. Each
@@ -141,6 +142,7 @@ export function removeElement (submodel: JsonObject, path: string): void {
     setChildren(list, children(list).filter((_, index) => index !== last))
     return
   }
+  updateCanReferences(submodel, path)
   const parentPath = path.slice(0, path.lastIndexOf(`.${last}`))
   const parent = segments.length === 1 ? submodel : elementOrThrow(submodel, parentPath)
   setChildren(parent, children(parent).filter(child => child.idShort !== last))
@@ -424,7 +426,9 @@ export function duplicateProperty (submodel: JsonObject, path: string): string {
   const copy = clone(items[index]!)
   copy.idShort = freeIdShort(container, String(copy.idShort))
   setChildren(container, [...items.slice(0, index + 1), copy, ...items.slice(index + 1)])
-  return `${path.slice(0, path.length - String(parsePath(path).at(-1)).length)}${String(copy.idShort)}`
+  const next = joinPath(path.slice(0, path.lastIndexOf('.')), String(copy.idShort))
+  updateCanReferences(submodel, path, next, true)
+  return next
 }
 
 /** Renames a property; returns its new path. AIMC references to the old path break. */
@@ -434,5 +438,112 @@ export function renameProperty (submodel: JsonObject, path: string, name: string
   const current = String(element.idShort)
   const idShort = toIdShort(name) === current ? current : freeIdShort(container, name)
   element.idShort = idShort
-  return `${path.slice(0, path.length - current.length)}${idShort}`
+  const next = `${path.slice(0, path.length - current.length)}${idShort}`
+  updateCanReferences(submodel, path, next)
+  return next
+}
+
+function canReference (submodel: JsonObject, entry: JsonObject): string | undefined {
+  const ref = locate(referenceOf(childNamed(entry, 'canv_referenceToProperty')?.value))
+  return ref?.submodelId === submodel.id ? ref?.idShortPath : undefined
+}
+
+// The mapping stays on the frame when a signal moves or is removed.
+function updateCanReferences (submodel: JsonObject, path: string, next?: string, copy = false) {
+  if (next === path) {
+    return
+  }
+  const parts = (next ?? path).split('.')
+  if (parts.length !== 6 && (parts.length !== 4 || !next)) {
+    return
+  }
+  const form = elementAt(submodel, parts.slice(0, 4).join('.') + '.forms')
+  const list = childNamed(form, 'canv_payloadMapping')
+  if (!list) {
+    return
+  }
+  const entries = children(list).flatMap(entry => {
+    const target = canReference(submodel, entry)
+    if (!target || (target !== path && !target.startsWith(path + '.properties.'))) {
+      return [entry]
+    }
+    if (!next) {
+      return []
+    }
+    const duplicate = copy && parts.length === 6
+    const row = duplicate ? clone(entry) : entry
+    const field = childNamed(row, 'canv_referenceToProperty')!
+    // Only the renamed idShort changes. Keep the shell and referredSemanticId.
+    const keys = referenceOf(field.value)!.keys
+    const submodelIndex = keys[0]?.type === 'AssetAdministrationShell' ? 1 : 0
+    const key = keys[submodelIndex + parts.length]
+    if (key) {
+      key.value = parts.at(-1)!
+    }
+    return duplicate ? [entry, row] : [row]
+  })
+  if (entries.length > 0) {
+    setChildren(list, entries)
+  } else {
+    setChildren(form!, children(form).filter(item => item !== list))
+  }
+}
+
+function ensureList (parent: JsonObject, template: JsonObject, name: string) {
+  const source = childNamed(template, name)!
+  let list = childNamed(parent, name)
+  if (!list) {
+    list = instantiate({ ...source, value: [] })
+    insertInTemplateOrder(parent, template, list)
+  }
+  return { list, row: children(source)[0]! }
+}
+
+function setCanTerm (parent: JsonObject, template: JsonObject, key: string, value: string | undefined, valueType?: string) {
+  setTerm(parent, template, key, value)
+  const field = childNamed(parent, key)
+  if (field) {
+    field.valueType = valueType ?? childNamed(template, key)!.valueType
+  }
+}
+
+export function setCanSignal (submodel: JsonObject, path: string, terms: Record<string, string | undefined>, labels: CanLabel[] = []) {
+  const parts = path.split('.')
+  if (parts.length !== 4 && parts.length !== 6) {
+    return
+  }
+  const frame = parts.slice(0, 4).join('.')
+  setFormFields(submodel, frame, {})
+  let form = elementOrThrow(submodel, frame + '.forms')
+  let template = childNamed(propertyTemplate('can'), 'forms')!
+  if (parts.length > 4) {
+    const { list, row } = ensureList(form, template, 'canv_payloadMapping')
+    template = row
+    const entry = children(list).find(child => canReference(submodel, child) === path)
+    form = entry ?? instantiate({ ...row, value: [] })
+    if (!entry) {
+      const ref = instantiate(childNamed(row, 'canv_referenceToProperty')!)
+      ref.value = referenceTo(submodel, path)
+      setChildren(form, [ref])
+      setChildren(list, [...children(list), form])
+    }
+  }
+  for (const key of ['canv_offset', 'canv_length', 'canv_valueOffset']) {
+    setCanTerm(form, template, key, terms[key])
+  }
+  const name = 'canv_enumeratedValues'
+  if (labels.length === 0) {
+    setTerm(form, template, name, undefined)
+    return
+  }
+  const { list, row } = ensureList(form, template, name)
+  const existing = new Map(children(list).map(pair => [childText(pair, 'canv_encodedPayload'), pair]))
+  setChildren(list, labels.map(({ code, label }) => {
+    const pair = existing.get(code) ?? instantiate({ ...row, value: [] })
+    existing.delete(code)
+    // IDTA 02017 Table 44. The bundled template reverses these types.
+    setCanTerm(pair, row, 'canv_encodedPayload', code, 'xs:integer')
+    setCanTerm(pair, row, 'canv_decodedPayload', label, 'xs:string')
+    return pair
+  }))
 }

@@ -8,8 +8,9 @@ import type { FormFields, PropertyFields } from './aid-edit'
 import type { BindingId } from './bindings'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { readAid } from './aid'
-import { addInterface, addProperty, addSecurityScheme, removeSecurityScheme, schemeTemplates, setEndpointSecurity, setEndpointTerm, setInterfaceField, setPropertyFields, setSchemeField } from './aid-edit'
+import { addInterface, addProperty, addSecurityScheme, removeSecurityScheme, schemeTemplates, setCanSignal, setEndpointSecurity, setEndpointTerm, setInterfaceField, setPropertyFields, setSchemeField } from './aid-edit'
 import { bindingOf, bindings, isSparkplug } from './bindings'
+import { canAddress, canLabels, canSignals, canTerms } from './can'
 import { elementAt } from './references'
 
 // AID interfaces as W3C WoT Thing Descriptions and back. AID maps the TD
@@ -19,6 +20,7 @@ import { elementAt } from './references'
 
 /** The JSON-LD prefixes of the bindings, as TDs declare them in `@context`. */
 const namespaces: Partial<Record<BindingId, string>> = {
+  can: `${bindingOf('can').semanticIds[0]}/`,
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
   mtconnect: `${bindingOf('mtconnect').semanticIds[0]}#`,
@@ -61,6 +63,32 @@ function currentTarget (base: string): string | undefined {
   return url.href
 }
 
+function canSignal (item: AidInterface, property: AidProperty) {
+  const terms = canTerms(item, property)
+  const signal: JsonObject = {}
+  for (const term of terms ?? []) {
+    if (term.value !== undefined && term.idShort.startsWith('canv_')) {
+      signal[tdTerm(term.idShort)] = termJson('can', term.idShort, term.value)
+    }
+  }
+  const labels = canLabels(terms)
+  if (labels.length > 0) {
+    signal['canv:enumeratedValues'] = labels.map(({ code, label }) => ({
+      'canv:encodedPayload': Number.isSafeInteger(Number(code)) ? Number(code) : code,
+      'canv:decodedPayload': label,
+    }))
+  }
+  return signal
+}
+
+// A payload key can equal a sibling's idShort. CAN signals have byte
+// addresses, so export unique idShorts when keys would drop a signal.
+function namedProperties (item: AidInterface, siblings: AidProperty[]): Array<[string, AidProperty]> {
+  const names = siblings.map(property => property.key || property.idShort)
+  const collision = item.binding === 'can' && new Set(names).size !== names.length
+  return siblings.map((property, index) => [collision ? property.idShort : names[index]!, property])
+}
+
 function affordance (item: AidInterface, property: AidProperty): JsonObject {
   const result: JsonObject = {}
   const set = (key: string, value: unknown) => {
@@ -76,8 +104,9 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
   set('default', property.defaultValue)
   set('minimum', numeric(property.min))
   set('maximum', numeric(property.max))
-  if (property.properties.length > 0) {
-    result.properties = Object.fromEntries(property.properties.map(child => [child.key ?? child.idShort, affordance(item, child)]))
+  const nested = namedProperties(item, property.properties)
+  if (nested.length > 0) {
+    result.properties = Object.fromEntries(nested.map(([name, child]) => [name, affordance(item, child)]))
   }
   if (property.form) {
     const form: JsonObject = {}
@@ -89,7 +118,7 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
       // TD requires a form target. The AID instead carries the address in terms.
       form.href = item.base
     }
-    if ((item.binding === 'mtconnect' || item.binding === 'ethernetip') && property.form.security.length > 0) {
+    if (['mtconnect', 'ethernetip', 'can'].includes(item.binding ?? '') && property.form.security.length > 0) {
       form.security = property.form.security
     }
     if (item.binding === 'mtconnect') {
@@ -110,13 +139,33 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
         form[tdTerm(term.idShort)] = termJson(item.binding, term.idShort, term.value)
       }
     }
+    if (item.binding === 'can') {
+      if (property.properties.length > 0) {
+        form['canv:payloadMapping'] = nested.map(([name, child]) => ({
+          'canv:referenceToProperty': name,
+          ...canSignal(item, child),
+        }))
+      } else {
+        Object.assign(form, canSignal(item, property))
+      }
+    }
     result.forms = [form]
   }
   return result
 }
 
+export class InvalidCanSignalError extends Error {}
+
 /** An interface as a Thing Description. */
 export function toThingDescription (item: AidInterface): JsonObject {
+  // A TD has one entry per signal. Never choose between duplicate rows
+  // or turn a missing code into zero when serializing a draft.
+  if (item.binding === 'can') {
+    const invalid = item.properties.flatMap(property => canSignals(property)).find(signal => !canAddress(item, signal))
+    if (invalid) {
+      throw new InvalidCanSignalError(invalid.path)
+    }
+  }
   const namespace = item.binding ? namespaces[item.binding] : undefined
   const prefix = item.binding ? bindingOf(item.binding).prefix.replace(/_$/, '') : undefined
   const used = item.security.filter(Boolean)
@@ -142,7 +191,7 @@ export function toThingDescription (item: AidInterface): JsonObject {
       td[tdTerm(term.idShort)] = termJson(item.binding, term.idShort, term.value)
     }
   }
-  td.properties = Object.fromEntries(item.properties.map(property => [property.key ?? property.idShort, affordance(item, property)]))
+  td.properties = Object.fromEntries(namedProperties(item, item.properties).map(([name, property]) => [name, affordance(item, property)]))
   return td
 }
 
@@ -284,15 +333,55 @@ interface ImportedForm {
   problem?: string
 }
 
-// AID has no direction flag for EtherNet/IP. Importing a one-way form
+function unsafeCanCodes (signal: JsonObject): boolean {
+  const values = signal['canv:enumeratedValues']
+  if (values === undefined) {
+    return false
+  }
+  return !Array.isArray(values) || values.length === 0 || values.some(pair => {
+    const code = pair?.['canv:encodedPayload']
+    return !(typeof code === 'string' || Number.isSafeInteger(code)) || typeof pair?.['canv:decodedPayload'] !== 'string'
+  })
+}
+
+function canMappingProblem (property: JsonObject, form: JsonObject): string | undefined {
+  const children = objects(property.properties)
+  if (children.some(([, child]) => child.readOnly === true || child.writeOnly === true || child.forms !== undefined)) {
+    return 'canOperation'
+  }
+  const mapping = form['canv:payloadMapping']
+  if (property.type !== 'object') {
+    return mapping === undefined && children.length === 0 && !unsafeCanCodes(form) ? undefined : 'canMapping'
+  }
+  const names = new Set(children.map(([name]) => name))
+  if (!Array.isArray(mapping) || mapping.length === 0 || mapping.length !== names.size
+    || Object.keys(form).some(key => key.startsWith('canv:') && key !== 'canv:payloadMapping')) {
+    return 'canMapping'
+  }
+  for (const row of mapping) {
+    const name = row?.['canv:referenceToProperty']
+    if (typeof name !== 'string' || !names.delete(name) || unsafeCanCodes(row)) {
+      return 'canMapping'
+    }
+  }
+  return undefined
+}
+
+// AID has no direction flag for EtherNet/IP or CAN. Importing a one-way form
 // would also offer it in the picker for the opposite operation.
-function enipImport (property: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
+function bidirectionalImport (binding: 'ethernetip' | 'can', property: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
   const form = firstForm(property)
   const op = form?.op
   const operations = Array.isArray(op) ? op : [op]
   if (!form || property.readOnly === true || property.writeOnly === true
     || (op !== undefined && !(operations.includes('readproperty') && operations.includes('writeproperty')))) {
-    return { problem: 'enipOperation' }
+    return { problem: binding === 'can' ? 'canOperation' : 'enipOperation' }
+  }
+  if (binding === 'can') {
+    const problem = canMappingProblem(property, form)
+    if (problem) {
+      return { problem }
+    }
   }
   const login = form.security === undefined ? td.security : form.security
   if (login === undefined) {
@@ -300,7 +389,7 @@ function enipImport (property: JsonObject, td: JsonObject, mapped: Map<string, s
   }
   const names = Array.isArray(login) ? login : [login]
   if (names.length === 0 || names.some(name => typeof name !== 'string' || mapped.get(name) !== 'nosec_sc')) {
-    return { problem: 'enipSecurity' }
+    return { problem: binding === 'can' ? 'canSecurity' : 'enipSecurity' }
   }
   return { form, security: form.security === undefined ? undefined : ['nosec_sc'] }
 }
@@ -356,8 +445,19 @@ function mtconnectImport (property: JsonObject, td: JsonObject, mapped: Map<stri
   return fallback ?? { problem: problem ?? 'mtconnectOperation' }
 }
 
+function rows (value: unknown): JsonObject[] {
+  return Array.isArray(value) ? value.filter(row => row && typeof row === 'object') : []
+}
+
+function importSignal (submodel: JsonObject, path: string, signal: JsonObject) {
+  setCanSignal(submodel, path, bindingTerms('can', signal), rows(signal['canv:enumeratedValues']).map(pair => ({
+    code: text(pair['canv:encodedPayload']) ?? '',
+    label: text(pair['canv:decodedPayload']) ?? '',
+  })))
+}
+
 /** Adds a TD property affordance, its form and its nested properties below `parentPath`. */
-function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string, selected?: ImportedForm): void {
+function importProperty (submodel: JsonObject, binding: BindingId, parentPath: string, name: string, value: JsonObject, base?: string, selected?: ImportedForm): string {
   const form = selected?.form ?? firstForm(value)
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
@@ -384,8 +484,22 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
     // The TD's name is not a valid idShort: AID keeps it as `key`.
     setPropertyFields(submodel, path, { key: name })
   }
+  importChildren(submodel, binding, path, value, form)
+  return path
+}
+
+function importChildren (submodel: JsonObject, binding: BindingId, path: string, value: JsonObject, form?: JsonObject) {
+  if (binding === 'can' && form) {
+    importSignal(submodel, path, form)
+  }
   for (const [childName, child] of objects(value.properties)) {
-    importProperty(submodel, binding, path, childName, child)
+    const childPath = importProperty(submodel, binding, path, childName, child)
+    if (binding === 'can') {
+      const row = rows(form?.['canv:payloadMapping']).find(entry => entry['canv:referenceToProperty'] === childName)
+      if (row) {
+        importSignal(submodel, childPath, row)
+      }
+    }
   }
 }
 
@@ -400,7 +514,8 @@ function propertiesByBinding (td: JsonObject, base: string | undefined): Map<Bin
   if (groups.size === 0) {
     const context = td['@context']
     const mtconnect = Array.isArray(context) && context.some(entry => entry?.mtconnect === namespaces.mtconnect)
-    groups.set(mtconnect ? 'mtconnect' : bindingOfForm({}, base) ?? 'http', [])
+    const can = Array.isArray(context) && context.some(entry => entry?.canv === namespaces.can)
+    groups.set(can ? 'can' : (mtconnect ? 'mtconnect' : bindingOfForm({}, base) ?? 'http'), [])
   }
   return groups
 }
@@ -440,8 +555,8 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
       let selected: ImportedForm | undefined
       if (binding === 'mtconnect') {
         selected = mtconnectImport(property, td, mapped, ownBase)
-      } else if (binding === 'ethernetip') {
-        selected = enipImport(property, td, mapped)
+      } else if (binding === 'ethernetip' || binding === 'can') {
+        selected = bidirectionalImport(binding, property, td, mapped)
       }
       if (selected?.problem) {
         notes.push({ code: selected.problem, params: { name } })

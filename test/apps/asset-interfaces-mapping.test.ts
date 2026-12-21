@@ -226,6 +226,10 @@ describe('writing to assets', () => {
       href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: metric },
     })
   }
+  const can = addInterface(writable, 'can', 'Bus')
+  for (const [name, id, offset] of [['heat', '123', '1'], ['sameHeat', '0123', '3'], ['fan', '124', '1']] as const) {
+    addProperty(writable, can, name, { type: 'number' }, { href: `can://0x${id}`, terms: { canv_offset: offset, canv_length: '1' } })
+  }
   const enip = addInterface(writable, 'ethernetip', 'Line', 'enip://plc')
   for (const [name, tag] of [['heat', 'Setpoint'], ['sameHeat', 'SETPOINT[0]'], ['fan', 'Setpoint[1]']] as const) {
     addProperty(writable, enip, name, { type: 'number' }, { terms: { enip_tag: tag, enip_type: 'REAL' } })
@@ -414,6 +418,16 @@ describe('writing to assets', () => {
     expect((await check(submodel)).findings.map(finding => finding.code)).toContain('deviceSinkTwice')
   })
 
+  it('detects a loop between two signals of the same CAN frame', async () => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, device(at(can, 'heat')), 'a')
+    addSink(submodel, 0, device(at(can, 'sameHeat')), 'b')
+    setOrdered(submodel, 0, true)
+    const { model, resolve } = await check(submodel)
+    expect(validateAimcResolved(model, resolve).map(finding => finding.code)).toContain('canLoop')
+  })
+
   it('detects a loop between two spellings of a Logix tag', async () => {
     const submodel = newAimcSubmodel('urn:test:aimc')
     addConfiguration(submodel)
@@ -427,6 +441,7 @@ describe('writing to assets', () => {
   it.each([
     ['Modbus', 'InterfaceMODBUS', 'current_l1', 'setpoint_l1'],
     ['OPC UA', 'InterfaceOPCUA', 'temperature', 'temperature_setpoint'],
+    ['CAN', can, 'heat', 'sameHeat'],
     ['EtherNet/IP', enip, 'heat', 'sameHeat'],
     ['S7', s7, 'heat', 'sameHeat'],
     ['Sparkplug B', sparkplug, 'heat', 'sameHeat'],
@@ -450,6 +465,7 @@ describe('writing to assets', () => {
 
   it.each([
     ['a Modbus coil from the holding register with its number', 'InterfaceMODBUS', 'current_l1', 'trip_l1'],
+    ['two CAN frames', can, 'heat', 'fan'],
     ['two Logix tags', enip, 'heat', 'fan'],
     ['two offsets in an S7 data block', s7, 'heat', 'fan'],
     ['two metrics on one Sparkplug B topic', sparkplug, 'heat', 'fan'],
