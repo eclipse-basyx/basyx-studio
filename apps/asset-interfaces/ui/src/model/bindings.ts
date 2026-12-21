@@ -9,7 +9,7 @@
 // semantic IDs are those of the 1.2.1 template; a unit test checks them
 // against it.
 
-export type BindingId = 'http' | 'mqtt' | 'modbus' | 'opcua' | 'bacnet' | 'iolink' | 'snmp' | 'can' | 's7' | 'mtconnect'
+export type BindingId = 'http' | 'mqtt' | 'modbus' | 'opcua' | 'bacnet' | 'iolink' | 'snmp' | 'can' | 's7' | 'mtconnect' | 'ethernetip'
 
 export interface Term {
   idShort: string
@@ -196,6 +196,8 @@ export const templateBindings: Binding[] = [
 ]
 
 // BaSyx extensions outside the IDTA 02017 template.
+const enip = 'https://eclipse.dev/basyx/datalink/ethernetip'
+export const enipTypes = ['BOOL', 'SINT', 'INT', 'DINT', 'LINT', 'USINT', 'UINT', 'UDINT', 'ULINT', 'REAL', 'LREAL']
 const mtconnect = 'https://eclipse.dev/basyx/datalink/mtconnect'
 const s7 = 'https://eclipse.dev/basyx/datalink/s7'
 export const s7Sizes: Record<string, number> = {
@@ -222,6 +224,24 @@ export const bindings: Binding[] = [...templateBindings, {
   delivery: 'poll',
   schemes: ['s7'],
 }, {
+  id: 'ethernetip',
+  label: 'EtherNet/IP',
+  icon: 'mdi-ethernet',
+  semanticIds: [enip],
+  prefix: 'enip_',
+  endpointTerms: terms(`${enip}#`, 'enip_', [
+    ['slot', 'slot', 'xs:integer'],
+  ]),
+  formTerms: terms(`${enip}#`, 'enip_', [
+    ['type', 'type', 'xs:string', enipTypes],
+    ['tag', 'tag', 'xs:string'],
+    ['class', 'class', 'xs:integer'],
+    ['instance', 'instance', 'xs:integer'],
+    ['attribute', 'attribute', 'xs:integer'],
+  ]),
+  delivery: 'poll',
+  schemes: ['enip'],
+}, {
   id: 'mtconnect',
   label: 'MTConnect',
   icon: 'mdi-factory',
@@ -237,7 +257,7 @@ export const bindings: Binding[] = [...templateBindings, {
 
 /** These bindings share the generic WoT template but define their own address terms. */
 export function isExtension (id: BindingId | undefined): boolean {
-  return id === 's7' || id === 'mtconnect'
+  return id !== undefined && ['s7', 'mtconnect', 'ethernetip'].includes(id)
 }
 
 /** The binding with this ID. */

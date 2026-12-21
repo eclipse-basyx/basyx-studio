@@ -8,7 +8,7 @@ import type { BindingId } from './bindings'
 import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
-import { bindingOf, interfaceSemanticId, isSparkplug, propertyDefinitionId, s7Sizes } from './bindings'
+import { bindingOf, enipTypes, interfaceSemanticId, isExtension, isSparkplug, propertyDefinitionId, s7Sizes } from './bindings'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -28,6 +28,24 @@ export interface Finding {
   /** The idShortPath the finding is about; `''` for the submodel. */
   path: string
   params?: Record<string, string | number>
+}
+
+function addressProblem (item: AidInterface, property: AidProperty, targets?: Set<string>): string | undefined {
+  switch (item.binding) {
+    case 'mtconnect': {
+      return mtconnectReads(item, property) ? undefined : 'mtconnectAddress'
+    }
+    case 'ethernetip': {
+      const address = enipAddress(item, property)
+      if (!address) {
+        return 'enipAddress'
+      }
+      return targets?.has(address) ? 'enipLoop' : undefined
+    }
+    case 's7': {
+      return s7Address(item, property) ? undefined : 's7Address'
+    }
+  }
 }
 
 /** Findings about an Asset Interfaces Description. */
@@ -66,13 +84,10 @@ export function validateAid (model: AidModel): Finding[] {
         findings.push({ severity: 'error', code: 'formMissing', path: property.path, params: { name: property.idShort } })
         continue
       }
-      if (item.binding === 'mtconnect') {
-        if (!mtconnectReads(item, property)) {
-          findings.push({ severity: 'error', code: 'mtconnectAddress', path: property.form.path })
-        }
-      } else if (item.binding === 's7') {
-        if (!s7Address(item, property)) {
-          findings.push({ severity: 'error', code: 's7Address', path: property.form.path })
+      if (isExtension(item.binding)) {
+        const code = addressProblem(item, property)
+        if (code) {
+          findings.push({ severity: 'error', code, path: property.form.path })
         }
       } else if (!property.form.href) {
         findings.push({ severity: 'error', code: 'hrefMissing', path: property.form.path, params: { name: property.idShort } })
@@ -350,8 +365,8 @@ export function mtconnectReads (item: AidInterface, property: AidProperty): bool
   }
 }
 
-function s7Base (base: string): URL | undefined {
-  if (!/^s7:\/\/(?:[\w.-]+|\[[a-f\d:.]+\])(?::\d+)?\/?$/i.test(base)) {
+function stationBase (base: string, scheme: 's7' | 'enip'): URL | undefined {
+  if (!base.toLowerCase().startsWith(`${scheme}:`) || !/^(?:s7|enip):\/\/(?:[\w.-]+|\[[a-f\d:.]+\])(?::\d+)?\/?$/i.test(base)) {
     return undefined
   }
   try {
@@ -363,23 +378,73 @@ function s7Base (base: string): URL | undefined {
 }
 
 // URL serializes mapped addresses in hexadecimal. Match DataLink's netip.Unmap.
-function s7Host (url: URL): string {
+function stationHost (url: URL, port: string): string {
   const mapped = /^\[::ffff:([a-f\d]+):([a-f\d]+)\]$/.exec(url.hostname)
   if (!mapped) {
-    return hostPort(url, '102').toLowerCase()
+    return hostPort(url, port).toLowerCase()
   }
   const bytes = mapped.slice(1).flatMap(word => {
     const n = Number.parseInt(word, 16)
     return [n >> 8, n & 255]
   })
-  return `${bytes.join('.')}:${url.port || '102'}`
+  return `${bytes.join('.')}:${url.port || port}`
 }
 
-function s7PropertyType (type: string): string {
+function scalarType (type: string): string {
   if (type === 'BOOL' || type === 'STRING') {
     return type === 'BOOL' ? 'boolean' : 'string'
   }
   return ['REAL', 'LREAL'].includes(type) ? 'number' : 'integer'
+}
+
+// The same limited Logix path syntax and canonical decimal indices as DataLink.
+function validTag (tag: string): boolean {
+  if (tag.length > 120) {
+    return false
+  }
+  const parts = tag.replace(/^program:[a-z_]\w{0,39}\./i, '').split('.')
+  return parts.every(part => {
+    const match = /^[a-z_]\w{0,39}(?:\[(\d+(?:,\d+){0,2})\])?$/i.exec(part)
+    return match && (!match[1] || match[1].split(',').every(i => String(Number(i)) === i && Number(i) <= 0xFF_FF_FF_FF))
+  })
+}
+
+export function enipAddress (item: AidInterface, property: AidProperty): string | undefined {
+  const form = property.form
+  const url = stationBase(item.base ?? '', 'enip')
+  if (!url || !form || form.href || item.aidVersion !== '1.2' || item.semanticId !== interfaceSemanticId
+    || property.semanticId !== propertyDefinitionId || item.bindingSemanticId !== bindingOf('ethernetip').semanticIds[0]
+    || !item.properties.some(entry => entry.path === property.path)) {
+    return undefined
+  }
+  const own = form.security.filter(Boolean)
+  const names = own.length > 0 ? own : item.security.filter(Boolean)
+  if (names.length === 0 || names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
+    return undefined
+  }
+  const slot = termValue(item.endpointTerms, 'enip_slot') ?? ''
+  const term = (name: string) => termValue(form.terms, `enip_${name}`) ?? ''
+  const valid = (value: string, max: number, min = 0) => /^\d+$/.test(value) && Number(value) >= min && Number(value) <= max
+  const type = term('type')
+  const expected = scalarType(type)
+  if ((slot && !valid(slot, 255)) || !enipTypes.includes(type)
+    || (property.type !== expected && !(expected === 'integer' && property.type === 'number'))) {
+    return undefined
+  }
+  const route = slot ? `1/${Number(slot)}` : 'direct'
+  const base = `enip://${stationHost(url, '44818')}/${route}`
+  const tag = term('tag')
+  const cls = term('class')
+  const instance = term('instance')
+  const attribute = term('attribute')
+  if (tag) {
+    // A one-element operation on the array name starts at element zero.
+    const normalized = tag.toLowerCase().replace(/\[0(?:,0){0,2}\]$/, '')
+    return !cls && !instance && !attribute && validTag(tag) ? `${base}/tag/${normalized}` : undefined
+  }
+  return valid(cls, 65_535, 1) && valid(instance, 0xFF_FF_FF_FF) && valid(attribute, 65_535, 1)
+    ? `${base}/attribute/${Number(cls)}/${Number(instance)}/${Number(attribute)}`
+    : undefined
 }
 
 // Canonical start address, shared by read eligibility and duplicate-sink checks.
@@ -394,7 +459,7 @@ export function s7Address (item: AidInterface, property: AidProperty): string | 
   if (names.length === 0 || names.some(name => item.securitySchemes.find(scheme => scheme.name === name)?.scheme !== 'nosec')) {
     return undefined
   }
-  const url = s7Base(item.base ?? '')
+  const url = stationBase(item.base ?? '', 's7')
   if (!url) {
     return undefined
   }
@@ -405,7 +470,7 @@ export function s7Address (item: AidInterface, property: AidProperty): string | 
   const area = term('area')
   const type = term('type')
   const size = type === 'STRING' ? Number(term('length')) + 2 : s7Sizes[type]
-  const expected = s7PropertyType(type)
+  const expected = scalarType(type)
   if (!valid(rack, 7) || !valid(slot, 31) || !['DB', 'I', 'Q', 'M'].includes(area)
     || (area === 'DB' ? !valid(term('db'), 65_535, 1) : term('db') !== '')
     || (type === 'BOOL' ? !valid(term('bit'), 7) : term('bit') !== '')
@@ -416,7 +481,7 @@ export function s7Address (item: AidInterface, property: AidProperty): string | 
   }
   const block = area === 'DB' ? `DB${Number(term('db'))}` : area
   const bit = type === 'BOOL' ? `.${Number(term('bit'))}` : ''
-  return `s7://${s7Host(url)}/${Number(rack)}/${Number(slot)}/${block}/${Number(term('offset'))}${bit}`
+  return `s7://${stationHost(url, '102')}/${Number(rack)}/${Number(slot)}/${block}/${Number(term('offset'))}${bit}`
 }
 
 const modbusWriteFunctions = new Set(['writeSingleCoil', 'writeMultipleCoils', 'writeSingleHoldingRegister', 'writeMultipleHoldingRegisters'])
@@ -790,6 +855,7 @@ export function formWrites (item: AidInterface, property: AidProperty): boolean 
       const modbusFunction = term('modv_function')
       return modbusFunction ? modbusWriteFunctions.has(modbusFunction) : ['Coil', 'HoldingRegister'].includes(term('modv_entity') ?? '')
     }
+    case 'ethernetip':
     case 's7':
     case 'opcua': {
       return property.form !== undefined
@@ -841,6 +907,7 @@ export function deviceSinkProblems (item: AidInterface, property: AidProperty): 
   return [
     ...(writableTypes.has(property.type ?? '') ? [] : ['deviceSinkType']),
     ...(property.constant ? ['deviceSinkConst'] : []),
+    ...(item.binding === 'ethernetip' && !enipAddress(item, property) ? ['enipAddress'] : []),
     ...(item.binding === 's7' && !s7Address(item, property) ? ['s7Address'] : []),
     ...(bacnet ? [bacnet] : []),
     ...(sparkplug ? [sparkplug] : []),
@@ -931,6 +998,9 @@ const deviceAddresses: Partial<Record<BindingId, (base: string, href: string, pr
  */
 function deviceAddress (item: AidInterface, property: AidProperty): string | undefined {
   const href = property.form?.href ?? ''
+  if (item.binding === 'ethernetip') {
+    return enipAddress(item, property)
+  }
   if (item.binding === 's7') {
     return s7Address(item, property)
   }
@@ -1035,13 +1105,30 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
     bindingOfSource: (index, configuration) => resolve(configuration.sources[index]!.reference).aid?.item.binding,
   })
   for (const configuration of model.configurations) {
+    const enipTargets = new Set<string>()
+    for (const sink of configuration.sinks) {
+      const target = resolve(sink.reference)
+      if (target.aid?.item.binding === 'ethernetip') {
+        const address = enipAddress(target.aid.item, target.aid.property)
+        if (address) {
+          enipTargets.add(address)
+        }
+      }
+      if (locate(sink.reference) && !target.found) {
+        findings.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
+      } else if (target.found && !target.aid && !target.action && !canHoldValue(target.element)) {
+        findings.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
+      }
+    }
     for (const source of configuration.sources) {
       const resolved = resolve(source.reference)
-      if (resolved.aid?.item.binding === 'mtconnect' && !mtconnectReads(resolved.aid.item, resolved.aid.property)) {
-        findings.push({ severity: 'error', code: 'mtconnectAddress', path: source.path ?? configuration.path })
-      }
-      if (resolved.aid?.item.binding === 's7' && !s7Address(resolved.aid.item, resolved.aid.property)) {
-        findings.push({ severity: 'error', code: 's7Address', path: source.path ?? configuration.path })
+      if (resolved.aid) {
+        const { item, property } = resolved.aid
+        const code = addressProblem(item, property, enipTargets)
+        if (code) {
+          const path = code === 'enipLoop' ? configuration.path : source.path ?? configuration.path
+          findings.push({ severity: 'error', code, path })
+        }
       }
       if (resolved.aid?.item.binding === 'bacnet' || resolved.aid?.item.binding === 'mqtt') {
         const { item, property } = resolved.aid
@@ -1052,14 +1139,6 @@ export function validateAimcResolved (model: AimcModel, resolve: (reference: Ref
       }
       if (locate(source.reference) && !resolved.found) {
         findings.push({ severity: 'warning', code: 'sourceNotFound', path: source.path ?? configuration.path, params: { id: source.sourceId } })
-      }
-    }
-    for (const sink of configuration.sinks) {
-      const target = resolve(sink.reference)
-      if (locate(sink.reference) && !target.found) {
-        findings.push({ severity: 'warning', code: 'sinkNotFound', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
-      } else if (target.found && !target.aid && !target.action && !canHoldValue(target.element)) {
-        findings.push({ severity: 'error', code: 'sinkCannotHoldValue', path: sink.path ?? configuration.path, params: { id: sink.sinkId } })
       }
     }
     findings.push(...deviceSinkFindings(configuration, resolve))

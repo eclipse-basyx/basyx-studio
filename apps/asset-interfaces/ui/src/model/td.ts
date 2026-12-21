@@ -22,6 +22,7 @@ const namespaces: Partial<Record<BindingId, string>> = {
   http: 'http://www.w3.org/2011/http#',
   mqtt: 'http://www.w3.org/2018/wot/mqtt#',
   mtconnect: `${bindingOf('mtconnect').semanticIds[0]}#`,
+  ethernetip: `${bindingOf('ethernetip').semanticIds[0]}#`,
   s7: `${bindingOf('s7').semanticIds[0]}#`,
   modbus: 'https://www.w3.org/2019/wot/modbus#',
   opcua: 'http://opcfoundation.org/UA/WoT-Binding/',
@@ -32,7 +33,7 @@ const tdContext = 'https://www.w3.org/2022/wot/td/v1.1'
 
 /** `htv_methodName` → `htv:methodName`. */
 function tdTerm (idShort: string): string {
-  return idShort.replace(/^([a-z]+v|s7|mtconnect)_/, '$1:')
+  return idShort.replace(/^([a-z]+v|s7|mtconnect|enip)_/, '$1:')
 }
 
 /** A term's value as JSON: booleans and numbers by the binding's value type. */
@@ -84,17 +85,17 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
       form.href = property.form.href
     } else if (item.binding === 'mtconnect' && item.base) {
       form.href = currentTarget(item.base)
-    } else if (item.binding === 's7' && item.base) {
+    } else if ((item.binding === 's7' || item.binding === 'ethernetip') && item.base) {
       // TD requires a form target. The AID instead carries the address in terms.
       form.href = item.base
+    }
+    if ((item.binding === 'mtconnect' || item.binding === 'ethernetip') && property.form.security.length > 0) {
+      form.security = property.form.security
     }
     if (item.binding === 'mtconnect') {
       result.readOnly = true
       // Retain the binding even while the ID is still missing.
       form['mtconnect:dataItemId'] = ''
-      if (property.form.security.length > 0) {
-        form.security = property.form.security
-      }
       form.contentType = 'application/xml'
     } else if (property.form.contentType) {
       form.contentType = property.form.contentType
@@ -283,6 +284,27 @@ interface ImportedForm {
   problem?: string
 }
 
+// AID has no direction flag for EtherNet/IP. Importing a one-way form
+// would also offer it in the picker for the opposite operation.
+function enipImport (property: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
+  const form = firstForm(property)
+  const op = form?.op
+  const operations = Array.isArray(op) ? op : [op]
+  if (!form || property.readOnly === true || property.writeOnly === true
+    || (op !== undefined && !(operations.includes('readproperty') && operations.includes('writeproperty')))) {
+    return { problem: 'enipOperation' }
+  }
+  const login = form.security === undefined ? td.security : form.security
+  if (login === undefined) {
+    return { form }
+  }
+  const names = Array.isArray(login) ? login : [login]
+  if (names.length === 0 || names.some(name => typeof name !== 'string' || mapped.get(name) !== 'nosec_sc')) {
+    return { problem: 'enipSecurity' }
+  }
+  return { form, security: form.security === undefined ? undefined : ['nosec_sc'] }
+}
+
 function mtconnectSettings (form: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
   const op = form.op
   if (op !== undefined && !(Array.isArray(op) ? op : [op]).includes('readproperty')) {
@@ -340,16 +362,18 @@ function importProperty (submodel: JsonObject, binding: BindingId, parentPath: s
   const formFields: FormFields | undefined = form
     ? { href: text(form.href), contentType: text(form.contentType), subprotocol: text(form.subprotocol), terms: bindingTerms(binding, form) }
     : undefined
+  if (formFields && selected?.security) {
+    formFields.security = selected.security
+  }
   if (binding === 'mtconnect' && formFields?.terms) {
     const target = base && currentTarget(base)
     if (target && formFields.href && URL.parse(formFields.href, base)?.href === target) {
       delete formFields.href
     }
-    formFields.security = selected?.security
     formFields.contentType = 'application/xml'
     formFields.terms.htv_methodName = text(form?.['htv:methodName'])
   }
-  if (binding === 's7' && formFields && formFields.href === base) {
+  if ((binding === 's7' || binding === 'ethernetip') && formFields && formFields.href === base) {
     delete formFields.href
   }
   if (binding === 'mqtt' && formFields?.terms && form?.sparkplug_metric !== undefined) {
@@ -413,7 +437,12 @@ export function importThingDescription (submodel: JsonObject, td: JsonObject): {
     const { skipped: skippedHere, mapped } = importSecurity(submodel, path, td, binding, properties)
     skipped = skipped ? skipped.filter(name => skippedHere.includes(name)) : skippedHere
     for (const [name, property] of properties) {
-      const selected = binding === 'mtconnect' ? mtconnectImport(property, td, mapped, ownBase) : undefined
+      let selected: ImportedForm | undefined
+      if (binding === 'mtconnect') {
+        selected = mtconnectImport(property, td, mapped, ownBase)
+      } else if (binding === 'ethernetip') {
+        selected = enipImport(property, td, mapped)
+      }
       if (selected?.problem) {
         notes.push({ code: selected.problem, params: { name } })
         continue

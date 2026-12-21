@@ -390,6 +390,11 @@ export function addressOf (binding: BindingId | undefined, base: string | undefi
   }
   const href = form.href?.trim()
   switch (binding) {
+    case 'ethernetip': {
+      const term = (name: string) => termValue(form.terms, `enip_${name}`)
+      const path = term('tag') || ['class', 'instance', 'attribute'].map(name => term(name) || '?').join('/')
+      return `${path} ${term('type') ?? ''}`.trim()
+    }
     case 'mtconnect': {
       return termValue(form.terms, 'mtconnect_dataItemId')
     }
