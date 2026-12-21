@@ -283,7 +283,7 @@
     },
     "note": {
       "actionsSkipped": "Actions and events left out: {count}.",
-      "canMapping": "Skipped {name}. Map every CAN signal to exactly one payload entry.",
+      "canMapping": "Skipped {name}. Check the CAN payload mapping and code labels. Use decimal strings for large integer codes.",
       "canOperation": "Skipped {name}. CAN requires a form that permits both reading and writing.",
       "enipOperation": "Skipped {name}. EtherNet/IP requires a form that permits both reading and writing.",
       "canSecurity": "Skipped {name}. CAN requires a valid nosec security definition.",

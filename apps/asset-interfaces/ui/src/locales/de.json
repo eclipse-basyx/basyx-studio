@@ -283,7 +283,7 @@
     },
     "note": {
       "actionsSkipped": "Ausgelassene Aktionen und Ereignisse: {count}.",
-      "canMapping": "{name} übersprungen. Jedem CAN-Signal muss genau ein Nutzdateneintrag zugeordnet sein.",
+      "canMapping": "{name} übersprungen. CAN-Nutzdatenzuordnung und Codebezeichnungen prüfen. Große Ganzzahlcodes als Dezimalzeichenfolgen angeben.",
       "canOperation": "{name} übersprungen. Das CAN-Formular muss Lesen und Schreiben erlauben.",
       "enipOperation": "{name} übersprungen. Das EtherNet/IP-Formular muss Lesen und Schreiben erlauben.",
       "canSecurity": "{name} übersprungen. CAN benötigt eine gültige nosec-Sicherheitsdefinition.",

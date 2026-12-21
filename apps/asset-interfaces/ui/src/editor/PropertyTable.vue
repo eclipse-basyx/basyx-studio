@@ -160,7 +160,7 @@ SPDX-License-Identifier: MIT
               </template>
 
               <v-list>
-                <v-list-item v-if="row.property.type === 'object'" prepend-icon="mdi-plus-box-outline" :title="t('editor.addNested')" @click="emit('add', row.property.path)" />
+                <v-list-item v-if="row.property.type === 'object' && (item.binding !== 'can' || row.depth === 0)" prepend-icon="mdi-plus-box-outline" :title="t('editor.addNested')" @click="emit('add', row.property.path)" />
                 <v-list-item :disabled="row.first" prepend-icon="mdi-arrow-up" :title="t('editor.moveUp')" @click="emit('change', submodel => moveProperty(submodel, row.property.path, -1))" />
                 <v-list-item :disabled="row.last" prepend-icon="mdi-arrow-down" :title="t('editor.moveDown')" @click="emit('change', submodel => moveProperty(submodel, row.property.path, 1))" />
                 <v-list-item data-test="duplicate-property" prepend-icon="mdi-content-copy" :title="t('editor.duplicate')" @click="emit('change', submodel => duplicateProperty(submodel, row.property.path))" />

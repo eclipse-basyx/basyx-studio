@@ -45,7 +45,7 @@ function validSignal (terms: TermValue[], type?: string): boolean {
     return false
   }
   const shift = termValue(terms, 'canv_valueOffset')
-  if (shift && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(shift) || !Number.isFinite(Number(shift)) || (type !== 'number' && !(type === 'integer' && Number.isInteger(Number(shift)))))) {
+  if (shift && (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(shift) || Math.abs(Number(shift)) > Number.MAX_SAFE_INTEGER || (type !== 'number' && !(type === 'integer' && Number.isInteger(Number(shift)))))) {
     return false
   }
   if (type !== 'string') {

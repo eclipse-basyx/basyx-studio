@@ -283,7 +283,7 @@
     },
     "note": {
       "actionsSkipped": "Acciones y eventos omitidos: {count}.",
-      "canMapping": "Se omitió {name}. Asigne cada señal CAN a una sola entrada de la carga útil.",
+      "canMapping": "Se omitió {name}. Revise la asignación de la carga CAN y las etiquetas. Use cadenas decimales para códigos enteros grandes.",
       "canOperation": "Se omitió {name}. El formulario CAN debe permitir la lectura y la escritura.",
       "enipOperation": "Se omitió {name}. El formulario EtherNet/IP debe permitir la lectura y la escritura.",
       "canSecurity": "Se omitió {name}. CAN requiere una definición de seguridad nosec válida.",

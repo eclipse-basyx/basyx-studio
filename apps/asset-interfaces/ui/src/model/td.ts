@@ -314,6 +314,17 @@ interface ImportedForm {
   problem?: string
 }
 
+function unsafeCanCodes (signal: JsonObject): boolean {
+  const values = signal['canv:enumeratedValues']
+  if (values === undefined) {
+    return false
+  }
+  return !Array.isArray(values) || values.length === 0 || values.some(pair => {
+    const code = pair?.['canv:encodedPayload']
+    return !(typeof code === 'string' || Number.isSafeInteger(code)) || typeof pair?.['canv:decodedPayload'] !== 'string'
+  })
+}
+
 function canMappingProblem (property: JsonObject, form: JsonObject): string | undefined {
   const children = objects(property.properties)
   if (children.some(([, child]) => child.readOnly === true || child.writeOnly === true || child.forms !== undefined)) {
@@ -321,7 +332,7 @@ function canMappingProblem (property: JsonObject, form: JsonObject): string | un
   }
   const mapping = form['canv:payloadMapping']
   if (property.type !== 'object') {
-    return mapping === undefined && children.length === 0 ? undefined : 'canMapping'
+    return mapping === undefined && children.length === 0 && !unsafeCanCodes(form) ? undefined : 'canMapping'
   }
   const names = new Set(children.map(([name]) => name))
   if (!Array.isArray(mapping) || mapping.length === 0 || mapping.length !== names.size
@@ -330,7 +341,7 @@ function canMappingProblem (property: JsonObject, form: JsonObject): string | un
   }
   for (const row of mapping) {
     const name = row?.['canv:referenceToProperty']
-    if (typeof name !== 'string' || !names.delete(name)) {
+    if (typeof name !== 'string' || !names.delete(name) || unsafeCanCodes(row)) {
       return 'canMapping'
     }
   }

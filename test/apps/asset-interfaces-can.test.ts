@@ -57,6 +57,12 @@ describe('CAN', () => {
     const imported = newAidSubmodel('urn:test:copy')
     importThingDescription(imported, toThingDescription(read()))
     expect(readable(readAid(imported).interfaces[0]!, speed)).toBe(true)
+    const unchanged = ref.value
+    renameProperty(aid, speed, 'Speed')
+    expect(ref.value).toBe(unchanged)
+    const renamed = renameProperty(aid, speed, 'Current')
+    expect(referenceOf(ref.value)?.keys[0]?.value).toBe('urn:test:shell')
+    expect(readable(read(), renamed)).toBe(true)
   })
 
   it.each(['readOnly', 'writeOnly', 'duplicate', 'missing', 'foreign'])('skips a frame with a %s child mapping', problem => {
@@ -74,6 +80,44 @@ describe('CAN', () => {
     const result = importThingDescription(imported, td)
     expect(result.notes.map(note => note.code)).toContain(problem.endsWith('Only') ? 'canOperation' : 'canMapping')
     expect(readAid(imported).interfaces[0]!.properties).toEqual([])
+  })
+
+  it('keeps large codes as decimal strings and refuses rounded JSON numbers', () => {
+    const code = '9007199254740993'
+    for (const encoded of [code, Number(code)]) {
+      const td = { properties: { Mode: {
+        type: 'string',
+        forms: [{
+          'href': 'can://0x123', 'canv:offset': 0, 'canv:length': 8,
+          'canv:enumeratedValues': [{ 'canv:encodedPayload': encoded, 'canv:decodedPayload': 'Run' }],
+        }],
+      } } }
+      const imported = newAidSubmodel('urn:test:copy')
+      const result = importThingDescription(imported, td)
+      const item = readAid(imported).interfaces[0]!
+      if (typeof encoded === 'number') {
+        expect(result.notes.map(note => note.code)).toContain('canMapping')
+        expect(item.properties).toEqual([])
+      } else {
+        expect(canLabels(item.properties[0]!.form?.terms)[0]?.code).toBe(code)
+        expect(JSON.stringify(toThingDescription(item))).toContain(code)
+      }
+    }
+  })
+
+  it('recreates a missing form and keeps descendants out of the frame', () => {
+    const { aid, path, read, speed } = device()
+    removeElement(aid, path + '.forms')
+    const terms = { canv_offset: '0', canv_length: '1' }
+    setCanSignal(aid, speed, terms)
+    expect(readable(read(), speed)).toBe(false)
+    setFormFields(aid, path, { href: 'can://0x123' })
+    const other = addProperty(aid, path, 'Other', { type: 'object' })
+    const sub = addProperty(aid, other, 'Sub', { type: 'integer' })
+    setCanSignal(aid, sub, terms)
+    removeElement(aid, sub)
+    removeElement(aid, other)
+    expect(readable(read(), speed)).toBe(true)
   })
 
   it('validates frame limits, shifts and enumeration codes', () => {

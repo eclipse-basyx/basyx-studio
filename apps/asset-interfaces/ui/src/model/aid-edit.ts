@@ -450,6 +450,9 @@ function canReference (submodel: JsonObject, entry: JsonObject): string | undefi
 
 // The mapping stays on the frame when a signal moves or is removed.
 function updateCanReferences (submodel: JsonObject, path: string, next?: string, copy = false) {
+  if (next === path) {
+    return
+  }
   const parts = (next ?? path).split('.')
   if (parts.length !== 6 && (parts.length !== 4 || !next)) {
     return
@@ -469,7 +472,13 @@ function updateCanReferences (submodel: JsonObject, path: string, next?: string,
     }
     const duplicate = copy && parts.length === 6
     const row = duplicate ? clone(entry) : entry
-    childNamed(row, 'canv_referenceToProperty')!.value = referenceTo(submodel, next + target.slice(path.length))
+    const field = childNamed(row, 'canv_referenceToProperty')!
+    const shell = referenceOf(field.value)?.keys[0]
+    const ref = referenceTo(submodel, next + target.slice(path.length))
+    if (ref && shell?.type === 'AssetAdministrationShell') {
+      ref.keys.unshift(shell)
+    }
+    field.value = ref
     return duplicate ? [entry, row] : [row]
   })
   if (entries.length > 0) {
@@ -491,7 +500,12 @@ function ensureList (parent: JsonObject, template: JsonObject, name: string) {
 
 export function setCanSignal (submodel: JsonObject, path: string, terms: Record<string, string | undefined>, labels: CanLabel[] = []) {
   const parts = path.split('.')
-  let form = elementOrThrow(submodel, parts.slice(0, 4).join('.') + '.forms')
+  if (parts.length !== 4 && parts.length !== 6) {
+    return
+  }
+  const frame = parts.slice(0, 4).join('.')
+  setFormFields(submodel, frame, {})
+  let form = elementOrThrow(submodel, frame + '.forms')
   let template = childNamed(propertyTemplate('can'), 'forms')!
   if (parts.length > 4) {
     const { list, row } = ensureList(form, template, 'canv_payloadMapping')
