@@ -48,6 +48,26 @@ describe('CAN', () => {
     expect(validateAid(readAid(aid))).toEqual([])
   })
 
+  it.each([true, false])('keeps CAN code metadata on title and label edits (nested %s)', nested => {
+    const { aid, item, path } = device()
+    const mode = addProperty(aid, nested ? path : item, 'Mode', { type: 'string' }, nested ? undefined : { href: 'can://0x456' })
+    const terms = { canv_offset: '0', canv_length: '1' }
+    const labels = [{ code: '0', label: 'Off' }, { code: '1', label: 'On' }]
+    setCanSignal(aid, mode, terms, labels)
+    const list = (nested ? path + '.forms.canv_payloadMapping[1]' : mode + '.forms') + '.canv_enumeratedValues'
+    const row = elementAt(aid, list + '[1]')!
+    row.description = [{ language: 'en', text: 'Motor running' }]
+    const field = elementAt(aid, list + '[1].canv_decodedPayload')!
+    field.displayName = [{ language: 'de', text: 'Zustand' }]
+    const before = structuredClone(row)
+    setPropertyFields(aid, mode, { title: 'Motor state' })
+    setCanSignal(aid, mode, terms, labels)
+    expect(elementAt(aid, list + '[1]')).toEqual(before)
+    setCanSignal(aid, mode, terms, [{ code: '1', label: 'Running' }])
+    expect(elementAt(aid, list + '[0]')?.description).toEqual(before.description)
+    expect(elementAt(aid, list + '[0].canv_decodedPayload')).toMatchObject({ value: 'Running', displayName: [{ language: 'de', text: 'Zustand' }] })
+  })
+
   it('resolves a shell before the submodel in a signal reference', () => {
     const { aid, path, read, speed } = device()
     const ref = elementAt(aid, `${path}.forms.canv_payloadMapping[0].canv_referenceToProperty`)!

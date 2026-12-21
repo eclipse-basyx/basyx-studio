@@ -7,7 +7,7 @@ import type { CanLabel } from './can'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bacnetChild, bacnetNamespace, bacnetTypeId, detectBinding, keepBacnetType } from './aid'
 import { bindingOf } from './bindings'
-import { childNamed, children, clone, joinPath } from './elements'
+import { childNamed, children, childText, clone, joinPath } from './elements'
 import { elementAt, locate, parsePath, referenceOf, referenceTo } from './references'
 import { instantiate, interfaceTemplate, newInterface, securityReference, setChildren } from './templates'
 
@@ -528,7 +528,14 @@ export function setCanSignal (submodel: JsonObject, path: string, terms: Record<
     return
   }
   const { list, row } = ensureList(form, template, name)
+  const existing = new Map(children(list).map(pair => [childText(pair, 'canv_encodedPayload'), pair]))
   setChildren(list, labels.map(({ code, label }) => {
+    const retained = existing.get(code)
+    if (retained) {
+      existing.delete(code)
+      setTerm(retained, row, 'canv_decodedPayload', label)
+      return retained
+    }
     // IDTA 02017 Table 44. The bundled template reverses these types.
     const encoded = instantiate(childNamed(row, 'canv_encodedPayload')!)
     const decoded = instantiate(childNamed(row, 'canv_decodedPayload')!)
