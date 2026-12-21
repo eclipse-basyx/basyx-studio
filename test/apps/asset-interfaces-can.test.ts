@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
-import { addInterface, addProperty, duplicateProperty, removeElement, renameProperty, setCanSignal, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
-import { canAddress, canLabels, canTerms } from '../../apps/asset-interfaces/ui/src/model/can'
+import { addInterface, addProperty, duplicateProperty, removeElement, renameProperty, setCanSignal, setFormFields, setPropertyFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
+import { canAddress, canDisplayAddress, canLabels, canTerms } from '../../apps/asset-interfaces/ui/src/model/can'
 import { elementAt, referenceOf } from '../../apps/asset-interfaces/ui/src/model/references'
 import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
@@ -118,6 +118,25 @@ describe('CAN', () => {
     removeElement(aid, sub)
     removeElement(aid, other)
     expect(readable(read(), speed)).toBe(true)
+  })
+
+  it('preserves empty CAN interfaces without a base', () => {
+    const aid = newAidSubmodel('urn:test:aid')
+    addInterface(aid, 'can', 'Bus')
+    const copy = newAidSubmodel('urn:test:copy')
+    importThingDescription(copy, toThingDescription(readAid(aid).interfaces[0]!))
+    expect(readAid(copy).interfaces[0]!.binding).toBe('can')
+  })
+
+  it('keeps byte ranges distinct when keys and idShorts overlap', () => {
+    const { aid, speed, path, read } = device()
+    setPropertyFields(aid, speed, { key: 'Speed_2' })
+    const other = addProperty(aid, path, 'Speed_2', { type: 'integer' })
+    setCanSignal(aid, other, { canv_offset: '3', canv_length: '1' })
+    const copy = newAidSubmodel('urn:test:copy')
+    importThingDescription(copy, toThingDescription(read()))
+    const item = readAid(copy).interfaces[0]!
+    expect(item.properties[0]!.properties.map(signal => canDisplayAddress(item, signal))).toEqual(['can://0x123 [1+2]', 'can://0x123 [3+1]'])
   })
 
   it('validates frame limits, shifts and enumeration codes', () => {

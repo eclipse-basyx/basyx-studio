@@ -81,6 +81,14 @@ function canSignal (item: AidInterface, property: AidProperty) {
   return signal
 }
 
+// A payload key can equal a sibling's idShort. CAN signals have byte
+// addresses, so export unique idShorts when keys would drop a signal.
+function namedProperties (item: AidInterface, siblings: AidProperty[]): Array<[string, AidProperty]> {
+  const names = siblings.map(property => property.key || property.idShort)
+  const collision = item.binding === 'can' && new Set(names).size !== names.length
+  return siblings.map((property, index) => [collision ? property.idShort : names[index]!, property])
+}
+
 function affordance (item: AidInterface, property: AidProperty): JsonObject {
   const result: JsonObject = {}
   const set = (key: string, value: unknown) => {
@@ -96,8 +104,9 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
   set('default', property.defaultValue)
   set('minimum', numeric(property.min))
   set('maximum', numeric(property.max))
-  if (property.properties.length > 0) {
-    result.properties = Object.fromEntries(property.properties.map(child => [child.key ?? child.idShort, affordance(item, child)]))
+  const nested = namedProperties(item, property.properties)
+  if (nested.length > 0) {
+    result.properties = Object.fromEntries(nested.map(([name, child]) => [name, affordance(item, child)]))
   }
   if (property.form) {
     const form: JsonObject = {}
@@ -132,8 +141,8 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
     }
     if (item.binding === 'can') {
       if (property.properties.length > 0) {
-        form['canv:payloadMapping'] = property.properties.map(child => ({
-          'canv:referenceToProperty': child.key ?? child.idShort,
+        form['canv:payloadMapping'] = nested.map(([name, child]) => ({
+          'canv:referenceToProperty': name,
           ...canSignal(item, child),
         }))
       } else {
@@ -172,7 +181,7 @@ export function toThingDescription (item: AidInterface): JsonObject {
       td[tdTerm(term.idShort)] = termJson(item.binding, term.idShort, term.value)
     }
   }
-  td.properties = Object.fromEntries(item.properties.map(property => [property.key ?? property.idShort, affordance(item, property)]))
+  td.properties = Object.fromEntries(namedProperties(item, item.properties).map(([name, property]) => [name, affordance(item, property)]))
   return td
 }
 
@@ -495,7 +504,8 @@ function propertiesByBinding (td: JsonObject, base: string | undefined): Map<Bin
   if (groups.size === 0) {
     const context = td['@context']
     const mtconnect = Array.isArray(context) && context.some(entry => entry?.mtconnect === namespaces.mtconnect)
-    groups.set(mtconnect ? 'mtconnect' : bindingOfForm({}, base) ?? 'http', [])
+    const can = Array.isArray(context) && context.some(entry => entry?.canv === namespaces.can)
+    groups.set(can ? 'can' : (mtconnect ? 'mtconnect' : bindingOfForm({}, base) ?? 'http'), [])
   }
   return groups
 }

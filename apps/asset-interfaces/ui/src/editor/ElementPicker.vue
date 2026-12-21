@@ -101,7 +101,7 @@ SPDX-License-Identifier: MIT
   import { addressOf, aidVersionOf, flatProperties, readAid } from '../model/aid'
   import { aimcVersionOf } from '../model/aimc'
   import { bindingOf } from '../model/bindings'
-  import { canAddress, canParent } from '../model/can'
+  import { canAddress, canDisplayAddress, canParent } from '../model/can'
   import { semanticId } from '../model/elements'
   import { locate, referenceTo } from '../model/references'
   import { displayValue } from '../model/resolve'
@@ -176,10 +176,13 @@ SPDX-License-Identifier: MIT
       const candidates = item.binding === 'can' ? flatProperties(item.properties) : item.properties
       const entries = candidates.filter(property => offered(item, property)).map(property => {
         const reference = referenceTo(submodel, property.path)!
+        const parent = item.binding === 'can' ? canParent(item, property) : undefined
+        const name = parent && parent.path !== property.path ? `${parent.idShort}.${property.idShort}` : property.idShort
+        const address = item.binding === 'can' ? canDisplayAddress(item, property) : addressOf(item.binding, item.base, property.form)
         return {
           key: keyOf(reference),
           title: property.title || property.idShort,
-          subtitle: [property.idShort, addressOf(item.binding, item.base, item.binding === 'can' ? canParent(item, property)?.form : property.form), property.unit].filter(Boolean).join(' · '),
+          subtitle: [name, address, property.unit].filter(Boolean).join(' · '),
           icon: item.binding ? bindingOf(item.binding).icon : 'mdi-help-network-outline',
           picked: { reference, name: property.key ?? property.idShort },
           kind: props.mode === 'target' ? 'device' as const : undefined,

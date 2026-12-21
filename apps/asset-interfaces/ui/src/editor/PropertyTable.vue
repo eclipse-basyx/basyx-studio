@@ -191,7 +191,7 @@ SPDX-License-Identifier: MIT
   import { useI18n } from '../i18n'
   import { addressOf, flatProperties } from '../model/aid'
   import { duplicateProperty, moveProperty, removeElement } from '../model/aid-edit'
-  import { canParent, canTerms } from '../model/can'
+  import { canDisplayAddress } from '../model/can'
   import { typeIcon } from './presentation'
 
   // An interface's properties as a tree: name with its type's icon, type,
@@ -215,8 +215,7 @@ SPDX-License-Identifier: MIT
 
   function address (property: AidProperty): string {
     if (props.item.binding === 'can') {
-      const form = canParent(props.item, property)?.form
-      return form ? addressOf('can', undefined, { ...form, terms: canTerms(props.item, property) ?? [] }) ?? '' : ''
+      return canDisplayAddress(props.item, property)
     }
     if (!property.form) {
       return ''

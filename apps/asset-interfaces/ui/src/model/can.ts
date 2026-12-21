@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { AidInterface, AidProperty, TermValue } from './aid'
-import { termValue } from './aid'
+import { addressOf, termValue } from './aid'
 import { bindingOf, interfaceSemanticId, propertyDefinitionId } from './bindings'
 
 export interface CanLabel {
@@ -29,6 +29,11 @@ export function canTerms (item: AidInterface, property: AidProperty): TermValue[
   }
   const entries = terms?.find(term => term.idShort === 'canv_payloadMapping')?.entries
   return entries?.find(entry => referencePath(item, entry) === property.path)
+}
+
+export function canDisplayAddress (item: AidInterface, property: AidProperty): string {
+  const form = canParent(item, property)?.form
+  return form ? addressOf('can', undefined, { ...form, terms: canTerms(item, property) ?? [] }) ?? '' : ''
 }
 
 export function canLabels (terms: TermValue[] = []): CanLabel[] {
