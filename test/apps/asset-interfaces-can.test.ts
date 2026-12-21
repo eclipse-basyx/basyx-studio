@@ -88,7 +88,9 @@ describe('CAN', () => {
     const { aid, path, read, speed } = device()
     const ref = elementAt(aid, `${path}.forms.canv_payloadMapping[0].canv_referenceToProperty`)!
     const original = referenceOf(ref.value)!
-    ref.value = { ...original, keys: [{ type: 'AssetAdministrationShell', value: 'urn:test:shell' }, ...original.keys] }
+    const referredSemanticId = elementAt(aid, speed)!.semanticId
+    expect(referredSemanticId).toBeDefined()
+    ref.value = { ...original, referredSemanticId, keys: [{ type: 'AssetAdministrationShell', value: 'urn:test:shell' }, ...original.keys] }
     expect(readable(read(), speed)).toBe(true)
     const imported = newAidSubmodel('urn:test:copy')
     importThingDescription(imported, toThingDescription(read()))
@@ -99,6 +101,14 @@ describe('CAN', () => {
     const renamed = renameProperty(aid, speed, 'Current')
     expect(referenceOf(ref.value)?.keys[0]?.value).toBe('urn:test:shell')
     expect(readable(read(), renamed)).toBe(true)
+    const copy = duplicateProperty(aid, renamed)
+    const frame = renameProperty(aid, path, 'Motor')
+    for (const [index, signal] of [renamed, copy].entries()) {
+      const field = elementAt(aid, `${frame}.forms.canv_payloadMapping[${index}].canv_referenceToProperty`)!
+      expect(field.value).toMatchObject({ referredSemanticId })
+      expect(referenceOf(field.value)?.keys[0]?.value).toBe('urn:test:shell')
+      expect(readable(read(), signal.replace(path, frame))).toBe(true)
+    }
   })
 
   it.each(['readOnly', 'writeOnly', 'duplicate', 'missing', 'foreign'])('skips a frame with a %s child mapping', problem => {

@@ -473,12 +473,13 @@ function updateCanReferences (submodel: JsonObject, path: string, next?: string,
     const duplicate = copy && parts.length === 6
     const row = duplicate ? clone(entry) : entry
     const field = childNamed(row, 'canv_referenceToProperty')!
-    const shell = referenceOf(field.value)?.keys[0]
-    const ref = referenceTo(submodel, next + target.slice(path.length))
-    if (ref && shell?.type === 'AssetAdministrationShell') {
-      ref.keys.unshift(shell)
+    // Only the renamed idShort changes. Keep the shell and referredSemanticId.
+    const keys = referenceOf(field.value)!.keys
+    const submodelIndex = keys[0]?.type === 'AssetAdministrationShell' ? 1 : 0
+    const key = keys[submodelIndex + parts.length]
+    if (key) {
+      key.value = parts.at(-1)!
     }
-    field.value = ref
     return duplicate ? [entry, row] : [row]
   })
   if (entries.length > 0) {
