@@ -10,7 +10,7 @@ import { addInterface, addProperty, duplicateProperty, removeElement, renameProp
 import { canAddress, canDisplayAddress, canLabels, canTerms } from '../../apps/asset-interfaces/ui/src/model/can'
 import { elementAt, referenceOf, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
 import { resolveReferences } from '../../apps/asset-interfaces/ui/src/model/resolve'
-import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
+import { importThingDescription, InvalidCanSignalError, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
 import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
 
@@ -179,6 +179,22 @@ describe('CAN', () => {
     removeElement(aid, sub)
     removeElement(aid, other)
     expect(readable(read(), speed)).toBe(true)
+  })
+
+  it('blocks export instead of choosing one of two offsets for a signal', () => {
+    const { aid, path, read } = device()
+    const list = path + '.forms.canv_payloadMapping'
+    const row = elementAt(aid, list + '[0]')!
+    elementAt(aid, list)!.value = [row, structuredClone(row)]
+    elementAt(aid, list + '[1].canv_offset')!.value = '3'
+    expect(() => toThingDescription(read())).toThrow(InvalidCanSignalError)
+  })
+
+  it('blocks export instead of assigning zero to a blank CAN code', () => {
+    const { aid, item, read } = device()
+    const mode = addProperty(aid, item, 'Mode', { type: 'string' }, { href: 'can://0x456' })
+    setCanSignal(aid, mode, { canv_offset: '0', canv_length: '1' }, [{ code: '', label: 'Run' }])
+    expect(() => toThingDescription(read())).toThrow(InvalidCanSignalError)
   })
 
   it('preserves empty CAN interfaces without a base', () => {

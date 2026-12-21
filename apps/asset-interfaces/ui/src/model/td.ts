@@ -10,7 +10,7 @@ import type { JsonObject } from '@basyx/studio-sdk'
 import { readAid } from './aid'
 import { addInterface, addProperty, addSecurityScheme, removeSecurityScheme, schemeTemplates, setCanSignal, setEndpointSecurity, setEndpointTerm, setInterfaceField, setPropertyFields, setSchemeField } from './aid-edit'
 import { bindingOf, bindings, isSparkplug } from './bindings'
-import { canLabels, canTerms } from './can'
+import { canAddress, canLabels, canSignals, canTerms } from './can'
 import { elementAt } from './references'
 
 // AID interfaces as W3C WoT Thing Descriptions and back. AID maps the TD
@@ -154,8 +154,18 @@ function affordance (item: AidInterface, property: AidProperty): JsonObject {
   return result
 }
 
+export class InvalidCanSignalError extends Error {}
+
 /** An interface as a Thing Description. */
 export function toThingDescription (item: AidInterface): JsonObject {
+  // A TD has one entry per signal. Never choose between duplicate rows
+  // or turn a missing code into zero when serializing a draft.
+  if (item.binding === 'can') {
+    const invalid = item.properties.flatMap(property => canSignals(property)).find(signal => !canAddress(item, signal))
+    if (invalid) {
+      throw new InvalidCanSignalError(invalid.path)
+    }
+  }
   const namespace = item.binding ? namespaces[item.binding] : undefined
   const prefix = item.binding ? bindingOf(item.binding).prefix.replace(/_$/, '') : undefined
   const used = item.security.filter(Boolean)

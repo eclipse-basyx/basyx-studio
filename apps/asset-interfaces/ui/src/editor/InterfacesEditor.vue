@@ -298,7 +298,7 @@ SPDX-License-Identifier: MIT
   import { bindingOf, bindings } from '../model/bindings'
   import { clone } from '../model/elements'
   import { referenceTo } from '../model/references'
-  import { importThingDescription, toThingDescription } from '../model/td'
+  import { importThingDescription, InvalidCanSignalError, toThingDescription } from '../model/td'
   import { validateAid } from '../model/validate'
   import BrowseDialog from './BrowseDialog.vue'
   import BrowseTopicsDialog from './BrowseTopicsDialog.vue'
@@ -720,6 +720,10 @@ SPDX-License-Identifier: MIT
     try {
       await props.client.ui.saveFile(`${item.idShort}.td.jsonld`, `${JSON.stringify(toThingDescription(item), null, 2)}\n`, 'application/td+json')
     } catch (error) {
+      if (error instanceof InvalidCanSignalError) {
+        await props.client.ui.notify(`${error.message} · ${t('finding.canAddress')}`, 'error')
+        return
+      }
       await props.client.ui.notify(error instanceof Error ? error.message : String(error), 'error')
     }
   }

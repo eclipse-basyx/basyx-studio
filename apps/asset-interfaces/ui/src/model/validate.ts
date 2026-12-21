@@ -9,7 +9,7 @@ import type { Reference } from './references'
 import type { Resolved } from './resolve'
 import { flatProperties, termValue } from './aid'
 import { bindingOf, enipTypes, interfaceSemanticId, isExtension, isSparkplug, propertyDefinitionId, s7Sizes } from './bindings'
-import { canAddress } from './can'
+import { canAddress, canSignals } from './can'
 import { joinPath } from './elements'
 import { missingInputs, sourcesRead } from './flow'
 import { readFlow } from './flow-lua'
@@ -88,8 +88,7 @@ export function validateAid (model: AidModel): Finding[] {
         continue
       }
       if (item.binding === 'can') {
-        const signals = property.type === 'object' && property.properties.length > 0 ? property.properties : [property]
-        for (const signal of signals) {
+        for (const signal of canSignals(property)) {
           if (!canAddress(item, signal)) {
             findings.push({ severity: 'error', code: 'canAddress', path: signal.path })
           }

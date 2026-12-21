@@ -11,6 +11,10 @@ export interface CanLabel {
   label: string
 }
 
+export function canSignals (property: AidProperty): AidProperty[] {
+  return property.type === 'object' && property.properties.length > 0 ? property.properties : [property]
+}
+
 export function canParent (item: AidInterface, property: AidProperty): AidProperty | undefined {
   return item.properties.find(top => top.path === property.path || top.properties.some(child => child.path === property.path))
 }
@@ -44,6 +48,10 @@ export function canLabels (terms: TermValue[] = []): CanLabel[] {
 }
 
 function validSignal (terms: TermValue[], type?: string): boolean {
+  const keys = terms.filter(term => term.idShort.startsWith('canv_')).map(term => term.idShort)
+  if (new Set(keys).size !== keys.length) {
+    return false
+  }
   const offset = termValue(terms, 'canv_offset') ?? ''
   const length = termValue(terms, 'canv_length') ?? ''
   if (!/^\d+$/.test(offset) || !/^\d+$/.test(length) || Number(length) < 1 || Number(length) > 8 || Number(offset) + Number(length) > 64) {
