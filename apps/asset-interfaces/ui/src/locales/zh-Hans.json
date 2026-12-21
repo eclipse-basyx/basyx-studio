@@ -283,6 +283,7 @@
     },
     "note": {
       "actionsSkipped": "已跳过的操作和事件：{count}。",
+      "canMapping": "已跳过 {name}。每个 CAN 信号必须恰好映射到一个有效载荷条目。",
       "canOperation": "已跳过 {name}。CAN 表单必须同时允许读取和写入。",
       "enipOperation": "已跳过 {name}。EtherNet/IP 表单必须同时允许读取和写入。",
       "canSecurity": "已跳过 {name}。CAN 需要有效的 nosec 安全定义。",

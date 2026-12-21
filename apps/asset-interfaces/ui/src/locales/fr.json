@@ -283,6 +283,7 @@
     },
     "note": {
       "actionsSkipped": "Actions et événements ignorés : {count}.",
+      "canMapping": "{name} ignoré. Associez chaque signal CAN à une seule entrée de la charge utile.",
       "canOperation": "{name} ignoré. Le formulaire CAN doit autoriser la lecture et l’écriture.",
       "enipOperation": "{name} ignoré. Le formulaire EtherNet/IP doit autoriser la lecture et l’écriture.",
       "canSecurity": "{name} ignoré. CAN nécessite une définition de sécurité nosec valide.",

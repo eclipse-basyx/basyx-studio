@@ -283,6 +283,7 @@
     },
     "note": {
       "actionsSkipped": "Overgeslagen acties en gebeurtenissen: {count}.",
+      "canMapping": "{name} overgeslagen. Koppel elk CAN-signaal aan precies één item in de payload.",
       "canOperation": "{name} overgeslagen. Het CAN-formulier moet lezen en schrijven toestaan.",
       "enipOperation": "{name} overgeslagen. Het EtherNet/IP-formulier moet lezen en schrijven toestaan.",
       "canSecurity": "{name} overgeslagen. CAN vereist een geldige nosec-beveiligingsdefinitie.",

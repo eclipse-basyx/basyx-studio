@@ -283,6 +283,7 @@
     },
     "note": {
       "actionsSkipped": "除外されたアクションとイベント: {count}。",
+      "canMapping": "{name} をスキップしました。各 CAN 信号をペイロードの 1 つの項目に割り当ててください。",
       "canOperation": "{name} をスキップしました。CAN には読み書きの両方を許可するフォームが必要です。",
       "enipOperation": "{name} をスキップしました。EtherNet/IP には読み書きの両方を許可するフォームが必要です。",
       "canSecurity": "{name} をスキップしました。CAN には有効な nosec セキュリティ定義が必要です。",

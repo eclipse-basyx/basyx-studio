@@ -314,6 +314,29 @@ interface ImportedForm {
   problem?: string
 }
 
+function canMappingProblem (property: JsonObject, form: JsonObject): string | undefined {
+  const children = objects(property.properties)
+  if (children.some(([, child]) => child.readOnly === true || child.writeOnly === true || child.forms !== undefined)) {
+    return 'canOperation'
+  }
+  const mapping = form['canv:payloadMapping']
+  if (property.type !== 'object') {
+    return mapping === undefined && children.length === 0 ? undefined : 'canMapping'
+  }
+  const names = new Set(children.map(([name]) => name))
+  if (!Array.isArray(mapping) || mapping.length === 0 || mapping.length !== names.size
+    || Object.keys(form).some(key => key.startsWith('canv:') && key !== 'canv:payloadMapping')) {
+    return 'canMapping'
+  }
+  for (const row of mapping) {
+    const name = row?.['canv:referenceToProperty']
+    if (typeof name !== 'string' || !names.delete(name)) {
+      return 'canMapping'
+    }
+  }
+  return undefined
+}
+
 // AID has no direction flag for EtherNet/IP or CAN. Importing a one-way form
 // would also offer it in the picker for the opposite operation.
 function bidirectionalImport (binding: 'ethernetip' | 'can', property: JsonObject, td: JsonObject, mapped: Map<string, string>): ImportedForm {
@@ -323,6 +346,12 @@ function bidirectionalImport (binding: 'ethernetip' | 'can', property: JsonObjec
   if (!form || property.readOnly === true || property.writeOnly === true
     || (op !== undefined && !(operations.includes('readproperty') && operations.includes('writeproperty')))) {
     return { problem: binding === 'can' ? 'canOperation' : 'enipOperation' }
+  }
+  if (binding === 'can') {
+    const problem = canMappingProblem(property, form)
+    if (problem) {
+      return { problem }
+    }
   }
   const login = form.security === undefined ? td.security : form.security
   if (login === undefined) {

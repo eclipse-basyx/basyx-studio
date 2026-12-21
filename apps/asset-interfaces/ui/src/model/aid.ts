@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: MIT
 
 import type { Binding, BindingId } from './bindings'
+import type { Location } from './references'
 import type { JsonObject } from '@basyx/studio-sdk'
 import { bindingOf, bindings, genericFormTerms, isExtension, templateBindings, thingDescriptionId } from './bindings'
 import { booleanOf, childNamed, children, childText, itemPath, joinPath, semanticId, supplementalSemanticIds, text } from './elements'
 import { formatNodeId, nodeIdOfHref } from './opcua'
-import { lastIdShort, referenceOf } from './references'
+import { lastIdShort, locate, referenceOf } from './references'
 
 // An Asset Interfaces Description (IDTA 02017) read into a model for the
 // views and the editor. The model points into the submodel with paths and
@@ -29,6 +30,7 @@ export interface TermValue {
   path: string
   /** The key values of a ReferenceElement, such as IO-Link's `iolv_referenceToProperty`. */
   keys?: string[]
+  location?: Location
   /** The children of a collection or list, each as its terms, such as the entries of `iolv_enumeratedValues`. */
   entries?: TermValue[][]
   /** BACnet carries its scalar type as a supplemental semantic ID on the collection. */
@@ -188,7 +190,7 @@ function termValues (element: JsonObject | undefined, path: string, skip: Set<st
               valueMap: map && children(map).map((entry, index) => termValues(entry, itemPath(joinPath(own, String(map.idShort)), index), new Set())),
             }
           : {}),
-        ...(reference ? { keys: reference.keys.map(key => key.value) } : {}),
+        ...(reference ? { keys: reference.keys.map(key => key.value), location: locate(reference) ?? undefined } : {}),
         ...(collection ? { entries: children(child).map((entry, index) => termValues(entry, typeof entry.idShort === 'string' ? joinPath(own, entry.idShort) : itemPath(own, index), new Set())) } : {}),
       }
     })

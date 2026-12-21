@@ -7,6 +7,7 @@ import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addInterface, addProperty, duplicateProperty, removeElement, renameProperty, setCanSignal, setFormFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { canAddress, canLabels, canTerms } from '../../apps/asset-interfaces/ui/src/model/can'
+import { elementAt, referenceOf } from '../../apps/asset-interfaces/ui/src/model/references'
 import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
 import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -45,6 +46,34 @@ describe('CAN', () => {
     duplicateProperty(aid, path)
     renameProperty(aid, path, 'NewFrame')
     expect(validateAid(readAid(aid))).toEqual([])
+  })
+
+  it('resolves a shell before the submodel in a signal reference', () => {
+    const { aid, path, read, speed } = device()
+    const ref = elementAt(aid, `${path}.forms.canv_payloadMapping[0].canv_referenceToProperty`)!
+    const original = referenceOf(ref.value)!
+    ref.value = { ...original, keys: [{ type: 'AssetAdministrationShell', value: 'urn:test:shell' }, ...original.keys] }
+    expect(readable(read(), speed)).toBe(true)
+    const imported = newAidSubmodel('urn:test:copy')
+    importThingDescription(imported, toThingDescription(read()))
+    expect(readable(readAid(imported).interfaces[0]!, speed)).toBe(true)
+  })
+
+  it.each(['readOnly', 'writeOnly', 'duplicate', 'missing', 'foreign'])('skips a frame with a %s child mapping', problem => {
+    const row = { 'canv:referenceToProperty': problem === 'foreign' ? 'Other' : 'Speed', 'canv:offset': 0, 'canv:length': 1 }
+    const mapping = problem === 'duplicate' ? [row, { ...row, 'canv:offset': 3 }] : (problem === 'missing' ? [] : [row])
+    const td = {
+      title: 'CAN',
+      properties: { Frame: {
+        type: 'object',
+        properties: { Speed: { type: 'integer', [problem]: true } },
+        forms: [{ 'href': 'can://0x123', 'canv:payloadMapping': mapping }],
+      } },
+    }
+    const imported = newAidSubmodel('urn:test:copy')
+    const result = importThingDescription(imported, td)
+    expect(result.notes.map(note => note.code)).toContain(problem.endsWith('Only') ? 'canOperation' : 'canMapping')
+    expect(readAid(imported).interfaces[0]!.properties).toEqual([])
   })
 
   it('validates frame limits, shifts and enumeration codes', () => {

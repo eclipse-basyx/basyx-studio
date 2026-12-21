@@ -16,8 +16,8 @@ export function canParent (item: AidInterface, property: AidProperty): AidProper
 }
 
 function referencePath (item: AidInterface, entry: TermValue[]): string | undefined {
-  const keys = entry.find(term => term.idShort === 'canv_referenceToProperty')?.keys
-  return keys && keys[0] === item.submodelId ? keys.slice(1).join('.') : undefined
+  const target = entry.find(term => term.idShort === 'canv_referenceToProperty')?.location
+  return target && target.submodelId === item.submodelId ? target.idShortPath : undefined
 }
 
 /** The signal terms live on the frame form, including for a nested property. */
