@@ -63,9 +63,25 @@ describe('CAN', () => {
     setPropertyFields(aid, mode, { title: 'Motor state' })
     setCanSignal(aid, mode, terms, labels)
     expect(elementAt(aid, list + '[1]')).toEqual(before)
+    elementAt(aid, list + '[1].canv_encodedPayload')!.valueType = 'xs:string'
+    field.valueType = 'xs:integer'
+    field.value = '1'
     setCanSignal(aid, mode, terms, [{ code: '1', label: 'Running' }])
     expect(elementAt(aid, list + '[0]')?.description).toEqual(before.description)
-    expect(elementAt(aid, list + '[0].canv_decodedPayload')).toMatchObject({ value: 'Running', displayName: [{ language: 'de', text: 'Zustand' }] })
+    expect(elementAt(aid, list + '[0].canv_encodedPayload')).toMatchObject({ value: '1', valueType: 'xs:integer' })
+    expect(elementAt(aid, list + '[0].canv_decodedPayload')).toMatchObject({ value: 'Running', valueType: 'xs:string', displayName: [{ language: 'de', text: 'Zustand' }] })
+  })
+
+  it('updates the stored type of an imported integer offset when switching to a fractional offset', () => {
+    const { aid, path, speed } = device()
+    const offset = path + '.forms.canv_payloadMapping[0].canv_valueOffset'
+    const field = elementAt(aid, offset)!
+    field.valueType = 'xs:integer'
+    field.displayName = [{ language: 'en', text: 'Correction' }]
+    setPropertyFields(aid, speed, { type: 'number' })
+    setCanSignal(aid, speed, { canv_offset: '1', canv_length: '2', canv_valueOffset: '0.5' })
+    expect(elementAt(aid, offset)).toMatchObject({ valueType: 'xs:double', value: '0.5', displayName: [{ language: 'en', text: 'Correction' }] })
+    expect(validateAid(readAid(aid))).toEqual([])
   })
 
   it('resolves a shell before the submodel in a signal reference', () => {

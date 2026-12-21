@@ -498,6 +498,14 @@ function ensureList (parent: JsonObject, template: JsonObject, name: string) {
   return { list, row: children(source)[0]! }
 }
 
+function setCanTerm (parent: JsonObject, template: JsonObject, key: string, value: string | undefined, valueType?: string) {
+  setTerm(parent, template, key, value)
+  const field = childNamed(parent, key)
+  if (field) {
+    field.valueType = valueType ?? childNamed(template, key)!.valueType
+  }
+}
+
 export function setCanSignal (submodel: JsonObject, path: string, terms: Record<string, string | undefined>, labels: CanLabel[] = []) {
   const parts = path.split('.')
   if (parts.length !== 4 && parts.length !== 6) {
@@ -520,7 +528,7 @@ export function setCanSignal (submodel: JsonObject, path: string, terms: Record<
     }
   }
   for (const key of ['canv_offset', 'canv_length', 'canv_valueOffset']) {
-    setTerm(form, template, key, terms[key])
+    setCanTerm(form, template, key, terms[key])
   }
   const name = 'canv_enumeratedValues'
   if (labels.length === 0) {
@@ -530,17 +538,11 @@ export function setCanSignal (submodel: JsonObject, path: string, terms: Record<
   const { list, row } = ensureList(form, template, name)
   const existing = new Map(children(list).map(pair => [childText(pair, 'canv_encodedPayload'), pair]))
   setChildren(list, labels.map(({ code, label }) => {
-    const retained = existing.get(code)
-    if (retained) {
-      existing.delete(code)
-      setTerm(retained, row, 'canv_decodedPayload', label)
-      return retained
-    }
+    const pair = existing.get(code) ?? instantiate({ ...row, value: [] })
+    existing.delete(code)
     // IDTA 02017 Table 44. The bundled template reverses these types.
-    const encoded = instantiate(childNamed(row, 'canv_encodedPayload')!)
-    const decoded = instantiate(childNamed(row, 'canv_decodedPayload')!)
-    const pair = instantiate({ ...row, value: [] })
-    setChildren(pair, [{ ...encoded, valueType: 'xs:integer', value: code }, { ...decoded, valueType: 'xs:string', value: label }])
+    setCanTerm(pair, row, 'canv_encodedPayload', code, 'xs:integer')
+    setCanTerm(pair, row, 'canv_decodedPayload', label, 'xs:string')
     return pair
   }))
 }
