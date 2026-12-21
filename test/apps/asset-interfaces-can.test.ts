@@ -4,10 +4,12 @@
 
 import { describe, expect, it } from 'vitest'
 import { readable } from '../../apps/asset-interfaces/ui/src/datalink'
+import { describeEndpoint } from '../../apps/asset-interfaces/ui/src/editor/presentation'
 import { readAid } from '../../apps/asset-interfaces/ui/src/model/aid'
 import { addInterface, addProperty, duplicateProperty, removeElement, renameProperty, setCanSignal, setFormFields, setPropertyFields } from '../../apps/asset-interfaces/ui/src/model/aid-edit'
 import { canAddress, canDisplayAddress, canLabels, canTerms } from '../../apps/asset-interfaces/ui/src/model/can'
-import { elementAt, referenceOf } from '../../apps/asset-interfaces/ui/src/model/references'
+import { elementAt, referenceOf, referenceTo } from '../../apps/asset-interfaces/ui/src/model/references'
+import { resolveReferences } from '../../apps/asset-interfaces/ui/src/model/resolve'
 import { importThingDescription, toThingDescription } from '../../apps/asset-interfaces/ui/src/model/td'
 import { newAidSubmodel } from '../../apps/asset-interfaces/ui/src/model/templates'
 import { deviceSinkProblems, validateAid } from '../../apps/asset-interfaces/ui/src/model/validate'
@@ -22,6 +24,19 @@ function device () {
 }
 
 describe('CAN', () => {
+  it('distinguishes same-named signals after the picker closes', async () => {
+    const { aid, item, speed } = device()
+    const other = addProperty(aid, item, 'Motor', { type: 'object' }, { href: 'can://0x456' })
+    const second = addProperty(aid, other, 'Speed', { type: 'integer' })
+    setCanSignal(aid, second, { canv_offset: '1', canv_length: '2' })
+    const resolved = await resolveReferences([referenceTo(aid, speed), referenceTo(aid, second)], async () => aid)
+    const labels = [...resolved.values()].map(entry => describeEndpoint(() => 'Line · CAN', entry))
+    expect(labels).toMatchObject([
+      { title: 'Frame.Speed', subtitle: 'can://0x123 [1+2] · Line · CAN' },
+      { title: 'Motor.Speed', subtitle: 'can://0x456 [1+2] · Line · CAN' },
+    ])
+  })
+
   it('resolves two signal references and maintains them through edits', () => {
     const { aid, path, read, speed } = device()
     const mode = addProperty(aid, path, 'Mode', { type: 'string' })
