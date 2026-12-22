@@ -226,6 +226,13 @@ describe('writing to assets', () => {
       href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: metric },
     })
   }
+  const [secured, otherPort] = ['mqtts://broker', 'mqtts://broker:8884'].map((base, index) => {
+    const item = addInterface(writable, 'mqtt', `Boiler TLS ${index}`, base)
+    addProperty(writable, item, 'heat', { type: 'number' }, {
+      href: 'spBv1.0/plant/DCMD/edge/boiler', contentType: 'application/vnd.sparkplug.b', terms: { mqv_controlPacket: 'publish', sparkplug_metric: 'Setpoint' },
+    })
+    return item
+  }) as [string, string]
   const can = addInterface(writable, 'can', 'Bus')
   for (const [name, id, offset] of [['heat', '123', '1'], ['sameHeat', '0123', '3'], ['fan', '124', '1']] as const) {
     addProperty(writable, can, name, { type: 'number' }, { href: `can://0x${id}`, terms: { canv_offset: offset, canv_length: '1' } })
@@ -407,6 +414,15 @@ describe('writing to assets', () => {
       ['error', 'deviceSinkIolinkPart', 'valve1', 'valve1'],
       ['warning', 'deviceSinkIolinkBoolean', 'valve1', ''],
     ])
+  })
+
+  it.each([[secured, 1], [otherPort, 0]] as const)('compares a broker with and without TLS as one on the default ports (%s)', async (itf, twice) => {
+    const submodel = newAimcSubmodel('urn:test:aimc')
+    addConfiguration(submodel)
+    addSource(submodel, 0, target('Power.Total'), 'value')
+    addSink(submodel, 0, device(at(sparkplug, 'heat')), 'a')
+    addSink(submodel, 0, device(at(itf, 'heat')), 'b')
+    expect((await check(submodel)).findings.filter(finding => finding.code === 'deviceSinkTwice')).toHaveLength(twice)
   })
 
   it('compares IPv4 and its mapped IPv6 spelling as one S7 station', async () => {

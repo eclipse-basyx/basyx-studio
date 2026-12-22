@@ -312,10 +312,12 @@ function sparkplugAddress (base: string, href: string, property: AidProperty): s
   }
   const broker = new URL(base)
   // URL.pathname normalizes dot segments, which are literal MQTT topic levels.
-  const absolute = /^(?:mqtt|tcp):\/\/[^/?#]+([^?#]*)/i.exec(href)
+  const absolute = /^(?:mqtts?|tcp):\/\/[^/?#]+([^?#]*)/i.exec(href)
   const target = absolute ? new URL(href) : undefined
-  const host = (url: URL) => `${url.hostname.toLowerCase()}:${url.port || '1883'}`
-  if (!['mqtt:', 'tcp:'].includes(broker.protocol) || !broker.hostname || (target && host(target) !== host(broker))) {
+  const secure = (url: URL) => url.protocol === 'mqtts:'
+  const host = (url: URL) => `${url.hostname.toLowerCase()}:${url.port || (secure(url) ? '8883' : '1883')}`
+  if (!['mqtt:', 'tcp:', 'mqtts:'].includes(broker.protocol) || !broker.hostname
+    || (target && (secure(target) !== secure(broker) || host(target) !== host(broker)))) {
     return undefined
   }
   const topic = (absolute ? decodeURIComponent(absolute[1]!) : href).replace(/^\//, '')
@@ -323,7 +325,9 @@ function sparkplugAddress (base: string, href: string, property: AidProperty): s
   if (topic.includes('\0') || !/^spBv1\.0\/[^/+#]+\/(?:DDATA|DCMD)\/[^/+#]+\/[^/+#]+$/.test(topic) || topic.split('/', 3)[2] !== verb) {
     return undefined
   }
-  return `mqtt://${host(broker)}#${topic}#${metric}`
+  // As in DataLink, a broker is the same with and without TLS on the default ports.
+  const address = secure(broker) ? host(broker).replace(/:8883$/, ':1883') : host(broker)
+  return `mqtt://${address}#${topic}#${metric}`
 }
 
 export function sparkplugProblem (item: AidInterface, property: AidProperty, write: boolean): string | undefined {

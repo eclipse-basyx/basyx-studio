@@ -67,6 +67,22 @@ describe('Sparkplug B MQTT forms', () => {
     expect(readable(copy, property.path)).toBe(true)
   })
 
+  it('accepts a broker with TLS, whose absolute hrefs keep TLS', () => {
+    const problems = (base: string, operation: string, topic: string) => {
+      const { aid, item, path, read } = device(operation, topic)
+      setInterfaceField(aid, item, 'base', base)
+      if (operation === 'publish') {
+        return deviceSinkProblems(read(), read().properties[0]!)
+      }
+      return readable(read(), path) ? [] : ['sparkplugTopic']
+    }
+    expect(problems('mqtts://broker', 'subscribe', 'spBv1.0/plant/DDATA/edge/boiler')).toEqual([])
+    expect(problems('mqtts://broker', 'subscribe', 'mqtts://broker:8883/spBv1.0/plant/DDATA/edge/boiler')).toEqual([])
+    expect(problems('mqtts://broker', 'publish', 'spBv1.0/plant/DCMD/edge/boiler')).toEqual([])
+    expect(problems('mqtts://broker', 'subscribe', 'mqtt://broker:8883/spBv1.0/plant/DDATA/edge/boiler')).toEqual(['sparkplugTopic'])
+    expect(problems('mqtt://broker:8883', 'subscribe', 'mqtts://broker/spBv1.0/plant/DDATA/edge/boiler')).toEqual(['sparkplugTopic'])
+  })
+
   it('keeps literal dot levels in absolute MQTT topics', () => {
     const { read, path } = device('subscribe', 'mqtt://broker/spBv1.0/plant/DDATA/./boiler')
     expect(readable(read(), path)).toBe(true)

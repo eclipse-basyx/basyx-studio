@@ -151,7 +151,7 @@
     "/browse": {
       "post": {
         "summary": "List the nodes below an OPC UA node, or the topics of an MQTT broker",
-        "description": "Browses either a stored AID interface, by a reference to it, or a base. With a reference, DataLink takes the base and the security of the interface's EndpointMetadata from the stored AID and connects as the plans do: OPC UA with the channel security of uav_channelsec and the login of uav_authentication, MQTT with the credential bound to its basic scheme. With a base, it connects without security and credentials. For OPC UA, lists one level below the node, each node once, at most 1000 nodes. For MQTT, DataLink subscribes the topic filter, listens for 5 seconds and lists the topics it got messages on, retained ones included, at most 1000; topics that publish nothing meanwhile are missing, as are topics longer than 1024 bytes. A broker that closes the connection meanwhile gives 502. DataLink connects through its allowlist. At most 4 browses, reads and dry runs run at once. Needs the role datalink-device.",
+        "description": "Browses either a stored AID interface, by a reference to it, or a base. With a reference, DataLink takes the base and the security of the interface's EndpointMetadata from the stored AID and connects as the plans do: OPC UA with the channel security of uav_channelsec and the login of uav_authentication, MQTT with the credential bound to its basic scheme. With a base, it connects without security and credentials, but for mqtts with TLS and the client certificate configured for the broker. For OPC UA, lists one level below the node, each node once, at most 1000 nodes. For MQTT, DataLink subscribes the topic filter, listens for 5 seconds and lists the topics it got messages on, retained ones included, at most 1000; topics that publish nothing meanwhile are missing, as are topics longer than 1024 bytes. A broker that closes the connection meanwhile gives 502. DataLink connects through its allowlist. At most 4 browses, reads and dry runs run at once. Needs the role datalink-device.",
         "operationId": "browse",
         "requestBody": {
           "required": true,
@@ -810,7 +810,7 @@
           },
           "base": {
             "type": "string",
-            "description": "The base of an AID interface without security: an opc.tcp URL, or an mqtt or tcp URL (plain MQTT, port 1883 by default)."
+            "description": "The base of an AID interface without security: an opc.tcp URL, or an mqtt or tcp URL (plain MQTT, port 1883 by default) or an mqtts URL (MQTT over TLS, port 8883 by default)."
           },
           "node": {
             "type": "string",
