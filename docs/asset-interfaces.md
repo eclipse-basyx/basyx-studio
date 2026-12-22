@@ -398,7 +398,7 @@ described above.
   security and the credential bound to it, as a plan connects; with unsaved
   changes the editor asks to save first.
 - **Browse**, in the properties of an MQTT interface whose endpoint is an
-  `mqtt://` or `tcp://` address and whose security is `nosec` or `basic`:
+  `mqtt://`, `tcp://` or `mqtts://` address and whose security is `nosec` or `basic`:
   enter a topic
   filter (`#`, every topic, by default) and choose *List topics*. DataLink
   listens for 5 seconds and lists the topics that get a message meanwhile,
@@ -410,7 +410,9 @@ described above.
   suggests from the payloads; JSON payloads get `application/json`, so the
   property does not take a different content type from the interface.
   As for OPC UA, an interface with `basic` is browsed as saved, with the
-  credential bound to it. Brokers that need TLS are not browsed yet.
+  credential bound to it. An `mqtts://` broker needs a DataLink version
+  after 0.3.0; DataLink checks its certificate with the CAs its operator
+  configured.
   Listing topics needs a DataLink with admin API 0.4.0 or later, and
   browsing an interface with security 0.5.0 or later.
 - **Read once**, in the details of a property: DataLink reads the property

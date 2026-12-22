@@ -164,13 +164,13 @@ const browseSchemes: Record<string, string[]> = {
 
 /**
  * Whether DataLink can browse the interface: OPC UA over opc.tcp, or MQTT
- * over mqtt or tcp (no TLS), with schemes it connects with. It answers with
+ * over mqtt, tcp or mqtts (TLS), with schemes it connects with. It answers with
  * a message for terms it does not support.
  */
 export function browsable (item: AidInterface): boolean {
   const base = item.base ?? ''
   const schemes = browseSchemes[item.binding ?? ''] ?? []
-  return (item.binding === 'opcua' ? /^opc\.tcp:\/\//i.test(base) : item.binding === 'mqtt' && /^(?:mqtt|tcp):\/\//i.test(base))
+  return (item.binding === 'opcua' ? /^opc\.tcp:\/\//i.test(base) : item.binding === 'mqtt' && /^(?:mqtts?|tcp):\/\//i.test(base))
     // Scheme names as DataLink matches them: exactly.
     && item.security.filter(Boolean).every(name => schemes.includes(item.securitySchemes.find(scheme => scheme.name === name)?.scheme ?? ''))
 }

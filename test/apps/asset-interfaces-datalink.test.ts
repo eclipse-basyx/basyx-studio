@@ -60,15 +60,16 @@ describe('where the app offers DataLink', () => {
       expect(browsable(scheme(opcua, value)), value).toBe(false)
     }
     expect(browsable({ ...opcua, base: 'opc.https://pm-200.local' })).toBe(false)
-    // MQTT with a basic credential, without TLS.
+    // MQTT with a basic credential, with or without TLS.
     const mqtt = interfaces.find(item => item.idShort === 'InterfaceMQTT')!
     expect(browsable({ ...mqtt, base: 'tcp://broker.local' })).toBe(true)
+    expect(browsable({ ...mqtt, base: 'mqtts://broker.local' })).toBe(true)
     expect(browsable(scheme(mqtt, 'basic'))).toBe(true)
     expect(secured(scheme(mqtt, 'basic'))).toBe(true)
     for (const value of ['bearer', 'uav_channelsec']) {
       expect(browsable(scheme(mqtt, value)), value).toBe(false)
     }
-    for (const base of ['mqtts://broker.local', 'wss://broker.local/mqtt', 'opc.tcp://broker.local:4840']) {
+    for (const base of ['wss://broker.local/mqtt', 'opc.tcp://broker.local:4840']) {
       expect(browsable({ ...mqtt, base }), base).toBe(false)
     }
   })

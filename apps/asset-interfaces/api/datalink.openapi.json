@@ -810,7 +810,7 @@
           },
           "base": {
             "type": "string",
-            "description": "The base of an AID interface without security: an opc.tcp URL, or an mqtt or tcp URL (plain MQTT, port 1883 by default)."
+            "description": "The base of an AID interface without security: an opc.tcp URL, or an mqtt or tcp URL (plain MQTT, port 1883 by default) or an mqtts URL (MQTT over TLS, port 8883 by default)."
           },
           "node": {
             "type": "string",
