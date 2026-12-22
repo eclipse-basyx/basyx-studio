@@ -411,8 +411,8 @@ described above.
   property does not take a different content type from the interface.
   As for OPC UA, an interface with `basic` is browsed as saved, with the
   credential bound to it. An `mqtts://` broker needs a DataLink version
-  after 0.3.0; DataLink checks its certificate with the CAs its operator
-  configured.
+  after 0.3.0; DataLink checks its certificate with the system's CAs, or
+  with those its operator configured instead.
   Listing topics needs a DataLink with admin API 0.4.0 or later, and
   browsing an interface with security 0.5.0 or later.
 - **Read once**, in the details of a property: DataLink reads the property
