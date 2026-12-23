@@ -81,7 +81,7 @@ no `linux/arm/v7` (Deno and PGlite don't support it).
 - **Infrastructures** are DB rows (`server/lib/infrastructures.ts`), created
   through the admin panel (`InfrastructuresPanel.vue`,
   `InfrastructureDialog.vue`). There's no export or import.
-- **Deno** for backend apps comes from `node_modules/deno`, which is per-arch.
+- **Deno** for backend apps comes from `node_modules/.pnpm-tools/deno`, which is per-arch.
   A cross-built image can't copy it from the build stage.
 - **Deployment settings** already reach the UI through `GET /context`
   (`studioContextSchema`). Branding, legal links, toggles and version can go

@@ -124,7 +124,7 @@
     ],
     "extraResources": [
       {
-        "from": "node_modules/deno",
+        "from": "node_modules/.pnpm-tools/deno",
         "to": "deno",
         "filter": [
           "deno",
