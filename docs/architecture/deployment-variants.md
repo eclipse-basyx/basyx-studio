@@ -138,7 +138,7 @@ Studio Service serves both roles ([ADR 0017](../adr/0017-app-origin-and-content-
 | `STUDIO_APPS_ALLOW_UNSIGNED` | `true` allows developer-mode installs of unsigned packages. Defaults to `false` when hosted. |
 | `STUDIO_APPS_TRUSTED_PUBLISHERS` | Trust store of publisher keys per app ID; signed packages install without developer mode ([ADR 0044](../adr/0044-app-package-signatures-trust-store-and-updates.md)). |
 | `STUDIO_APP_PACKAGES` | Packages the deployment installs and updates at startup, each with an optional `.sig`. |
-| `STUDIO_DENO_PATH` | Deno executable for backend apps. Defaults to the pnpm-managed runtime in `node_modules/deno`. |
+| `STUDIO_DENO_PATH` | Deno executable for backend apps. Defaults to the pnpm-managed runtime in `node_modules/.pnpm-tools/deno`. |
 
 The reverse proxy must pass the original `Host` header, because the service
 tells Studio and app requests apart by host. The service sets every header

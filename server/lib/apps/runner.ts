@@ -10,6 +10,11 @@ import { connect } from 'node:net'
 import { dirname, join } from 'node:path'
 import { StudioProblem } from '../problem'
 
+/** The Deno runtime installed by pnpm from `devEngines.runtime`. */
+export function pnpmDenoExecutable (root: string): string {
+  return join(root, 'node_modules', '.pnpm-tools', 'deno', process.platform === 'win32' ? 'deno.exe' : 'deno')
+}
+
 /** The code and files of one installed backend. */
 export interface BackendSource {
   installationId: string

@@ -12,10 +12,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { BackendRunner, reachableLoopbackUrl } from '~~/server/lib/apps/runner'
+import { BackendRunner, pnpmDenoExecutable, reachableLoopbackUrl } from '~~/server/lib/apps/runner'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const denoPath = join(root, 'node_modules', 'deno', process.platform === 'win32' ? 'deno.exe' : 'deno')
+const denoPath = pnpmDenoExecutable(root)
 
 const backend = `
 export async function echo (params) { return { echoed: params } }
@@ -43,7 +43,7 @@ export async function probe () {
 }
 `
 
-describe.runIf(existsSync(denoPath))('BackendRunner (Deno)', () => {
+describe('BackendRunner (Deno)', () => {
   let workDir: string
   let runner: BackendRunner
   let server: ReturnType<typeof createServer>
@@ -209,7 +209,7 @@ describe('reachableLoopbackUrl', () => {
   })
 })
 
-describe.runIf(existsSync(denoPath))('BackendRunner with an IPv6-only service', () => {
+describe('BackendRunner with an IPv6-only service', () => {
   it('reaches the capability endpoint on [::1] and nothing on 127.0.0.1', async ({ skip }) => {
     const server = await listenOn('::1')
     if (!server) {

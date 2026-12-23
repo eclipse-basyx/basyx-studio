@@ -15,7 +15,7 @@ import { findMachineKey, trustMachineKey } from '../lib/app-projects/keys'
 import { DatabaseProjectStore } from '../lib/app-projects/store'
 import { embedTokenKey } from '../lib/apps/embeds'
 import { reconcileManagedPackages } from '../lib/apps/packages'
-import { BackendRunner } from '../lib/apps/runner'
+import { BackendRunner, pnpmDenoExecutable } from '../lib/apps/runner'
 import { installBundledApp, listInstallations, removeBundledApp } from '../lib/apps/store'
 import { capabilityTokenKey } from '../lib/apps/tokens'
 import { installationTrust, revocationReason } from '../lib/apps/trust'
@@ -65,11 +65,6 @@ export interface StudioRuntime extends StudioDeps {
   /** The App Builder's coding agents (ADR 0054); `null` when hosted. */
   agents: AgentManager | null
   close: () => Promise<void>
-}
-
-/** The Deno executable: configured, else the pnpm-managed runtime (`devEngines.runtime`). */
-function denoExecutable (configured: string | null): string {
-  return configured ?? join(process.cwd(), 'node_modules', 'deno', process.platform === 'win32' ? 'deno.exe' : 'deno')
 }
 
 /** The bundled Workspace Worker: configured for `nuxt dev`, else next to the server entry. */
@@ -192,7 +187,7 @@ async function initialize (): Promise<StudioRuntime> {
     }
     const backends = config.apps.baseUrl
       ? new BackendRunner({
-          denoPath: denoExecutable(config.apps.denoPath),
+          denoPath: config.apps.denoPath ?? pnpmDenoExecutable(process.cwd()),
           workDir: config.apps.workDir,
           capabilityUrl: config.apps.capabilityUrl,
           callPath: studioPath(config, `${apiBasePath}/app-calls`),
