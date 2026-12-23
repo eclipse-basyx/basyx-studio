@@ -39,6 +39,10 @@ updates:
           - "@vuetify/*"
           - "@mdi/*"
           - "sass"
+      three-stack:
+        patterns:
+          - "three"
+          - "@types/three"
       electron-stack:
         patterns:
           - "electron"
