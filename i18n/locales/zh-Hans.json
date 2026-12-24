@@ -911,6 +911,7 @@
     "expires": "到期",
     "written": "写入",
     "blocked": "已阻止",
+    "reportedStaleSnapshot": "快照已过期",
     "expiredSnapshot": "快照已过期（本地时钟）",
     "unverifiedSnapshot": "快照有效性未经验证",
     "unknownEvidence": "快照未知",

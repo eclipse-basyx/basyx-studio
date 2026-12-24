@@ -911,6 +911,7 @@
     "expires": "有効期限",
     "written": "書き込み",
     "blocked": "ブロック",
+    "reportedStaleSnapshot": "期限切れのスナップショット",
     "expiredSnapshot": "期限切れのスナップショット（ローカル時刻）",
     "unverifiedSnapshot": "スナップショットの有効性は未確認",
     "unknownEvidence": "スナップショット不明",

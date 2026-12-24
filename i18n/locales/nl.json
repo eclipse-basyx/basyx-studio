@@ -911,6 +911,7 @@
     "expires": "Verloopt",
     "written": "Geschreven",
     "blocked": "Geblokkeerd",
+    "reportedStaleSnapshot": "Verouderde momentopname",
     "expiredSnapshot": "Verouderde momentopname (lokale klok)",
     "unverifiedSnapshot": "Geldigheid momentopname ongeverifieerd",
     "unknownEvidence": "Momentopname onbekend",

@@ -911,6 +911,7 @@
     "expires": "Expiration",
     "written": "Écriture",
     "blocked": "Bloqué",
+    "reportedStaleSnapshot": "Instantané périmé",
     "expiredSnapshot": "Instantané périmé (horloge locale)",
     "unverifiedSnapshot": "Validité de l’instantané non vérifiée",
     "unknownEvidence": "Instantané inconnu",

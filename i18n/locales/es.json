@@ -911,6 +911,7 @@
     "expires": "Caducidad",
     "written": "Escritura",
     "blocked": "Bloqueado",
+    "reportedStaleSnapshot": "Instantánea caducada",
     "expiredSnapshot": "Instantánea caducada (reloj local)",
     "unverifiedSnapshot": "Vigencia de la instantánea sin verificar",
     "unknownEvidence": "Instantánea desconocida",

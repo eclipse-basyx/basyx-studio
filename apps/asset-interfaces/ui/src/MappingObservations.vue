@@ -109,7 +109,7 @@ SPDX-License-Identifier: MIT
   import type { MappingStatus, SourceMetadata } from './datalink'
   import { computed, onScopeDispose, ref } from 'vue'
   import { useI18n } from './i18n'
-  import { freshAtEvaluation, instant, readingText, sourceRows } from './observations'
+  import { freshAtEvaluation, readingText, sourceRows, utcTime } from './observations'
 
   const props = defineProps<{ status: MappingStatus }>()
   const { t } = useI18n()
@@ -126,10 +126,10 @@ SPDX-License-Identifier: MIT
 
   function times (source?: SourceMetadata) {
     return [
-      t('status.sourceTime') + ' · ' + (source?.sourceTimestamp ?? unknown.value),
-      t('status.serverTime') + ' · ' + (source?.serverTimestamp ?? unknown.value),
-      t('status.received') + ' · ' + (source?.receivedAt ?? unknown.value),
-      t('status.runner') + ' · ' + (source?.at ?? unknown.value),
+      t('status.sourceTime') + ' · ' + (utcTime(source?.sourceTimestamp) ?? unknown.value),
+      t('status.serverTime') + ' · ' + (utcTime(source?.serverTimestamp) ?? unknown.value),
+      t('status.received') + ' · ' + (utcTime(source?.receivedAt) ?? unknown.value),
+      t('status.runner') + ' · ' + (utcTime(source?.at, true) ?? unknown.value),
     ]
   }
 
@@ -139,7 +139,7 @@ SPDX-License-Identifier: MIT
   onScopeDispose(() => clearInterval(timer))
 
   function receiptAge (at?: string) {
-    const ms = at && instant(at) ? now.value - Date.parse(at) : Number.NaN
+    const ms = at && utcTime(at) ? now.value - Date.parse(at) : Number.NaN
     return ms >= 0 ? t('status.received') + ' · ' + Math.floor(ms / 1000) + ' s' : unknown.value
   }
 

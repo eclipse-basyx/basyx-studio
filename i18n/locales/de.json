@@ -1329,6 +1329,7 @@
     "expires": "Gültig bis",
     "written": "Geschrieben",
     "blocked": "Blockiert",
+    "reportedStaleSnapshot": "Veraltete Momentaufnahme",
     "expiredSnapshot": "Veraltete Momentaufnahme (lokale Uhr)",
     "unverifiedSnapshot": "Gültigkeit der Momentaufnahme ungeprüft",
     "unknownEvidence": "Momentaufnahme unbekannt",

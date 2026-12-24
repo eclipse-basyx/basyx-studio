@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { resourceKey } from '../../app/utils/aas'
 import { qualityEntries, readEvidence } from '../../app/utils/data-quality'
-import { expired } from '../../app/utils/observation'
+import { snapshotExpiry } from '../../app/utils/observation'
 import example from './fixtures/data-quality.json'
 
 // DataLink b42b6b26, examples/dataquality/instance.json, unchanged.
@@ -32,9 +32,52 @@ describe('DataQuality 1.0', () => {
     if (typeof value !== 'object') {
       throw new TypeError('expected a snapshot')
     }
-    expect(expired(value, start + 4999)).toBe(false)
-    expect(expired(value, start + 5000)).toBe(true)
+    expect(snapshotExpiry(value, start + 4999)).toBeUndefined()
+    expect(snapshotExpiry(value, start + 5000)).toBe('expiredSnapshot')
     expect(value).not.toHaveProperty('fresh')
+  })
+
+  it.each([true, false])('uses a later evaluation for the written value only with SameValue=true (received %s)', same => {
+    const later = JSON.parse(JSON.stringify(companion), (_, item) => {
+      if (item?.idShort === 'SameValue') {
+        item.value = String(same)
+      }
+      if (['PublishedAt', 'Current', 'LastUsable'].includes(item?.idShort)) {
+        return JSON.parse(JSON.stringify(item).replaceAll('12:00:00Z', '12:00:04Z').replaceAll('12:00:05Z', '12:00:09Z'))
+      }
+      return item
+    })
+    const value = read(later)
+    if (typeof value !== 'object') {
+      throw new TypeError('expected a snapshot')
+    }
+    expect(snapshotExpiry(value, start + 5000)).toBe(same ? undefined : 'expiredSnapshot')
+    expect(snapshotExpiry(value, start + 9000)).toBe('expiredSnapshot')
+  })
+
+  it('distinguishes a reported expiry when the local clock is still before the deadline', () => {
+    const stale = JSON.parse(JSON.stringify(companion), (_, item) => {
+      if (item?.idShort === 'PublishedAt') {
+        item.value = '2026-01-01T12:00:06Z'
+      }
+      if (item?.idShort === 'Current') {
+        return JSON.parse(JSON.stringify(item).replace('"fresh"', '"stale"'))
+      }
+      if (item?.idShort === 'PropertyCount') {
+        item.value = '33'
+      }
+      if (item?.idShort === 'Record') {
+        const reason = JSON.parse(JSON.stringify(item.value[0]).replaceAll('TargetSubmodel', 'Reason'))
+        reason.value = 'stale'
+        item.value.push(reason)
+      }
+      return item
+    })
+    const value = read(stale)
+    if (typeof value !== 'object') {
+      throw new TypeError('expected a snapshot')
+    }
+    expect(snapshotExpiry(value, start + 4000)).toBe('reportedStaleSnapshot')
   })
 
   it('checks both contributors, including a later deadline on the second one', () => {

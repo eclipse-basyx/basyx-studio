@@ -4,7 +4,7 @@
 
 import type { Output } from '../../apps/asset-interfaces/ui/src/datalink'
 import { expect, it } from 'vitest'
-import { freshAtEvaluation, sourceRows } from '../../apps/asset-interfaces/ui/src/observations'
+import { freshAtEvaluation, sourceRows, utcTime } from '../../apps/asset-interfaces/ui/src/observations'
 
 const at = '2026-01-01T12:00:07Z'
 const output: Output = {
@@ -19,6 +19,7 @@ function evaluated (receivedAt: string, evaluatedAt: string, runner = receivedAt
 }
 
 it('compares evaluation, runner and receipt at nanosecond precision', () => {
+  expect(utcTime('2026-01-01T13:00:07.123456789+01:00', true)).toBe('2026-01-01T12:00:07.123456789Z')
   const later = '2026-01-01T12:00:07.000000001Z'
   expect(evaluated(at, later, '2026-01-01T13:00:07+01:00')).toBe(true)
   expect(evaluated(later, at)).toBe(false)

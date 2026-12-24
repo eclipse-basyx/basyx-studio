@@ -12,7 +12,12 @@ export function ns (time: string) {
 }
 
 /** Without a combined clock bound we can warn about local expiry, never assert usability. */
-export function expired (evidence: Evidence, now: number) {
+export function snapshotExpiry (evidence: Evidence, now: number) {
   const until = evidence.observation.ValidUntil
-  return evidence.reportedStale || Boolean(until && BigInt(now) * 1_000_000n >= ns(until))
+  if (evidence.reportedStale) {
+    return 'reportedStaleSnapshot'
+  }
+  if (until && BigInt(now) * 1_000_000n >= ns(until)) {
+    return 'expiredSnapshot'
+  }
 }

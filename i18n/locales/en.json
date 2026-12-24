@@ -1329,6 +1329,7 @@
     "expires": "Expires",
     "written": "Written",
     "blocked": "Blocked",
+    "reportedStaleSnapshot": "Stale snapshot",
     "expiredSnapshot": "Stale snapshot (local clock)",
     "unverifiedSnapshot": "Snapshot validity unverified",
     "unknownEvidence": "Snapshot unknown",

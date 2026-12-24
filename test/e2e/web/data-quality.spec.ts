@@ -107,7 +107,7 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     await expect(app.locator('[data-test="status-sink"]')).toContainText('Sent')
     await expect(decision).not.toContainText('Written')
     await expect(decision).not.toContainText('Fresh at evaluation')
-    const counter = { ...reading, value: 42_949_672_952 }
+    const counter = { ...reading, at: '2026-01-01T13:00:00+01:00', value: 42_949_672_952 }
     report({
       ...plan, sources: 3,
       sourceValues: { constructor: counter },
@@ -118,6 +118,7 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     })
     const named = source.filter({ hasText: 'constructor' })
     await expect(named).toContainText('42949672952')
+    await expect(named).toContainText('Runner · ' + at)
     await expect(named).not.toContainText('Stale')
     await expect(app.locator('[data-test="source-failure"]')).toContainText('sensor offline')
     await expect(decision).toContainText('Fresh at evaluation')
@@ -134,7 +135,7 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     await expect(evidence).toContainText('Snapshot validity unverified')
     await expect(evidence).toContainText('Reading freshness unknown')
     await page.clock.setFixedTime(new Date('2026-01-01T12:00:05Z'))
-    await expect(evidence).toContainText('Stale snapshot')
+    await expect(evidence).toContainText('Stale snapshot (local clock)')
     const companion = example.submodels[0]!
     const path = '/submodels/' + key(companion.id)
     pages.set(path, JSON.parse(JSON.stringify(companion).replace('"32"', '"31"')))

@@ -22,7 +22,7 @@ export function sourceRows ({ sourceValues, sourceFreshness, sourceFailures }: M
 }
 
 // The runner's "at" can carry a local offset. Preserve nanoseconds when comparing UTC instants.
-export function instant (time?: string, local = false) {
+export function utcTime (time?: string, local = false) {
   if (typeof time !== 'string' || (!local && !time.endsWith('Z'))) {
     return
   }
@@ -33,8 +33,13 @@ export function instant (time?: string, local = false) {
   const [, whole, fraction = ''] = match
   const date = new Date(whole + 'Z')
   if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 19) === whole && Number.isFinite(Date.parse(time))) {
-    return new Date(time).toISOString().slice(0, 19) + fraction.padEnd(9, '0')
+    return new Date(time).toISOString().slice(0, 19) + (fraction ? '.' + fraction : '') + 'Z'
   }
+}
+
+function instant (time?: string, local = false) {
+  const utc = utcTime(time, local)
+  return utc && utc.slice(0, 19) + utc.slice(20, -1).padEnd(9, '0')
 }
 
 /** DataLink supplies no live deadline here. Describe only the completed evaluation. */

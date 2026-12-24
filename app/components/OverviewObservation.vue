@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
     <div v-if="offline">{{ t('overview.offlineReading') }}</div>
 
     <div class="d-flex align-center ga-1 my-1" role="status">
-      <v-icon :icon="stale ? 'mdi-clock-alert-outline' : 'mdi-help-circle-outline'" />
+      <v-icon :icon="expiry ? 'mdi-clock-alert-outline' : 'mdi-help-circle-outline'" />
       <strong>{{ t('overview.' + state) }}</strong>
     </div>
 
@@ -35,7 +35,7 @@ SPDX-License-Identifier: MIT
 
 <script lang="ts" setup>
   import type { SnapshotStatus } from '~/composables/useOverviewQuality'
-  import { expired } from '~/utils/observation'
+  import { snapshotExpiry } from '~/utils/observation'
 
   const props = defineProps<{
     status?: SnapshotStatus
@@ -53,10 +53,10 @@ SPDX-License-Identifier: MIT
     return value.endsWith('000000000') ? value.slice(0, -9) + ' s' : value + ' ns'
   }
   const now = ref(Date.now())
-  const stale = computed(() => snapshot.value && expired(snapshot.value, now.value))
+  const expiry = computed(() => snapshot.value && snapshotExpiry(snapshot.value, now.value))
   const state = computed(() => {
-    if (stale.value) {
-      return 'expiredSnapshot'
+    if (expiry.value) {
+      return expiry.value
     }
     if (snapshot.value) {
       return 'unverifiedSnapshot'
@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
 
   // Expiry continues with auto-refresh off and in an offline AASX.
   watch(snapshot, (value, _, cleanup) => {
-    if (!value?.observation.ValidUntil) {
+    if (value?.reportedStale || !value?.observation.ValidUntil) {
       return
     }
     now.value = Date.now()
