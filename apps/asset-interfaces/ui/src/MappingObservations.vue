@@ -82,7 +82,7 @@ SPDX-License-Identifier: MIT
 
         <td class="py-2">
           <v-chip v-if="output.freshness === 'stale'" prepend-icon="mdi-clock-alert-outline" :text="t('status.stale')" />
-          <template v-else>{{ evaluatedFreshness(output) }}</template>
+          <template v-else>{{ evaluatedFreshness(id, output) }}</template>
           · {{ t('status.outputQuality') }} · {{ output.quality ?? unknown }}
           <div v-if="output.reason">{{ t('status.blocked') }} · {{ output.reason }}</div>
           <div>{{ t('status.received') }} · {{ output.receivedAt ?? unknown }}</div>
@@ -153,10 +153,20 @@ SPDX-License-Identifier: MIT
   }
 
   // DataLink supplies no live deadline here. Describe only the completed evaluation.
-  function evaluatedFreshness (output: Output) {
+  function evaluatedFreshness (sink: string, output: Output) {
     const { sourceValues, sourceFailures, sourceFreshness } = props.status
     const inputs = output.inputs
-    const complete = Array.isArray(inputs) && inputs.length > 0 && inputs.every(id => {
+    if (!Array.isArray(inputs) || inputs.length === 0 || new Set(inputs).size !== inputs.length) {
+      return unknown.value
+    }
+    if (output.dependencies === 'direct' && (inputs.length !== 1 || inputs[0] !== sink)) {
+      return unknown.value
+    }
+    // A filtered source or dependency list cannot establish coverage of the whole plan.
+    if (output.dependencies === 'all' && (inputs.length !== props.status.sources || inputs.length !== sources.value.length)) {
+      return unknown.value
+    }
+    const complete = inputs.every(id => {
       const source = sourceValues?.[id]
       return typeof id === 'string' && source?.value != null && validTime(source.receivedAt) && validTime(source.at)
         && (source.severity === undefined || source.severity === 'Good')

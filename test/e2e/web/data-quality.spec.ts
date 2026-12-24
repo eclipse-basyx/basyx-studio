@@ -15,9 +15,12 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
   const before = await (await api.get('/me/preferences')).json()
   const shell = demo.assetAdministrationShells[0]!
   const aimc = 'urn:studio:test:sm:asset-interfaces:aimc'
+  const target = example.submodels[1]!
+  const neighbors = ['Left', 'Right'].map(idShort => ({ ...target, id: 'urn:example:' + idShort, idShort }))
+  const submodels = [...example.submodels, ...neighbors]
   const meter = {
     ...shell, id: 'urn:example:meter', idShort: 'Meter',
-    submodels: example.submodels.map(sm => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value: sm.id }] })),
+    submodels: submodels.map(sm => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value: sm.id }] })),
   }
   const pages = new Map<string, unknown>()
   for (const aas of [shell, meter]) {
@@ -27,7 +30,7 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
   }
   pages.set('/shells', { result: [shell, meter], paging_metadata: {} })
   pages.set('/concept-descriptions', { result: [], paging_metadata: {} })
-  for (const sm of [...example.submodels, ...demo.submodels]) {
+  for (const sm of [...submodels, ...demo.submodels]) {
     const path = '/submodels/' + key(sm.id)
     pages.set(path, sm)
     const { submodelElements: _, ...metadata } = sm
@@ -88,6 +91,13 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     await expect(decision).toContainText('Fresh at evaluation')
     await expect(source).toContainText('1830.5')
     await expect(app.locator('[data-test="source-failure"]')).toHaveCount(0)
+    report({
+      ...plan, sources: 2,
+      sourceFreshness: { energy: { age: '7s', limit: '5s', reason: 'silence', since: '2026-01-01T12:00:05Z' } },
+      outputs: { power_total: { ...output, dependencies: 'all', freshness: 'fresh', evaluatedAt: later } },
+    })
+    await expect(decision).toContainText('all')
+    await expect(decision).not.toContainText('Fresh at evaluation')
     const sent = {
       outputs: { power_total: { ...output, receivedAt: later, freshness: 'fresh', evaluatedAt: later, writtenAt: later } },
       sinkValues: { power_total: reading },
@@ -129,8 +139,19 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     await expect(card).toContainText('22')
     pages.set(scalar, example.submodels[1])
     await expect(evidence).toContainText('Stale snapshot')
+    // A failed target between two healthy ones must not suppress either expiry warning.
+    const extra = neighbors.map(sm => ({
+      ...JSON.parse(JSON.stringify(companion.submodelElements[1]).replaceAll(target.id, sm.id)), idShort: sm.idShort,
+    }))
+    pages.set(path, { ...companion, submodelElements: [extra[0], ...companion.submodelElements, extra[1]] })
+    const stale = evidence.filter({ hasText: 'Stale snapshot' })
+    await expect(stale).toHaveCount(3)
+    pages.set(scalar, 503)
+    await expect(evidence.filter({ hasText: 'Snapshot unknown' })).toHaveCount(1)
+    await expect(stale).toHaveCount(2)
     pages.set(scalar, 403)
-    await expect(card).toHaveCount(0)
+    await expect(evidence).toHaveCount(2)
+    await expect(stale).toHaveCount(2)
   } finally {
     await page.goto('/')
     await api.put('/me/preferences', before)

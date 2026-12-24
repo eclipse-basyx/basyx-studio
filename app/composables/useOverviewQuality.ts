@@ -87,10 +87,18 @@ export function useOverviewQuality (props: {
         }
         for (const id of targets) {
           const matches = refs.filter(item => item.submodelId === id)
-          if (matches.length === 1) {
+          if (matches.length !== 1) {
+            continue
+          }
+          try {
             const evidence = readEvidence(entries, id, await read(matches[0]!))
             for (const [address, value] of evidence) {
               next.set(address, value)
+            }
+          } catch {
+            // Only this target stays unknown. The shared bindings are already checked.
+            if (signal.aborted) {
+              return
             }
           }
         }

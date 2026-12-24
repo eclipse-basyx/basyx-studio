@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { ElementNode, SubmodelRef, TreeNode } from '#shared/contract'
-import { StudioApiError, temporaryReadFailure } from '~/composables/useStudioApi'
+import { StudioApiError, temporaryReadFailure } from './useStudioApi'
 
 /** One entry of the shell's tree: a submodel or an element below it. */
 export interface ShellTreeItem {
@@ -127,6 +127,10 @@ export function useShellTrees (options: {
 
   /** Reads the level below a submodel (`elementKey` null) or element. */
   function fetchLevel (submodelKey: string, elementKey: string | null, current: number, quiet: boolean): Promise<void> {
+    // A worker can dequeue another level after the shell or history date changed.
+    if (current !== generation) {
+      return Promise.resolve()
+    }
     const id = itemId(submodelKey, elementKey)
     const running = inFlight.get(id)
     if (running) {

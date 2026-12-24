@@ -156,6 +156,7 @@ export interface MappingStatus {
   /** The sink whose writes fail. */
   sink?: string
   findings?: string[]
+  sources?: number
   sourceValues?: Record<string, LastValue & SourceMetadata>
   sourceFailures?: Record<string, SourceMetadata & { error: string }>
   sourceFreshness?: Record<string, { reason: string, since: string, limit: string, age?: string }>
