@@ -38,3 +38,20 @@ it('requires distinct and complete contributors for all-source outputs', () => {
   expect(freshAtEvaluation('out', { ...all, inputs: ['A', 'A'] }, rows, 2)).toBe(false)
   expect(freshAtEvaluation('out', { ...all, inputs: ['A'] }, rows, 1)).toBe(false)
 })
+
+it('matches the earliest native time only when all contributors have one', () => {
+  const earlier = '2026-01-01T12:00:06Z'
+  const reading = { value: 22, at, receivedAt: at }
+  const rows = sourceRows({
+    id: 'meter#0', state: 'running',
+    sourceValues: { A: { ...reading, sourceTimestamp: at }, B: { ...reading, sourceTimestamp: earlier }, C: reading },
+  })
+  expect(freshAtEvaluation('A', { ...output, sourceTimestamp: earlier }, rows)).toBe(false)
+  expect(freshAtEvaluation('A', output, rows)).toBe(false)
+  const both = { ...output, dependencies: 'verified' as const, inputs: ['A', 'B'] }
+  expect(freshAtEvaluation('out', { ...both, sourceTimestamp: earlier }, rows)).toBe(true)
+  expect(freshAtEvaluation('out', { ...both, sourceTimestamp: at }, rows)).toBe(false)
+  const mixed = { ...both, inputs: ['A', 'C'] }
+  expect(freshAtEvaluation('out', mixed, rows)).toBe(true)
+  expect(freshAtEvaluation('out', { ...mixed, sourceTimestamp: at }, rows)).toBe(false)
+})

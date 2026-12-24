@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import type { ElementNode, SubmodelRef, TreeNode } from '#shared/contract'
+import { decodeResourceKey } from '../utils/aas'
 import { StudioApiError, temporaryReadFailure } from './useStudioApi'
 
 /** One entry of the shell's tree: a submodel or an element below it. */
@@ -57,6 +58,20 @@ export const levelPageSize = 200
 
 export function itemId (submodelKey: string, elementKey: string | null): string {
   return elementKey ? `${submodelKey}/${elementKey}` : submodelKey
+}
+
+// Each loaded level owns only its descendants. Encoded paths are not prefix-preserving.
+function belowLevel (id: string, level: string) {
+  const [submodel, parent] = level.split('/')
+  if (!id.startsWith(submodel + '/')) {
+    return false
+  }
+  if (!parent) {
+    return true
+  }
+  const path = decodeResourceKey(id.split('/', 2)[1]!)
+  const prefix = decodeResourceKey(parent)
+  return prefix !== null && (path?.startsWith(prefix + '.') || path?.startsWith(prefix + '['))
 }
 
 function isNumeric (node: Pick<TreeNode, 'modelType' | 'valueType'>): boolean {
@@ -166,7 +181,7 @@ export function useShellTrees (options: {
         if (quiet && previous && temporaryReadFailure(error)) {
           setLevel(id, { ...previous, refreshFailed: true })
         } else {
-          history.value = new Map([...history.value].filter(([key]) => !key.startsWith(submodelKey + '/')))
+          history.value = new Map([...history.value].filter(([key]) => !belowLevel(key, id)))
           setLevel(id, { nodes: null, error, loading: false })
         }
       }
@@ -405,7 +420,7 @@ export function useShellTrees (options: {
     levels,
     history,
     loading,
-    refreshFailed: (key: string) => Object.entries(levels.value).some(([id, level]) => (id === key || id.startsWith(key + '/')) && level.refreshFailed),
+    refreshFailed: (id: string) => Object.entries(levels.value).some(([key, level]) => level.refreshFailed && belowLevel(id, key)),
     lookup: (id: string) => find(items.value, id),
     /** The structure revision of the children of a submodel or element, if its level is loaded. */
     structureRevision: (id: string) => levels.value[id]?.structureRevision ?? null,

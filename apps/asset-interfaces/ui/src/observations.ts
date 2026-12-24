@@ -53,6 +53,10 @@ export function freshAtEvaluation (sink: string, output: Output, sources: Return
   if (!completeInputs(sink, inputs, dependencies, sources.size, count)) {
     return false
   }
+  const times = inputs.map(id => sources.get(id)?.last?.sourceTimestamp)
+  if (!matchesSourceTime(output.sourceTimestamp, times)) {
+    return false
+  }
   let earliest: string | undefined
   let quality = 'Good'
   for (const id of inputs) {
@@ -77,6 +81,15 @@ export function freshAtEvaluation (sink: string, output: Output, sources: Return
     }
   }
   return earliest === receipt && output.quality === quality
+}
+
+// DataLink omits the aggregate if even one contributor lacks a native timestamp.
+function matchesSourceTime (reported: string | undefined, times: (string | undefined)[]) {
+  const known = times.filter(time => time !== undefined).map(time => instant(time))
+  if (known.some(time => !time)) {
+    return false
+  }
+  return known.length === times.length ? known.toSorted()[0] === instant(reported) : reported === undefined
 }
 
 function completeInputs (sink: string, inputs: string[] | undefined, dependencies: Output['dependencies'], reported: number, count?: number): inputs is string[] {

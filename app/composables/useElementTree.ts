@@ -164,7 +164,7 @@ export function useElementTree (options: ElementTreeOptions) {
         signals.push({
           id, submodelKey: item.submodelKey, elementKey: item.elementKey!, title: item.title,
           submodel: root?.title ?? item.submodelKey, value: item.preview, valueType: item.valueType,
-          failed: trees.refreshFailed(item.submodelKey), unit: unitOf(item.semanticId), history: values,
+          failed: trees.refreshFailed(id), unit: unitOf(item.semanticId), history: values,
         })
         if (signals.length === liveSignalLimit) {
           break

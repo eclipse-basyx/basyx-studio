@@ -42,7 +42,9 @@ SPDX-License-Identifier: MIT
         :value-type="signal.valueType"
       />
 
-      <ValueSparkline v-tooltip="t('overview.liveHint', { submodel: signal.submodel, count: signal.history.length })" :values="signal.history" />
+      <div v-tooltip="t('overview.liveHint', { submodel: signal.submodel, count: signal.history.length })">
+        <ValueSparkline :values="signal.history" />
+      </div>
     </v-card>
   </div>
 </template>

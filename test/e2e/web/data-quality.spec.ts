@@ -36,6 +36,11 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     const { submodelElements: _, ...metadata } = sm
     pages.set(path + '/$metadata', metadata)
   }
+  for (const neighbor of neighbors) {
+    pages.set('/submodels/' + key(neighbor.id) + '/submodel-elements/Channels%5B0%5D.Reading', {
+      modelType: 'Property', idShort: 'Reading', valueType: 'xs:double', value: '22',
+    })
+  }
   const at = '2026-01-01T12:00:00Z'
   const reading = { value: 1830.5, at, receivedAt: at }
   const output = { quality: 'Unknown', dependencies: 'direct', inputs: ['power_total'], receivedAt: at }
@@ -168,6 +173,18 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     pages.set(scalar, 403)
     await expect(evidence).toHaveCount(2)
     await expect(stale).toHaveCount(2)
+
+    await card.getByRole('button', { name: 'Pin to Overview' }).first().click()
+    const pin = page.locator('[data-test="overview-widget-pin"]')
+    await expect(pin).toContainText('Stale snapshot')
+    pages.set(path, 503)
+    await expect(pin).toContainText('Snapshot unknown')
+    await page.getByRole('button', { name: /Search shells, elements, targets/ }).click()
+    await page.getByText('Turn auto-refresh on or off').click()
+    await expect(card).toHaveCount(0)
+    await expect(pin).toContainText('Reading freshness unknown')
+    await expect(pin).toContainText('Snapshot unknown')
+    await expect(pin.locator('[data-test="overview-pin-value"]')).toHaveText('22')
   } finally {
     await page.goto('/')
     await api.put('/me/preferences', before)

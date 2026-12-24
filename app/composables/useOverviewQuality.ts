@@ -27,13 +27,20 @@ export function useOverviewQuality (props: {
   const scope = computed(() => JSON.stringify([props.target.id, props.overviewKey, props.at]))
   const pinned = computed(() => pins().map(pin => pin.submodelKey + '/' + pin.elementKey))
 
+  // Keep the label on a previously matched reading when a filter or failed read removes evidence.
+  function unknownStatuses () {
+    return new Map<string, SnapshotStatus>([...statuses.value.keys()].map(address => [address, 'unknown']))
+  }
+
   watch([scope, () => props.refs, () => props.refreshSeconds, () => pinned.value.join(',')], ([key, refs, seconds], previous, cleanup) => {
     const { at, target: { id: target } } = props
-    if (key !== previous[0]) {
+    if (key === previous[0]) {
+      statuses.value = unknownStatuses()
+    } else {
       bindings.clear()
       addresses.clear()
+      statuses.value = new Map()
     }
-    statuses.value = new Map()
     if (at || companions.value.length === 0 || !import.meta.client) {
       return
     }
@@ -52,11 +59,7 @@ export function useOverviewQuality (props: {
         return
       }
       running = true
-      // A filter can remove an entire entry. Keep the scalar card, discard the evidence.
-      const next = new Map<string, SnapshotStatus>()
-      for (const address of statuses.value.keys()) {
-        next.set(address, 'unknown')
-      }
+      const next = unknownStatuses()
       try {
         const { qualityEntries, readEvidence } = await import('~/utils/data-quality')
         const models = new Map<string, Record<string, unknown>>()
