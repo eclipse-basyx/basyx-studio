@@ -385,7 +385,7 @@ SPDX-License-Identifier: MIT
    * It is by index, so the editor shows it only without unsaved changes,
    * which may move mappings to other indexes.
    */
-  const { status } = useMappingStatus(props.client, context, props.submodelId)
+  const { status, clear: clearStatus } = useMappingStatus(props.client, context, props.submodelId)
   const selectedConfiguration = computed<MappingConfiguration | undefined>(() => model.value.configurations[selectedIndex.value])
   // After Discard, a reload or a removal, the selection stays on a mapping that exists.
   watch(() => model.value.configurations.length, count => {
@@ -732,7 +732,7 @@ SPDX-License-Identifier: MIT
       const snapshot = await props.client.aas.putSubmodel({ submodelId: props.submodelId, submodel: sent, revision: revision.value })
       saved.value = JSON.stringify(sent)
       // DataLink's status is of the mappings before the save, maybe at other indexes.
-      status.value = undefined
+      clearStatus()
       revision.value = snapshot.revision
       version.value++
       await props.client.ui.notify(t('mapping.saved'), 'success')
@@ -773,6 +773,7 @@ SPDX-License-Identifier: MIT
   }
 
   async function reload () {
+    clearStatus()
     selection.value = null
     await load()
   }

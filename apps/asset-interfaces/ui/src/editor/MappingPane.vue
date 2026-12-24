@@ -145,7 +145,7 @@ SPDX-License-Identifier: MIT
       </div>
 
       <!-- DataLink's status of the saved mapping, where one is bound (ADR 0064). -->
-      <div v-if="status" class="px-6 pb-3">
+      <v-sheet v-if="status" class="px-6 pb-3 overflow-y-auto" max-height="240" tabindex="0">
         <mapping-status v-if="status.ok" :status="status.value.get(configuration.index) ?? status.value.get(-1)" />
 
         <v-alert
@@ -155,7 +155,7 @@ SPDX-License-Identifier: MIT
           :text="problemText(t, 'listMappings', status.problem)"
           type="warning"
         />
-      </div>
+      </v-sheet>
 
       <write-run-dialog
         v-if="writeRun && live"

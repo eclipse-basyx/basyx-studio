@@ -96,6 +96,8 @@ export interface LiveSignal {
   title: string
   submodel: string
   value: string | null
+  valueType: string | null
+  failed: boolean
   /** The unit of its concept description, if any (MVP-6 plan, E6). */
   unit: string | null
   history: number[]

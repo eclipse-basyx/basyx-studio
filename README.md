@@ -62,6 +62,9 @@ authors and operators of live shells.
   properties, inspect related objects and copy rows to a spreadsheet.
   Packages are signed, and you decide which publishers
   you trust.
+- **[Data quality](docs/asset-interfaces.md#reading-data-quality).** Inspect
+  source failures, silence limits and affected outputs in Asset Interfaces.
+  A shell's Overview can show a DataQuality snapshot beside its reading.
 - **Your own apps.** Write apps with
   [`@basyx/studio-sdk`](packages/studio-sdk/README.md) and
   `@basyx/studio-app-kit`, or let the [App Builder](docs/app-builder.md) do it:

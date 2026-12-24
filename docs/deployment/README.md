@@ -519,7 +519,7 @@ infrastructures:
   With auto-refresh on, the AIMC view reads the status at its pace, and
   every read is a `connection.call` audit record. After a `403`, it stops
   reading until the view is opened again.
-- This app version calls DataLink's admin API 0.7.0 (`POST /browse`,
+- This app version calls DataLink's admin API 0.9.0 (`POST /browse`,
   `POST /read`, `POST /dry-run`, `GET /mappings`). It browses interfaces
   with security by a reference to the saved interface, so that DataLink
   uses their security and bound credentials. With an older DataLink, these
@@ -530,6 +530,14 @@ infrastructures:
   interfaces with security; with 0.3.0, also listing MQTT topics.
   DataLink runs four of these calls at a time and answers the others as
   busy.
+
+The optional [quality display](../asset-interfaces.md#reading-data-quality)
+uses the same viewer role and connection. The shell Overview reads native
+DataQuality 1.0 instances through the current target. Reference the instance
+and the operational submodel from the same shell. Grant access to the copy
+in `Written.Value` only to readers allowed to see the original. Protect
+history and exports too. A reference grants no access. Keep the companion
+out of the package or deployment if those permissions cannot be enforced.
 
 ### Connections or `connectOrigins`
 

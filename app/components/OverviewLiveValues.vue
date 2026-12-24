@@ -35,16 +35,26 @@ SPDX-License-Identifier: MIT
         </template>
       </v-card-item>
 
+      <OverviewObservation
+        :offline="offline"
+        :status="signal.failed ? 'unknown' : statuses.get(signal.id)"
+        :value="signal.value"
+        :value-type="signal.valueType"
+      />
+
       <ValueSparkline v-tooltip="t('overview.liveHint', { submodel: signal.submodel, count: signal.history.length })" :values="signal.history" />
     </v-card>
   </div>
 </template>
 
 <script lang="ts" setup>
+  import type { SnapshotStatus } from '~/composables/useOverviewQuality'
   import type { LiveSignal } from '~/composables/useShellOverview'
 
   const props = defineProps<{
     signals: LiveSignal[]
+    statuses: Map<string, SnapshotStatus>
+    offline: boolean
     isPinned: (signal: LiveSignal) => boolean
     /** No further value can be pinned. */
     pinsFull: boolean

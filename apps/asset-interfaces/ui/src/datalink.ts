@@ -9,7 +9,7 @@ import type { Translate } from '@basyx/studio-app-kit/i18n'
 import type { AppContext, JsonObject, StudioClient } from '@basyx/studio-sdk'
 import type { Ref } from 'vue'
 import { StudioError } from '@basyx/studio-sdk'
-import { shallowRef } from 'vue'
+import { shallowRef, watch } from 'vue'
 import { useAutoRefresh } from './context'
 import { flatProperties } from './model/aid'
 import { canAddress } from './model/can'
@@ -113,6 +113,37 @@ export interface DeviceSinkStatus {
   error?: string
 }
 
+export interface SourceMetadata {
+  at: string
+  receivedAt?: string
+  sourceTimestamp?: string
+  serverTimestamp?: string
+  statusCode?: number
+  severity?: 'Good' | 'Uncertain' | 'Bad'
+}
+
+interface Observation {
+  quality: 'Good' | 'Unknown' | 'Uncertain' | 'Bad'
+  freshness: 'fresh' | 'stale' | 'unknown'
+  receivedAt?: string
+  sourceTimestamp?: string
+  evaluatedAt?: string
+  sequence?: number
+}
+
+export interface Output extends Observation {
+  inputs?: string[]
+  dependencies: 'direct' | 'verified' | 'all'
+  reason?: string
+  lastUsable?: Observation
+  pending?: Observation
+  active?: Observation
+  failed?: Observation
+  written?: Observation
+  writtenAt?: string
+  publication?: { state: string, lastSuccess?: string }
+}
+
 /** A plan of DataLink: the status of a mapping it runs. */
 export interface MappingStatus {
   /** The AIMC submodel's ID and the mapping's index: `urn:example:aimc#0`. */
@@ -125,6 +156,11 @@ export interface MappingStatus {
   /** The sink whose writes fail. */
   sink?: string
   findings?: string[]
+  sourceValues?: Record<string, LastValue & SourceMetadata>
+  sourceFailures?: Record<string, SourceMetadata & { error: string }>
+  sourceFreshness?: Record<string, { reason: string, since: string, limit: string, age?: string }>
+  outputs?: Record<string, Output>
+  sinkValues?: Record<string, LastValue>
   /** By SinkId. */
   deviceSinks?: Record<string, DeviceSinkStatus>
 }
@@ -242,7 +278,7 @@ async function call<T> (client: StudioClient, operation: DataLinkOperation, body
     }
     return { ok: false, problem: { kind: 'message', text: error instanceof Error ? error.message : String(error) } }
   }
-  if (answer.status >= 200 && answer.status < 300) {
+  if (answer.status >= 200 && answer.status < 300 && (operation !== 'listMappings' || answer.status === 200)) {
     // Studio does not check answers: a proxy's 204 or HTML page is no result.
     return typeof answer.body === 'object' && answer.body !== null && !Array.isArray(answer.body)
       ? { ok: true, value: answer.body as T }
@@ -298,7 +334,11 @@ export async function dryRun (client: StudioClient, mapping: JsonObject, values?
 
 /** The status of the plans of the DataLink that answers. */
 export async function listMappings (client: StudioClient): Promise<DataLinkResult<{ mappings: MappingStatus[] }>> {
-  return call(client, 'listMappings')
+  const result = await call<{ mappings: MappingStatus[] }>(client, 'listMappings')
+  if (result.ok && (!Array.isArray(result.value.mappings) || result.value.mappings.some(item => typeof item?.id !== 'string' || typeof item.state !== 'string'))) {
+    return { ok: false, problem: { kind: 'unexpected', status: 200 } }
+  }
+  return result
 }
 
 /**
@@ -318,18 +358,30 @@ export function statusesOf (mappings: MappingStatus[], submodelId: string): Map<
  * for users who may not edit: read now and at the pace of Studio's
  * auto-refresh. `undefined` without a DataLink or before the first answer.
  */
-export function useMappingStatus (client: StudioClient, context: Ref<AppContext>, submodelId: string): { status: Ref<DataLinkResult<Map<number, MappingStatus>> | undefined>, read: () => Promise<void> } {
+export function useMappingStatus (client: StudioClient, context: Ref<AppContext>, submodelId: string): { status: Ref<DataLinkResult<Map<number, MappingStatus>> | undefined>, read: () => Promise<void>, clear: () => void } {
   const status = shallowRef<DataLinkResult<Map<number, MappingStatus>>>()
+  let generation = 0
+  function clear () {
+    generation++
+    status.value = undefined
+  }
   async function read () {
+    const current = ++generation
     // A view embedded in another app's page may not call connections.
-    if (context.value.connections?.[connection]?.bound !== true || context.value.embedded) {
+    if (!context.value.target || context.value.connections?.[connection]?.bound !== true || context.value.embedded) {
       status.value = undefined
       return
     }
+    const id = context.value.submodel?.id ?? submodelId
     const result = await listMappings(client)
-    status.value = result.ok ? { ok: true, value: statusesOf(Array.isArray(result.value.mappings) ? result.value.mappings : [], submodelId) } : result
+    if (current === generation) {
+      status.value = result.ok ? { ok: true, value: statusesOf(result.value.mappings, id) } : result
+    }
   }
-  void read()
+  watch([() => context.value.target?.id, () => context.value.connections?.[connection]?.bound, () => context.value.embedded, () => context.value.submodel?.id], () => {
+    status.value = undefined
+    void read()
+  }, { immediate: true, flush: 'sync' })
   // Every call is audited; a refusal does not end by waiting, so the timer stops reading.
   useAutoRefresh(context, async () => {
     if (status.value?.ok === false && status.value.problem.kind === 'forbidden') {
@@ -337,7 +389,7 @@ export function useMappingStatus (client: StudioClient, context: Ref<AppContext>
     }
     await read()
   })
-  return { status, read }
+  return { status, read, clear }
 }
 
 /** A request DataLink would send, in one line: method and URL (also of an IO-Link master), Modbus function and registers, OPC UA node and type, MQTT topic, or SNMP agent, OID and type. */

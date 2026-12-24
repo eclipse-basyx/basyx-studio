@@ -28,6 +28,8 @@ SPDX-License-Identifier: MIT
         type="error"
       />
 
+      <MappingObservations :status="status" />
+
       <v-table-sheet v-if="sinks.length > 0" data-test="status-sinks">
         <thead>
           <tr>
@@ -80,6 +82,7 @@ SPDX-License-Identifier: MIT
   import { computed } from 'vue'
   import { traceText } from './editor/test-inputs'
   import { useI18n } from './i18n'
+  import MappingObservations from './MappingObservations.vue'
 
   // DataLink's status of one mapping (ADR 0064): the plan's state since when,
   // why it fails or is invalid, and for each device sink its target, the

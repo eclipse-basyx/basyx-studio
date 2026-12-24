@@ -62,7 +62,18 @@ const datalink = connectionsHandler({
       return { body: { sources: idsIn(mapping, 'SourceId').map((id, index) => index === 1 && !values ? { id, error: 'the address is not on the allowlist' } : { id, value: values?.[id] ?? 230 + index }), sinks: idsIn(mapping, 'SinkId').map((id, index) => ({ id, value: String(230 + index), request: request(index) })) } }
     },
     listMappings: () => ({ body: { mappings: [
-      { id: 'urn:studio:test:sm:asset-interfaces:aimc#0', state: 'running', since: '2026-12-16T08:00:00Z' },
+      { id: 'urn:studio:test:sm:asset-interfaces:aimc#0', state: 'running', since: '2026-12-16T08:00:00Z',
+        sourceValues: {
+          power_total: { value: 1830.5, at: '2026-12-16T08:11:00Z', receivedAt: '2026-12-16T08:11:00Z' },
+          energy_total: { value: 15_422.8, at: '2026-12-16T08:11:11Z', receivedAt: '2026-12-16T08:11:11Z' },
+        },
+        sourceFreshness: { power_total: { reason: 'silence', age: '12s', limit: '5s', since: '2026-12-16T08:11:05Z' } },
+        outputs: {
+          power_total: { inputs: ['power_total'], dependencies: 'direct', freshness: 'stale', reason: 'stale', quality: 'Unknown', receivedAt: '2026-12-16T08:11:00Z', writtenAt: '2026-12-16T08:11:01Z' },
+          energy_total: { inputs: ['energy_total'], dependencies: 'direct', freshness: 'fresh', quality: 'Unknown', receivedAt: '2026-12-16T08:11:11Z', evaluatedAt: '2026-12-16T08:11:11Z', writtenAt: '2026-12-16T08:11:01Z' },
+        },
+        sinkValues: { power_total: { value: '1830.5', at: '2026-12-16T08:11:01Z' }, energy_total: { value: '15422.8', at: '2026-12-16T08:11:01Z' } },
+      },
       { id: 'urn:studio:test:sm:asset-interfaces:aimc#2', state: 'failing', since: '2026-12-16T09:30:00Z', error: 'the device did not answer' },
       { id: 'urn:studio:test:sm:asset-interfaces:aimc#4', state: 'running', since: '2026-12-16T10:00:00Z', deviceSinks: {
         Total: { binding: 'opcua', target: 'opc.tcp://pm-200:4840', node: 'ns=2;s=Device.Temperature', last: { value: 1830.5, at: '2026-12-16T10:05:00Z' }, result: 'refused', resultAt: '2026-12-16T10:05:00Z', answer: 'BadOutOfRange' },

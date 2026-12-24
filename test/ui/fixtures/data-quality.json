@@ -1,0 +1,388 @@
+{
+  "submodels": [
+    {
+      "modelType": "Submodel",
+      "id": "https://example.org/quality",
+      "idShort": "DataQuality",
+      "kind": "Instance",
+      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Submodel"}]},
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Meter",
+          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Entry"}]},
+          "value": [
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "Target",
+              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Target"}]},
+              "value": {"type": "ModelReference", "keys": [{"type": "Submodel", "value": "https://example.org/data"}, {"type": "Property", "value": "Reading"}]}
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Snapshot",
+              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Snapshot"}]}
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Other",
+          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Entry"}]},
+          "value": [
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "Target",
+              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Target"}]},
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {"type": "Submodel", "value": "https://example.org/meter/β?slot=1#lab"},
+                  {"type": "SubmodelElementList", "value": "Channels"},
+                  {"type": "SubmodelElementCollection", "value": "0"},
+                  {"type": "Property", "value": "Reading"}
+                ]
+              }
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Snapshot",
+              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Snapshot"}]},
+              "value": [
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Record",
+                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Record"}]},
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "TargetSubmodel",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/TargetSubmodel"}]},
+                      "valueType": "xs:string",
+                      "value": "https://example.org/meter/β?slot=1#lab"
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "TargetPath",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/TargetPath"}]},
+                      "valueType": "xs:string",
+                      "value": "Channels[0].Reading"
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "ValueType",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ValueType"}]},
+                      "valueType": "xs:string",
+                      "value": "xs:double"
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "PublishedAt",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/PublishedAt"}]},
+                      "valueType": "xs:dateTime",
+                      "value": "2026-01-01T12:00:00Z"
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Policy",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Policy"}]},
+                      "value": [
+                        {
+                          "modelType": "Property",
+                          "idShort": "RequireGood",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/RequireGood"}]},
+                          "valueType": "xs:boolean",
+                          "value": "false"
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "SameValue",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/SameValue"}]},
+                      "valueType": "xs:boolean",
+                      "value": "true"
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Current",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Current"}]},
+                      "value": [
+                        {
+                          "modelType": "Property",
+                          "idShort": "Quality",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Quality"}]},
+                          "valueType": "xs:string",
+                          "value": "Unknown"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Freshness",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Freshness"}]},
+                          "valueType": "xs:string",
+                          "value": "fresh"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "ReceivedAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ReceivedAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "EvaluatedAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/EvaluatedAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "ValidUntil",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ValidUntil"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:05Z"
+                        },
+                        {
+                          "modelType": "SubmodelElementList",
+                          "idShort": "Inputs",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Inputs"}]},
+                          "typeValueListElement": "SubmodelElementCollection",
+                          "semanticIdListElement": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Input"}]},
+                          "orderRelevant": true,
+                          "value": [
+                            {
+                              "modelType": "SubmodelElementCollection",
+                              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Input"}]},
+                              "value": [
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "Quality",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Quality"}]},
+                                  "valueType": "xs:string",
+                                  "value": "Unknown"
+                                },
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "ReceivedAt",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ReceivedAt"}]},
+                                  "valueType": "xs:dateTime",
+                                  "value": "2026-01-01T12:00:00Z"
+                                },
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "MaxSilenceNs",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/MaxSilenceNs"}]},
+                                  "valueType": "xs:long",
+                                  "value": "5000000000"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "LastUsable",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/LastUsable"}]},
+                      "value": [
+                        {
+                          "modelType": "Property",
+                          "idShort": "Quality",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Quality"}]},
+                          "valueType": "xs:string",
+                          "value": "Unknown"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Freshness",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Freshness"}]},
+                          "valueType": "xs:string",
+                          "value": "fresh"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "ReceivedAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ReceivedAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "EvaluatedAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/EvaluatedAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "ValidUntil",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ValidUntil"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:05Z"
+                        },
+                        {
+                          "modelType": "SubmodelElementList",
+                          "idShort": "Inputs",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Inputs"}]},
+                          "typeValueListElement": "SubmodelElementCollection",
+                          "semanticIdListElement": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Input"}]},
+                          "orderRelevant": true,
+                          "value": [
+                            {
+                              "modelType": "SubmodelElementCollection",
+                              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Input"}]},
+                              "value": [
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "Quality",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Quality"}]},
+                                  "valueType": "xs:string",
+                                  "value": "Unknown"
+                                },
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "ReceivedAt",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ReceivedAt"}]},
+                                  "valueType": "xs:dateTime",
+                                  "value": "2026-01-01T12:00:00Z"
+                                },
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "MaxSilenceNs",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/MaxSilenceNs"}]},
+                                  "valueType": "xs:long",
+                                  "value": "5000000000"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Written",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Written"}]},
+                      "value": [
+                        {
+                          "modelType": "Property",
+                          "idShort": "Quality",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Quality"}]},
+                          "valueType": "xs:string",
+                          "value": "Unknown"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Freshness",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Freshness"}]},
+                          "valueType": "xs:string",
+                          "value": "fresh"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "ReceivedAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ReceivedAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "EvaluatedAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/EvaluatedAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "ValidUntil",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ValidUntil"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:05Z"
+                        },
+                        {
+                          "modelType": "SubmodelElementList",
+                          "idShort": "Inputs",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Inputs"}]},
+                          "typeValueListElement": "SubmodelElementCollection",
+                          "semanticIdListElement": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Input"}]},
+                          "orderRelevant": true,
+                          "value": [
+                            {
+                              "modelType": "SubmodelElementCollection",
+                              "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Input"}]},
+                              "value": [
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "Quality",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Quality"}]},
+                                  "valueType": "xs:string",
+                                  "value": "Unknown"
+                                },
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "ReceivedAt",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/ReceivedAt"}]},
+                                  "valueType": "xs:dateTime",
+                                  "value": "2026-01-01T12:00:00Z"
+                                },
+                                {
+                                  "modelType": "Property",
+                                  "idShort": "MaxSilenceNs",
+                                  "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/MaxSilenceNs"}]},
+                                  "valueType": "xs:long",
+                                  "value": "5000000000"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "WrittenAt",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/WrittenAt"}]},
+                          "valueType": "xs:dateTime",
+                          "value": "2026-01-01T12:00:00Z"
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Value",
+                          "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/Value"}]},
+                          "valueType": "xs:double",
+                          "value": "22"
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "PropertyCount",
+                      "semanticId": {"type": "ExternalReference", "keys": [{"type": "GlobalReference", "value": "https://github.com/eclipse-basyx/basyx-datalink/semantics/DataQuality/1/0/PropertyCount"}]},
+                      "valueType": "xs:int",
+                      "value": "32"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelType": "Submodel",
+      "id": "https://example.org/meter/β?slot=1#lab",
+      "kind": "Instance",
+      "idShort": "OtherMeter",
+      "submodelElements": [
+        {
+          "modelType": "SubmodelElementList",
+          "idShort": "Channels",
+          "typeValueListElement": "SubmodelElementCollection",
+          "orderRelevant": true,
+          "value": [{"modelType": "SubmodelElementCollection", "value": [{"modelType": "Property", "idShort": "Reading", "valueType": "xs:double", "value": "22"}]}]
+        }
+      ]
+    }
+  ]
+}

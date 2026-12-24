@@ -16,13 +16,20 @@ SPDX-License-Identifier: MIT
       @retry="detail.refetch()"
     />
 
-    <v-skeleton-loader v-else-if="!detail.data.value" type="heading" />
+    <v-skeleton-loader v-if="!detail.error.value && !detail.data.value" type="heading" />
 
-    <template v-else>
+    <template v-if="detail.data.value && (!detail.error.value || (retained && transient))">
       <div class="px-4 pt-3 text-headline-small font-weight-medium text-truncate" data-test="overview-pin-value">
         {{ value ?? '–' }}
         <span v-if="unit && value !== null" class="text-body-large text-medium-emphasis">{{ unit }}</span>
       </div>
+
+      <OverviewObservation
+        :offline="offline"
+        :status="detail.error.value ? 'unknown' : status"
+        :value="value"
+        :value-type="element.valueType"
+      />
 
       <ValueSparkline v-if="history.length > 1" class="mt-auto" :values="history" />
     </template>
@@ -32,12 +39,16 @@ SPDX-License-Identifier: MIT
 <script lang="ts" setup>
   import type { ElementDetail } from '#shared/contract'
   import type { OverviewPin } from '#shared/overview'
+  import type { SnapshotStatus } from '~/composables/useOverviewQuality'
   import { useQuery } from '@pinia/colada'
+  import { temporaryReadFailure } from '~/composables/useStudioApi'
   import { langText } from '~/utils/aas'
 
   const props = defineProps<{
     targetId: string
     pin: OverviewPin
+    status?: SnapshotStatus
+    offline: boolean
     /** Seconds between re-reads, or `null` to read once. */
     refreshSeconds: number | null
     at: string | null
@@ -61,11 +72,13 @@ SPDX-License-Identifier: MIT
   /** The fields of the pinnable model types (Property, Range, MultiLanguageProperty) this tile reads. */
   interface PinnedElement {
     modelType?: string
+    valueType?: string
     value?: string | null | { language: string, text: string }[]
     min?: string
     max?: string
     semanticId?: { keys?: { value?: string }[] }
   }
+  const transient = computed(() => temporaryReadFailure(detail.error.value))
   const element = computed(() => (detail.data.value?.value ?? {}) as PinnedElement)
   const value = computed<string | null>(() => {
     const json = element.value
@@ -88,15 +101,27 @@ SPDX-License-Identifier: MIT
 
   // The numeric values read in this session, for the sparkline; Studio stores none.
   const history = ref<number[]>([])
+  const retained = ref(false)
   // A past state (`at`) starts a history of its own.
-  watch(() => props.at, () => (history.value = []))
-  watch(() => detail.data.value, () => {
+  watch([() => props.targetId, () => props.pin.elementKey, () => props.pin.submodelKey, () => props.at], () => {
+    history.value = []
+    retained.value = false
+  })
+  watch([detail.data, detail.error], ([data, error]) => {
+    if (error && transient.value) {
+      return
+    }
+    retained.value = !!data && !error && value.value !== null
+    if (!retained.value) {
+      history.value = []
+      return
+    }
     const next = value.value
     const number = Number(next)
     if (next !== null && next !== '' && Number.isFinite(number)) {
       history.value = [...history.value, number].slice(-historyLength)
     }
-  })
+  }, { immediate: true })
 
   // Re-reads while the page is visible, like the tree's refresh.
   let timer: ReturnType<typeof setInterval> | undefined

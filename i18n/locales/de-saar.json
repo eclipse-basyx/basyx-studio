@@ -616,6 +616,17 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Aktualität des Messwerts unbekannt",
+    "offlineReading": "Offline-Paket",
+    "snapshot": "Momentaufnahme",
+    "observed": "Empfangen",
+    "expires": "Gültig bis",
+    "written": "Geschrieben",
+    "blocked": "Blockiert",
+    "expiredSnapshot": "Veraltete Momentaufnahme (lokale Uhr)",
+    "unverifiedSnapshot": "Gültigkeit der Momentaufnahme ungeprüft",
+    "unknownEvidence": "Momentaufnahme unbekannt",
+    "inconsistentSnapshot": "Widersprüchliche Momentaufnahme",
     "none": "Do gebbt's kenn Ansicht",
     "noneText": "Kenn App, wo drin is, hat e Ansicht fer die Teilmodelle vun dere Verwaltungsschal. Gugg halt im Reiter „Teilmodelle“.",
     "reason": "{app} · {submodel}",
