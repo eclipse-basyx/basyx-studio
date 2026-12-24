@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { nullPathOf } from '~~/server/lib/targets/http'
 import { LiveAasTarget } from '~~/server/lib/targets/live-target'
 import { policy, record } from '../support/live'
+import example from '../ui/fixtures/data-quality.json'
 
 // A stand-in repository whose 2xx answers the SDK cannot deserialize, e.g.
 // `null` for an unset attribute, which the SDK reports as HTTP 500.
@@ -23,6 +24,10 @@ describe('LiveAasTarget with payloads the SDK cannot read', () => {
   const server = createServer((request, response) => {
     const path = new URL(request.url!, 'http://x').pathname
     const json = (status: number, value: unknown) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(value))
+    const partial = example.submodels.find(sm => path === '/submodels/' + encode(sm.id))
+    if (partial) {
+      return json(206, partial)
+    }
     switch (path) {
       case `/shells/${encode(shellWithNulls)}/submodel-refs`: {
         return json(200, {
@@ -57,6 +62,12 @@ describe('LiveAasTarget with payloads the SDK cannot read', () => {
 
   afterAll(async () => {
     await new Promise(resolve => server.close(resolve))
+  })
+
+  it.each(example.submodels)('rejects a partial response for $id even with a valid body', async ({ id }) => {
+    await expect(target().submodel(id)).rejects.toMatchObject({
+      code: 'target_invalid_response', detail: 'A full submodel read requires HTTP 200.',
+    })
   })
 
   it('reports a null attribute as an invalid response that names the field', async () => {

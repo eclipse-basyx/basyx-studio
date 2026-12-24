@@ -107,6 +107,21 @@ test('keeps readings, source failures, output decisions and snapshot expiry sepa
     await expect(app.locator('[data-test="status-sink"]')).toContainText('Sent')
     await expect(decision).not.toContainText('Written')
     await expect(decision).not.toContainText('Fresh at evaluation')
+    const counter = { ...reading, value: 42_949_672_952 }
+    report({
+      ...plan, sources: 3,
+      sourceValues: { constructor: counter },
+      sourceFreshness: { B: { age: '7s', limit: '5s', reason: 'silence', since: '2026-01-01T12:00:05Z' } },
+      sourceFailures: { C: { at, error: 'sensor offline' } },
+      outputs: { constructor: { ...output, inputs: ['constructor'], freshness: 'fresh', evaluatedAt: at, writtenAt: at } },
+      sinkValues: { constructor: counter },
+    })
+    const named = source.filter({ hasText: 'constructor' })
+    await expect(named).toContainText('42949672952')
+    await expect(named).not.toContainText('Stale')
+    await expect(app.locator('[data-test="source-failure"]')).toContainText('sensor offline')
+    await expect(decision).toContainText('Fresh at evaluation')
+    await expect(decision).toContainText('42949672952')
     pages.delete('/mappings')
     await expect(app.locator('[data-test="status-problem"]')).toBeVisible()
     await expect(decision).toHaveCount(0)

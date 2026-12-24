@@ -49,7 +49,7 @@ SPDX-License-Identifier: MIT
 
             <td class="py-2">
               <template v-if="sink.last">
-                <div class="text-mono text-body-medium text-break">{{ traceText(sink.last.value) }}</div>
+                <div class="text-mono text-body-medium text-break">{{ readingText(sink.last.value) }}</div>
                 <div class="text-body-small text-medium-emphasis">{{ time(sink.last.at) }}</div>
               </template>
             </td>
@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
 
             <td class="py-2">
               <template v-if="sink.pending">
-                <div class="text-mono text-body-medium text-break">{{ traceText(sink.pending.value) }}</div>
+                <div class="text-mono text-body-medium text-break">{{ readingText(sink.pending.value) }}</div>
                 <div class="text-body-small text-medium-emphasis">{{ time(sink.pending.at) }}</div>
               </template>
             </td>
@@ -80,9 +80,9 @@ SPDX-License-Identifier: MIT
 <script lang="ts" setup>
   import type { DeviceSinkStatus, MappingStatus } from './datalink'
   import { computed } from 'vue'
-  import { traceText } from './editor/test-inputs'
   import { useI18n } from './i18n'
   import MappingObservations from './MappingObservations.vue'
+  import { readingText } from './observations'
 
   // DataLink's status of one mapping (ADR 0064): the plan's state since when,
   // why it fails or is invalid, and for each device sink its target, the
