@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Eclipse BaSyx DataLink admin API",
-    "version": "0.7.0",
+    "version": "0.9.0",
     "description": "DataLink's admin API: the probes, the status of the plans on this replica, a full discovery on request, browsing an OPC UA server or the topics of an MQTT broker for the properties of an AID interface, one-off reads of AID properties, and dry runs of mappings. Calls other than the probes and this description need a bearer token: an access token of the identity provider in admin.oidc, for its audience, with the role of the call in the roles claim; or the static token admin.token, which has every role. Without either, only the probes and this description are served. The roles are datalink-viewer, datalink-operator and datalink-device; none includes another.",
     "license": {
       "name": "MIT",
@@ -305,7 +305,7 @@
     "/read": {
       "post": {
         "summary": "Read an AID property once",
-        "description": "Reads the property of a stored AID that the reference points to, through the allowlist and with the bound credentials, as a plan would. An MQTT property gives the next message on its topic, or the retained one if no plan subscribes the topic, within 10 seconds. Needs the role datalink-device.",
+        "description": "Reads the property of a stored AID that the reference points to, using the same routes and credentials as a plan. Local SocketCAN requires a devices.can route. Network connections, including socketcand gateways, also require the network allowlist. CAN waits up to 10 seconds for the next matching data frame. An MQTT property gives the next message on its topic, or the retained one if no plan subscribes the topic, within 10 seconds. Needs the role datalink-device.",
         "operationId": "read",
         "requestBody": {
           "required": true,
@@ -415,7 +415,7 @@
             "$ref": "#/components/responses/Unavailable"
           },
           "504": {
-            "description": "The device did not answer, or no MQTT message arrived, in time.",
+            "description": "The device did not answer, or no matching CAN frame or MQTT message arrived, in time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -603,6 +603,16 @@
             ],
             "description": "starting until the first evaluation; degraded while a source has no fresh value; failing while the evaluation or a sink's writes fail, for a refused value until a write succeeds, and for a device sink also after an unknown outcome or a loop; invalid for a plan that does not run. A plan being stopped keeps its last state until it has stopped."
           },
+          "queued": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Admitted updates including active work. Omitted when empty."
+          },
+          "oldest": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Arrival of the oldest admitted update. Omitted when empty."
+          },
           "since": {
             "type": "string",
             "format": "date-time",
@@ -636,9 +646,177 @@
           "sourceValues": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/components/schemas/LastValue"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/LastValue"
+                },
+                {
+                  "$ref": "#/components/schemas/SourceMetadata"
+                }
+              ]
             },
-            "description": "The last value of each source that has one, by SourceId, as DataLink decoded it. A failing source keeps its last value; the plan is then degraded. A value with a float that JSON can not carry, alone or in a list, comes as text, such as \"NaN\", \"+Inf\" or \"[1 NaN]\"."
+            "description": "The last usable value of each source that has one, by SourceId, as DataLink decoded it. A failing source keeps its last value; the plan is then degraded. A value with a float that JSON can not carry, alone or in a list, comes as text, such as \"NaN\", \"+Inf\" or \"[1 NaN]\"."
+          },
+          "sourceFreshness": {
+            "type": "object",
+            "description": "Sources outside their configured limits, by SourceId. Omitted when none are stale. A timeout preserves the last usable value and any read failure.",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "reason",
+                "limit",
+                "since"
+              ],
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "silence",
+                    "sourceAge",
+                    "missingTimestamp",
+                    "futureTimestamp"
+                  ]
+                },
+                "limit": {
+                  "type": "string",
+                  "description": "Effective duration, for example 5s or 1m30s."
+                },
+                "age": {
+                  "type": "string",
+                  "description": "Current elapsed silence or measurement age as a duration. Omitted for a missing or future timestamp."
+                },
+                "since": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Start of this continuous period of staleness."
+                }
+              }
+            }
+          },
+          "sourceFailures": {
+            "type": "object",
+            "description": "Latest failure by SourceId until the next successful observation. A source may fail before its first usable value. The failure has its own times and optional status and leaves sourceValues intact.",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SourceMetadata"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "at",
+                    "error"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the failure reached the runner."
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Why this observation failed."
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "outputs": {
+            "type": "object",
+            "description": "Current decision and delivery evidence by SinkId.",
+            "additionalProperties": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "dependencies"
+                  ],
+                  "properties": {
+                    "dependencies": {
+                      "type": "string",
+                      "enum": [
+                        "direct",
+                        "verified",
+                        "all"
+                      ],
+                      "description": "Matched IDs, verified Lua reads, or all sources. Split mappings to isolate outputs in the last case."
+                    },
+                    "inputs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Contributing SourceIds."
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "waiting",
+                        "missingInput",
+                        "sourceFailure",
+                        "rejectedQuality",
+                        "stale",
+                        "missingQuality",
+                        "missingTimestamp",
+                        "inputSkew",
+                        "noResult",
+                        "evaluationError",
+                        "sequenceBlocked"
+                      ],
+                      "description": "Why there is no usable result or the sequence is blocked."
+                    },
+                    "publication": {
+                      "type": "object",
+                      "description": "Optional DataQuality companion, independent of scalar delivery.",
+                      "required": [
+                        "state"
+                      ],
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "available",
+                            "unavailable",
+                            "invalid",
+                            "failed"
+                          ]
+                        },
+                        "lastSuccess": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Completion of the last successful companion PUT by this runner."
+                        }
+                      }
+                    },
+                    "lastUsable": {
+                      "$ref": "#/components/schemas/Observation"
+                    },
+                    "pending": {
+                      "$ref": "#/components/schemas/Observation"
+                    },
+                    "active": {
+                      "$ref": "#/components/schemas/Observation"
+                    },
+                    "failed": {
+                      "$ref": "#/components/schemas/Observation"
+                    },
+                    "written": {
+                      "$ref": "#/components/schemas/Observation"
+                    },
+                    "writtenAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Completion of the successful write in sinkValues."
+                    }
+                  }
+                }
+              ]
+            }
           },
           "sinkValues": {
             "type": "object",
@@ -665,11 +843,11 @@
         "properties": {
           "binding": {
             "type": "string",
-            "description": "http, mqtt, modbus, s7, opcua, bacnet, snmp or iolink."
+            "description": "http, mqtt, modbus, can, ethernetip, s7, opcua, bacnet, snmp or iolink."
           },
           "target": {
             "type": "string",
-            "description": "The URL, the Modbus target (modbus+tcp://host:port/unit/address), the S7 address (s7://host:port/rack/slot/area/offset[.bit]), the OPC UA endpoint, the MQTT broker, the BACnet property URL, or the SNMP agent and OID (snmp://host:port/OID), without credentials."
+            "description": "The URL, the Modbus target (modbus+tcp://host:port/unit/address), the CAN bus and frame ID, the enip:// tag or CIP attribute address, the S7 address (s7://host:port/rack/slot/area/offset[.bit]), the OPC UA endpoint, the MQTT broker, the BACnet property URL, or the SNMP agent and OID (snmp://host:port/OID), without credentials."
           },
           "node": {
             "type": "string",
@@ -697,7 +875,7 @@
               "unknown",
               "loop"
             ],
-            "description": "The last result: written; sent for MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type, SNMP type or content type it does not support; failed, which is retried; unknown after an unclear failure of an S7 write, BACnet write, IO-Link command or HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS and that the mapping's device sinks, or the datapoints of their AID, lead back to."
+            "description": "The last result: written; sent for CAN or MQTT with QoS 0, which has no acknowledgement; refused by the device, or by DataLink for a value that does not fit the property's type, min_max or enum, or an OPC UA data type, SNMP type or content type it does not support; failed, which is retried; unknown after an unclear failure of a CAN write, EtherNet/IP write, S7 write, BACnet write, IO-Link command or HTTP POST or PATCH, which is not retried; loop for a source value that came from DataLink's own write to the AAS and that the mapping's device sinks, or the datapoints of their AID, lead back to."
           },
           "resultAt": {
             "type": "string",
@@ -705,7 +883,7 @@
           },
           "answer": {
             "type": "string",
-            "description": "The device's answer to a refused write, up to 1 KiB: the HTTP status and body, the Modbus exception, the OPC UA status code, the MQTT reason code, the S7 error or the SNMP error status."
+            "description": "The device's answer to a refused write, up to 1 KiB: the HTTP status and body, the Modbus exception, the OPC UA status code, the MQTT reason code, the CIP status, the S7 error or the SNMP error status."
           },
           "error": {
             "type": "string"
@@ -754,7 +932,7 @@
           },
           "dataType": {
             "type": "string",
-            "description": "The OPC UA, S7, BACnet or Sparkplug B data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
+            "description": "The OPC UA, CIP, S7, BACnet or Sparkplug B data type, such as Double, or the type of the SNMP object, such as Integer or OctetString."
           },
           "topic": {
             "type": "string"
@@ -767,7 +945,89 @@
           },
           "payload": {
             "type": "string",
-            "description": "The HTTP body or MQTT payload, or the value of an OPC UA write or S7 write, BACnet WriteProperty or SNMP SET. For Sparkplug B this is a preview such as T = 5.25. DataLink builds the binary payload with its timestamp when sending the command."
+            "description": "The HTTP body, CAN hex frame payload or MQTT payload, or the value of an OPC UA write or EtherNet/IP write, S7 write, BACnet WriteProperty or SNMP SET. For Sparkplug B this is a preview such as T = 5.25. DataLink builds the binary payload with its timestamp when sending the command."
+          }
+        }
+      },
+      "Observation": {
+        "type": "object",
+        "required": [
+          "quality",
+          "freshness"
+        ],
+        "properties": {
+          "quality": {
+            "type": "string",
+            "enum": [
+              "Good",
+              "Unknown",
+              "Uncertain",
+              "Bad"
+            ]
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "unknown",
+              "stale"
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Earliest contributing receipt if all are known."
+          },
+          "sourceTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Earliest native source time if all are known."
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Local evaluation time, absent for timer-only transitions."
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Local evaluation number within this runner, reset on restart."
+          }
+        }
+      },
+      "SourceMetadata": {
+        "type": "object",
+        "description": "Optional fields on source observations. Times are UTC RFC 3339 with up to nine fractional digits. An omitted field is unknown. Plain MQTT text and Modbus registers supply no native times or quality.",
+        "properties": {
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When DataLink received this observation, before delivery to the runner."
+          },
+          "sourceTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Source time from the OPC UA DataValue."
+          },
+          "serverTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Server time from the OPC UA DataValue."
+          },
+          "statusCode": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "description": "Full unsigned OPC UA StatusCode, including subcodes and information bits."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "Good",
+              "Uncertain",
+              "Bad"
+            ],
+            "description": "Severity of the native OPC UA status. Only Good readings can supply a value."
           }
         }
       },
@@ -784,7 +1044,7 @@
           "at": {
             "type": "string",
             "format": "date-time",
-            "description": "When the value arrived from the source or was written."
+            "description": "When the value reached the runner or the sink was written."
           }
         }
       },

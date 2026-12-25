@@ -1322,6 +1322,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Aktualität des Messwerts unbekannt",
+    "offlineReading": "Offline-Paket",
+    "snapshot": "Momentaufnahme",
+    "observed": "Empfangen",
+    "expires": "Gültig bis",
+    "written": "Geschrieben",
+    "blocked": "Blockiert",
+    "reportedStaleSnapshot": "Veraltete Momentaufnahme",
+    "expiredSnapshot": "Veraltete Momentaufnahme (lokale Uhr)",
+    "unverifiedSnapshot": "Gültigkeit der Momentaufnahme ungeprüft",
+    "unknownEvidence": "Momentaufnahme unbekannt",
+    "inconsistentSnapshot": "Widersprüchliche Momentaufnahme",
     "none": "Keine Ansichten für diese Verwaltungsschale",
     "noneText": "Keine installierte App bietet eine Ansicht für die Teilmodelle dieser Verwaltungsschale. Nutzen Sie den Tab „Teilmodelle“, um die Struktur zu durchsuchen.",
     "reason": "{app} · {submodel}",

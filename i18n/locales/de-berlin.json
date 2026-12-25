@@ -616,6 +616,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Aktualität des Messwerts unbekannt",
+    "offlineReading": "Offline-Paket",
+    "snapshot": "Momentaufnahme",
+    "observed": "Empfangen",
+    "expires": "Gültig bis",
+    "written": "Geschrieben",
+    "blocked": "Blockiert",
+    "reportedStaleSnapshot": "Veraltete Momentaufnahme",
+    "expiredSnapshot": "Veraltete Momentaufnahme (lokale Uhr)",
+    "unverifiedSnapshot": "Gültigkeit der Momentaufnahme ungeprüft",
+    "unknownEvidence": "Momentaufnahme unbekannt",
+    "inconsistentSnapshot": "Widersprüchliche Momentaufnahme",
     "none": "Hier jibt's keene Ansicht",
     "noneText": "Keene App, die drin is, hat 'ne Ansicht für die Teilmodelle von dieser Verwaltungsschale. Kiek halt im Reiter „Teilmodelle“.",
     "reason": "{app} · {submodel}",

@@ -115,7 +115,7 @@ describe('where the app offers DataLink', () => {
     expect(manifest.permissions).toContain('studio.connections')
     expect(manifest.connections).toEqual([expect.objectContaining({ id: 'datalink', api: 'api/datalink.openapi.json', operations: ['browse', 'read', 'dryRun', 'listMappings'] })])
     const api = JSON.parse(readFileSync(new URL('../../apps/asset-interfaces/api/datalink.openapi.json', import.meta.url), 'utf8')) as { info: { version: string }, paths: Record<string, Record<string, { operationId?: string }>> }
-    expect(api.info.version).toBe('0.7.0')
+    expect(api.info.version).toBe('0.9.0')
     const operations = Object.values(api.paths).flatMap(path => Object.values(path).map(operation => operation.operationId))
     expect(operations).toEqual(expect.arrayContaining(['browse', 'read', 'dryRun', 'listMappings']))
   })
@@ -259,6 +259,25 @@ describe('the calls', () => {
     answer = { status: 403, body: { error: 'forbidden' } }
     expect(await read(true)).toEqual({ ok: false, problem: { kind: 'forbidden' } })
     expect(problemText(t, 'listMappings', { kind: 'forbidden' })).toBe('datalink.forbiddenStatus')
+  })
+
+  it('discards late diagnostics after a target change, unbinding or saving', async () => {
+    const studio = studioWith({ listMappings: () => ({ body: { mappings: [{ id: 'urn:aimc#0', state: 'running' }] } }) })
+    const context = ref(testContext({ connections: { datalink: { bound: true } } }))
+    const scope = effectScope()
+    const { read, status, clear } = scope.run(() => useMappingStatus(studio.client, context, 'urn:aimc'))!
+    await read()
+    expect(status.value?.ok).toBe(true)
+    const previous = read()
+    context.value = testContext({ target: null })
+    await previous
+    expect(status.value).toBeUndefined()
+    context.value = testContext({ connections: { datalink: { bound: true } } })
+    const pending = read()
+    clear()
+    await pending
+    expect(status.value).toBeUndefined()
+    scope.stop()
   })
 
   it('reads the status at the auto-refresh pace and stops after a refusal, since every call is audited', async () => {

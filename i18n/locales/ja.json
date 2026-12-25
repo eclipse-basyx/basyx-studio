@@ -904,6 +904,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "測定値の鮮度は不明",
+    "offlineReading": "オフラインパッケージ",
+    "snapshot": "スナップショット",
+    "observed": "受信",
+    "expires": "有効期限",
+    "written": "書き込み",
+    "blocked": "ブロック",
+    "reportedStaleSnapshot": "期限切れのスナップショット",
+    "expiredSnapshot": "期限切れのスナップショット（ローカル時刻）",
+    "unverifiedSnapshot": "スナップショットの有効性は未確認",
+    "unknownEvidence": "スナップショット不明",
+    "inconsistentSnapshot": "スナップショットに不整合",
     "none": "この管理シェルのビューはありません",
     "noneText": "この管理シェルのサブモデル向けのビューを提供するアプリはインストールされていません。構造を参照するには「サブモデル」タブを使用してください。",
     "reason": "{app} · {submodel}",

@@ -134,8 +134,10 @@ SPDX-License-Identifier: MIT
             <OverviewLiveValues
               v-else-if="entry.widget.kind === 'live'"
               :is-pinned="signal => overview.isPinned(signal.submodelKey, signal.elementKey)"
+              :offline="target.kind === 'workspace'"
               :pins-full="overview.pinsFull.value"
-              :signals="signals"
+              :signals="liveSignals"
+              :statuses="statuses"
               @pin="togglePin"
               @select="id => emit('select', id)"
             />
@@ -143,8 +145,10 @@ SPDX-License-Identifier: MIT
             <OverviewPinValue
               v-else-if="entry.widget.pin"
               :at="at"
+              :offline="target.kind === 'workspace'"
               :pin="entry.widget.pin"
               :refresh-seconds="refreshSeconds"
+              :status="statuses.get(entry.widget.pin.submodelKey + '/' + entry.widget.pin.elementKey)"
               :target-id="target.id"
               :unit-of="unitOf"
               @select="emit('open', entry.widget.pin.submodelKey, entry.widget.pin.elementKey, false)"
@@ -210,7 +214,7 @@ SPDX-License-Identifier: MIT
     /** Where the layout is stored: the shell key, or `submodel:` and the submodel key in the submodel view. */
     overviewKey: string
     refs: SubmodelRef[]
-    signals: LiveSignal[]
+    signals: (monitored: Set<string>) => LiveSignal[]
     /** Seconds between re-reads while auto-refresh is on, or `null`. */
     refreshSeconds: number | null
     at: string | null
@@ -229,6 +233,8 @@ SPDX-License-Identifier: MIT
   const label = useLocalizedLabel()
   const overview = useShellOverview(() => props.target.id, () => props.overviewKey)
   const { preferences } = usePreferences()
+  const statuses = useOverviewQuality(props, () => overview.layout.value.pins, addresses => props.signals(addresses).map(signal => signal.id))
+  const liveSignals = computed(() => props.signals(new Set(statuses.value.keys())))
 
   /** The grid needs room for its columns; narrower screens stack the widgets. */
   const gridMode = computed(() => mdAndUp.value)
@@ -283,12 +289,12 @@ SPDX-License-Identifier: MIT
           view: { submodel, contribution },
         }
       }))
-    const live: Widget[] = props.signals.length > 0
+    const live: Widget[] = liveSignals.value.length > 0
       ? [{
         id: 'live',
         kind: 'live',
         title: t('overview.live'),
-        subtitle: t('overview.liveSubtitle', { count: props.signals.length }),
+        subtitle: statuses.value.size > 0 ? null : t('overview.liveSubtitle', { count: liveSignals.value.length }),
         columns: { sm: 12 },
         h: overviewRows(overviewChromeHeight + 168),
       }]

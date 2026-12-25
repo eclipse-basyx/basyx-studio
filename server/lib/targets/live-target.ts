@@ -313,8 +313,16 @@ export class LiveAasTarget implements AasTarget {
   }
 
   async submodel (id: string): Promise<JsonObject> {
-    return toJson(await this.#call(await this.#submodelBase(id), configuration =>
-      this.#submodelClient.getSubmodelById({ configuration, submodelIdentifier: id })))
+    const result = await this.#send(await this.#submodelBase(id), configuration =>
+      this.#submodelClient.getSubmodelById({ configuration, submodelIdentifier: id }))
+    if (!result.success) {
+      throw await this.#http.problem(result.statusCode, result.recorder)
+    }
+    // A partial model can hide a second binding even when every returned element parses.
+    if (result.statusCode !== 200) {
+      throw new StudioProblem('target_invalid_response', 'A full submodel read requires HTTP 200.')
+    }
+    return toJson(result.data)
   }
 
   async element (submodelId: string, idShortPath: string): Promise<ElementSnapshot> {

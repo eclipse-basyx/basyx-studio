@@ -1322,6 +1322,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Reading freshness unknown",
+    "offlineReading": "Offline package",
+    "snapshot": "Snapshot",
+    "observed": "Received",
+    "expires": "Expires",
+    "written": "Written",
+    "blocked": "Blocked",
+    "reportedStaleSnapshot": "Stale snapshot",
+    "expiredSnapshot": "Stale snapshot (local clock)",
+    "unverifiedSnapshot": "Snapshot validity unverified",
+    "unknownEvidence": "Snapshot unknown",
+    "inconsistentSnapshot": "Inconsistent snapshot",
     "none": "No views for this shell",
     "noneText": "No installed app offers a view for this shell's submodels. Use the Submodels tab to browse the structure.",
     "reason": "{app} · {submodel}",

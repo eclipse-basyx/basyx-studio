@@ -473,6 +473,74 @@ also one the AAS server would not show you. The
 [deployment guide](deployment/README.md#basyx-datalink-for-the-asset-interfaces-app)
 says where to give the role.
 
+## Reading data quality
+
+A running MQTT subscription can outlive its publisher. Expand a saved
+mapping to see what the answering DataLink replica reported. In the example
+at `https://datalink.plant.example:8081/mappings`, `power_total` has been
+silent for 12 seconds. Its five-second silence limit has passed. The last
+value, 1830.5, stays visible. The meter also reports energy. An unchanged
+energy reading arrived one second ago.
+
+[Light theme](assets/data-quality/after-light.png) ·
+[Dark theme](assets/data-quality/after-dark.png) ·
+[Earlier status panel in light](assets/data-quality/before-light.png) and
+[dark](assets/data-quality/before-dark.png) themes
+
+- The plan state describes the mapping. A reply confirms that DataLink
+  answered. The API does not establish a connection to the device.
+- Each source has a last usable value. A failed read has separate times,
+  error and native quality. OPC UA can report Good, Uncertain or Bad with
+  the full status code. Plain MQTT text has no native quality. A device
+  fault can itself be a valid reading.
+- Source and server times come from the device protocol. Receipt is when
+  DataLink received the observation. Runner is when the mapping got it.
+  The age and limit for a breach come from DataLink at the last refresh.
+  Otherwise Studio can only show elapsed time since receipt on its clock.
+  Missing times, limits and quality stay unknown.
+- Follow the input IDs for each output. DataLink reports direct pairs,
+  verified dependencies or all possible contributors. A blocked output
+  shows the reason, such as `stale`, `rejectedQuality` or `evaluationError`.
+  Fresh at evaluation describes that decision. Delivery, retry and optional
+  companion publication have separate outcomes. A send can lack a device
+  acknowledgement. Older versions can omit some or all of these fields.
+
+### Snapshots in the shell Overview
+
+The optional [BaSyx DataQuality 1.0 proposal][profile] records an observation
+and its own value. The [example instance][example] includes a reference to
+`Channels[0].Reading` in `https://example.org/meter/β?slot=1#lab`.
+Open a shell that references both submodels. Turn on auto-refresh for live
+numeric values or pin the Property. The Overview reads each companion and
+matching target submodel through Studio. It never follows a reference as
+a network address. Without a companion, the ordinary cards work as before.
+
+[Light theme](assets/data-quality/overview-light.png) ·
+[Dark theme](assets/data-quality/overview-dark.png)
+
+The reading and snapshot both show 22. They could come from different
+observations. Only the snapshot carries a quality and deadline. At
+12:00:05 UTC the local clock reaches that deadline, even with refresh off
+or an offline AASX. Studio has no bound on clock error, so it leaves
+validity unverified before expiry. A later equal observation can extend
+the deadline only when the producer confirms it in the record.
+
+The submodel identifier, case-sensitive path, list positions and concrete
+types must match exactly. Duplicate bindings, a filtered record, a failed
+read or a changed target invalidate the evidence. A lexical difference
+is shown as inconsistent. A missing permission on the original withholds
+the snapshot. The mapping API alone supplies no exact Property address.
+
+### Policy authoring
+
+The operator configures silence, source age, quality and input skew in
+DataLink. The panels display reported settings read-only. Editing them
+would require an authorized API that persists changes. An AIMC polling
+interval controls how often a device is read. It sets no lifetime.
+
+[profile]: https://github.com/eclipse-basyx/basyx-datalink/blob/b42b6b264a5254574a9cf9771a24df8c0c18eabd/docs/data-quality.md
+[example]: https://github.com/eclipse-basyx/basyx-datalink/blob/b42b6b264a5254574a9cf9771a24df8c0c18eabd/examples/dataquality/instance.json
+
 ## Running mappings with Node-RED
 
 *Node-RED* in the mapping editor's bar, or the export icon of the AIMC

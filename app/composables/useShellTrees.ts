@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: MIT
 
 import type { ElementNode, SubmodelRef, TreeNode } from '#shared/contract'
-import { StudioApiError } from '~/composables/useStudioApi'
+import { decodeResourceKey } from '../utils/aas'
+import { StudioApiError, temporaryReadFailure } from './useStudioApi'
 
 /** One entry of the shell's tree: a submodel or an element below it. */
 export interface ShellTreeItem {
@@ -36,6 +37,7 @@ interface Level {
   nodes: TreeNode[] | null
   error: unknown
   loading: boolean
+  refreshFailed?: boolean
   /** Revision of the children's idShorts, types and order, which structural edits are based on. */
   structureRevision?: string
 }
@@ -56,6 +58,20 @@ export const levelPageSize = 200
 
 export function itemId (submodelKey: string, elementKey: string | null): string {
   return elementKey ? `${submodelKey}/${elementKey}` : submodelKey
+}
+
+// Each loaded level owns only its descendants. Encoded paths are not prefix-preserving.
+function belowLevel (id: string, level: string) {
+  const [submodel, parent] = level.split('/')
+  if (!id.startsWith(submodel + '/')) {
+    return false
+  }
+  if (!parent) {
+    return true
+  }
+  const path = decodeResourceKey(id.split('/', 2)[1]!)
+  const prefix = decodeResourceKey(parent)
+  return prefix !== null && (path?.startsWith(prefix + '.') || path?.startsWith(prefix + '['))
 }
 
 function isNumeric (node: Pick<TreeNode, 'modelType' | 'valueType'>): boolean {
@@ -107,9 +123,11 @@ export function useShellTrees (options: {
     const next = new Map(history.value)
     const visit = (items: TreeNode[]) => {
       for (const node of items) {
+        const id = itemId(submodelKey, node.key)
         if (isNumeric(node) && node.preview !== null && Number.isFinite(Number(node.preview))) {
-          const id = itemId(submodelKey, node.key)
           next.set(id, [...(next.get(id) ?? []), Number(node.preview)].slice(-historyLength))
+        } else {
+          next.delete(id)
         }
         visit(node.children ?? [])
       }
@@ -124,12 +142,20 @@ export function useShellTrees (options: {
 
   /** Reads the level below a submodel (`elementKey` null) or element. */
   function fetchLevel (submodelKey: string, elementKey: string | null, current: number, quiet: boolean): Promise<void> {
+    // A worker can dequeue another level after the shell or history date changed.
+    if (current !== generation) {
+      return Promise.resolve()
+    }
     const id = itemId(submodelKey, elementKey)
     const running = inFlight.get(id)
     if (running) {
       return running
     }
-    const request = readLevel(submodelKey, elementKey, id, current, quiet).finally(() => inFlight.delete(id))
+    const request = readLevel(submodelKey, elementKey, id, current, quiet).finally(() => {
+      if (current === generation) {
+        inFlight.delete(id)
+      }
+    })
     inFlight.set(id, request)
     return request
   }
@@ -150,8 +176,14 @@ export function useShellTrees (options: {
         }
       }
     } catch (error) {
-      if (current === generation && !quiet) {
-        setLevel(id, { nodes: null, error, loading: false })
+      if (current === generation) {
+        const previous = levels.value[id]
+        if (quiet && previous && temporaryReadFailure(error)) {
+          setLevel(id, { ...previous, refreshFailed: true })
+        } else {
+          history.value = new Map([...history.value].filter(([key]) => !belowLevel(key, id)))
+          setLevel(id, { nodes: null, error, loading: false })
+        }
       }
     }
   }
@@ -161,6 +193,7 @@ export function useShellTrees (options: {
   async function loadAll () {
     const current = ++generation
     levels.value = {}
+    history.value = new Map()
     shown.value = {}
     inFlight.clear()
     await eachLimited(availableKeys(), key => fetchLevel(key, null, current, false))
@@ -365,7 +398,7 @@ export function useShellTrees (options: {
 
   const loading = computed(() => Object.values(levels.value).some(level => level.loading))
 
-  watch(() => [options.targetId(), options.refs().map(ref => ref.key).join(','), options.at()], () => void loadAll(), { immediate: true })
+  watch(() => [options.targetId(), options.refs().map(ref => ref.key + ref.status).join(','), options.at()], () => void loadAll(), { immediate: true })
 
   if (import.meta.client) {
     let timer: ReturnType<typeof setInterval> | undefined
@@ -387,6 +420,7 @@ export function useShellTrees (options: {
     levels,
     history,
     loading,
+    refreshFailed: (id: string) => Object.entries(levels.value).some(([key, level]) => level.refreshFailed && belowLevel(id, key)),
     lookup: (id: string) => find(items.value, id),
     /** The structure revision of the children of a submodel or element, if its level is loaded. */
     structureRevision: (id: string) => levels.value[id]?.structureRevision ?? null,

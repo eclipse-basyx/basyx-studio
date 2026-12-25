@@ -904,6 +904,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Actualiteit meting onbekend",
+    "offlineReading": "Offline pakket",
+    "snapshot": "Momentopname",
+    "observed": "Ontvangen",
+    "expires": "Verloopt",
+    "written": "Geschreven",
+    "blocked": "Geblokkeerd",
+    "reportedStaleSnapshot": "Verouderde momentopname",
+    "expiredSnapshot": "Verouderde momentopname (lokale klok)",
+    "unverifiedSnapshot": "Geldigheid momentopname ongeverifieerd",
+    "unknownEvidence": "Momentopname onbekend",
+    "inconsistentSnapshot": "Inconsistente momentopname",
     "none": "Geen weergaven voor deze AAS",
     "noneText": "Geen geïnstalleerde app biedt een weergave voor de submodellen van deze AAS. Gebruik het tabblad Submodellen om de structuur te doorzoeken.",
     "reason": "{app} · {submodel}",

@@ -904,6 +904,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Fraîcheur de la mesure inconnue",
+    "offlineReading": "Paquet hors ligne",
+    "snapshot": "Instantané",
+    "observed": "Réception",
+    "expires": "Expiration",
+    "written": "Écriture",
+    "blocked": "Bloqué",
+    "reportedStaleSnapshot": "Instantané périmé",
+    "expiredSnapshot": "Instantané périmé (horloge locale)",
+    "unverifiedSnapshot": "Validité de l’instantané non vérifiée",
+    "unknownEvidence": "Instantané inconnu",
+    "inconsistentSnapshot": "Instantané incohérent",
     "none": "Aucune vue pour cette AAS",
     "noneText": "Aucune application installée ne propose de vue pour les sous-modèles de cette AAS. Utilisez l'onglet Sous-modèles pour parcourir la structure.",
     "reason": "{app} · {submodel}",

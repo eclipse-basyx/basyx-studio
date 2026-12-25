@@ -17,6 +17,11 @@ export class StudioApiError extends Error {
   }
 }
 
+// A transient outage may leave the last reading visible. Never retain it on an access refusal.
+export function temporaryReadFailure (error: unknown) {
+  return error instanceof StudioApiError && ['network', 'target_error', 'target_unreachable', 'infrastructure_unreachable'].includes(error.code)
+}
+
 export interface ApiRequest {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   /** Response type; `blob` for file downloads. */

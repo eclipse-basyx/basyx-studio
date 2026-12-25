@@ -18,6 +18,7 @@ import { noCapabilities } from '#shared/contract'
 import { expandAllCap, itemId } from '~/composables/useShellTrees'
 import { StudioApiError } from '~/composables/useStudioApi'
 import { decodeResourceKey, detailsModes } from '~/utils/aas'
+import { qualitySemanticId } from '~/utils/observation'
 import { hasOwnGrants, rowCan, submodelCan } from '~/utils/rights'
 
 /** Live value cards on the Overview, so a large submodel cannot fill it. */
@@ -146,21 +147,32 @@ export function useElementTree (options: ElementTreeOptions) {
   // Units of linked concept descriptions, shown beside values in the tree and on the Overview (MVP-6 plan, E6).
   const unitOf = useConceptUnits(targetId, () => capabilities.value.conceptDescriptions)
 
-  // The Overview's live values: numeric properties whose value changed while auto-refresh re-read them.
-  const liveSignals = computed<LiveSignal[]>(() => {
+  // A monitored reading stays visible even when the history fills with equal values.
+  function liveSignals (monitored: Set<string>): LiveSignal[] {
     if (!refreshSeconds.value) {
       return []
     }
     const signals: LiveSignal[] = []
     for (const [id, values] of trees.history.value) {
-      const item = new Set(values).size > 1 ? trees.lookup(id) : null
-      if (item) {
-        const submodel = trees.items.value.find(entry => entry.id === item.submodelKey)?.title ?? item.submodelKey
-        signals.push({ id, submodelKey: item.submodelKey, elementKey: item.elementKey!, title: item.title, submodel, value: item.preview, unit: unitOf(item.semanticId), history: values })
+      const item = monitored.has(id) || new Set(values).size > 1 ? trees.lookup(id) : null
+      if (item?.modelType === 'Property' && item.preview !== null) {
+        const root = trees.items.value.find(entry => entry.id === item.submodelKey)
+        // The companion's copies and counters are not operational signals.
+        if (root?.semanticId === qualitySemanticId) {
+          continue
+        }
+        signals.push({
+          id, submodelKey: item.submodelKey, elementKey: item.elementKey!, title: item.title,
+          submodel: root?.title ?? item.submodelKey, value: item.preview, valueType: item.valueType,
+          failed: trees.refreshFailed(id), unit: unitOf(item.semanticId), history: values,
+        })
+        if (signals.length === liveSignalLimit) {
+          break
+        }
       }
     }
-    return signals.slice(0, liveSignalLimit)
-  })
+    return signals
+  }
 
   // Structure editing (MVP-5 plan, U3, U4, U6, C1)
   const clipboardStore = useClipboardStore()

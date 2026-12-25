@@ -904,6 +904,18 @@
     }
   },
   "overview": {
+    "scalarUnknown": "Vigencia de la lectura desconocida",
+    "offlineReading": "Paquete sin conexión",
+    "snapshot": "Instantánea",
+    "observed": "Recepción",
+    "expires": "Caducidad",
+    "written": "Escritura",
+    "blocked": "Bloqueado",
+    "reportedStaleSnapshot": "Instantánea caducada",
+    "expiredSnapshot": "Instantánea caducada (reloj local)",
+    "unverifiedSnapshot": "Vigencia de la instantánea sin verificar",
+    "unknownEvidence": "Instantánea desconocida",
+    "inconsistentSnapshot": "Instantánea incoherente",
     "none": "No hay vistas para esta AAS",
     "noneText": "Ninguna aplicación instalada ofrece una vista para los submodelos de esta AAS. Usa la pestaña Submodelos para explorar la estructura.",
     "reason": "{app} · {submodel}",
