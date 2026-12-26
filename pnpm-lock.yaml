@@ -199,8 +199,8 @@ importers:
         specifier: 0.119.0
         version: 0.119.0(@anthropic-ai/sdk@1.8.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))
       '@agentclientprotocol/codex-acp':
-        specifier: 2.16.1
-        version: 2.16.1
+        specifier: 2.17.0
+        version: 2.17.0
       '@agentclientprotocol/sdk':
         specifier: 2.16.0
         version: 2.16.0(zod@4.6.7)
@@ -985,8 +985,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@agentclientprotocol/codex-acp@2.16.1':
-    resolution: {integrity: sha512-N37j29uZeTTd56RZEIkAAMUy8ptRGstpopBOQAg6dVdlJcdp2DLsNSfa+SUw4EFcalQhJg75ZOOxd8xjvpn7uw==}
+  '@agentclientprotocol/codex-acp@2.17.0':
+    resolution: {integrity: sha512-7Xnm2t5fqT2pU3TIzHA1Mck4mZj6yBHO+N0I0JssANxXnmAYG18YSG09BwoY055tFdTAJ+3GHi1RcxO4c1lREA==}
     hasBin: true
 
   '@agentclientprotocol/sdk@2.15.0':
@@ -2543,8 +2543,8 @@ packages:
     resolution: {integrity: sha512-hAX0pT/73190NLqBPPWSdBVGtbY6VOhWYK3qqHqtXQ1gK7kS2yz4+ivsN07hpJ6I3aeMtKP6J6npsEKOAzuTLA==}
     engines: {node: '>=20.0'}
 
-  '@openai/codex@0.178.0':
-    resolution: {integrity: sha512-DuGFizIjJCu0g9bAfstSBgZDlmAj1IxelDnzWQD0yzRp9AZP/ZSYnf8TcoAUA3znmi+kusmAvqZF+gugeB04AQ==}
+  '@openai/codex@0.179.0':
+    resolution: {integrity: sha512-lLH1ba5CW1xIqlyMLUttVB/zL+TZ+z+2BpBIJ0aczOooIhiNA+XgDpPiG9PMh4XwKAxFBwl5bPeyoiICYVRtgA==}
     engines: {node: '>=16'}
     hasBin: true
 
@@ -8624,10 +8624,10 @@ snapshots:
       - '@modelcontextprotocol/sdk'
       - '@modelcontextprotocol/server'
 
-  '@agentclientprotocol/codex-acp@2.16.1':
+  '@agentclientprotocol/codex-acp@2.17.0':
     dependencies:
       '@agentclientprotocol/sdk': 2.15.0(zod@4.6.7)
-      '@openai/codex': 0.178.0
+      '@openai/codex': 0.179.0
       cross-spawn: 7.1.2
       diff: 9.0.0
       open: 11.0.4
@@ -10611,7 +10611,7 @@ snapshots:
 
   '@oozcitak/util@10.0.0': {}
 
-  '@openai/codex@0.178.0': {}
+  '@openai/codex@0.179.0': {}
 
   '@opentelemetry/api@1.10.0': {}
 
