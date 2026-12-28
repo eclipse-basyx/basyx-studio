@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "@mdi/font": "7.4.47",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1",
     "fflate": "^0.8.4",
     "semver": "^7.8.6"
