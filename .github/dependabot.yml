@@ -68,12 +68,12 @@ updates:
           - "zod"
           - "ajv"
           - "ajv-*"
+      # TypeScript gets its own pull request: typescript-eslint does not support TypeScript 7 yet.
       lint-and-types:
         patterns:
           - "eslint"
           - "eslint-*"
           - "@eslint/*"
-          - "typescript"
           - "vue-tsc"
       vitest-stack:
         patterns:
