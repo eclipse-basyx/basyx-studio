@@ -103,7 +103,7 @@
     "nuxt-electron": "^0.7.0",
     "pnpm": "12.31.0",
     "sass": "^2.3.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite-plugin-electron": "^1.2.0",
     "vite-plugin-electron-renderer": "^1.0.0",
     "vitest": "^5.1.2",
